@@ -35,7 +35,7 @@ export const SECOES = [
   { id: "ajustes", rotulo: "Ajustes", icone: "ajustes", itens: [
     ["#/conta", "Minha conta"], ["#/sistema/usuarios", "Usuários", DIR], ["#/integracoes", "Integrações"], ["#/zoho/books", "Zoho Books"], ["#/zoho/crm", "Zoho CRM"],
     ["#/zoho/projects", "Zoho Projects"], ["#/sistema/saude", "Saúde do sistema", ["direcao", "tecnologia"]], ["#/sistema/exportar", "Exportar", DIR],
-    ["#/sistema/independencia", "Independência do Zoho", DIR], ["#/sistema/acessos", "Acessos (LGPD)", DIR], ["#/sistema/validacao", "Validação guiada"], ["#/pendencias", "Pendências do projeto", DIR],
+    ["#/sistema/independencia", "Independência do Zoho", DIR], ["#/sistema/acessos", "Acessos (LGPD)", DIR], ["#/sistema/validacao", "Validação guiada"], ["#/pendencias", "Pendências do projeto", DIR], ["#/entrevista", "Entrevista da empresa", DIR],
   ] },
 ];
 

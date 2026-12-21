@@ -375,7 +375,7 @@ function painelEntrevista(eu) {
         l ? stamp("Link ativo", "ok") : stamp("Sem link ativo", "neutral"),
         stamp(`${p.respondidas} de ${p.total} perguntas (${p.porcentagem}%)`, p.respondidas ? "live" : "neutral"),
         p.nao_sei ? stamp(`${p.nao_sei} "não sei"`, "warn") : null),
-      l ? h("p", { class: "field-hint" }, `Vale até ${formatDateTime(l.expira_em)} · ${l.usos} chamada(s)${l.ultimo_uso ? ` · último uso ${formatDateTime(l.ultimo_uso)}` : " · ainda não usado"}.`) : h("p", null, direcao ? "Crie o link, conecte no ChatGPT e comece. Você pode parar e continuar depois: as respostas ficam salvas." : "Só a direção cria o link da entrevista."),
+      l ? h("p", { class: "field-hint" }, `Vale até ${formatDateTime(l.expira_em)} · ${l.usos} chamada(s)${l.ultimo_uso ? ` · último uso ${formatDateTime(l.ultimo_uso)}` : " · ainda não usado"}.`) : h("p", null, direcao ? "Crie o link, conecte no ChatGPT e comece. Você pode parar e continuar depois: as respostas ficam salvas. Se o ChatGPT perder o fio, responda direto no VEOS em Sistema → Entrevista da empresa (#/entrevista)." : "Só a direção cria o link da entrevista."),
       h("div", { class: "row" }, criar, revogar, md, js),
       method("Segurança", "O link só permite ao ChatGPT ler as perguntas e gravar as respostas da entrevista; ele não enxerga nenhum outro dado do VEOS. Só o código do link fica guardado (não dá para recuperá-lo), vale 21 dias e você revoga quando quiser. Não responda senhas, chaves nem número de cartão: o servidor recusa respostas que parecem conter isso.",
         "Lembre-se de que o que você escreve no ChatGPT também fica com a OpenAI. Responda só o que a empresa aceita compartilhar."));
