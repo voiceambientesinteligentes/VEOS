@@ -1,4 +1,4 @@
--- LOTE F (22/12/2026) · AGUARDANDO PUBLICAÇÃO. Esta migração só vale junto com o código do ramo trabalho/escopo-2026-12-21
+-- LOTE F (21/12/2026) · AGUARDANDO PUBLICAÇÃO. Esta migração só vale junto com o código do ramo trabalho/escopo-2026-12-21
 -- (agentes.ts/parecer.ts). Ela é ADITIVA e reversível (colunas novas com padrão seguro, funções novas; nada é apagado).
 -- Não toca nos fluxos congelados (seção 5): só o subsistema comum dos agentes.
 --

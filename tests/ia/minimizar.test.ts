@@ -1,4 +1,4 @@
-// Minimização de dados antes de chamar provedor de IA. Casos SINTÉTICOS. Preparado em 22/12/2026 — AGUARDANDO TESTE.
+// Minimização de dados antes de chamar provedor de IA. Casos SINTÉTICOS. Preparado em 21/12/2026 — AGUARDANDO TESTE.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { minimizar, minimizarTexto } from "../../supabase/functions/_shared/ia/minimizar.ts";

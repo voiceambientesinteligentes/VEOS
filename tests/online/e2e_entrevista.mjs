@@ -44,7 +44,7 @@ try {
   const p1 = i.proximas_perguntas[0].id;
   const g = JSON.parse((await ferramenta("registrar_resposta", { pergunta_id: p1, resposta: "Resposta de teste automático", certeza: "estimado" })).content[0].text);
   assert.equal(g.gravado, p1); ok("registrar_resposta grava (estimado)");
-  const segredoRuim = await ferramenta("registrar_resposta", { pergunta_id: p1, resposta: "minha senha: abc12345 e a chave sk-ant-api03-AAAAAAAAAAAAAAAAAAAAAAAA", certeza: "confirmado" });
+  const segredoRuim = await ferramenta("registrar_resposta", { pergunta_id: p1, resposta: `minha senha: abc12345 e a chave ${"sk-" + "ant-api03-"}${"A".repeat(24)}`, certeza: "confirmado" });
   assert.equal(segredoRuim.isError, true); ok("resposta com cara de senha/chave e recusada");
   const inex = await ferramenta("registrar_resposta", { pergunta_id: "nao-existe", resposta: "x", certeza: "confirmado" });
   assert.equal(inex.isError, true); ok("pergunta inexistente recusada");

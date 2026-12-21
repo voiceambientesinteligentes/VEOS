@@ -11,7 +11,7 @@ const URL_BASE = process.env.SUPABASE_URL, SERVICE = process.env.SUPABASE_SERVIC
 if (!URL_BASE || !SERVICE) throw new Error("defina SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY");
 if (!SENHA || SENHA.length < 10) throw new Error("defina BACKUP_SENHA (minimo 10 caracteres)");
 const PASTA = process.argv[2] ?? "backup";
-const FORA = new Set(["integracoes", "oauth_estados"]); // segredos e estados temporarios
+const FORA = new Set(["integracoes", "oauth_estados", "integracoes_segredos"]); // segredos (mesmo cifrados: reconectar e mais seguro que guardar) e estados temporarios
 const PAGINA = 1000, MAX_ARQUIVOS = 300 * 1024 * 1024;
 const cab = { apikey: SERVICE, Authorization: `Bearer ${SERVICE}` };
 

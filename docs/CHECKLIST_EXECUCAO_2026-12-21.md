@@ -3,7 +3,7 @@
 Estado: **tudo abaixo está só no ramo local. Nada foi enviado ao GitHub (que dispararia testes e publicação) nem publicado no Supabase.** A seção 5 da auditoria ficou integralmente adiada.
 
 ## Versões observadas (lote D)
-| Ambiente | Observado em 22/12/2026 |
+| Ambiente | Observado em 21/12/2026 |
 |---|---|
 | Repositório (main = origem) | `1f8f8ca`; este trabalho está no ramo local `trabalho/escopo-2026-12-21`, sem envio |
 | Supabase · funções | mcp v21, api v109, agentes v9, entrevista v4, ia-fila v41 (todas atualizadas em 21/12 a partir de `1f8f8ca`); zoho-sync v16, zoho v12, saude v39, vigia v10, brevo v3 (sem mudança) |

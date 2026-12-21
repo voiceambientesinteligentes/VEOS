@@ -1,5 +1,5 @@
 // Regras puras do parecer dos agentes (sem banco, sem rede): classificação de dado ausente, validação do veredito no código
-// e evidência verificável. Casos SINTÉTICOS. Preparado em 22/12/2026 — AGUARDANDO TESTE (só roda quando o Fernando pedir).
+// e evidência verificável. Casos SINTÉTICOS. Preparado em 21/12/2026 — AGUARDANDO TESTE (só roda quando o Fernando pedir).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { classificarSituacao, lerLinha, montarEvidencia, normalizarVeredito, SEVERIDADE_DO_RADAR } from "../../supabase/functions/_shared/ia/parecer.ts";

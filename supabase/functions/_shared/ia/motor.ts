@@ -48,7 +48,9 @@ export function provedores(): Provedor[] {
     const modelos = c.id === "openrouter" && !pago ? apenasGratuitos(configurados) : configurados;
     todos[c.id] = chave && modelos.length ? { id: c.id, tipo: c.tipo, base: c.base, rotulo: `${c.nome.replace(/ \(.*\)$/, "")}${c.gratuito && !pago ? " (gratuito)" : ""}`, modelos, chave, gratuito: c.gratuito && !pago } : null;
   }
-  return lista(env("IA_ORDEM"), CATALOGO_IA.map((c) => c.id).join(",")).map((id) => todos[id]).filter((x): x is Provedor => Boolean(x));
+  // DECISÃO DELEGADA (Fernando, 22/12/2026): só provedores GRATUITOS, seja qual for a função. Provedor pago ou modelo pago fica
+  // desligado mesmo que exista chave nos segredos; só volta quando o Fernando decidir pagar (e este filtro for retirado).
+  return lista(env("IA_ORDEM"), CATALOGO_IA.map((c) => c.id).join(",")).map((id) => todos[id]).filter((x): x is Provedor => Boolean(x) && (x as Provedor).gratuito);
 }
 
 export function situacaoMotores() {

@@ -2,7 +2,7 @@
 // Separam tres coisas que o modelo costuma misturar: CALCULO (ferramentas), OPINIAO da IA (texto) e DECISAO HUMANA
 // (nunca tomada aqui). O que o texto afirma e VALIDADO no codigo, alem da instrucao dada ao modelo.
 
-export const REGRA_AGENTES_VERSAO = "agentes-2026-12-22.1";
+export const REGRA_AGENTES_VERSAO = "agentes-2026-12-21.1";
 
 export type Situacao = "ok" | "vazio" | "sem_acesso" | "falha_consulta" | "parcial";
 export type Veredito = "OK" | "ATENCAO" | "CRITICO" | "SEM_DADOS";

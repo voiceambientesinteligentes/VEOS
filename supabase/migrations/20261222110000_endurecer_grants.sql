@@ -1,4 +1,4 @@
--- ENDURECIMENTO DE PRIVILEGIOS (22/12/2026) · AGUARDANDO PUBLICACAO. Aditiva e reversivel (grant ... to ... desfaz).
+-- ENDURECIMENTO DE PRIVILEGIOS (21/12/2026) · AGUARDANDO PUBLICACAO. Aditiva e reversivel (grant ... to ... desfaz).
 -- Achados da auditoria docs/SEGURANCA_MATRIZ_DE_ACESSO.md (L3 e visao). Nao toca nos fluxos congelados: so funcoes de gatilho/auxiliares
 -- e a visao de medicao dos agentes. A API usa a chave de servico, que continua com acesso total.
 

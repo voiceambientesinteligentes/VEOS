@@ -24,7 +24,7 @@ export async function filtroAutor(eu: Pick<Membro, "email">, coluna = "criado_po
   return `&${coluna}=${ehTeste(eu) ? "in" : "not.in"}.(${ids.join(",")})`;
 }
 
-// ---- Variante ESTRITA (22/12/2026): se o classificador falhar, sinaliza indisponibilidade em vez de misturar bases.
+// ---- Variante ESTRITA (21/12/2026): se o classificador falhar, sinaliza indisponibilidade em vez de misturar bases.
 // `idsTeste()` acima engole a falha e devolve lista vazia (o usuario real passaria a ver dados de teste). Os fluxos novos e os
 // relatorios devem usar a variante estrita; trocar o padrao dos fluxos existentes faz parte da retomada da secao 5 (ADIADO-SECAO-5).
 export class ClassificadorIndisponivel extends Error {

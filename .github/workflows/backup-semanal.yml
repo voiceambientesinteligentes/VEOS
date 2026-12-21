@@ -1,4 +1,4 @@
-# Copia de seguranca semanal do VEOS (banco + anexos + logins), CRIPTOGRAFADA com a senha do
+# Copia de seguranca DIARIA do VEOS (decisao delegada de 21/12/2026: RPO de 24 horas; o nome do arquivo continua backup-semanal) (banco + anexos + logins), CRIPTOGRAFADA com a senha do
 # segredo BACKUP_SENHA (AES-256-GCM). O repositorio e publico: o arquivo so abre com a senha.
 # Fica 90 dias nos artefatos da execucao (Actions > backup-semanal > Artifacts).
 # Abrir: BACKUP_SENHA=... node scripts/restaurar-backup.mjs <arquivo.veosbk> <pasta>
@@ -6,7 +6,7 @@
 name: backup-semanal
 on:
   schedule:
-    - cron: "0 6 * * 0" # domingo 03:00 (Brasilia)
+    - cron: "0 6 * * *" # todo dia 03:00 (Brasilia)
   workflow_dispatch: {}
 permissions:
   contents: read
