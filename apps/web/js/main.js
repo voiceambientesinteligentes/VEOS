@@ -44,6 +44,7 @@ import { abrirBusca, ligarAtalhos } from "./ui/busca_global.js";
 import { telaCompra, telaCompras, telaContasPagar, telaNovaCompra } from "./ui/views/compras.js";
 import { telaAcessos, telaExportar, telaSaude } from "./ui/views/sistema.js";
 import { telaEntrevista } from "./ui/views/entrevista.js";
+import { telaGestao } from "./ui/views/gestao.js";
 import { formCodigoMfa, telaConta, telaUsuarios } from "./ui/views/usuarios.js";
 import { CATALOGO } from "./data/catalogo.js";
 import { abaDaRota, itensDeBusca, menuDoPerfil, NOVOS, secaoDaRota } from "./data/navegacao.js";
@@ -139,6 +140,7 @@ const TELAS = {
   "#/ia": { fn: (root, signal) => renderIA(root, signal, eu), titulo: ["IA VEOS", "Converse com os diretores por voz ou texto"] },
   "#/orbita": { fn: telaOrbita, titulo: ["Órbita", "Os setores em órbita do VEOS"] },
   "#/visao": { fn: (root) => (["direcao", "financas"].includes(eu.papel) ? telaPainel(root) : telaVisao(root)), titulo: ["Visão geral", "Painel executivo: vendas, faturamento, caixa, funil e alertas"] },
+  "#/gestao": { fn: (root) => telaGestao(root, eu, consulta().get("aba") ?? "caixa"), titulo: ["Gestão interna", "Demandas, atas, metas da semana e exceções: o trabalho interno das nove diretorias"] },
   "#/entrevista": { fn: (root) => telaEntrevista(root), titulo: ["Entrevista da empresa", "Responda no seu ritmo: as respostas ficam salvas e valem junto com as do ChatGPT"] },
   "#/pendencias": { fn: (root, signal) => telaPendencias(root, signal), titulo: ["Pendências do projeto", "O que já foi feito, o que falta e os próximos passos, diretor por diretor"] },
   "#/estrutura": { fn: (root, signal) => telaEstrutura(root, signal), titulo: ["Estrutura da empresa", "Organograma da VOICE e o que cada cargo faz todo dia, semana e mês"] },

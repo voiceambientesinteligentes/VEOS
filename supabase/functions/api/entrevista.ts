@@ -40,7 +40,20 @@ export async function rotearEntrevista(req: Request, partes: string[], eu: Membr
     };
   }
   if (req.method === "GET" && a === "respostas") {
-    return { respostas: await servico("/rest/v1/entrevista_respostas?select=pergunta_id,resposta,certeza,observacao,atualizado_em&order=pergunta_id&limit=500") };
+    // origem/aceite/versão vêm da migração 20261222130000; sem ela, volta ao conjunto antigo de colunas
+    const base = "pergunta_id,resposta,certeza,observacao,atualizado_em";
+    const respostas = await servico(`/rest/v1/entrevista_respostas?select=${base},origem,aceita_em,versao&order=pergunta_id&limit=500`).catch(() => servico(`/rest/v1/entrevista_respostas?select=${base}&order=pergunta_id&limit=500`));
+    return { respostas };
+  }
+  if (req.method === "POST" && a === "aceite") {
+    // aceite individual: só vale para os módulos depois que o Fernando confirma a resposta
+    const corpo = await req.json().catch(() => ({}));
+    const id = String(corpo.pergunta_id ?? "");
+    if (!/^[a-z0-9-]{3,20}$/.test(id)) throw new HttpError(400, "pergunta inválida");
+    try {
+      await servico(`/rest/v1/entrevista_respostas?pergunta_id=eq.${id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ aceita_em: new Date().toISOString(), aceita_por: eu.user_id }) });
+    } catch { throw new HttpError(409, "migração da conferência ainda não aplicada neste ambiente (20261222130000)"); }
+    return { ok: true };
   }
   if (req.method === "POST" && a === "resposta") {
     // responder direto no VEOS (sem depender do ChatGPT): mesma validacao e mesma tabela do MCP
@@ -48,10 +61,9 @@ export async function rotearEntrevista(req: Request, partes: string[], eu: Membr
     const v = validarResposta(corpo);
     if (!v.ok) throw new HttpError(400, v.erro);
     const d = v.dados;
-    await servico("/rest/v1/entrevista_respostas?on_conflict=pergunta_id", {
-      method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-      body: JSON.stringify({ pergunta_id: d.pergunta_id, resposta: d.resposta, certeza: d.certeza, observacao: d.observacao || null, atualizado_em: new Date().toISOString(), link_id: null }),
-    });
+    const linha = { pergunta_id: d.pergunta_id, resposta: d.resposta, certeza: d.certeza, observacao: d.observacao || null, atualizado_em: new Date().toISOString(), link_id: null };
+    const gravar = (corpo: Record<string, unknown>) => servico("/rest/v1/entrevista_respostas?on_conflict=pergunta_id", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(corpo) });
+    try { await gravar({ ...linha, origem: "portal" }); } catch { await gravar(linha); } // coluna origem vem da migração 20261222130000
     return { ok: true };
   }
   if (req.method === "POST" && a === "revogar") {

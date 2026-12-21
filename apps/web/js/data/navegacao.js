@@ -25,7 +25,7 @@ export const SECOES = [
     ["#/cfo/estoque", "Estoque estratégico"], ["#/calculadora", "Calculadora"], ["#/cfo", "Avisos de orçamento"], ["#/historico", "Histórico"],
   ] },
   { id: "empresa", rotulo: "Empresa", icone: "empresa", itens: [
-    ["#/painel-dono", "Painel do dono", FIN], ["#/plano", "Plano da VOICE"], ["#/estrutura", "Estrutura"], ["#/diretores", "Perguntar aos diretores"],
+    ["#/painel-dono", "Painel do dono", FIN], ["#/gestao", "Gestão interna"], ["#/plano", "Plano da VOICE"], ["#/estrutura", "Estrutura"], ["#/diretores", "Perguntar aos diretores"],
     ["#/conselho", "Conselho"],
   ] },
   { id: "biblioteca", rotulo: "Biblioteca", icone: "biblioteca", itens: [

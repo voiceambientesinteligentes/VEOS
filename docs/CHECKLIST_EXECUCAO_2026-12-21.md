@@ -7,7 +7,7 @@ Estado: **tudo abaixo está só no ramo local. Nada foi enviado ao GitHub (que d
 |---|---|
 | Repositório (main = origem) | `1f8f8ca`; este trabalho está no ramo local `trabalho/escopo-2026-12-21`, sem envio |
 | Supabase · funções | mcp v21, api v109, agentes v9, entrevista v4, ia-fila v41 (todas atualizadas em 21/12 a partir de `1f8f8ca`); zoho-sync v16, zoho v12, saude v39, vigia v10, brevo v3 (sem mudança) |
-| Supabase · migrações | aplicadas até `20261221140000`. **Não aplicadas:** `20261222100000_agentes_evidencia_fila_controle.sql` e `20261222110000_endurecer_grants.sql` |
+| Supabase · migrações | aplicadas até `20261221140000`. **Não aplicadas (no ramo local):** `20261222100000_agentes_evidencia_fila_controle`, `20261222110000_endurecer_grants`, `20261222120000_gestao_interna`, `20261222130000_entrevista_conferencia` |
 | Catálogo gerado | `node scripts/gerar-catalogo.mjs --verificar` → em dia (conferido por mim) |
 | GitHub | última execução de testes citada pelo comando: `0a891c7`, 228/229 na etapa executada (falha "sem nome amigável: orcamento_do_veos"). Não reexecutei |
 
@@ -31,17 +31,28 @@ Estado: **tudo abaixo está só no ramo local. Nada foi enviado ao GitHub (que d
 | H1 | Lista única de informações faltantes por diretoria | `docs/INFORMACOES_FALTANTES_POR_DIRETORIA.md` | leitura |
 | I2 | Especificações (perfis externos, prontuário do imóvel, base técnica, mobile/campo, integrações fiscal/cobrança/assinatura/WhatsApp, independência do Zoho, fila de retomada) | `docs/especificacoes/*.md` | leitura; são DESENHOS, nada é funcionalidade |
 
+
+### Acrescentado depois da delegação das decisões (21/12, tarde)
+| Lote | Item | Arquivos | Como verificar |
+|---|---|---|---|
+| Decisões | 9 decisões registradas como DELEGADAS (IA só gratuita; MFA adiado; BIB-0104 opção A; backup RPO 24 h/RTO 8 h; VOICE_360; proteção de ramo depois da publicação; publicação depois dos testes; RT/alíquota sem regra nova; seção 5 adiada) | `docs/DECISOES.md` | leitura |
+| IA | **Provedor pago ou modelo pago ignorado em qualquer função**, mesmo com chave nos segredos | `_shared/ia/motor.ts` | `provedores()` só devolve gratuitos |
+| Backup | Backup **diário** (RPO 24 h), `integracoes_segredos` fora do backup | `.github/workflows/backup-semanal.yml`, `scripts/backup.mjs` | próxima execução do workflow |
+| G | **Gestão interna** (módulo transversal): caixa "Minha caixa" por perfil, demandas (5 tipos, triagem→atribuição→aceite→andamento→bloqueio justificado→revisão→encerramento com evidência→reabertura), comentários com @menção, subtarefas, atas (decisão ≠ aprovação; ação vira demanda ao revisar), revisão semanal de metas (sem dado ≠ zero; atraso ≠ resultado ruim; tendência só com produção), painel de exceções e resumo diário (só leitura) | `migrations/20261222120000_gestao_interna.sql`, `api/gestao.ts`, `domain/demandas.js`, `ui/views/gestao.js`, `tests/web/demandas.test.mjs` | `node --test tests/web/demandas.test.mjs`; depois da migração, abrir Empresa → Gestão interna |
+| H1 | Entrevista: origem, aceite individual e versões (resposta estimada ou recuperada só vale para os módulos depois do aceite; cada alteração guarda a versão anterior e zera o aceite) | `migrations/20261222130000_entrevista_conferencia.sql`, `api/entrevista.ts`, `ui/views/entrevista.js` | depois da migração, Ajustes → Entrevista da empresa |
+| I1 | 4 dos 8 eventos internos existem como **exceção calculada** (demanda sem responsável/bloqueada/vencida, meta sem atualização ou abaixo, decisões pendentes na Biblioteca, sincronização do Zoho, provedor de IA, pareceres corrigidos); 4 não têm fonte de dados (ausência de colaborador, certificado/treinamento, backup ausente, regra substituída) e aparecem como "sem fonte" | `api/gestao.ts` (`/gestao/excecoes`) | painel Exceções |
+
 ## 2. Itens do comando NÃO executados nesta sessão (PENDENTE, escopo permitido)
-- **Lote G:** caixa de demandas internas, Hoje por perfil, triagem/atribuição, atas, revisão semanal de metas, resumos diário/semanal/mensal, painéis por diretoria (agenda, RH, capacidade, base de conhecimento do CXO).
+- **Lote G (restante):** agenda interna por cargo/disponibilidade, cadastro de funções/competências/ausências/férias/treinamentos/certificados/avaliação/bens do CHRO, planejamento editorial e biblioteca de imagens do CMO, inventário de integrações/mudanças/incidentes do CIO, base de conhecimento do CXO, capacidade por papel do COO, plano estratégico e Conselho mensal do CEO, resumos semanal/mensal. (Feitos: caixa, demandas, atas, metas, exceções e resumo diário.)
 - **Lote F3:** memória individual por setor com validade/versão, demanda principal intersetorial com subtarefas, nível de autonomia por ato (só o nível leitura/parecer existe), indicadores completos (falsos alertas, tempo até resolução).
-- **Lote H1:** tela de conferência da entrevista com divergência, origem e aceite individual por campo; consulta prévia à Biblioteca/Zoho para oferecer confirmação. (Existe a tela de responder de 21/12.)
+- **Lote H1 (restante):** consulta prévia à Biblioteca, ao formulário do CFO e ao espelho do Zoho para oferecer a resposta com origem e data; divergência entre fontes. (Feitos: tela de responder, origem, aceite individual e versões.)
 - **Lote H2:** leitura do conteúdo de cada registro da Biblioteca (agrupamento por decisão sucessora). Só foi feito o mapa de contagens.
-- **Lote I1:** os 8 eventos internos (decisão pendente, meta sem atualização, demanda sem responsável, ausência, certificado, falha da plataforma, provedor indisponível, regra substituída). Dependem da caixa de demandas (Lote G).
+- **Lote I1 (restante):** transformar as exceções em eventos com produtor, versão, destinatário e encerramento, em modo de observação (hoje são consultas calculadas), e os 4 eventos sem fonte de dados.
 - **Lote E:** MFA preparado só como documento (ativar depende de BIB-0046); isolamento TESTE/real aplicado só nos fluxos novos; relatório de inconsistências e simulação de reconciliação não feitos; ensaio de restauração em projeto isolado não feito.
 - **Lote J:** matriz de validação executável (casos prontos nos arquivos de teste novos; nada executado).
 
 ## 3. Decisões e cadastros da VOICE (Fernando)
-1. **Seção 5:** reabrir ou não (só ele). Hoje 38 tópicos estão ADIADO-SEÇÃO-5.
+1. **Seção 5:** reabrir ou não (só ele; as decisões delegadas NÃO incluem isso). Hoje 38 tópicos estão ADIADO-SEÇÃO-5.
 2. **BIB-0046:** só ativar MFA com segundo fator ou segunda pessoa na direção e recuperação validada em projeto isolado.
 3. **BIB-0104:** manter público com saneamento ou migrar (impacto no GitHub Pages em `docs/BIB-0104_OPCOES_VISIBILIDADE.md`).
 4. **Backup:** RTO, RPO, retenção e segunda cópia independente; manter ou excluir `integracoes_segredos` do backup.
