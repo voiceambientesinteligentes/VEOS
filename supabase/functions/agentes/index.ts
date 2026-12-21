@@ -14,10 +14,10 @@ Deno.serve(async () => {
   const inicio = Date.now();
   let eventos = 0, pareceres = 0, falhas = 0;
   // a funcao tem ~150 s: um evento leva ate ~80 s (varios diretores em paralelo)
-  while (Date.now() - inicio < 50_000 && eventos < 3) {
+  while (Date.now() - inicio < 60_000 && eventos < 3) {
     const ev = await servico("/rest/v1/rpc/evento_agente_reservar", { method: "POST", body: "{}" }) as Evento | null;
     if (!ev) break;
-    const r = await processarEvento(ev);
+    const r = await processarEvento(ev, inicio + 115_000);
     eventos++;
     pareceres += r.pareceres?.length ?? 0;
     falhas += r.falhas?.length ?? 0;

@@ -76,7 +76,7 @@ async function agir(ev: Evento, a: Assinatura, quem: { user_id: string; papel: s
   const coletados: { nome: string; args: unknown; texto: string }[] = [];
   const t0 = Date.now();
   const r = await responderComFallback(provs, {
-    sistema, pergunta, ferramentas: ferramentasDoSetor(a.setor), maxPassos: 6, prazo: t0 + 55_000, limite: t0 + 80_000,
+    sistema, pergunta, ferramentas: ferramentasDoSetor(a.setor), maxPassos: 6, prazo: t0 + 30_000, limite: t0 + 45_000,
     executar: async (c) => {
       const out = await executarFerramenta(c.nome, c.args, ctx);
       resultados.push(out);
@@ -121,8 +121,10 @@ async function agir(ev: Evento, a: Assinatura, quem: { user_id: string; papel: s
   return { setor: a.setor, veredito };
 }
 
-/** Processa UM evento reservado: roda os diretores assinantes que ainda nao opinaram. Nunca lanca. */
-export async function processarEvento(ev: Evento) {
+/** Processa UM evento reservado: roda os diretores assinantes que ainda nao opinaram, UM DE CADA VEZ (o Gemini gratis
+ * aceita ~15 pedidos por minuto; 5 diretores em paralelo estouravam). Se o tempo da funcao acabar, o evento volta para a
+ * fila e o proximo ciclo continua so com quem falta. Nunca lanca. */
+export async function processarEvento(ev: Evento, limiteEm = Date.now() + 110_000) {
   const concluir = (erro: string | null) => servico("/rest/v1/rpc/evento_agente_concluir", { method: "POST", body: JSON.stringify({ p_id: ev.id, p_erro: erro }) });
   try {
     const subs = ASSINATURAS[ev.tipo] ?? [];
@@ -131,10 +133,16 @@ export async function processarEvento(ev: Evento) {
     if (!quem) throw new Error("nenhum membro da direção para o contexto do agente");
     const feitos: any[] = await servico(`/rest/v1/pareceres_agentes?evento_id=eq.${ev.id}&select=setor_id`);
     const pendentes = subs.filter((s) => (!s.quando || s.quando(ev.dados)) && !feitos.some((f) => f.setor_id === s.setor));
-    const saidas = await Promise.allSettled(pendentes.map((s) => agir(ev, s, quem)));
-    const falhas = saidas.filter((x) => x.status === "rejected").map((x) => (x as PromiseRejectedResult).reason?.message ?? "falha");
+    const pareceres: any[] = [];
+    const falhas: string[] = [];
+    let adiados = 0;
+    for (const s of pendentes) {
+      if (Date.now() > limiteEm) { adiados++; continue; }
+      try { pareceres.push(await agir(ev, s, quem)); } catch (e) { falhas.push(`${s.setor}: ${(e as Error).message ?? "falha"}`); }
+    }
+    if (adiados) falhas.push(`${adiados} diretor(es) ficam para o próximo ciclo`);
     await concluir(falhas.length ? falhas.join(" | ").slice(0, 480) : null);
-    return { ok: !falhas.length, pareceres: saidas.filter((x) => x.status === "fulfilled").map((x) => (x as PromiseFulfilledResult<any>).value), falhas };
+    return { ok: !falhas.length, pareceres, falhas };
   } catch (e) {
     const msg = (e as Error).message ?? "falha";
     console.error("agente reativo", e);
