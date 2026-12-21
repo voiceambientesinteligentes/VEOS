@@ -1,0 +1,606 @@
+{
+  "setor": "posvenda",
+  "atualizado_em": "2026-12-21",
+  "niveis": {
+    "estrategico": [
+      {
+        "tema": "Arquitetura de serviço em camadas: garantia, manutenção preventiva, suporte recorrente e melhoria",
+        "o_que_um_senior_faz": "Separa claramente quatro ofertas que o cliente costuma misturar: garantia legal (por lei, não pode ser dispensada), garantia contratual (complementar, por escrito), manutenção preventiva (programada e cobrada) e suporte recorrente (SLA e mensalidade). Cada uma tem escopo, preço, tempo de resposta e custo de entrega próprios. Isso evita que cortesia vire obrigação e que a garantia legal seja confundida com assistência gratuita ilimitada.",
+        "como_fazer": [
+          "Escrever, em uma página, o que cada camada cobre, o que exclui e quem paga a mão de obra e o deslocamento",
+          "Alinhar com o CFO o custo médio por visita e a provisão de garantia (a Política V1 prevê provisão de 2 por cento)",
+          "Colocar na proposta de cada pedido a camada incluída e a opção de contrato de suporte",
+          "Revisar a cada trimestre os chamados para ver o que vira ajuste de produto, de escopo ou de contrato"
+        ],
+        "sinais_de_alerta": [
+          "Chamados pagos pela garantia que são mudança de uso ou nova solicitação",
+          "Cliente sem saber qual camada o cobre",
+          "Contrato de suporte com preço abaixo do custo de atender"
+        ],
+        "metricas": [
+          "Custo de garantia como percentual do faturamento do ano de entrega",
+          "Percentual de chamados fora de escopo atendidos sem cobrança",
+          "Receita recorrente mensal e custo para atender por contrato"
+        ]
+      },
+      {
+        "tema": "Gestão da relação com o arquiteto no pós-entrega e na crise",
+        "o_que_um_senior_faz": "Entende que o arquiteto avalia a VOICE pelo que o cliente final lembra um ano depois. Define um protocolo: o arquiteto é avisado de qualquer reclamação grave antes ou junto do cliente, recebe relatório de visita e crédito quando o projeto é publicado. Não passa por cima dele.",
+        "como_fazer": [
+          "Lista dos escritórios parceiros com o responsável de cada obra e canal de contato",
+          "Aviso ao arquiteto em P1 e P2 dentro do prazo combinado",
+          "Relatório trimestral por escritório: obras entregues, chamados, tempo médio de resolução, preventivas feitas",
+          "Pedir feedback do arquiteto no fim de cada obra e registrar"
+        ],
+        "sinais_de_alerta": [
+          "Arquiteto sabendo do problema pelo cliente",
+          "Escritório sem contato com a VOICE há mais de 6 meses após entrega",
+          "Reclamação publicada em rede social ou grupo do condomínio"
+        ],
+        "metricas": [
+          "Percentual de P1 e P2 com aviso ao arquiteto no prazo",
+          "Indicações recebidas por escritório após entrega",
+          "NPS do arquiteto como cliente (PROPOSTA)"
+        ]
+      },
+      {
+        "tema": "Política de recuperação de serviço e limites de cortesia",
+        "o_que_um_senior_faz": "Define de antemão o que o time pode oferecer ao cliente quando falhou (visita extra sem custo, desconto em preventiva, peça de cortesia) e o que precisa de aprovação do dono. Mede o custo da cortesia e a reação do cliente. Evita improviso que cria precedente.",
+        "como_fazer": [
+          "Tabela de compensações por gravidade e valor máximo por nível de aprovação (PROPOSTA a validar com o Fernando e com o CFO)",
+          "Registrar cada compensação com motivo e custo",
+          "Reunir mensalmente os casos para achar causa raiz comum",
+          "Acompanhar a nota do cliente após a compensação"
+        ],
+        "sinais_de_alerta": [
+          "Mesma compensação dada a todos os reclamantes",
+          "Técnico oferecendo desconto por conta própria",
+          "Cortesia sem registro e sem custo atribuído"
+        ],
+        "metricas": [
+          "Custo de recuperação por reclamação",
+          "Percentual de clientes recuperados que renovam ou indicam",
+          "Reincidência de reclamação em 90 dias"
+        ]
+      }
+    ],
+    "tatico": [
+      {
+        "tema": "Escolha de métrica de experiência por momento: NPS, CSAT e CES",
+        "o_que_um_senior_faz": "Usa cada métrica onde ela serve. NPS mede disposição de recomendar e vale para o relacionamento (após entrega e a cada 6 ou 12 meses). CSAT mede satisfação com uma interação ou entrega específica. CES (esforço do cliente) mede o quanto foi difícil resolver o problema e se aplica ao atendimento de um chamado. O artigo de Dixon, Freeman e Toman na HBR (2010) propôs o CES como melhor previsor de lealdade em atendimento, mas críticas apontam que a evidência é debatida; por isso usar como complemento e não como verdade única.",
+        "como_fazer": [
+          "NPS ao fechar a entrega técnica e depois por semestre; abrir um texto livre sobre o motivo",
+          "CSAT de 1 a 5 ao fechar cada chamado, em uma pergunta",
+          "CES opcional em chamados de P1 e P2: 'quão fácil foi resolver?'",
+          "Ligar para detratores em até 48 horas e registrar o aprendizado"
+        ],
+        "sinais_de_alerta": [
+          "Pesquisa longa demais, com baixa resposta",
+          "Nota usada para premiar técnico sem olhar o contexto",
+          "NPS alto com queixas em reuniões, sinal de viés de resposta"
+        ],
+        "metricas": [
+          "Taxa de resposta por tipo de pesquisa",
+          "NPS por escritório de arquitetura e por tipo de obra",
+          "CSAT médio e CES por prioridade do chamado"
+        ]
+      },
+      {
+        "tema": "Desenho de SLA por prioridade com OLA interno",
+        "o_que_um_senior_faz": "Escreve SLA que a operação consegue cumprir: tempos de primeira resposta e de resolução por prioridade, horário de cobertura, exceções (peça importada, falta de acesso, energia do cliente) e o que acontece quando o prazo estoura. Cria acordos internos de nível de serviço (OLA) com o time de campo, o estoque e a tecnologia para que a promessa ao cliente seja sustentada.",
+        "como_fazer": [
+          "Levantar o histórico: tempo real de resposta e de resolução por prioridade nos últimos 6 meses",
+          "Propor SLA com folga em relação à mediana, não igual",
+          "Definir contagem de relógio: pausa quando espera o cliente ou peça",
+          "Medir atingimento mensal e revisar o SLA a cada 6 meses"
+        ],
+        "sinais_de_alerta": [
+          "SLA vendido sem consultar a escala",
+          "Relógio que nunca para nem recomeça",
+          "SLA igual para todos os clientes sem diferença de contrato"
+        ],
+        "metricas": [
+          "Percentual de chamados dentro do SLA por prioridade",
+          "Tempo mediano de primeira resposta e de resolução",
+          "Custo médio por atendimento"
+        ]
+      },
+      {
+        "tema": "Calendário de manutenção preventiva por sistema e por contrato",
+        "o_que_um_senior_faz": "Transforma a preventiva em agenda concreta: quais itens (rede, Wi-Fi, central de automação, áudio e vídeo, câmeras, nobreaks, backups de configuração) em qual frequência, com qual relatório. Programa com o time de campo e vincula à renovação do contrato.",
+        "como_fazer": [
+          "Checklist por sistema com atualização de firmware, teste de backup, verificação de bateria, limpeza e revisão de configuração",
+          "Agendar a visita com 30 dias de antecedência e confirmar com o cliente e, se for o caso, com o arquiteto",
+          "Emitir relatório com fotos e recomendações priorizadas",
+          "Transformar achados em orçamento de melhoria quando fizer sentido"
+        ],
+        "sinais_de_alerta": [
+          "Preventiva vendida e não agendada",
+          "Mesmo defeito reaparecendo em visitas sucessivas",
+          "Relatório sem recomendação de ação"
+        ],
+        "metricas": [
+          "Percentual de preventivas realizadas no mês previsto",
+          "Chamados corretivos evitados (estimativa por comparação)",
+          "Receita adicional gerada por recomendação da preventiva"
+        ]
+      }
+    ],
+    "operacional": [
+      {
+        "tema": "Primeiro contato: coleta mínima de informações e proteção do prazo legal",
+        "o_que_um_senior_faz": "No primeiro contato registra data e hora exata da reclamação, descrição, sistema afetado, fotos e prioridade. Isso conta para provar a data da reclamação, que no CDC pode interromper o prazo de decadência (art. 26 §2º) e é a base da cobertura de garantia. Responde por escrito com protocolo.",
+        "como_fazer": [
+          "Registrar o chamado no sistema com protocolo e confirmar por escrito ao cliente",
+          "Perguntar e anotar: o que parou, desde quando, o que mudou, quem mexeu",
+          "Classificar a prioridade (P1 a P4) com critério objetivo",
+          "Avisar o prazo da próxima atualização"
+        ],
+        "sinais_de_alerta": [
+          "Reclamação feita por voz ou por mensagem sem registro",
+          "Cliente sem protocolo",
+          "Prioridade definida só por quem reclamou mais alto"
+        ],
+        "metricas": [
+          "Percentual de chamados com protocolo no primeiro contato",
+          "Tempo até a primeira resposta",
+          "Percentual de chamados reclassificados"
+        ]
+      },
+      {
+        "tema": "Fechamento do chamado com causa raiz e aprendizado para a base de conhecimento",
+        "o_que_um_senior_faz": "Só fecha quando o cliente confirma e quando a causa raiz está registrada (equipamento, configuração, uso, rede do cliente, instalação). Transforma o caso em artigo curto na base de conhecimento. Quando o problema vem de projeto ou instalação, devolve ao COO.",
+        "como_fazer": [
+          "Escrever a causa em uma linha com categoria padrão",
+          "Registrar a solução e o tempo gasto",
+          "Criar ou atualizar o artigo de conhecimento associado",
+          "Marcar casos que indiquem falha de projeto ou de peça para análise"
+        ],
+        "sinais_de_alerta": [
+          "Chamados fechados com 'resolvido' sem causa",
+          "Mesmo erro tratado de forma diferente por técnicos diferentes",
+          "Reabertura em até 7 dias"
+        ],
+        "metricas": [
+          "Taxa de reabertura",
+          "Percentual de chamados com causa raiz registrada",
+          "Artigos criados ou atualizados por mês"
+        ]
+      }
+    ],
+    "tecnico": [
+      {
+        "tema": "CDC: garantia legal, vício aparente e oculto, e como contar o prazo",
+        "o_que_um_senior_faz": "Usa o texto compilado do CDC e o manual da Senacon. Vício que torna o bem impróprio ou diminui o valor: art. 18, o fornecedor tem 30 dias para sanar; se não, o consumidor escolhe entre troca, restituição com correção ou abatimento; as partes podem pactuar prazo de conserto entre 7 e 180 dias (art. 18 §2º). Para serviço (art. 20): refazer sem custo, restituir ou abater. Prazos para reclamar (art. 26): 30 dias para serviço e produto não durável, 90 dias para durável, contados da entrega do produto ou do término do serviço; vício oculto conta do momento em que o defeito aparece. A reclamação feita ao fornecedor interrompe o prazo até resposta negativa inequívoca. Responsabilidade por danos (arts. 12 a 14): 5 anos da ciência do dano e do autor (art. 27). Garantia legal existe sem termo e não pode ser afastada (art. 24); cláusula que a reduz é proibida (art. 25). O manual da Senacon explica o critério da vida útil para vício oculto, sem prazo máximo no CDC.",
+        "como_fazer": [
+          "No chamado, anotar a data de entrega técnica, a data em que o defeito apareceu e a data da reclamação",
+          "Dividir o problema: equipamento (fabricante, importador e vendedor respondem de forma solidária), serviço de instalação (VOICE), uso inadequado pelo cliente",
+          "Se não houver conserto em 30 dias, avisar o dono antes de o cliente exigir troca ou restituição",
+          "Guardar prova de entrega de cartas com AR ou protocolo digital"
+        ],
+        "sinais_de_alerta": [
+          "Reparo em andamento há mais de 25 dias sem previsão",
+          "Cláusula que exclui responsabilidade por vício oculto",
+          "Termo de garantia que contradiz o CDC"
+        ],
+        "metricas": [
+          "Dias em aberto de cada reparo versus 30 dias do art. 18",
+          "Número de chamados com risco de ultrapassar o prazo",
+          "Reclamações formais (Procon ou consumidor.gov.br) por trimestre"
+        ]
+      },
+      {
+        "tema": "Termo de garantia contratual conforme o art. 50 do CDC",
+        "o_que_um_senior_faz": "Mantém um modelo de termo de garantia por escrito, padronizado, com o que cobre, o que não cobre, forma e local para acionar, prazo e custos que o cliente assume. O art. 50 diz que a garantia contratual complementa a legal e deve vir por escrito; o Procon-SP, em material consultado por busca, resume o mesmo. Entrega o termo preenchido junto com o manual de uso.",
+        "como_fazer": [
+          "Definir por sistema o prazo contratual (PROPOSTA a validar com o Fernando e o advogado)",
+          "Escrever exclusões em linguagem clara: mau uso, descarga elétrica, intervenção de terceiros, rede do cliente fora do padrão combinado",
+          "Informar como acionar (canal, protocolo, horário) e o que o cliente paga, se algo",
+          "Obter assinatura do cliente no termo de aceite da entrega técnica"
+        ],
+        "sinais_de_alerta": [
+          "Termo copiado de outra empresa sem revisão",
+          "Garantia contratual menor que a legal em algum ponto",
+          "Entrega sem assinatura do termo"
+        ],
+        "metricas": [
+          "Percentual de entregas com termo assinado",
+          "Chamados negados por exclusão contratual e reclamações decorrentes",
+          "Tempo para acionar a garantia"
+        ]
+      },
+      {
+        "tema": "Gestão de reclamações segundo a ISO 10002 e medição de satisfação segundo a ISO 10004",
+        "o_que_um_senior_faz": "Usa as normas como esqueleto, sem certificar: ISO 10002:2018 dá diretrizes para tratamento de reclamações de produtos e serviços (planejamento, operação, análise e melhoria); a ISO 10004:2018 trata de definir e implementar processos para monitorar e medir a satisfação do cliente, com foco no cliente externo. Esses resumos vêm de catálogos e índices públicos; o texto completo é pago e não foi lido.",
+        "como_fazer": [
+          "Canal único e visível para reclamação, com protocolo e prazo de resposta",
+          "Classificar, investigar, responder, corrigir e registrar o aprendizado",
+          "Analisar as reclamações trimestralmente por causa",
+          "Definir objetivo, escopo e frequência da medição de satisfação"
+        ],
+        "sinais_de_alerta": [
+          "Reclamações tratadas só por quem recebeu",
+          "Nenhum relatório de causas",
+          "Medição de satisfação sem ação posterior"
+        ],
+        "metricas": [
+          "Reclamações por 100 clientes ativos",
+          "Tempo médio para resposta definitiva",
+          "Percentual de reclamações com ação corretiva registrada"
+        ]
+      }
+    ]
+  },
+  "playbooks": [
+    {
+      "nome": "Reparo próximo de 30 dias (art. 18 do CDC)",
+      "quando_usar": "Quando um equipamento em reparo chega a 20 dias sem solução",
+      "passos": [
+        "Verificar o status junto ao fornecedor, fabricante ou importador",
+        "Avisar o dono e o CFO do risco de o cliente exigir troca, restituição ou abatimento depois de 30 dias",
+        "Oferecer ao cliente um equipamento reserva quando houver",
+        "Registrar por escrito a atualização e o novo prazo",
+        "Considerar prazo pactuado de 7 a 180 dias com anuência expressa do cliente (art. 18 §2º)"
+      ],
+      "entregavel": "Plano de ação com data limite e opção de reserva ou troca",
+      "erros_comuns": [
+        "Deixar o cliente sem informação",
+        "Prometer prazo sem confirmar com o fornecedor",
+        "Ignorar que o reparo de importado costuma levar mais de 30 dias"
+      ]
+    },
+    {
+      "nome": "Definição de escopo de um contrato de suporte",
+      "quando_usar": "Evento contrato_suporte.criado ou antes de assinar",
+      "passos": [
+        "Listar os sistemas cobertos e os excluídos",
+        "Definir horário de cobertura, canais e tempos de resposta por prioridade",
+        "Definir visitas preventivas incluídas e deslocamentos",
+        "Definir exclusões e o que será cobrado à parte",
+        "Conferir se o valor mensal cobre o custo de atendimento e o plantão (com CFO e CHRO)"
+      ],
+      "entregavel": "Minuta de escopo e SLA com custo e capacidade calculados",
+      "erros_comuns": [
+        "SLA de 24 por 7 sem escala de plantão",
+        "Escopo genérico que cobre tudo",
+        "Preço igual para residências de complexidades diferentes"
+      ]
+    },
+    {
+      "nome": "Triagem de primeira linha com meta de resolução no primeiro contato",
+      "quando_usar": "Para reduzir visitas desnecessárias",
+      "passos": [
+        "Montar roteiro de perguntas por sistema (rede, áudio, iluminação, câmeras)",
+        "Verificar acesso remoto autorizado e logs",
+        "Fazer reinício guiado e verificação de configuração",
+        "Escalar com informação completa se não resolver",
+        "Medir o percentual resolvido sem visita"
+      ],
+      "entregavel": "Roteiros de triagem e meta de resolução remota",
+      "erros_comuns": [
+        "Enviar técnico sem diagnóstico prévio",
+        "Fazer acesso remoto sem consentimento e sem registro",
+        "Não anotar o que foi tentado"
+      ]
+    },
+    {
+      "nome": "Visita de pós-entrega (30 e 90 dias)",
+      "quando_usar": "Após cada entrega técnica",
+      "passos": [
+        "Agendar com o cliente e, quando houver, com o arquiteto",
+        "Rodar o checklist do sistema",
+        "Coletar sugestões de ajuste de cenas e uso",
+        "Pedir NPS e abrir ponto de indicação",
+        "Registrar problemas abertos e prazos"
+      ],
+      "entregavel": "Relatório de visita e pesquisa NPS",
+      "erros_comuns": [
+        "Visita só comercial, sem checar nada",
+        "Não registrar ajustes combinados",
+        "Esquecer de avisar o arquiteto"
+      ]
+    },
+    {
+      "nome": "Comunicação durante um incidente de P1",
+      "quando_usar": "Casa sem rede, segurança parada ou central fora do ar",
+      "passos": [
+        "Confirmar o impacto e a segurança do cliente",
+        "Dar um primeiro retorno em minutos e avisar o próximo horário de atualização",
+        "Acionar o técnico de plantão e o arquiteto",
+        "Atualizar o cliente no horário combinado mesmo sem novidade",
+        "Após resolver, mandar resumo com causa e prevenção"
+      ],
+      "entregavel": "Linha do tempo do incidente e resumo ao cliente",
+      "erros_comuns": [
+        "Silêncio por horas",
+        "Mensagens técnicas demais",
+        "Não registrar a causa"
+      ]
+    },
+    {
+      "nome": "Post-mortem sem culpa de um incidente grave",
+      "quando_usar": "Após P1 ou quando houve dano ao cliente",
+      "passos": [
+        "Reunir a linha do tempo e as evidências em até 3 dias",
+        "Usar modelo de post-mortem (por exemplo os modelos coletados em dastergon/postmortem-templates, CC0)",
+        "Separar fatos, causas contribuintes e o que funcionou",
+        "Definir ações com dono e prazo",
+        "Compartilhar o aprendizado com equipe, COO e CIO"
+      ],
+      "entregavel": "Documento curto com ações acompanhadas",
+      "erros_comuns": [
+        "Procurar culpado",
+        "Ações genéricas sem dono",
+        "Não voltar para verificar se foram feitas"
+      ]
+    },
+    {
+      "nome": "Plano de retenção de contrato de suporte",
+      "quando_usar": "90 dias antes da renovação e sempre que o uso cair",
+      "passos": [
+        "Calcular saúde do contrato: chamados, preventivas feitas, NPS, atrasos de pagamento",
+        "Marcar uma conversa com o cliente antes de falar de preço",
+        "Apresentar o que foi entregue no período em números",
+        "Propor ajuste de escopo se o cliente não usa o que paga",
+        "Registrar motivo de cancelamento quando ocorrer"
+      ],
+      "entregavel": "Relatório de valor e proposta de renovação",
+      "erros_comuns": [
+        "Falar de reajuste sem mostrar valor",
+        "Descobrir o cancelamento na data",
+        "Não perguntar o motivo"
+      ]
+    },
+    {
+      "nome": "Manutenção da base de conhecimento viva",
+      "quando_usar": "Todo mês",
+      "passos": [
+        "Listar os 10 assuntos mais frequentes dos chamados",
+        "Verificar se existe artigo curto e atualizado para cada um",
+        "Escrever ou ajustar o artigo no momento em que o chamado fecha",
+        "Remover artigos antigos e marcar versão do firmware ou do produto",
+        "Medir uso por técnicos e por clientes"
+      ],
+      "entregavel": "Base de artigos com dono e data de revisão",
+      "erros_comuns": [
+        "Artigo longo que ninguém lê",
+        "Conhecimento só na cabeça do técnico sênior",
+        "Não ligar o artigo ao produto e à versão"
+      ]
+    },
+    {
+      "nome": "Resposta formal a reclamação em órgão de defesa do consumidor",
+      "quando_usar": "Notificação do Procon ou reclamação no consumidor.gov.br",
+      "passos": [
+        "Avisar o dono e reunir o histórico completo do chamado e do contrato",
+        "Conferir a data da entrega e a data da primeira reclamação",
+        "Preparar resposta objetiva e proposta de solução dentro do que o CDC garante",
+        "Validar com o advogado se houver pedido de indenização",
+        "Registrar o desfecho e a causa raiz"
+      ],
+      "entregavel": "Resposta documentada e plano de correção",
+      "erros_comuns": [
+        "Responder no prazo curto sem pesquisar",
+        "Negar o que o CDC garante",
+        "Não corrigir a causa"
+      ]
+    },
+    {
+      "nome": "Visita ao cliente novo para ajuste de expectativa do plano de suporte",
+      "quando_usar": "Evento cliente.criado quando há projeto em vista",
+      "passos": [
+        "Entender o uso da casa e o grau de dependência dos sistemas",
+        "Explicar as camadas: garantia legal, contratual, preventiva e suporte",
+        "Combinar canais e horários de atendimento",
+        "Registrar contatos autorizados e acesso remoto",
+        "Oferecer plano de suporte compatível"
+      ],
+      "entregavel": "Ficha de suporte do cliente com contatos, sistemas e plano",
+      "erros_comuns": [
+        "Prometer o que o contrato não tem",
+        "Não definir quem autoriza o acesso remoto",
+        "Esquecer de envolver o arquiteto"
+      ]
+    }
+  ],
+  "decisoes_tipicas": [
+    {
+      "situacao": "Cliente pede troca de um equipamento importado que está em reparo há 35 dias",
+      "criterio": "O art. 18 dá ao consumidor a escolha de troca, restituição ou abatimento se o vício não for sanado em 30 dias, salvo prazo pactuado de 7 a 180 dias; levar ao dono os custos de cada saída",
+      "armadilha": "Insistir no prazo do fabricante e ignorar que a responsabilidade perante o cliente também é da VOICE"
+    },
+    {
+      "situacao": "Defeito aparece 10 meses após a entrega e o termo contratual era de 12 meses",
+      "criterio": "Cobrir pela garantia contratual; mesmo fora dela, verificar vício oculto pela garantia legal e pela vida útil esperada",
+      "armadilha": "Negar porque 90 dias já passaram sem considerar que o prazo conta do aparecimento do vício oculto"
+    },
+    {
+      "situacao": "Cliente quer cobrir um falso alarme causado por energia da rede",
+      "criterio": "Verificar a exclusão do termo (descarga elétrica, rede do cliente) e a evidência; oferecer visita paga ou proteção adicional",
+      "armadilha": "Atender de graça por pressão e criar precedente"
+    },
+    {
+      "situacao": "Chamado do arquiteto sobre problema que o cliente final não percebeu",
+      "criterio": "Tratar como P2, resolver rápido e informar o cliente se houver impacto; manter o arquiteto informado",
+      "armadilha": "Ignorar porque o cliente final não reclamou"
+    },
+    {
+      "situacao": "Cliente quer cancelar o contrato de suporte porque 'nunca usa'",
+      "criterio": "Mostrar valor das preventivas e dos monitoramentos feitos; se o uso é baixo, propor plano menor em vez de perder o cliente",
+      "armadilha": "Manter o preço e insistir na cláusula de fidelidade"
+    },
+    {
+      "situacao": "Peça crítica sem estoque e sem previsão de fornecedor",
+      "criterio": "Avaliar o equipamento reserva, o aviso ao cliente e a compra de contingência com o COO e o CFO",
+      "armadilha": "Esperar o fornecedor sem avisar o cliente"
+    }
+  ],
+  "perguntas_de_diagnostico": [
+    "Qual é a data da entrega técnica e a data em que o cliente percebeu o problema pela primeira vez?",
+    "O defeito é aparente ou oculto, e a reclamação já foi feita por escrito?",
+    "O problema está no equipamento, na instalação, na configuração, no uso ou na rede do cliente?",
+    "Qual prioridade P1 a P4 e qual é o SLA do contrato desse cliente?",
+    "Existe equipamento reserva ou outra forma de manter o cliente funcionando?",
+    "O arquiteto foi avisado e qual é o histórico dele com esse cliente?",
+    "O contrato de suporte tem escala que sustente o tempo de resposta prometido?",
+    "Quais chamados semelhantes ocorreram nos últimos 90 dias e qual foi a causa?",
+    "O artigo da base de conhecimento já cobre esse caso?",
+    "Há risco de reclamação em órgão de defesa do consumidor ou exposição pública?"
+  ],
+  "benchmarks": [
+    {
+      "indicador": "Prazo para reclamar de vício aparente ou de fácil constatação (CDC art. 26)",
+      "faixa": "30 dias para serviço e produto não durável; 90 dias para durável; vício oculto conta do momento em que fica evidenciado",
+      "fonte_url": "https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm",
+      "observacao": "Texto compilado do CDC; a reclamação ao fornecedor obsta o prazo até resposta negativa (art. 26 §2º)"
+    },
+    {
+      "indicador": "Prazo para sanar o vício (CDC art. 18 §1º e §2º)",
+      "faixa": "30 dias; prazo pactuado entre 7 e 180 dias com anuência do consumidor",
+      "fonte_url": "https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm",
+      "observacao": "Esgotado o prazo, o consumidor escolhe entre substituição, restituição com correção ou abatimento; em casos graves a escolha é imediata"
+    },
+    {
+      "indicador": "Prazo para pedir indenização por dano de produto ou serviço (CDC art. 27)",
+      "faixa": "5 anos, contados do conhecimento do dano e de sua autoria",
+      "fonte_url": "https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm",
+      "observacao": "Aplica-se a danos (fato do produto ou serviço), não ao vício de qualidade"
+    },
+    {
+      "indicador": "Direito de arrependimento (CDC art. 49)",
+      "faixa": "7 dias para contratos fora do estabelecimento, com restituição imediata",
+      "fonte_url": "https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm",
+      "observacao": "Relevante para venda em casa do cliente ou à distância; verificar com o advogado como se aplica a projeto sob medida"
+    },
+    {
+      "indicador": "Início da garantia legal em vício oculto (nota técnica DPDC citada no manual da Senacon)",
+      "faixa": "Começa a correr apenas após a constatação do vício; sem prazo máximo fixo, vale o critério da vida útil",
+      "fonte_url": "https://www.gov.br/mj/pt-br/assuntos/seus-direitos/consumidor/escola-nacional-endc/biblioteca/manuais/manual-do-direito-do-consumidor.pdf/@@download/file",
+      "observacao": "Texto extraído localmente do PDF oficial; orientação administrativa, o juiz decide caso a caso"
+    }
+  ],
+  "especifico_vertical": [
+    "A garantia do equipamento (fabricante ou importador) e a garantia da instalação (VOICE) são distintas: o termo deve separar claramente as duas",
+    "Em casas de alto padrão, o cliente espera ajuste fino de cenas e de interface depois da entrega: reservar a visita de 30 dias e dizer que ajuste de uso não é defeito",
+    "Rede e Wi-Fi da casa são o ponto mais citado nos chamados de automação; incluir diagnóstico de rede em toda triagem",
+    "Contrato de suporte para obra com governança do arquiteto: prever quem autoriza mudanças e quem paga",
+    "Equipamento importado leva mais tempo de reparo; informar ao cliente desde a venda e manter reserva dos itens críticos",
+    "Fim de obra e mudança do cliente geram pico de chamados: reforçar escala nas duas primeiras semanas após a entrega",
+    "Acesso remoto às casas exige consentimento, registro e senhas separadas por cliente (integrar com o CIO)",
+    "Moradores diferentes do contratante (família, caseiro, gerente predial) acionam o suporte: cadastrar contatos autorizados"
+  ],
+  "repositorios_e_fontes": [
+    {
+      "nome": "CDC (Lei 8.078/1990) texto compilado, arts. 12 a 14, 18 a 20, 24 a 27, 49 e 50",
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm",
+      "tipo": "norma",
+      "licenca": "Documento oficial público",
+      "o_que_aproveitei": "Prazos de sanar vício, de reclamar e de indenizar; garantia legal e termo contratual",
+      "observacao": "Leitura por resumo; conferir o texto antes de redigir cláusulas"
+    },
+    {
+      "nome": "Manual de Direito do Consumidor, Senacon e Escola Nacional de Defesa do Consumidor",
+      "url": "https://www.gov.br/mj/pt-br/assuntos/seus-direitos/consumidor/escola-nacional-endc/biblioteca/manuais/manual-do-direito-do-consumidor.pdf/@@download/file",
+      "tipo": "docs",
+      "licenca": "Documento oficial público",
+      "o_que_aproveitei": "Critério da vida útil, início do prazo em vício oculto, dica de usar AR para provar reclamação",
+      "observacao": "PDF extraído com pdftotext; de caráter orientativo"
+    },
+    {
+      "nome": "ISO 10002:2018 Gestão da qualidade: satisfação do cliente, diretrizes para tratamento de reclamações",
+      "url": "https://www.iso.org/standard/71580.html",
+      "tipo": "norma",
+      "licenca": "Norma paga (ISO)",
+      "o_que_aproveitei": "Apenas o escopo conforme resultado de busca e catálogo; a página da ISO retornou erro 403 para mim",
+      "observacao": "Texto completo da norma não lido"
+    },
+    {
+      "nome": "ISO 10004:2018 Diretrizes para monitoramento e medição da satisfação do cliente",
+      "url": "https://www.iso.org/standard/71582.html",
+      "tipo": "norma",
+      "licenca": "Norma paga (ISO)",
+      "o_que_aproveitei": "Escopo e índice conforme resultados públicos de catálogo",
+      "observacao": "Texto completo não lido; página oficial não aberta"
+    },
+    {
+      "nome": "dastergon/postmortem-templates",
+      "url": "https://github.com/dastergon/postmortem-templates",
+      "tipo": "github",
+      "licenca": "CC0-1.0",
+      "o_que_aproveitei": "Coletânea de modelos de relatório de incidente (livro SRE do Google, entre outros) para adaptar ao post-mortem de P1",
+      "observacao": "Foco em TI; usei só a ideia da estrutura"
+    },
+    {
+      "nome": "danluu/post-mortems",
+      "url": "https://github.com/danluu/post-mortems",
+      "tipo": "github",
+      "licenca": "Sem licença declarada na API do GitHub",
+      "o_que_aproveitei": "Apenas a ideia de manter uma coleção de casos reais para aprendizado; não copiei texto",
+      "observacao": "Não li o conteúdo detalhado"
+    },
+    {
+      "nome": "zammad/zammad",
+      "url": "https://github.com/zammad/zammad",
+      "tipo": "github",
+      "licenca": "AGPL-3.0",
+      "o_que_aproveitei": "Metadados confirmados (helpdesk open source, atualizado em dez/2026); referência de modelo de ticket, SLA e base de conhecimento",
+      "observacao": "Não li o código; AGPL exige cuidado se for usar o software"
+    },
+    {
+      "nome": "freescout-help-desk/freescout",
+      "url": "https://github.com/freescout-help-desk/freescout",
+      "tipo": "github",
+      "licenca": "AGPL-3.0",
+      "o_que_aproveitei": "Metadados confirmados; alternativa leve de caixa compartilhada para pequeno porte",
+      "observacao": "Avaliação pendente; AGPL"
+    },
+    {
+      "nome": "glpi-project/glpi",
+      "url": "https://github.com/glpi-project/glpi",
+      "tipo": "github",
+      "licenca": "GPL-3.0",
+      "o_que_aproveitei": "Metadados confirmados; referência de gestão de ativos e chamados em padrão ITIL",
+      "observacao": "Não li o código nem a documentação"
+    },
+    {
+      "nome": "Harvard Business Review: Stop Trying to Delight Your Customers (Dixon, Freeman, Toman, 2010)",
+      "url": "https://store.hbr.org/product/stop-trying-to-delight-your-customers/R1007L?searchid=0",
+      "tipo": "artigo",
+      "licenca": "Conteúdo protegido, só ideias resumidas",
+      "o_que_aproveitei": "Origem do Customer Effort Score e crítica sobre sua evidência, a partir de resumos de busca",
+      "observacao": "Artigo completo não lido; críticas encontradas em CallCentreHelper"
+    }
+  ],
+  "exemplos_de_parecer": [
+    {
+      "evento": "contrato_suporte.criado",
+      "cenario": "EXEMPLO ILUSTRATIVO. Contrato SUP-0034, valor_mensal R$ 1.800, escopo: 'suporte total a todos os sistemas, atendimento 24 horas, resposta em 1 hora, visitas ilimitadas'. contratos_de_suporte: ticket médio histórico de 14 chamados por mês por cliente de porte parecido, custo médio por visita R$ 320 (cenário). equipe_e_horas: nenhum plantão cadastrado.",
+      "parecer_ideal": "Conferi SUP-0034 com contratos_de_suporte e equipe_e_horas.\n1. O escopo diz visitas ilimitadas e 24 horas; sem teto de visitas, o custo é aberto. Pelo histórico, clientes parecidos geram 14 chamados por mês.\n2. Se metade virar visita ao custo médio de R$ 320, o gasto passa de R$ 2.200 por mês contra uma mensalidade de R$ 1.800 (conta de ordem de grandeza com dados da ferramenta).\n3. Não há escala de plantão para sustentar resposta em 1 hora fora do horário.\n4. O texto não separa garantia legal e contratual de suporte pago, o que pode levar o cliente a esperar cobertura gratuita de defeitos.\nO custo de entrega é inferência a partir do histórico, não valor confirmado pelo CFO.\nRecomendo ao dono: limitar visitas por mês, definir exclusões e confirmar a escala com o CHRO antes de assinar.\nVEREDITO: CRITICO",
+      "por_que_e_bom": "Mostra a conta com números de ferramenta e deixa claro o que é inferência; liga o escopo à capacidade (CHRO) e ao custo (CFO); o crítico aparece porque a obrigação aberta supera a mensalidade, e traz próximos passos concretos."
+    },
+    {
+      "evento": "contrato_suporte.criado",
+      "cenario": "EXEMPLO ILUSTRATIVO. Contrato SUP-0035, valor_mensal R$ 3.200; escopo claro: 2 preventivas por ano, 6 horas de suporte remoto e 2 visitas corretivas por mês, resposta em 4 horas úteis, exclusões descritas; plantão não incluído. contratos_de_suporte: custo médio por visita R$ 320.",
+      "parecer_ideal": "Conferi SUP-0035 com contratos_de_suporte.\n1. Escopo mensurável: 2 preventivas por ano, 2 corretivas por mês, resposta em 4 horas úteis.\n2. Custo máximo estimado das visitas incluídas: 2 por mês a R$ 320, ou R$ 640 por mês, mais 6 horas remotas, bem abaixo da mensalidade de R$ 3.200 (estimativa, o CFO precisa validar a hora).\n3. Exclusões e horário de cobertura estão escritos; sem promessa de plantão.\n4. Falta somente confirmar o aviso ao arquiteto responsável pela obra.\nVEREDITO: OK",
+      "por_que_e_bom": "Mostra que escopo bem definido não precisa de alerta; faz a conta, marca o que o CFO precisa validar e cita a única pendência."
+    },
+    {
+      "evento": "cliente.criado",
+      "cenario": "EXEMPLO ILUSTRATIVO. Cliente CLI-0302, residência em Itajaí, indicado pelo escritório de arquitetura Arq-17; sem pedido ainda. contratos_de_suporte e pendencias_e_agenda: nenhum chamado ou contrato.",
+      "parecer_ideal": "Conferi CLI-0302 com contratos_de_suporte e pendencias_e_agenda.\n1. Cliente novo indicado pelo escritório Arq-17; sem pedido, contrato ou chamado ainda.\n2. Falta registrar os contatos autorizados (quem pode pedir suporte e liberar acesso remoto) e o responsável do escritório.\nSem histórico para avaliar risco de pós-venda. Quando houver pedido, preparo a ficha de suporte e o plano de garantia.\nVEREDITO: SEM_DADOS",
+      "por_que_e_bom": "Não inventa risco; aponta a única lacuna útil (contatos autorizados e vínculo com o arquiteto) e diz quando volta a olhar."
+    },
+    {
+      "evento": "pedido.criado",
+      "cenario": "EXEMPLO ILUSTRATIVO. Pedido PED-0455, R$ 240.000, casa nova com automação completa, áudio multiambiente e CFTV, 4 fases. A proposta menciona 'garantia de 5 anos para todo o sistema'. Não há termo de garantia no registro do pedido nem contrato de suporte associado.",
+      "parecer_ideal": "Conferi PED-0455 com pedidos_e_recebiveis e contratos_de_suporte.\n1. A proposta promete garantia de 5 anos para todo o sistema; não achei termo de garantia nem escopo escrito no pedido.\n2. A garantia legal existe sem termo (CDC art. 24), mas a promessa de 5 anos é contratual e deve ser escrita nos termos do art. 50: o que cobre, como acionar, prazo e custos do cliente. Garantias de fabricantes costumam ser menores (não verifiquei fabricantes aqui).\n3. Sem contrato de suporte associado: quem atende depois da entrega ainda não está definido.\nO risco financeiro da promessa de 5 anos é para o CFO avaliar; a provisão da política é 2 por cento.\nPróximo passo ao dono: redigir o termo antes da assinatura, separar garantia da instalação e do equipamento e oferecer o plano de suporte.\nVEREDITO: ATENCAO",
+      "por_que_e_bom": "Liga a promessa comercial ao CDC sem inventar valor de provisão ou cobertura de fabricante, cita a política vigente, deixa claro o que não verificou e dá próximo passo."
+    },
+    {
+      "evento": "orcamento.criado",
+      "cenario": "EXEMPLO ILUSTRATIVO. Orçamento ORC-0820 v2, R$ 58.000, sem item de entrega técnica, sem item de treinamento do cliente e sem menção a garantia; cliente final novo, com projeto de arquiteto externo.",
+      "parecer_ideal": "Conferi ORC-0820 v2 com orcamento_do_veos.\n1. Não há linha de entrega técnica nem treinamento do usuário no orçamento; sem isso, a visita de 30 dias e o termo de aceite ficam sem escopo e sem custo.\n2. Não há texto de garantia; recomendo anexar o termo (art. 50 do CDC) com prazo do fabricante separado do prazo da instalação.\n3. Não conferi preço nem margem (setor financeiro).\nSugestão: incluir entrega técnica e opção de plano de suporte. Isto é uma recomendação do setor e não uma exigência da política.\nVEREDITO: ATENCAO",
+      "por_que_e_bom": "Fica no seu setor, aponta o que falta como lacuna de escopo e não como erro, não opina sobre preço e diz o que sugere."
+    }
+  ]
+}

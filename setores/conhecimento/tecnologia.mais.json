@@ -1,0 +1,576 @@
+{
+  "setor": "tecnologia",
+  "atualizado_em": "2026-12-21",
+  "niveis": {
+    "estrategico": [
+      {
+        "tema": "Reputação de e-mail como ativo do canal arquiteto",
+        "o_que_um_senior_faz": "Trata a entregabilidade do domínio da VOICE como patrimônio, porque proposta e cadência para arquitetos dependem de e-mail. Conhece as regras públicas dos grandes provedores: o Google exige SPF ou DKIM de todos os remetentes, SPF, DKIM e DMARC de quem envia mais de 5.000 mensagens por dia, taxa de spam no Postmaster Tools abaixo de 0,30% (recomenda ficar abaixo de 0,10%), cancelamento com um clique em mensagens de marketing de remetentes de volume e DNS reverso e TLS válidos. A VOICE envia pouco volume, mas segue as boas práticas para não ser tratada como spam.",
+        "como_fazer": [
+          "Manter SPF e DKIM alinhados ao domínio do From, DKIM com chave de 2048 bits quando o provedor suportar (o Google exige no mínimo 1024)",
+          "Publicar DMARC em modo none com relatórios agregados, analisar e só depois evoluir para quarantine e reject, seguindo a ordem recomendada pela dmarc.org",
+          "Separar e-mail transacional (proposta, contrato) de campanha em subdomínios ou remetentes diferentes (PROPOSTA a validar)",
+          "Incluir link de descadastro claramente visível em toda mensagem de marketing e honrar em até poucos dias",
+          "Acompanhar a taxa de spam e as devoluções semanalmente"
+        ],
+        "sinais_de_alerta": [
+          "Taxa de spam no Postmaster Tools acima de 0,10%",
+          "Aumento de devoluções ou bloqueios em uma semana",
+          "Mudança de ferramenta de envio sem atualizar SPF e DKIM",
+          "Lista de contatos comprada ou raspada sem consentimento"
+        ],
+        "metricas": [
+          "Taxa de spam relatada",
+          "Taxa de devolução e de bloqueio",
+          "Percentual de mensagens que passam em SPF, DKIM e DMARC alinhados"
+        ]
+      },
+      {
+        "tema": "Resposta a incidente alinhada ao NIST SP 800-61 Rev. 3 e à comunicação à ANPD",
+        "o_que_um_senior_faz": "Une o método de resposta a incidentes (preparar, detectar, responder, recuperar, melhorar) ao dever legal. O NIST SP 800-61 Rev. 3 (abril de 2025) integra resposta a incidentes à gestão de risco e é um perfil do CSF 2.0. A ANPD diz que a comunicação é devida quando o incidente está confirmado, envolve dados pessoais da LGPD e pode causar risco ou dano relevante aos titulares, em 3 dias úteis, pelo controlador; o operador avisa o controlador sem demora injustificada. Para clientes da VOICE, é preciso saber se a VOICE é controladora ou operadora em cada fluxo.",
+        "como_fazer": [
+          "Definir níveis de severidade e prazos de resposta, por exemplo usando a matriz P1 a P4 do repositório aws-samples (15 min, 1 h, 4 h, 24 h) como ponto de partida reescrito para a VOICE",
+          "Mapear quais dados pessoais a VOICE trata como controladora (clientes, arquitetos, equipe) e quais como operadora (dados dentro da casa do cliente)",
+          "Preparar modelo de comunicação ao titular com natureza dos dados, medidas, riscos, data de ciência e contato do encarregado, como a ANPD lista",
+          "Ter o contato do advogado e do encarregado à mão e testar o fluxo em simulado",
+          "Após o incidente, fazer revisão sem culpa e atualizar o playbook"
+        ],
+        "sinais_de_alerta": [
+          "Ninguém sabe se a VOICE é controladora ou operadora",
+          "Incidente conhecido há mais de 1 dia útil sem registro",
+          "Tentar resolver sozinho e só avisar o dono depois de dias"
+        ],
+        "metricas": [
+          "Tempo entre ciência e classificação do incidente",
+          "Incidentes com revisão pós-incidente concluída",
+          "Simulados por ano"
+        ]
+      },
+      {
+        "tema": "Arquitetura de acesso remoto sem exposição (cliente e VOICE)",
+        "o_que_um_senior_faz": "Impede a abertura de portas para a internet nas casas de clientes. A Control4 recomenda VPN quando é preciso acesso remoto além do que o OvrC entrega e evitar o encaminhamento de portas, e manda desativar PPTP. O Home Assistant orienta backup em outro sistema e fora do local. O sênior define um padrão: acesso remoto por VPN ou serviço de acesso criptografado com MFA, sem porta aberta, com registro de quem acessa.",
+        "como_fazer": [
+          "Proibir encaminhamento de portas como padrão; registrar exceção com aprovação do dono",
+          "Usar VPN com MFA ou o serviço remoto do fabricante com autenticação forte",
+          "Desativar protocolos legados como PPTP e usuários e senhas padrão",
+          "Registrar quem tem acesso remoto a cada casa e rever a cada trimestre"
+        ],
+        "sinais_de_alerta": [
+          "Câmera ou painel acessível pelo IP público",
+          "Senha única compartilhada entre técnicos",
+          "Acesso remoto de ex-funcionário ainda ativo"
+        ],
+        "metricas": [
+          "Casas com porta aberta (meta: zero)",
+          "Acessos remotos revisados no trimestre"
+        ]
+      }
+    ],
+    "tatico": [
+      {
+        "tema": "Backup de casa e de VEOS com cópia fora do local",
+        "o_que_um_senior_faz": "Define o backup por sistema e testa a restauração. A documentação do Home Assistant diz que os backups automáticos podem ser diários, com retenção configurável (a configuração recomendada guarda os últimos 3), são criptografados por padrão e a chave vem no kit de emergência que deve ser guardado com segurança; recomenda manter uma cópia em outro sistema e, de preferência, uma fora do local; avisa que a restauração pode levar cerca de 45 minutos em instalação grande e exige internet e ao menos 2 GB livres em HAOS. O sênior leva esse raciocínio para os demais sistemas e para o VEOS.",
+        "como_fazer": [
+          "Listar sistemas por casa (controlador de automação, rede, câmeras, áudio) e o método de backup de cada um",
+          "Definir retenção, local da segunda cópia e responsável",
+          "Guardar o kit de chave de criptografia separado do backup",
+          "Testar a restauração em um equipamento de bancada pelo menos uma vez por ano e anotar o tempo",
+          "Registrar a regra 3-2-1 (3 cópias, 2 mídias, 1 fora do local) como meta interna; fonte pública aberta por mim sobre ela não foi encontrada nesta rodada, tratar como boa prática comum e não como citação"
+        ],
+        "sinais_de_alerta": [
+          "Backup só no mesmo equipamento",
+          "Chave de criptografia perdida",
+          "Nunca foi feita restauração de teste"
+        ],
+        "metricas": [
+          "Sistemas com backup recente e cópia externa",
+          "Tempo medido de restauração",
+          "Testes de restauração por ano"
+        ]
+      },
+      {
+        "tema": "Gestão de severidade e escalonamento de chamados",
+        "o_que_um_senior_faz": "Evita que tudo seja urgente. Usa uma matriz curta de severidade e regras de escalonamento (por exemplo: credencial exposta publicamente sobe prioridade; vários contas comprometidas viram P1). Reescreve a matriz do repositório aws-samples (que traz P1 a P4 com prazos de resposta de 15 min, 1 h, 4 h e 24 h) para a realidade de uma empresa pequena, sem 24x7.",
+        "como_fazer": [
+          "Adotar quatro níveis com exemplos concretos da VOICE",
+          "Definir horário comercial e plantão combinado apenas para P1 (PROPOSTA, depende de custo e do dono)",
+          "Registrar cada chamado com severidade, hora, causa e ação",
+          "Rever a matriz depois de cada incidente"
+        ],
+        "sinais_de_alerta": [
+          "Tudo marcado como urgente",
+          "Chamado crítico sem dono",
+          "Sem registro do tempo de resposta"
+        ],
+        "metricas": [
+          "Tempo de resposta por severidade",
+          "Chamados reabertos"
+        ]
+      }
+    ],
+    "operacional": [
+      {
+        "tema": "Rotina de e-mail com problema (voltou, spam, descadastro, bloqueado)",
+        "o_que_um_senior_faz": "Dá a cada tipo de ocorrência uma ação diferente. Devolução (bounce) pede correção do endereço e retirada da lista; spam pede revisão de conteúdo, frequência e lista; descadastro pede honrar o pedido sem demora; bloqueio pede verificar SPF, DKIM, DMARC, reputação do IP e do domínio e o erro técnico devolvido pelo servidor. O erro 4.7.28 do Gmail, citado pelo Google, indica cota excedida e pede esperar ao menos 10 minutos antes de tentar de novo.",
+        "como_fazer": [
+          "Registrar o tipo, o destinatário (sem expor dado desnecessário), a data e o código de erro",
+          "Retirar da cadência quem devolveu de forma permanente ou pediu descadastro",
+          "Se houver mais de uma ocorrência de bloqueio em um dia, pausar envios em massa e verificar autenticação",
+          "Verificar o estado de SPF, DKIM e DMARC com a ferramenta de DNS e com o painel do provedor, e reportar ao dono",
+          "Reiniciar o envio devagar, com pequenos lotes, depois de corrigir"
+        ],
+        "sinais_de_alerta": [
+          "Vários bloqueios do mesmo provedor em 24 horas",
+          "Descadastro não honrado",
+          "Aumento súbito de spam depois de mudança de texto ou de lista"
+        ],
+        "metricas": [
+          "Ocorrências por tipo na semana",
+          "Tempo para retirar descadastro da lista"
+        ]
+      },
+      {
+        "tema": "Higiene de logs e registro de ações sensíveis",
+        "o_que_um_senior_faz": "Registra o que ajuda a investigar e nunca registra segredo. O OWASP Logging Cheat Sheet diz para registrar autenticações bem-sucedidas e falhas, falhas de autorização, erros, início e parada de sistemas e ações de alto risco (administração de usuários, uso de contas privilegiadas, acesso a dados sensíveis, importação e exportação), com data, origem, identidade, evento e resultado; e para nunca registrar senhas, chaves, tokens, identificadores de sessão em texto puro, dados de cartão e dados pessoais sensíveis sem proteção. Também pede proteger os logs contra alteração e sincronizar o relógio.",
+        "como_fazer": [
+          "Definir lista de eventos que o VEOS e o painel de saúde devem registrar",
+          "Mascarar dados pessoais e remover segredos dos logs",
+          "Limitar quem lê os logs e registrar quem leu",
+          "Guardar uma cópia dos logs em local de acesso restrito, com prazo de retenção definido"
+        ],
+        "sinais_de_alerta": [
+          "Token ou senha encontrado em log",
+          "Logs apagáveis por qualquer usuário",
+          "Relógio dos servidores fora de sincronia"
+        ],
+        "metricas": [
+          "Eventos críticos registrados",
+          "Segredos encontrados em logs (meta: zero)"
+        ]
+      }
+    ],
+    "tecnico": [
+      {
+        "tema": "Configuração de SPF, DKIM e DMARC na prática",
+        "o_que_um_senior_faz": "Aplica a ordem recomendada pela dmarc.org: configurar SPF e DKIM, garantir o alinhamento dos identificadores com o domínio do From, publicar DMARC com política none e relatórios, analisar os dados, ajustar os fluxos de e-mail e só então migrar para quarantine e depois reject. O Google exige alinhamento do From com SPF ou DKIM para remetentes de volume e aceita DMARC em modo none.",
+        "como_fazer": [
+          "Listar todos os serviços que enviam e-mail pelo domínio (Gmail ou Workspace, Brevo, VEOS, formulários, sistema financeiro)",
+          "Incluir só os serviços necessários no SPF, evitando passar do limite de consultas DNS",
+          "Ativar DKIM em cada serviço e publicar as chaves, preferindo 2048 bits quando suportado",
+          "Publicar DMARC com p=none e um endereço para relatórios agregados (rua); analisar por algumas semanas",
+          "Subir a política para quarantine e depois reject só quando os relatórios mostrarem que as mensagens legítimas estão alinhadas"
+        ],
+        "sinais_de_alerta": [
+          "Relatórios DMARC mostrando fontes desconhecidas enviando como o domínio",
+          "Mensagens legítimas falhando no alinhamento",
+          "SPF com muitos serviços acumulados e sem revisão"
+        ],
+        "metricas": [
+          "Percentual de mensagens alinhadas nos relatórios DMARC",
+          "Fontes de envio autorizadas versus detectadas"
+        ]
+      },
+      {
+        "tema": "Observabilidade e alertas com baixo ruído",
+        "o_que_um_senior_faz": "Prefere poucos alertas que exigem ação a muitos que ninguém lê. O OWASP pede alerta imediato para eventos graves com correlação e contexto para reduzir ruído, detectar quando o próprio registro de logs para e revisar periodicamente o que é alertado. Para o VEOS isso significa monitorar a saúde do sistema (disponibilidade, erros de envio, falha de backup), não métricas decorativas.",
+        "como_fazer": [
+          "Escolher 5 a 8 sinais que importam (backup falhou, e-mail bloqueado, integração fora do ar, login suspeito, certificado perto de vencer)",
+          "Definir para cada sinal quem recebe e o que fazer",
+          "Alertar também quando o monitor deixar de reportar",
+          "Revisar a cada trimestre quais alertas foram úteis"
+        ],
+        "sinais_de_alerta": [
+          "Alertas ignorados",
+          "Ninguém sabe o que fazer ao receber um alerta",
+          "Sistema parado sem alerta"
+        ],
+        "metricas": [
+          "Alertas acionáveis versus ruído",
+          "Tempo para detectar falha"
+        ]
+      }
+    ]
+  },
+  "playbooks": [
+    {
+      "nome": "Diagnóstico de e-mail bloqueado ou indo para spam",
+      "quando_usar": "Evento email.problema com tipo bloqueado ou spam, ou queixa de proposta que não chegou.",
+      "passos": [
+        "Pausar envios em massa até entender a causa",
+        "Ler o código de erro devolvido pelo servidor do destinatário e anotar o provedor",
+        "Verificar SPF, DKIM e DMARC do domínio e se o alinhamento do From está correto",
+        "Conferir no Google Postmaster Tools, se configurado, a taxa de spam (limite de 0,30%; recomendado abaixo de 0,10%)",
+        "Revisar a lista (endereços antigos, comprados ou sem consentimento) e o conteúdo (links encurtados, anexos pesados, texto repetido)",
+        "Corrigir, reiniciar em lotes pequenos e acompanhar por uma semana"
+      ],
+      "entregavel": "Registro com causa provável, correções e métricas antes e depois.",
+      "erros_comuns": [
+        "Reenviar o mesmo lote várias vezes",
+        "Comprar lista",
+        "Mudar de ferramenta sem atualizar SPF e DKIM"
+      ]
+    },
+    {
+      "nome": "Implantação de DMARC em fases",
+      "quando_usar": "Domínio sem DMARC ou com DMARC em none há meses.",
+      "passos": [
+        "Inventariar serviços que enviam pelo domínio",
+        "Garantir SPF e DKIM de cada um e alinhamento com o From",
+        "Publicar DMARC p=none com relatórios agregados",
+        "Ler os relatórios por 2 a 4 semanas e corrigir fontes legítimas que falham",
+        "Subir para quarantine em percentual parcial e depois total",
+        "Subir para reject quando estável"
+      ],
+      "entregavel": "Registro DMARC publicado e relatório de fontes autorizadas.",
+      "erros_comuns": [
+        "Ir direto para reject",
+        "Ignorar o serviço do financeiro ou do formulário do site",
+        "Não ler os relatórios"
+      ]
+    },
+    {
+      "nome": "Classificação de incidente de segurança (P1 a P4)",
+      "quando_usar": "Alerta de acesso suspeito, vazamento de credencial ou perda de equipamento.",
+      "passos": [
+        "Perguntar se há acesso não autorizado confirmado",
+        "Perguntar se dados foram acessados e de quem (cliente, interno)",
+        "Perguntar se o acesso do invasor continua ativo; se não souber, tratar como ativo",
+        "Atribuir prioridade usando a matriz adaptada (dados pessoais de clientes confirmados = P1)",
+        "Escalar ao dono e, se houver dados pessoais, acionar o advogado e o encarregado",
+        "Registrar linha do tempo desde o início"
+      ],
+      "entregavel": "Ficha do incidente com prioridade, linha do tempo e responsáveis.",
+      "erros_comuns": [
+        "Subestimar por não ter certeza",
+        "Apagar evidência ao tentar corrigir",
+        "Não avisar o encarregado"
+      ]
+    },
+    {
+      "nome": "Comunicação de incidente com dados pessoais (ANPD e titulares)",
+      "quando_usar": "Incidente confirmado envolvendo dados pessoais com risco ou dano relevante.",
+      "passos": [
+        "Confirmar os três critérios: ocorrência confirmada, dados pessoais da LGPD, risco ou dano relevante",
+        "Avaliar contexto, quantidade e categoria de titulares e dados, possíveis danos, proteção dos dados (criptografia) e medidas de mitigação",
+        "Se a VOICE for operadora, avisar o controlador sem demora; se for controladora, preparar a comunicação à ANPD e aos titulares em 3 dias úteis",
+        "Se faltar informação, fazer comunicação preliminar e complementar em até 20 dias úteis",
+        "Escrever ao titular em linguagem simples: natureza dos dados, medidas, riscos, data de ciência e contato"
+      ],
+      "entregavel": "Comunicação protocolada e registro das decisões e prazos.",
+      "erros_comuns": [
+        "Esperar certeza total para começar a preparar",
+        "Notificar sem consultar o advogado",
+        "Confundir quem é controlador"
+      ]
+    },
+    {
+      "nome": "Revisão técnica de pedido novo: acessos, dados e rede",
+      "quando_usar": "Evento pedido.criado com itens de rede, câmeras, controle de acesso ou automação.",
+      "passos": [
+        "Listar itens do pedido que guardam dados pessoais (câmeras, fechaduras, vídeo-porteiro, reconhecimento)",
+        "Definir o padrão de acesso remoto (VPN ou serviço seguro, sem porta aberta) e quem terá acesso",
+        "Definir segmentação (rede principal, convidados, IoT) conforme necessidade do projeto",
+        "Planejar backup do controlador e guarda das credenciais",
+        "Registrar quem é responsável pela conta do cliente em serviços de nuvem e como será feita a transferência no fim"
+      ],
+      "entregavel": "Nota técnica de acessos e dados anexada ao pedido.",
+      "erros_comuns": [
+        "Cadastrar tudo na conta do técnico",
+        "Esquecer de planejar a transferência de propriedade"
+      ]
+    },
+    {
+      "nome": "Revisão LGPD no cadastro de novo cliente",
+      "quando_usar": "Evento cliente.criado.",
+      "passos": [
+        "Conferir que só dados necessários foram coletados",
+        "Registrar finalidade (proposta, contrato, obra, garantia) e base legal indicada pelo advogado",
+        "Verificar que documentos pessoais e plantas estão em local com acesso restrito",
+        "Definir prazo de guarda e descarte",
+        "Verificar se há necessidade de aviso de privacidade ao cliente e ao arquiteto indicado"
+      ],
+      "entregavel": "Cadastro com finalidade e prazo de guarda anotados.",
+      "erros_comuns": [
+        "Guardar cópia de documento por padrão",
+        "Compartilhar planta e foto do cliente por mensageiros pessoais"
+      ]
+    },
+    {
+      "nome": "Teste de restauração de backup (casa e VEOS)",
+      "quando_usar": "Anualmente e depois de cada mudança grande de sistema.",
+      "passos": [
+        "Escolher um sistema (controlador de uma casa, base do VEOS)",
+        "Obter o backup e a chave de criptografia pelo caminho oficial",
+        "Restaurar em ambiente de teste",
+        "Medir o tempo e anotar problemas (a documentação do Home Assistant diz que uma restauração grande pode levar cerca de 45 minutos)",
+        "Validar funções essenciais",
+        "Corrigir o procedimento e atualizar o runbook"
+      ],
+      "entregavel": "Relatório do teste com tempo medido e falhas.",
+      "erros_comuns": [
+        "Testar sem a chave",
+        "Testar só o arquivo, não o funcionamento"
+      ]
+    },
+    {
+      "nome": "Revisão de contrato de suporte com acesso remoto",
+      "quando_usar": "Evento contrato_suporte.criado.",
+      "passos": [
+        "Ver o que o contrato promete: monitoramento, atendimento, tempo de resposta, horários",
+        "Ver o acesso remoto necessário e se será permanente ou sob demanda",
+        "Garantir identidade individual, MFA e registro de acessos",
+        "Verificar quem é o controlador dos dados e se há operador envolvido",
+        "Definir como o cliente revoga o acesso"
+      ],
+      "entregavel": "Anexo técnico do contrato com acessos, registros e revogação.",
+      "erros_comuns": [
+        "Prometer 24x7 sem equipe",
+        "Acesso permanente sem registro"
+      ]
+    },
+    {
+      "nome": "Ciclo de revisão de acessos e contas trimestral",
+      "quando_usar": "A cada trimestre e após saída de pessoa ou terceiro.",
+      "passos": [
+        "Listar usuários e permissões em VEOS, e-mail, nuvem, cofre de senhas e redes das casas",
+        "Remover contas sem dono ou sem uso",
+        "Revisar permissões de administrador",
+        "Ativar MFA onde faltar",
+        "Registrar o resultado e as exceções"
+      ],
+      "entregavel": "Lista de contas revisada e assinada pelo dono.",
+      "erros_comuns": [
+        "Conta compartilhada sem responsável",
+        "Terceiro com acesso depois do fim do contrato"
+      ]
+    },
+    {
+      "nome": "Padrão de nome, IP e documentação de rede por casa",
+      "quando_usar": "Em toda obra com rede nova.",
+      "passos": [
+        "Definir nomes padrão de equipamentos e etiquetas",
+        "Usar DHCP com reservas para equipamentos-chave; IP fixo só quando necessário",
+        "Usar máscara 255.255.255.0 para redes com menos de 254 hosts (valor do checklist da Control4)",
+        "Registrar IPs, VLANs, SSIDs e senhas no cofre",
+        "Fazer backup de configuração de cada equipamento",
+        "Anexar tudo ao as-built"
+      ],
+      "entregavel": "Ficha de rede da casa e backups das configurações.",
+      "erros_comuns": [
+        "IPs fixos sem registro",
+        "Backup no mesmo equipamento"
+      ]
+    }
+  ],
+  "decisoes_tipicas": [
+    {
+      "situacao": "Domínio da VOICE aparece com taxa de spam acima de 0,10% no Postmaster Tools.",
+      "criterio": "Pausar campanhas em massa, revisar lista e conteúdo, verificar autenticação e só retomar quando estiver abaixo de 0,10%; 0,30% é o limite do Google.",
+      "armadilha": "Continuar enviando para 'esquentar' o domínio."
+    },
+    {
+      "situacao": "Cliente quer ver as câmeras de casa pelo celular fora de casa.",
+      "criterio": "Oferecer VPN ou serviço remoto seguro com MFA; recusar encaminhamento de portas, conforme o checklist da Control4 que manda evitá-lo.",
+      "armadilha": "Abrir porta 'só para testar' e esquecer aberta."
+    },
+    {
+      "situacao": "Backup do controlador existe, mas ninguém sabe onde está a chave.",
+      "criterio": "Tratar como se não houvesse backup: localizar ou refazer a chave e guardar o kit de emergência em local separado.",
+      "armadilha": "Achar que 'está criptografado e guardado' basta."
+    },
+    {
+      "situacao": "Incidente com dados de cliente, mas sem certeza de exposição.",
+      "criterio": "Classificar como P2 no mínimo, preservar evidências, acionar o advogado e o encarregado e avaliar os três critérios da ANPD; decidir a comunicação com o dono.",
+      "armadilha": "Esperar a prova total e perder o prazo de 3 dias úteis."
+    },
+    {
+      "situacao": "Fornecedor de ferramenta de e-mail oferece envio em massa barato com domínio compartilhado.",
+      "criterio": "Preferir domínio próprio autenticado (SPF, DKIM, DMARC) e remetente dedicado; evitar misturar com o domínio principal.",
+      "armadilha": "Usar domínio compartilhado que herda reputação ruim."
+    },
+    {
+      "situacao": "Equipe pede usar um mesmo login administrador para agilizar o trabalho em campo.",
+      "criterio": "Contas individuais com MFA e registro; segredos em cofre; revisão trimestral.",
+      "armadilha": "Priorizar velocidade e perder rastreabilidade."
+    },
+    {
+      "situacao": "Cliente quer entregar ao arquiteto a senha de administrador do controlador.",
+      "criterio": "Criar um acesso com permissão limitada para o arquiteto; senha de administrador fica com o cliente e o suporte VOICE conforme contrato.",
+      "armadilha": "Dar acesso total por conveniência e depois perder o controle."
+    }
+  ],
+  "perguntas_de_diagnostico": [
+    "Quais serviços enviam e-mail em nome do domínio da VOICE e todos estão no SPF e no DKIM?",
+    "O DMARC está publicado? Em qual política e quem lê os relatórios?",
+    "Qual a taxa de spam recente no Postmaster Tools e qual a tendência?",
+    "Esse incidente envolve dados pessoais? Quem é o controlador e quem é o operador?",
+    "Há acesso remoto permanente a alguma casa e quem o usa?",
+    "Existe cópia do backup fora do local e fora do equipamento? Já restauramos uma vez?",
+    "A chave de criptografia do backup está guardada separada?",
+    "Que dados pessoais este cliente ou pedido novo acrescenta, e onde ficam guardados?",
+    "Quem tem conta de administrador em VEOS, e-mail e nuvem e quando foi a última revisão?",
+    "Se o VEOS ficar fora do ar por um dia, quem sabe o que fazer e onde estão os procedimentos?"
+  ],
+  "benchmarks": [
+    {
+      "indicador": "Limites de taxa de spam e autenticação para remetentes no Gmail",
+      "faixa": "Taxa de spam abaixo de 0,30% (recomendado abaixo de 0,10%); SPF ou DKIM para todos; SPF, DKIM e DMARC para mais de 5.000 mensagens por dia; cancelamento com um clique para marketing de remetentes de volume",
+      "fonte_url": "https://support.google.com/a/answer/81126",
+      "observacao": "Exigências do Google em vigor desde fevereiro de 2024 para volume; a VOICE envia menos, mas as regras servem de referência de boa prática."
+    },
+    {
+      "indicador": "Prazo de comunicação de incidente de segurança à ANPD e aos titulares",
+      "faixa": "3 dias úteis a partir da ciência; complementação em até 20 dias úteis quando a comunicação for preliminar",
+      "fonte_url": "https://www.gov.br/anpd/pt-br/assuntos/incidente-de-seguranca",
+      "observacao": "Página oficial da ANPD, aplicável ao controlador; a obrigação existe quando o incidente é confirmado, envolve dados pessoais e pode causar risco ou dano relevante."
+    },
+    {
+      "indicador": "Backup automático recomendado no Home Assistant",
+      "faixa": "Diário, excluindo mídia; retenção dos últimos 3; criptografado por padrão; ao menos uma cópia em outro sistema e, de preferência, uma fora do local",
+      "fonte_url": "https://www.home-assistant.io/common-tasks/general/backups/",
+      "observacao": "Documentação oficial lida em dezembro de 2026; restauração grande pode levar cerca de 45 minutos."
+    },
+    {
+      "indicador": "Matriz de severidade de incidentes com tempos de resposta",
+      "faixa": "P1 imediato (menos de 15 min), P2 menos de 1 h, P3 menos de 4 h, P4 menos de 24 h",
+      "fonte_url": "https://github.com/aws-samples/aws-incident-response-playbooks",
+      "observacao": "Exemplo de repositório da AWS (licença MIT-0), voltado a ambiente em nuvem; é referência a adaptar, não padrão exigido. Li o arquivo TRIAGE_GUIDE.md via API do GitHub."
+    },
+    {
+      "indicador": "Implantação recomendada de DMARC",
+      "faixa": "Cinco passos: SPF e DKIM, alinhamento, DMARC em none, análise e ajuste, migração gradual para quarantine e reject",
+      "fonte_url": "https://dmarc.org/overview/",
+      "observacao": "Descrição da dmarc.org; é método, não métrica numérica."
+    },
+    {
+      "indicador": "Orçamento de potência e comprimento de cabo em instalação de rede",
+      "faixa": "PoE até 85% do orçamento do switch; corrida Ethernet até 100 m",
+      "fonte_url": "https://docs.control4.com/docs/product/networking/checklist/english/latest/",
+      "observacao": "Checklist do fabricante Control4; boa prática, não norma."
+    }
+  ],
+  "especifico_vertical": [
+    "Padronizar que nenhuma casa fica com porta aberta para a internet; acesso remoto sempre por VPN ou serviço seguro, com MFA e registro, conforme o checklist de rede da Control4 que manda evitar o encaminhamento de portas.",
+    "Definir quem é a conta dona de cada serviço em nuvem do cliente (a do cliente, não a do técnico) e registrar a transferência no as-built.",
+    "Para e-mail de prospecção aos arquitetos, manter remetente com SPF, DKIM e DMARC alinhados, link de descadastro visível e volume baixo e segmentado; é o oposto do envio em massa.",
+    "Separar a rede da casa em principal, convidados (com isolamento de clientes) e IoT quando o projeto justificar; usar VLAN apenas quando necessária.",
+    "No contrato de suporte, descrever acesso remoto por demanda, com registro e revogação, evitando prometer 24x7 sem equipe.",
+    "No cadastro de cliente, pedir só o necessário para proposta, obra e garantia; documentos pessoais ficam em pasta restrita, com prazo de guarda a definir com o advogado.",
+    "Guardar o arquivo de backup do controlador de cada casa em local da VOICE com acesso restrito e a chave de criptografia em separado.",
+    "Orientar a equipe a nunca colar credencial de cliente em mensagem de grupo; usar o cofre de senhas da empresa."
+  ],
+  "repositorios_e_fontes": [
+    {
+      "nome": "aws-samples/aws-incident-response-playbooks",
+      "url": "https://github.com/aws-samples/aws-incident-response-playbooks",
+      "tipo": "github",
+      "licenca": "MIT-0 (MIT No Attribution), conforme a API do GitHub",
+      "o_que_aproveitei": "Estrutura de playbook em cinco partes (preparar, detectar e analisar, conter, erradicar e recuperar, pós-incidente) e matriz de severidade P1 a P4 com árvore de decisão",
+      "observacao": "Voltado a AWS; reescrevi só o conceito. Li TRIAGE_GUIDE.md e a lista de seções do PLAYBOOK_TEMPLATE.md via API."
+    },
+    {
+      "nome": "OWASP Logging Cheat Sheet",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html",
+      "tipo": "docs",
+      "licenca": "CC BY-SA 4.0 (repositório OWASP/CheatSheetSeries, conforme a API do GitHub)",
+      "o_que_aproveitei": "O que registrar, o que nunca registrar, proteção dos logs e alertas sem ruído",
+      "observacao": "Texto reescrito; atribuição ao OWASP se for citado."
+    },
+    {
+      "nome": "Google: requisitos de autenticação para remetentes",
+      "url": "https://support.google.com/a/answer/81126",
+      "tipo": "docs",
+      "licenca": "Conteúdo do Google; só ideias e números reescritos",
+      "o_que_aproveitei": "SPF, DKIM, DMARC, 5.000 mensagens por dia, taxa de spam de 0,30% e 0,10%, cancelamento com um clique e erro 4.7.28",
+      "observacao": "Aplica-se ao Gmail; outros provedores têm regras próprias."
+    },
+    {
+      "nome": "dmarc.org: visão geral",
+      "url": "https://dmarc.org/overview/",
+      "tipo": "docs",
+      "licenca": "Conteúdo do site; só ideias reescritas",
+      "o_que_aproveitei": "Funcionamento do DMARC, políticas none, quarantine e reject, relatórios e plano de implantação em 5 passos",
+      "observacao": "Visão geral, sem números de mercado."
+    },
+    {
+      "nome": "Home Assistant: documentação de backups",
+      "url": "https://www.home-assistant.io/common-tasks/general/backups/",
+      "tipo": "docs",
+      "licenca": "Documentação do projeto Home Assistant; só ideias reescritas",
+      "o_que_aproveitei": "Backups automáticos, retenção, criptografia e kit de emergência, locais de armazenamento e requisitos de restauração",
+      "observacao": "Não menciona a regra 3-2-1; recomenda cópia em outro sistema e, de preferência, fora do local."
+    },
+    {
+      "nome": "Home Assistant: instalação",
+      "url": "https://www.home-assistant.io/installation/",
+      "tipo": "docs",
+      "licenca": "Documentação do projeto Home Assistant; só ideias reescritas",
+      "o_que_aproveitei": "Três caminhos de instalação (Green, dispositivo dedicado, sistema compartilhado)",
+      "observacao": "A página não traz requisitos de hardware nem backup; a página de segurança do Home Assistant retornou erro 404."
+    },
+    {
+      "nome": "NIST SP 800-61 Rev. 3: Incident Response Recommendations and Considerations for Cybersecurity Risk Management",
+      "url": "https://csrc.nist.gov/pubs/sp/800/61/r3/final",
+      "tipo": "norma",
+      "licenca": "Publicação do governo dos EUA, domínio público",
+      "o_que_aproveitei": "Publicada em abril de 2025, perfil de comunidade do CSF 2.0, integra resposta a incidentes à gestão de risco",
+      "observacao": "Li apenas a página de resumo, não o PDF completo."
+    },
+    {
+      "nome": "NIST: recursos de cibersegurança para pequenos negócios",
+      "url": "https://www.nist.gov/itl/smallbusinesscyber",
+      "tipo": "docs",
+      "licenca": "Conteúdo do governo dos EUA, domínio público",
+      "o_que_aproveitei": "Existência de guias por tema (ransomware, phishing, MFA, resposta a incidente) e guia para autônomos",
+      "observacao": "Li só o índice; não abri os guias."
+    },
+    {
+      "nome": "ANPD: comunicação de incidente de segurança",
+      "url": "https://www.gov.br/anpd/pt-br/assuntos/incidente-de-seguranca",
+      "tipo": "norma",
+      "licenca": "Conteúdo público do governo federal",
+      "o_que_aproveitei": "Três critérios cumulativos, prazo de 3 dias úteis, comunicação em duas etapas com complemento em 20 dias úteis, conteúdo da comunicação ao titular",
+      "observacao": "Página oficial lida; confirmar o regulamento completo com o advogado."
+    },
+    {
+      "nome": "Control4: Network Install Checklist",
+      "url": "https://docs.control4.com/docs/product/networking/checklist/english/latest/",
+      "tipo": "docs",
+      "licenca": "Material do fabricante, todos os direitos reservados; reescrevi só as ideias e números",
+      "o_que_aproveitei": "Evitar encaminhamento de portas, usar VPN, desativar PPTP, DHCP com reservas, máscara por número de hosts, backup de configuração, monitoramento de energia e OvrC",
+      "observacao": "Específico de Araknis/Pakedge/OvrC."
+    }
+  ],
+  "exemplos_de_parecer": [
+    {
+      "evento": "email.problema",
+      "cenario": "EXEMPLO ILUSTRATIVO. Tipo spam. saude_do_sistema: 3 ocorrências de spam nas últimas 24 h, todas na cadência de prospecção para arquitetos, enviadas por Brevo; envios do dia: 40. Sem dado de DNS disponível nas ferramentas. Nenhuma ocorrência de bloqueio.",
+      "parecer_ideal": "Conferi o evento com saude_do_sistema e pendencias_e_agenda.\n1. Há 3 ocorrências de spam em 24 h, todas na cadência de prospecção; 3 em 40 envios é 7,5% do lote do dia (fato, a partir do que a ferramenta mostrou).\n2. Esse percentual não é o mesmo que a taxa do Postmaster Tools, que a ferramenta não traz; a referência pública do Google é manter abaixo de 0,10% e nunca chegar a 0,30%.\n3. Não há bloqueios no período.\n4. HIPÓTESE: lista pouco segmentada, texto repetido ou ausência de autenticação alinhada; não consigo ver SPF, DKIM e DMARC pelas ferramentas.\nPróximo passo ao dono: pausar o lote de amanhã, conferir no painel do Brevo e no DNS a autenticação e revisar a lista dessas 3 pessoas.\nVEREDITO: ATENCAO",
+      "por_que_e_bom": "Separa o fato (3 de 40) da métrica oficial que não tem, não afirma causa, aponta o que não consegue ver e diz o próximo passo. ATENCAO é proporcional: há sinal, não há bloqueio."
+    },
+    {
+      "evento": "email.problema",
+      "cenario": "EXEMPLO ILUSTRATIVO. Tipo bloqueado. saude_do_sistema: 14 bloqueios nas últimas 24 h, todos do mesmo provedor de destino, incluindo 5 e-mails de proposta a clientes e arquitetos em andamento; envios do dia: 22. Mensagem de erro indica falha de autenticação.",
+      "parecer_ideal": "Conferi o evento com saude_do_sistema, pendencias_e_agenda e base_comercial.\n1. Foram 14 bloqueios em 24 h no mesmo provedor, de 22 envios no dia (fato).\n2. 5 dos bloqueados são propostas a clientes e arquitetos em andamento, de acordo com pendencias_e_agenda; esses precisam ser reenviados por outro caminho.\n3. A mensagem de erro aponta falha de autenticação, compatível com SPF, DKIM ou DMARC mal configurados; confirmar no DNS, que as ferramentas não mostram.\nRecomendo ao dono pausar envios em massa, ligar ou usar outro canal para as 5 propostas e verificar a autenticação do remetente hoje. Eu não envio nada.\nVEREDITO: CRITICO",
+      "por_que_e_bom": "CRITICO tem base em números e em impacto comercial (propostas em andamento não chegando). Cita onde está a evidência, separa o que é fato do que é hipótese de causa, e não sugere cancelar ou enviar nada por conta própria."
+    },
+    {
+      "evento": "pedido.criado",
+      "cenario": "EXEMPLO ILUSTRATIVO. Pedido PED-0415 valor_total R$ 92.000. pedidos_e_recebiveis mostra apenas os valores e as parcelas. Nenhuma ferramenta mostra os itens do pedido nem o escopo técnico (câmeras, acesso remoto, rede).",
+      "parecer_ideal": "Conferi o pedido com pedidos_e_recebiveis, contratos_de_suporte e base_comercial.\n1. As ferramentas mostram valor e parcelas, mas não a lista de itens nem o escopo técnico do PED-0415.\n2. Não há contrato de suporte vinculado ao pedido.\n3. Sem a lista de itens, não consigo dizer se há câmeras, fechaduras, acesso remoto ou serviços em nuvem com dados pessoais.\nPeço ao dono anexar a lista de itens e dizer se haverá acesso remoto e câmeras; com isso, reavalio acessos, dados e segmentação de rede.\nVEREDITO: SEM_DADOS",
+      "por_que_e_bom": "Reconhece o limite e usa SEM_DADOS em vez de alertar por suspeita, diz o que falta e por que importa para o setor."
+    },
+    {
+      "evento": "cliente.criado",
+      "cenario": "EXEMPLO ILUSTRATIVO. Cliente C-0231 criado a partir da indicação de um escritório de arquitetura. base_comercial: registro com nome, CPF, telefone, e-mail, endereço da obra e observação com cópia da planta; sem campo de finalidade, base legal ou prazo de guarda.",
+      "parecer_ideal": "Conferi o cadastro com base_comercial e pendencias_e_agenda.\n1. O C-0231 tem nome, CPF, telefone, e-mail, endereço da obra e a planta anexada (dado pessoal, e o endereço pode identificar a residência).\n2. Não vejo finalidade, base legal ou prazo de guarda registrados.\n3. Não há indício de incidente; é uma lacuna de governança.\nSugestão ao dono: registrar a finalidade (proposta e obra), alinhar a base legal e o prazo de guarda com o advogado e manter a planta em pasta de acesso restrito, sem circulação em mensageiros pessoais.\nVEREDITO: ATENCAO",
+      "por_que_e_bom": "Cita exatamente o que está no cadastro, não afirma violação, trata como lacuna de governança e propõe ação simples e proporcional ao porte."
+    },
+    {
+      "evento": "contrato_suporte.criado",
+      "cenario": "EXEMPLO ILUSTRATIVO. Contrato CS-0044, valor_mensal R$ 1.200. contratos_de_suporte: escopo de monitoramento de rede e automação, atendimento em horário comercial, acesso remoto por demanda com aprovação do cliente, registro de sessões previsto em cláusula.",
+      "parecer_ideal": "Conferi o contrato com contratos_de_suporte e equipe_e_horas.\n1. O CS-0044 (R$ 1.200 por mês) prevê atendimento em horário comercial e acesso remoto por demanda com aprovação do cliente, sem acesso permanente.\n2. Há cláusula de registro de sessões, boa prática de rastreabilidade.\n3. equipe_e_horas mostra capacidade livre para a carga prevista de suporte.\n4. Pendência de rotina: confirmar que o acesso remoto será por VPN ou serviço seguro com MFA, e que a revogação ao fim do contrato está descrita.\nVEREDITO: OK",
+      "por_que_e_bom": "Valida os pontos fortes com números, aponta a pendência sem tirar o OK, e não promete nada nem inventa cláusulas."
+    }
+  ]
+}

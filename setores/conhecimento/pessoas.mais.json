@@ -1,0 +1,625 @@
+{
+  "setor": "pessoas",
+  "atualizado_em": "2026-12-21",
+  "niveis": {
+    "estrategico": [
+      {
+        "tema": "Calendário regulatório de SST e eSocial como risco de agenda (NR-10 nova em 2027, NR-18 já alterada)",
+        "o_que_um_senior_faz": "Trata as mudanças de norma como itens de planejamento com data, dono e custo, e não como surpresa de fiscalização. Em dez/2026 já sabe que a nova NR-10 (Portaria MTE 737/2026) entra em vigor um ano depois da publicação de 01/06/2026, e que a Portaria MTE 836/2026 (NR-18) já está em vigor para obra de edifício. Leva isso ao orçamento de treinamento e ao plano de escala de 2027.",
+        "como_fazer": [
+          "Manter uma linha do tempo normativa de uma página: norma, portaria, data de vigência, o que muda para a VOICE, responsável, status",
+          "Cruzar com a carteira de obras: quais obras de 2027 exigem o técnico com capacitação NR-10 conforme a redação nova",
+          "Reservar no orçamento anual a reciclagem bienal e as capacitações novas antes de a data chegar",
+          "Rever o contrato com a empresa de SST/medicina do trabalho para incluir a adequação à nova NR-10 no escopo"
+        ],
+        "sinais_de_alerta": [
+          "Ninguém sabe dizer em que data a nova NR-10 passa a valer",
+          "Técnico escalado em obra sem comprovante de capacitação que a norma vigente exige",
+          "Treinamento comprado só depois que o cliente ou a construtora pediu o certificado"
+        ],
+        "metricas": [
+          "Percentual de técnicos com capacitação em dia versus exigida pela norma vigente e pela nova",
+          "Dias de antecedência entre o fim da validade de um certificado e a reciclagem",
+          "Número de normas com data de vigência nos próximos 12 meses sem plano"
+        ]
+      },
+      {
+        "tema": "Política de jornada e modelo de remuneração do técnico de campo (hora, banco, externo, sobreaviso)",
+        "o_que_um_senior_faz": "Decide, com assessoria jurídica trabalhista, como a empresa trata a jornada de quem trabalha em obra do cliente: ponto controlado, banco de horas ou compensação. Sabe que o enquadramento como trabalho externo sem controle de jornada (art. 62, I da CLT) só vale quando a atividade é incompatível com fixação de horário, e que a CTPS e o registro de empregados precisam declarar isso. Para instalador com agenda fixa de obra, o risco de tratar como externo é alto.",
+        "como_fazer": [
+          "Classificar cada função de campo: horário determinável pela agenda da obra ou realmente incompatível com controle",
+          "Se há controle: ponto digital (REP-P ou REP-A só com autorização em acordo ou convenção coletiva) e política de horas extras",
+          "Se usa banco de horas: formalizar por escrito; acordo individual compensa em até 6 meses, acordo ou convenção coletiva em até 1 ano (art. 59 CLT)",
+          "Definir por escrito o que é plantão de pós-venda e como é remunerado; PROPOSTA, validar com advogado trabalhista"
+        ],
+        "sinais_de_alerta": [
+          "Todo técnico marcado como externo sem que a CTPS diga isso",
+          "Banco de horas verbal ou com saldo vencido",
+          "Pedido de suporte à noite atendido por mensagem sem registro nem pagamento"
+        ],
+        "metricas": [
+          "Saldo de banco de horas por pessoa e idade do saldo mais antigo",
+          "Horas extras por obra como percentual da hora normal",
+          "Número de marcações de ponto ímpares ou ajustadas manualmente por mês"
+        ]
+      },
+      {
+        "tema": "Remuneração variável alinhada a margem, qualidade e segurança",
+        "o_que_um_senior_faz": "Desenha bônus ou PLR que premia o que a VOICE precisa: obra entregue sem retrabalho, dentro das horas orçadas, sem acidente e com cliente e arquiteto satisfeitos. Evita bônus só por volume de obras, que empurra a equipe a economizar na infraestrutura e no comissionamento. Respeita a Lei 10.101/2000 para PLR (negociação com a representação dos empregados, regras claras e verificáveis).",
+        "como_fazer": [
+          "Escolher 3 a 4 indicadores coletivos: retrabalho por obra, desvio de horas versus orçado, NPS ou CSAT da entrega, zero acidente com afastamento",
+          "Pôr um portão: sem margem mínima da empresa no período, o variável não é pago (PROPOSTA a definir com o Fernando e com o CFO)",
+          "Escrever as regras antes do período, com exemplos numéricos, e arquivar a assinatura",
+          "Revisar o desenho a cada semestre com os dados do CFO e do COO"
+        ],
+        "sinais_de_alerta": [
+          "Meta de bônus conhecida só depois do período",
+          "Indicador que o técnico não consegue influenciar",
+          "Bônus pago em obra com reclamação aberta de pós-venda"
+        ],
+        "metricas": [
+          "Custo do variável como percentual da folha e da margem do período",
+          "Correlação entre indicadores do bônus e reclamações em garantia",
+          "Percentual da equipe que atingiu cada meta"
+        ]
+      }
+    ],
+    "tatico": [
+      {
+        "tema": "Análise de capacidade de horas por obra antes de aceitar o pedido",
+        "o_que_um_senior_faz": "Quando um pedido ou orçamento grande aparece, converte as fases (infraestrutura, equipamentos, programação, entrega) em horas por perfil e compara com as horas livres da equipe nas semanas em que a obra ocorreria. Diz ao dono se o prazo prometido cabe sem horas extras estruturais ou sem subcontratar.",
+        "como_fazer": [
+          "Ler as horas previstas por perfil no orçamento (via equipe_e_horas e orcamento_do_veos)",
+          "Montar a grade semanal: horas disponíveis por perfil menos obras já comprometidas, férias e treinamentos já marcados",
+          "Calcular a ocupação por semana; acima de 85 por cento de forma contínua (HIPÓTESE interna, calibrar com histórico da VOICE) sinalizar risco",
+          "Propor alternativa: reescalonar fases, subcontratar a infraestrutura ou renegociar a data com o arquiteto"
+        ],
+        "sinais_de_alerta": [
+          "Obra aceita sem ninguém conferir quem faz a programação",
+          "Um único técnico com a certificação da marca principal em duas obras na mesma semana",
+          "Férias aprovadas em cima do pico de entregas"
+        ],
+        "metricas": [
+          "Ocupação semanal por perfil",
+          "Desvio de horas realizadas versus orçadas por obra",
+          "Quantidade de semanas com ocupação acima do limite interno"
+        ]
+      },
+      {
+        "tema": "Gestão de eventos do eSocial por prazo (admissão, SST, afastamento, desligamento)",
+        "o_que_um_senior_faz": "Conhece os prazos do Manual de Orientação do eSocial S-1.3 e monta com o contador um calendário. O que foi verificado no manual consolidado até a NO 13/2026: admissão (S-2200) até o dia anterior ao início do serviço, com exceções; desligamento (S-2299) em até 10 dias do desligamento; comunicação de acidente (S-2210) até o primeiro dia útil seguinte, e de imediato se houver morte; ASO (S-2220) até o dia 15 do mês seguinte à emissão; remuneração (S-1200) até o dia 15 do mês seguinte.",
+        "como_fazer": [
+          "Cadastrar cada evento com o gatilho (contratação, ASO emitido, acidente, afastamento, desligamento) e o prazo em uma planilha ou no sistema",
+          "Combinar com o contador quem envia e quem fornece o dado, e em quantos dias úteis o dado deve chegar",
+          "No afastamento (S-2230): acidente ou doença com duração até 15 dias, até o dia 15 do mês seguinte; acima de 15 dias, até o 16º dia",
+          "Conferir mensalmente o recibo de cada evento enviado"
+        ],
+        "sinais_de_alerta": [
+          "Técnico começa a trabalhar antes do S-2200 enviado",
+          "ASO emitido que o contador só recebe depois do dia 15",
+          "Acidente sem CAT no sistema no dia útil seguinte"
+        ],
+        "metricas": [
+          "Percentual de eventos enviados no prazo",
+          "Dias entre emissão do ASO e envio ao eSocial",
+          "Eventos rejeitados ou retificados por mês"
+        ]
+      },
+      {
+        "tema": "Matriz de treinamento e certificação técnica de campo por função",
+        "o_que_um_senior_faz": "Mantém uma matriz função versus exigência (norma, marca, cliente) com data de validade, custo e plano de reciclagem. Separa o que é obrigação legal (NR, ASO, CIPA ou designado, EPI) do que é diferencial comercial (certificação de fabricante de automação, redes, áudio e vídeo). Prioriza a certificação de quem for sustentar o pós-venda da marca.",
+        "como_fazer": [
+          "Listar obrigações legais por função e a norma de origem",
+          "Listar certificações de marca exigidas para vender, instalar e dar garantia de fábrica",
+          "Registrar validade, instituição e comprovante digital por pessoa",
+          "Programar reciclagens com 90 dias de folga e atrelar à agenda de obras"
+        ],
+        "sinais_de_alerta": [
+          "Certificação da marca que dá garantia estendida vencida",
+          "Treinamento pago sem aplicação em obra no trimestre",
+          "Pessoa única detentora de uma certificação crítica"
+        ],
+        "metricas": [
+          "Cobertura de certificação crítica (pelo menos 2 pessoas por marca)",
+          "Custo de treinamento por pessoa e por ano",
+          "Percentual de certificados válidos nos próximos 90 dias"
+        ]
+      }
+    ],
+    "operacional": [
+      {
+        "tema": "Checklist de documentos de segurança antes de mobilizar equipe para uma obra",
+        "o_que_um_senior_faz": "Antes da primeira diária na obra confere se cada técnico escalado tem ASO válido, treinamentos exigidos, EPI com CA entregue e registrado, e se a construtora ou o condomínio pede integração. Devolve ao COO uma lista de bloqueios, não um sermão.",
+        "como_fazer": [
+          "Pedir à construtora ou ao cliente as exigências de integração e documentos do canteiro",
+          "Para cada técnico: conferir ASO, certificados, ficha de EPI e termo de ciência",
+          "Gerar a lista de pendências com prazo e responsável e anexar ao registro da obra",
+          "Liberar a escala só com checklist completo"
+        ],
+        "sinais_de_alerta": [
+          "Integração pedida na véspera",
+          "Ficha de entrega de EPI sem assinatura",
+          "Terceiro sem documentação equivalente à da equipe própria"
+        ],
+        "metricas": [
+          "Obras mobilizadas com checklist completo",
+          "Dias de atraso por documento faltando",
+          "Ocorrências de EPI vencido ou sem CA"
+        ]
+      },
+      {
+        "tema": "Rotina de ponto, sobreaviso e plantão do pós-venda",
+        "o_que_um_senior_faz": "Garante que o atendimento fora do horário não vire jornada invisível. Define quem fica de plantão, como se registra o acionamento, como se compensa ou paga, e comunica ao CXO e ao COO. Verifica o texto da CLT e a convenção coletiva antes de fixar o modelo.",
+        "como_fazer": [
+          "Escala de plantão escrita com data, pessoa e canal único de acionamento",
+          "Registro de início e fim de cada atendimento fora do horário no mesmo sistema de ponto",
+          "Compensar dentro do banco ou pagar adicional conforme o acordo vigente (validar com contador e advogado)",
+          "Rever mensalmente os acionamentos para propor melhoria do produto ou do contrato de suporte"
+        ],
+        "sinais_de_alerta": [
+          "Técnico respondendo cliente por WhatsApp à noite sem registro",
+          "Mesmo técnico de plantão todo fim de semana",
+          "Contrato de suporte que promete atendimento 24 horas sem escala que sustente"
+        ],
+        "metricas": [
+          "Acionamentos fora do horário por semana",
+          "Horas de plantão por pessoa por mês",
+          "Interjornada abaixo de 11 horas consecutivas (mínimo do art. 66 da CLT)"
+        ]
+      }
+    ],
+    "tecnico": [
+      {
+        "tema": "Nova NR-10 (Portaria MTE 737/2026): o que já está verificado e o que ainda falta ler",
+        "o_que_um_senior_faz": "Acompanha a redação nova com texto de fonte aberta. Verificado na portaria publicada (cópia no normaslegais e páginas da CNI): vigência um ano após a publicação de 01/06/2026, ou seja 01/06/2027; norma alinhada ao GRO da NR-01; arco elétrico com tratamento próprio (categorias de EPI 1 a 4, estudo de energia incidente quando as condições dos quadros não se aplicam); seis modalidades de treinamento inicial: básico 40 h, complementar do SEP 40 h, complementar de média e alta tensão 16 h, complementar de área classificada 16 h, específico e pontual 8 h (destinado a profissional estrangeiro ou não residente) e compartilhamento de infraestrutura do SEP 40 h; periódico a cada 2 anos com 16 h; eventual no retorno de afastamento superior a 90 dias ou mudança relevante. O art. 3º dá mais um ano à alínea e do item 10.6.4 (DDR em tomadas de edificações não residenciais) para instalações existentes.",
+        "como_fazer": [
+          "Ler o texto integral da portaria no DOU ou no gov.br e conferir se a atividade da VOICE (baixa tensão em edificação residencial e comercial de alto padrão, quadros de automação) cai no treinamento básico",
+          "Pedir à empresa de SST parecer por escrito sobre o enquadramento de cada função",
+          "Planejar a reciclagem bienal para quem já tem o curso atual",
+          "Até 2027, seguir a NR-10 vigente na redação anterior; confirmar com a empresa de SST a transição"
+        ],
+        "sinais_de_alerta": [
+          "Prestador de SST que não sabe da portaria nova",
+          "Contrato com a construtora citando exigência de NR-10 sem especificar a modalidade",
+          "Painel elétrico montado pela VOICE sem projeto e responsável técnico quando exigido"
+        ],
+        "metricas": [
+          "Percentual da equipe com NR-10 válida e modalidade correta",
+          "Horas de treinamento NR-10 planejadas para 2027",
+          "Número de contratos com cláusula de exigência de NR-10"
+        ]
+      },
+      {
+        "tema": "Portaria MTE 836/2026 (NR-18): proteção contra queda de materiais e andaime multidirecional",
+        "o_que_um_senior_faz": "Entende o que mudou, porque a VOICE trabalha em canteiro de terceiros. O texto oficial lido no PDF do gov.br diz: guarda-corpo e rodapé em todo o perímetro do lado que não é a face de trabalho (alínea d do item 18.12.1); sistema de proteção contra queda de materiais em todo o perímetro de construção de edifícios, dimensionado para a carga e projetado por profissional habilitado, retirado só quando acabar o serviço acima ou for constatada ausência de risco (subitem 18.9.1.1); em andaime multidirecional, travessão superior entre 1,0 e 1,20 m acima do estrado, intermediário 0,50 m abaixo do superior e rodapé mínimo de 0,15 m (subitem 18.12.15.2). Entra em vigor 45 dias após a publicação de 15/05/2026. Atenção: a ementa da própria portaria cita o subitem 18.12.5, mas o corpo cita 18.12.15.2; usar o corpo e conferir errata.",
+        "como_fazer": [
+          "Informar ao COO e aos técnicos que, em obra de edifício, a proteção do perímetro é responsabilidade da construtora, mas a equipe da VOICE não deve trabalhar em área sem ela",
+          "Incluir no checklist de mobilização a verificação visual de guarda-corpo, rodapé e proteção contra queda de materiais",
+          "Registrar o direito de recusa e o procedimento de comunicação à construtora",
+          "Acompanhar errata no DOU"
+        ],
+        "sinais_de_alerta": [
+          "Técnico trabalhando em fachada ou prumada sem proteção periférica",
+          "Obra que usa andaime multidirecional com travessão fora da medida",
+          "Ninguém na VOICE sabe quem é o responsável pela segurança do canteiro"
+        ],
+        "metricas": [
+          "Obras com checklist de proteção periférica preenchido",
+          "Ocorrências de interrupção por falta de proteção",
+          "Quase-acidentes registrados em canteiro de terceiros"
+        ]
+      },
+      {
+        "tema": "NR-05, NR-06 e NR-07 na prática de empresa pequena",
+        "o_que_um_senior_faz": "Trabalha com o que foi verificado e marca o que falta. NR-06: o histórico oficial confirma registro obrigatório de entrega de EPI (livro, ficha ou sistema eletrônico), reposição imediata de EPI danificado ou extraviado e higienização e manutenção por conta do empregador; o CA é do EPI. NR-07: o exame demissional deve ser feito em até 10 dias do fim do contrato, desde que os demais exames estejam em dia; a norma permite dispensas para empresas de menor porte. NR-05: a CIPA tem dimensionamento por número de empregados e grau de risco, e passou a incluir prevenção do assédio. A CLT (art. 164 e seguintes) dá estabilidade ao cipeiro eleito. Os quadros de dimensionamento e a figura do designado NÃO foram confirmados nesta pesquisa.",
+        "como_fazer": [
+          "Baixar o PDF atualizado de cada NR e anotar os itens aplicáveis à VOICE (grau de risco do CNAE, número de empregados)",
+          "Confirmar com a empresa de SST se a VOICE precisa de CIPA, designado, PCMSO com médico coordenador e PGR",
+          "Manter ficha de EPI por pessoa com data, CA e assinatura",
+          "Registrar os ASO e vincular ao envio no eSocial"
+        ],
+        "sinais_de_alerta": [
+          "EPI sem CA válido ou sem registro de entrega",
+          "ASO periódico vencido para técnico que já foi a campo",
+          "Funcionário elegível a CIPA sem eleição ou designação documentada"
+        ],
+        "metricas": [
+          "Percentual de ASO válidos",
+          "Percentual de fichas de EPI completas",
+          "Dias entre desligamento e exame demissional"
+        ]
+      }
+    ]
+  },
+  "playbooks": [
+    {
+      "nome": "Análise de capacidade ao receber pedido grande",
+      "quando_usar": "Evento pedido.criado ou orçamento aprovado com prazo de execução definido",
+      "passos": [
+        "Ler as horas previstas por perfil e por fase no orçamento",
+        "Ler a ocupação das semanas previstas na equipe (ferramenta equipe_e_horas) e as férias marcadas",
+        "Calcular a folga ou o déficit de horas por perfil e por semana",
+        "Verificar se a programação e o comissionamento dependem de uma pessoa só",
+        "Escrever o parecer ao dono com número de horas, semanas críticas e alternativa"
+      ],
+      "entregavel": "Parecer curto com horas necessárias, horas livres, semanas de risco e recomendação (aceitar, escalonar ou subcontratar)",
+      "erros_comuns": [
+        "Contar 100 por cento das horas como produtivas",
+        "Esquecer deslocamento, retrabalho e treinamento marcado",
+        "Não considerar que férias vencidas precisam ser concedidas em até 12 meses após o período aquisitivo"
+      ]
+    },
+    {
+      "nome": "Admissão de técnico com prazo do eSocial",
+      "quando_usar": "Antes do primeiro dia de trabalho de qualquer empregado novo",
+      "passos": [
+        "Reunir documentos e dados cadastrais e coletar ASO admissional",
+        "Enviar ao contador com antecedência para transmissão do S-2200 até o dia anterior ao início, salvo opção de pré-cadastro pelo S-2190",
+        "Registrar o ASO admissional no S-2220 até o dia 15 do mês seguinte à admissão",
+        "Entregar EPI com CA, registrar a entrega e dar o treinamento obrigatório",
+        "Coletar o termo de ciência da política de uso de dados e do código de conduta de obra"
+      ],
+      "entregavel": "Pasta de admissão completa e protocolos dos eventos",
+      "erros_comuns": [
+        "Colocar a pessoa em obra antes do S-2200",
+        "Esquecer o termo de LGPD e o termo de EPI",
+        "Anotar jornada de trabalho externo sem enquadramento correto"
+      ]
+    },
+    {
+      "nome": "Desligamento com prazo de 10 dias do eSocial",
+      "quando_usar": "Pedido de demissão ou dispensa",
+      "passos": [
+        "Calcular verbas com o contador e conferir o aviso prévio (Lei 12.506/2011 já usada no manual do setor)",
+        "Agendar o exame demissional dentro de 10 dias do fim do contrato",
+        "Enviar S-2299 em até 10 dias do desligamento, antecipando se o último dia cair em dia não útil",
+        "Revogar acessos a sistemas, e-mail, chaves e senhas de clientes",
+        "Recolher EPI, ferramentas e equipamentos e registrar a devolução"
+      ],
+      "entregavel": "Dossiê de desligamento com termo de rescisão, ASO, protocolo S-2299 e checklist de acessos",
+      "erros_comuns": [
+        "Esquecer de revogar acesso a cofre de senhas de obra",
+        "Fazer o exame demissional fora do prazo",
+        "Deixar o S-2299 para depois do pagamento"
+      ]
+    },
+    {
+      "nome": "Acidente ou quase-acidente: prazos da CAT no eSocial",
+      "quando_usar": "Qualquer acidente com empregado em obra ou na loja",
+      "passos": [
+        "Prestar socorro e acionar emergência",
+        "Registrar o fato com data, hora, local, testemunhas e fotos",
+        "Comunicar o acidente: S-2210 até o primeiro dia útil seguinte, e imediatamente em caso de morte",
+        "Se houver afastamento, enviar S-2230 conforme a duração: até 15 dias, até o dia 15 do mês seguinte; acima de 15 dias, até o 16º dia",
+        "Fazer análise de causa e propor medida corretiva com o COO"
+      ],
+      "entregavel": "Relatório de acidente, protocolo da CAT e plano de ação",
+      "erros_comuns": [
+        "Esperar saber se haverá afastamento para comunicar",
+        "Tratar quase-acidente como nada",
+        "Não informar a construtora do canteiro"
+      ]
+    },
+    {
+      "nome": "Planejar a transição para a nova NR-10",
+      "quando_usar": "Segundo semestre de 2026 até junho de 2027",
+      "passos": [
+        "Ler o texto integral da Portaria MTE 737/2026 e do anexo da nova NR-10",
+        "Mapear funções e atividades elétricas da VOICE e a modalidade de treinamento que cada uma exige",
+        "Obter parecer escrito da empresa de SST",
+        "Orçar treinamentos básicos e reciclagens bienais de 16 h",
+        "Agendar sem coincidir com picos de obra"
+      ],
+      "entregavel": "Plano de capacitação 2027 com custo, datas e responsáveis",
+      "erros_comuns": [
+        "Assumir que o curso antigo vale para sempre",
+        "Contratar curso sem conferir a modalidade",
+        "Deixar para o último trimestre antes da vigência"
+      ]
+    },
+    {
+      "nome": "Revisão do acordo de banco de horas",
+      "quando_usar": "Semestralmente ou quando saldos crescem",
+      "passos": [
+        "Listar saldos de cada pessoa e a data do crédito mais antigo",
+        "Conferir o instrumento: individual escrito compensa em até 6 meses; coletivo em até 1 ano",
+        "Quitar ou compensar o que estiver perto do prazo",
+        "Investigar a causa nas obras e ajustar planejamento"
+      ],
+      "entregavel": "Relatório de saldos com plano de compensação",
+      "erros_comuns": [
+        "Compensar na semana de pico",
+        "Ignorar o descanso de 11 horas entre jornadas",
+        "Acordo verbal"
+      ]
+    },
+    {
+      "nome": "Plano de certificação de marca com análise de ROI",
+      "quando_usar": "Quando um fabricante exige certificação para garantia ou preço",
+      "passos": [
+        "Levantar quanto de faturamento depende da marca",
+        "Calcular custo do curso, horas fora de obra e deslocamento",
+        "Escolher quem faz (quem vai sustentar pós-venda e programação)",
+        "Definir compromisso de permanência ou ressarcimento proporcional por escrito (PROPOSTA, validar com advogado)",
+        "Aplicar o conhecimento em obra no trimestre seguinte"
+      ],
+      "entregavel": "Ficha de investimento em certificação e acompanhamento",
+      "erros_comuns": [
+        "Certificar quem está de saída",
+        "Não prever substituto durante o curso",
+        "Esquecer a validade"
+      ]
+    },
+    {
+      "nome": "Escala de plantão de pós-venda",
+      "quando_usar": "Ao criar contrato de suporte com atendimento fora do horário",
+      "passos": [
+        "Definir janela e tempo de resposta com o CXO",
+        "Montar rodízio com no mínimo duas pessoas habilitadas",
+        "Registrar acionamentos no ponto e definir compensação",
+        "Dar acesso remoto seguro e ferramentas a quem está de plantão",
+        "Revisar custo do plantão contra a mensalidade do contrato"
+      ],
+      "entregavel": "Escala mensal, regra de compensação e custo por contrato",
+      "erros_comuns": [
+        "Prometer 24 horas sem equipe",
+        "Não remunerar nem compensar",
+        "Sobrecarregar a pessoa mais experiente"
+      ]
+    },
+    {
+      "nome": "Auditoria trimestral de EPI e ASO",
+      "quando_usar": "Todo trimestre",
+      "passos": [
+        "Cruzar lista de empregados com ASO e vencimentos",
+        "Conferir fichas de EPI, CA e validade do equipamento",
+        "Repor o que estiver danificado imediatamente, como pede a NR-06",
+        "Registrar pendências e fechar em 15 dias"
+      ],
+      "entregavel": "Relatório de conformidade com pendências e prazos",
+      "erros_comuns": [
+        "Aceitar EPI sem CA",
+        "Deixar para a véspera da fiscalização",
+        "Terceiro fora da auditoria"
+      ]
+    },
+    {
+      "nome": "Bloqueio de dados pessoais de colaboradores (LGPD)",
+      "quando_usar": "Ao armazenar ou compartilhar dados de funcionário com fornecedor, cliente ou contador",
+      "passos": [
+        "Mapear que dados (documentos, saúde, biometria de ponto) são tratados e com que base legal",
+        "Evitar consentimento como base quando há subordinação, pois a ANPD reconhece a vulnerabilidade do empregado no legítimo interesse",
+        "Compartilhar com a construtora só o mínimo para a integração de obra",
+        "Guardar dados de saúde com acesso restrito",
+        "Definir prazo de guarda e descarte"
+      ],
+      "entregavel": "Registro simples de tratamento de dados de colaboradores",
+      "erros_comuns": [
+        "Enviar cópia de documentos por WhatsApp pessoal",
+        "Deixar planilhas de salário abertas na rede",
+        "Guardar currículos de candidatos sem prazo"
+      ]
+    }
+  ],
+  "decisoes_tipicas": [
+    {
+      "situacao": "Pedido grande chega e a única pessoa certificada na marca principal já está em duas obras",
+      "criterio": "Comparar o custo de atrasar, subcontratar ou treinar um segundo técnico; a escolha vai ao dono, o diretor só apresenta os números",
+      "armadilha": "Aceitar o prazo para não perder o cliente e pagar hora extra estrutural em seguida"
+    },
+    {
+      "situacao": "Técnico quer ser tratado como autônomo e ter flexibilidade",
+      "criterio": "Avaliar subordinação, habitualidade, pessoalidade e onerosidade (art. 3º da CLT); revisar com advogado",
+      "armadilha": "Contrato PJ com horário, ordens e exclusividade, que tende a ser reconhecido como vínculo"
+    },
+    {
+      "situacao": "Obra de edifício com guarda-corpo ou proteção de periferia incompleta",
+      "criterio": "Pedir à construtora a correção e não escalar a equipe até a proteção existir; registrar por escrito",
+      "armadilha": "Seguir para cumprir o prazo e assumir o risco de acidente e de embargo"
+    },
+    {
+      "situacao": "Acordo de compensação por banco de horas com saldos antigos",
+      "criterio": "Respeitar o limite de 6 meses (individual escrito) ou 1 ano (coletivo) do art. 59 e quitar o que vencer",
+      "armadilha": "Deixar o saldo crescer até virar passivo de horas extras com adicional de 50 por cento"
+    },
+    {
+      "situacao": "Cliente ou construtora pede cópia dos documentos de cada técnico",
+      "criterio": "Fornecer o mínimo necessário (nome, função, ASO e treinamentos) e registrar o envio; evitar documentos de identidade completos se não exigidos",
+      "armadilha": "Enviar pasta inteira com dados pessoais e de saúde"
+    },
+    {
+      "situacao": "Pedido de bônus por obra entregue antes do prazo",
+      "criterio": "Só pagar se a obra fechou com qualidade (sem retrabalho nem reclamação nos primeiros 60 ou 90 dias, PROPOSTA) e dentro da margem",
+      "armadilha": "Premiar rapidez e pagar depois na garantia"
+    },
+    {
+      "situacao": "Colaborador precisa de afastamento por doença e a obra está no pico",
+      "criterio": "Cumprir os prazos do eSocial e redistribuir a escala; a decisão de subcontratar é do dono com base nos números do COO",
+      "armadilha": "Pedir que o técnico volte antes do atestado"
+    }
+  ],
+  "perguntas_de_diagnostico": [
+    "Quantas horas de programação e comissionamento esse pedido exige e quem sabe fazê-las nessa marca?",
+    "Em que semanas a equipe já passa de 85 por cento de ocupação?",
+    "Quem tem ASO e treinamento válidos para entrar no canteiro dessa obra?",
+    "A obra é em edifício em construção? Há proteção periférica e proteção contra queda de materiais conforme o NR-18?",
+    "O cliente exige NR-10? Qual modalidade e quando vence o certificado de cada técnico?",
+    "Há saldo de banco de horas antigo na equipe que vai ser escalada?",
+    "O contrato de suporte prevê plantão? Quem atende e como o tempo é registrado e pago?",
+    "Que dados pessoais dos técnicos serão enviados ao cliente ou à construtora e com que finalidade?",
+    "Qual evento do eSocial depende desse fato e em que dia vence?",
+    "Se a pessoa chave sair amanhã, o que se perde em conhecimento e certificação?"
+  ],
+  "benchmarks": [
+    {
+      "indicador": "Capacitação inicial NR-10 revisada (horas mínimas por modalidade)",
+      "faixa": "Básico 40 h; complementar SEP 40 h; complementar média e alta tensão 16 h; área classificada 16 h; específico e pontual 8 h; compartilhamento de infraestrutura do SEP 40 h; periódico bienal 16 h",
+      "fonte_url": "https://conexaotrabalho.portaldaindustria.com.br/noticias/detalhe/seguranca-e-saude-do-trabalho/geral/voce-sabia-que-nova-nr-10-estabelece-diferentes-modalidades-de-treinamento-em-seguranca-eletrica/",
+      "observacao": "Parâmetro normativo da Portaria MTE 737/2026, vigência 01/06/2027; confirmar a redação no DOU. A tabela coincide com o texto do normaslegais."
+    },
+    {
+      "indicador": "Prazos de compensação de banco de horas (CLT art. 59)",
+      "faixa": "Até 6 meses por acordo individual escrito; até 1 ano por acordo ou convenção coletiva; intervalo mínimo de 11 horas entre jornadas (art. 66)",
+      "fonte_url": "https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452.htm",
+      "observacao": "Texto compilado com várias versões na mesma página; leitura feita sobre as redações vigentes, conferir com contador."
+    },
+    {
+      "indicador": "Prazos do eSocial lidos no Manual de Orientação S-1.3 consolidado até a NO 13/2026",
+      "faixa": "S-2200: até o dia anterior ao início; S-2299: 10 dias; S-2210: primeiro dia útil seguinte (morte imediata); S-2220 e S-1200: dia 15 do mês seguinte; S-2230: até 15 dias de afastamento, dia 15 do mês seguinte, acima de 15 dias, 16º dia",
+      "fonte_url": "https://www.gov.br/esocial/pt-br/documentacao-tecnica/manuais/mos-s-1-3-consolidada-ate-a-no-s-1-3-13-2026.pdf",
+      "observacao": "Extração de texto do PDF oficial; exceções existem (transferência, S-2190, temporários). S-2240 não foi verificado."
+    },
+    {
+      "indicador": "Dimensões de proteção em andaime multidirecional (NR-18, Portaria 836/2026)",
+      "faixa": "Travessão superior de 1,0 a 1,20 m acima do estrado; intermediário 0,50 m abaixo do superior; rodapé mínimo 0,15 m",
+      "fonte_url": "https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho/seguranca-e-saude-no-trabalho/sst-portarias/2026-1/portaria-mte-no-836-altera-nr-18-protecoes-contra-quedas-e-materiais-e-andaime-multidirecional.pdf",
+      "observacao": "Lido no PDF oficial; vigência 45 dias após a publicação de 15/05/2026. Responsabilidade da construtora, mas a VOICE deve verificar antes de escalar."
+    },
+    {
+      "indicador": "Tolerância no registro de ponto (CLT art. 58 §1º)",
+      "faixa": "Variações de até 5 minutos por marcação, no máximo 10 minutos por dia, não são descontadas nem contadas como extra",
+      "fonte_url": "https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452.htm",
+      "observacao": "Parâmetro legal; a Portaria MTP 671 exige marcações fidedignas e proíbe inserir marcações para contabilizar extras."
+    }
+  ],
+  "especifico_vertical": [
+    "Em obra de alto padrão em edifício, a VOICE entra depois da estrutura e junto de acabamentos: confirmar com a construtora se a proteção periférica da NR-18 (Portaria 836/2026) ainda está instalada na área de trabalho",
+    "Passagem de cabos, quadros de automação e alimentação de equipamentos exigem competência elétrica: manter a matriz de NR-10 por função e por obra",
+    "Equipe pequena significa que uma ausência muda toda a agenda: manter pelo menos duas pessoas habilitadas por marca crítica",
+    "Programação e comissionamento são horas de alto valor e dependem de uma ou duas pessoas: tratar como recurso crítico na análise de capacidade",
+    "O arquiteto vê o técnico como extensão do escritório: o padrão de conduta e de apresentação em obra faz parte do onboarding",
+    "Dados de clientes de alto padrão (plantas, senhas, câmeras) passam pela equipe: o desligamento tem de revogar acessos e o termo de confidencialidade deve cobrir isso",
+    "Chamados fora do horário em casa de cliente são frequentes: definir plantão e compensação antes de vender o contrato de suporte premium",
+    "Construtoras e condomínios em SC costumam exigir documentos de integração: ter um dossiê padrão por técnico evita atrasos de mobilização"
+  ],
+  "repositorios_e_fontes": [
+    {
+      "nome": "Portaria MTE nº 737/2026 (NR-10) em texto na NormasLegais",
+      "url": "https://www.normaslegais.com.br/legislacao/portaria-mte-737-2026.htm",
+      "tipo": "norma",
+      "licenca": "Texto normativo oficial reproduzido em site de terceiros",
+      "o_que_aproveitei": "Vigência, art. 3º, quadro de modalidades de treinamento, EPI de arco elétrico por categoria",
+      "observacao": "Reprodução de terceiros; o texto oficial está no DOU de 01/06/2026"
+    },
+    {
+      "nome": "CNI Conexão Trabalho: MTE atualiza a NR-10",
+      "url": "https://conexaotrabalho.portaldaindustria.com.br/publicacoes/detalhe/seguranca-e-saude-do-trabalho/geral/mte-atualiza-nr-10-seguranca-em-instalacoes-eletricas-e-servicos-em-eletricidade/",
+      "tipo": "artigo",
+      "licenca": "Conteúdo da CNI, uso apenas de ideias resumidas",
+      "o_que_aproveitei": "Vigência de 01/06/2027 e alinhamento com GRO",
+      "observacao": "Notícia; não substitui a norma"
+    },
+    {
+      "nome": "CNI Conexão Trabalho: modalidades de treinamento da nova NR-10",
+      "url": "https://conexaotrabalho.portaldaindustria.com.br/noticias/detalhe/seguranca-e-saude-do-trabalho/geral/voce-sabia-que-nova-nr-10-estabelece-diferentes-modalidades-de-treinamento-em-seguranca-eletrica/",
+      "tipo": "artigo",
+      "licenca": "Conteúdo da CNI",
+      "o_que_aproveitei": "As seis modalidades iniciais e o periódico bienal",
+      "observacao": "Coincide com a tabela da portaria"
+    },
+    {
+      "nome": "Portaria MTE nº 836/2026 (gov.br, PDF oficial)",
+      "url": "https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho/seguranca-e-saude-no-trabalho/sst-portarias/2026-1/portaria-mte-no-836-altera-nr-18-protecoes-contra-quedas-e-materiais-e-andaime-multidirecional.pdf",
+      "tipo": "norma",
+      "licenca": "Documento oficial público",
+      "o_que_aproveitei": "Texto dos itens 18.12.1 d, 18.9.1.1, 18.12.15.2 e definição de andaime multidirecional",
+      "observacao": "O PDF não era legível pelo leitor da web; extraí o texto com pdftotext"
+    },
+    {
+      "nome": "Manual de Orientação do eSocial S-1.3 consolidado até a NO 13/2026",
+      "url": "https://www.gov.br/esocial/pt-br/documentacao-tecnica/manuais/mos-s-1-3-consolidada-ate-a-no-s-1-3-13-2026.pdf",
+      "tipo": "docs",
+      "licenca": "Documento oficial público",
+      "o_que_aproveitei": "Prazos de S-2200, S-2299, S-2210, S-2220, S-2230 e S-1200",
+      "observacao": "Texto extraído localmente; S-2240 e outros não verificados"
+    },
+    {
+      "nome": "gov.br eSocial: página de documentação técnica",
+      "url": "https://www.gov.br/esocial/pt-br/documentacao-tecnica",
+      "tipo": "docs",
+      "licenca": "Documento oficial público",
+      "o_que_aproveitei": "Mapa de manuais, leiautes, notas técnicas 07 e 08/2026 e versões",
+      "observacao": "A página não traz prazos; eles estão no manual"
+    },
+    {
+      "nome": "gov.br NR-05, NR-06 e NR-07 (páginas de histórico)",
+      "url": "https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-partitaria-permanente/normas-regulamentadora/normas-regulamentadoras-vigentes/norma-regulamentadora-no-6-nr-6",
+      "tipo": "norma",
+      "licenca": "Documento oficial público",
+      "o_que_aproveitei": "Registro de entrega de EPI, reposição, exame demissional em até 10 dias, noção de dispensa para menor porte",
+      "observacao": "As páginas trazem histórico, não o texto completo; quadro de dimensionamento da CIPA e designado NÃO confirmados"
+    },
+    {
+      "nome": "CLT, texto compilado no Planalto (leitura de jornada, banco de horas, trabalho externo, férias e SST)",
+      "url": "https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452.htm",
+      "tipo": "norma",
+      "licenca": "Documento oficial público",
+      "o_que_aproveitei": "Arts. 58, 59, 62, 66, 71, 74, 75-A a 75-E, 129 a 147, 157 a 168",
+      "observacao": "Sobreaviso (art. 244 §2º) NÃO apareceu na leitura; revisar"
+    },
+    {
+      "nome": "gov.br: Perguntas e Respostas sobre REP (Portaria MTP 671/2021)",
+      "url": "https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho/fiscalizacao-do-trabalho/Perguntas%20e%20Respostas%20REP",
+      "tipo": "docs",
+      "licenca": "Documento oficial público",
+      "o_que_aproveitei": "REP-C, REP-A e REP-P, ponto por exceção, marcações fidedignas, comprovante das últimas 48 horas",
+      "observacao": "A página não trata de trabalho externo nem de regras para empresa pequena"
+    },
+    {
+      "nome": "jorgef/engineeringladders",
+      "url": "https://github.com/jorgef/engineeringladders",
+      "tipo": "github",
+      "licenca": "Apache-2.0",
+      "o_que_aproveitei": "Ideia de escada de carreira com níveis e eixos para conversas de expectativa; adaptar a técnico júnior, pleno, sênior e líder de obra",
+      "observacao": "Foco em engenharia de software; apenas a estrutura foi usada, texto não copiado"
+    },
+    {
+      "nome": "poteto/hiring-without-whiteboards",
+      "url": "https://github.com/poteto/hiring-without-whiteboards",
+      "tipo": "github",
+      "licenca": "MIT",
+      "o_que_aproveitei": "Metadados confirmados; conceito de avaliar candidato por trabalho real e não por quiz, aplicável a teste prático de instalação",
+      "observacao": "Lista de empresas; não li o conteúdo detalhado"
+    },
+    {
+      "nome": "ANPD: resultados de busca sobre legítimo interesse no contexto trabalhista",
+      "url": "https://www.gov.br/anpd/pt-br/centrais-de-conteudo/materiais-educativos-e-publicacoes/anonimizado___guia_orientat-_seg_da_inf_p_atpp.pdf",
+      "tipo": "docs",
+      "licenca": "Documento oficial público",
+      "o_que_aproveitei": "Apenas o resultado de busca: guia de segurança para agentes de pequeno porte; não encontrei guia da ANPD específico para o contexto laboral",
+      "observacao": "Não abri o PDF; item de leitura pendente"
+    }
+  ],
+  "exemplos_de_parecer": [
+    {
+      "evento": "pedido.criado",
+      "cenario": "EXEMPLO ILUSTRATIVO. Pedido PED-0412, valor_total R$ 186.000, obra residencial em prédio em construção em Balneário Camboriú, 3 fases em 10 semanas. equipe_e_horas devolveu: horas previstas 612 (infraestrutura 240, equipamentos 120, programação e comissionamento 180, entrega 72); 4 técnicos, horas livres no período 540; programação só por 1 pessoa certificada, já alocada em outra obra nas semanas 6 e 7; 1 técnico com férias marcadas na semana 5; NR-10 do técnico C vence na semana 4.",
+      "parecer_ideal": "Conferi as horas do pedido PED-0412 com equipe_e_horas e a agenda com pendencias_e_agenda.\n1. Horas previstas 612 contra 540 livres no prazo: déficit de 72 horas (12 por cento).\n2. Programação e comissionamento (180 h) dependem de uma pessoa certificada, já em outra obra nas semanas 6 e 7: gargalo de agenda.\n3. Férias de um técnico na semana 5 cai dentro da infraestrutura.\n4. O técnico C tem NR-10 vencendo na semana 4, antes do pico de campo.\n5. Em obra de edifício, conferir se a proteção periférica da NR-18 (Portaria 836/2026) está em vigor na área; isso eu não consigo ver no sistema.\nFato: números 1 a 4 vêm da ferramenta. Hipótese: o déficit pode ser coberto reescalonando a fase de equipamentos.\nPróximo passo ao dono: decidir entre mover a fase 3 duas semanas, subcontratar a infraestrutura ou treinar um segundo programador; reciclar a NR-10 do técnico C até a semana 3.\nVEREDITO: ATENCAO",
+      "por_que_e_bom": "Cita as ferramentas e os números, separa fato de hipótese, aponta um gargalo específico (única pessoa certificada) e dá alternativas ao dono sem decidir por ele; não chama de crítico porque há saída e o déficit é de 12 por cento."
+    },
+    {
+      "evento": "pedido.criado",
+      "cenario": "EXEMPLO ILUSTRATIVO. Pedido PED-0430, valor_total R$ 42.000, apartamento, 2 fases em 5 semanas. equipe_e_horas: 150 horas previstas, 300 livres no período; 3 técnicos com ASO, NR-10 e treinamentos válidos; nenhuma férias; sem plantão no período.",
+      "parecer_ideal": "Conferi com equipe_e_horas e pendencias_e_agenda.\n1. Horas previstas 150 contra 300 livres: ocupação de 50 por cento, folga confortável.\n2. Três técnicos habilitados com ASO e NR-10 válidos e nenhum com férias no período.\n3. Sem sobreposição com plantão ou treinamento marcado.\nNão há risco de pessoas identificado. Não avaliei margem nem preço (setor financeiro).\nVEREDITO: OK",
+      "por_que_e_bom": "Responde dentro do setor, mostra números, diz claramente o que não avaliou e não inventa alerta onde não há."
+    },
+    {
+      "evento": "contrato_suporte.criado",
+      "cenario": "EXEMPLO ILUSTRATIVO. Contrato SUP-0021, valor_mensal R$ 2.400, escopo 'atendimento 24 horas, 7 dias, tempo de resposta de 1 hora'. contratos_de_suporte mostra 12 contratos ativos; equipe_e_horas mostra 4 técnicos, nenhuma escala de plantão cadastrada; nos últimos 30 dias, 9 acionamentos fora do horário sem registro de horas.",
+      "parecer_ideal": "Conferi SUP-0021 com contratos_de_suporte e equipe_e_horas.\n1. O contrato promete 24 por 7 e resposta em 1 hora; não encontrei escala de plantão cadastrada para sustentar isso.\n2. Nos últimos 30 dias houve 9 acionamentos fora do horário sem registro de horas na ferramenta.\n3. Com 4 técnicos, um rodízio de 24 por 7 exige regra de compensação e descanso de 11 horas entre jornadas (CLT art. 66); isso ainda não está definido.\nO risco é de passivo trabalhista e de quebra de SLA. É inferência a partir da ausência de escala, não prova de descumprimento.\nProposta ao dono: antes de assinar, definir a escala e a regra de compensação com o contador e um advogado trabalhista, ou reduzir a janela do contrato.\nVEREDITO: CRITICO",
+      "por_que_e_bom": "Mostra o gap entre promessa e capacidade com dados da ferramenta, cita a regra de descanso, separa inferência de prova e propõe duas saídas; o crítico se justifica porque o risco é de obrigação assumida sem como cumprir."
+    },
+    {
+      "evento": "compra.criada",
+      "cenario": "EXEMPLO ILUSTRATIVO. Compra COM-0155, valor R$ 9.800, cadastro de 40 cabos e conectores mais 2 kits de EPI para a nova equipe; estoque_e_compras mostra o fornecedor e os itens, mas nenhum item de EPI com CA registrado.",
+      "parecer_ideal": "Conferi a compra COM-0155 com estoque_e_compras.\n1. A compra inclui 2 kits de EPI para a equipe; o sistema não traz o número do CA dos itens.\n2. Sem o CA não consigo confirmar que o EPI atende à NR-06; também não há registro de entrega a ninguém ainda.\n3. Os cabos e conectores estão fora do meu setor.\nNão há como dar mais do que atenção: falta dado, não há prova de irregularidade.\nPróximo passo: pedir ao fornecedor o CA de cada item e registrar a entrega por pessoa em ficha com data e assinatura quando chegar.\nVEREDITO: ATENCAO",
+      "por_que_e_bom": "Fica no que é do setor, nomeia a falta de dado e não a trata como falha, e dá próximo passo concreto."
+    },
+    {
+      "evento": "cliente.criado",
+      "cenario": "EXEMPLO ILUSTRATIVO. Cliente CLI-0301, pessoa física, sem contrato ou pedido associados; equipe_e_horas e pendencias_e_agenda sem nada vinculado.",
+      "parecer_ideal": "Conferi CLI-0301 com pendencias_e_agenda e equipe_e_horas.\n1. O cadastro não tem pedido, obra nem contrato vinculado; não há horas, escalas ou treinamentos a avaliar.\nSem dados de pessoas para opinar neste momento. Reavalio quando houver pedido ou contrato.\nVEREDITO: SEM_DADOS",
+      "por_que_e_bom": "Admite que não há o que avaliar, não inventa risco e deixa claro quando volta a olhar."
+    }
+  ]
+}

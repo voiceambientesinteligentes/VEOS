@@ -4,11 +4,35 @@
 // negocio: so contagens.
 import { servico, URL_BASE } from "../_shared/banco.ts";
 import { provedores } from "../_shared/ia/motor.ts";
-import { type Evento, processarEvento } from "../_shared/ia/agentes.ts";
+import { backtestar, candidatosBacktest, type Evento, processarEvento } from "../_shared/ia/agentes.ts";
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 
-Deno.serve(async () => {
+// O gateway do Supabase ja verificou a assinatura do JWT (verify_jwt ligado); aqui so conferimos o papel.
+function ehServico(req: Request) {
+  try {
+    const t = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+    const p = JSON.parse(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+    return p.role === "service_role";
+  } catch { return false; }
+}
+
+Deno.serve(async (req) => {
+  // teste de qualidade com orcamentos antigos do Zoho: so com a chave de servico (gasta tokens do Gemini)
+  if (req.method === "POST" && ehServico(req)) {
+    let corpo: any = null;
+    try { corpo = await req.json(); } catch { /* corpo vazio = ciclo normal */ }
+    if (corpo?.backtest) {
+      if (corpo.backtest.listar) return json(200, { candidatos: await candidatosBacktest(Number(corpo.backtest.n) || 12) });
+      const resultados = [];
+      const inicio0 = Date.now();
+      for (const n of (corpo.backtest.numeros ?? []).slice(0, 6)) {
+        if (Date.now() - inicio0 > 100_000) { resultados.push({ numero: n, adiado: true }); continue; }
+        try { resultados.push(await backtestar(String(n))); } catch (e) { resultados.push({ numero: n, erro: (e as Error).message }); }
+      }
+      return json(200, { resultados });
+    }
+  }
   if (!URL_BASE) return json(503, { erro: "configuracao" });
   if (!provedores().length) return json(200, { pulado: "sem motor de IA configurado" });
   const inicio = Date.now();

@@ -1,0 +1,508 @@
+{
+  "setor": "marketing",
+  "atualizado_em": "2026-12-21",
+  "niveis": {
+    "estrategico": [
+      {
+        "tema": "Marketing de legítimo interesse: base legal documentada para prospectar escritórios (B2B)",
+        "o_que_um_senior_faz": "Trata a prospecção por e-mail a escritórios de arquitetura como tratamento de dados pessoais que precisa de base legal escolhida e registrada. Para contato frio com dados de fonte pública, o caminho mais comum é o legítimo interesse (LGPD art. 7º IX e art. 10), mas só depois de fazer e guardar um teste de balanceamento. Quando o teste dá inconclusivo, muda de base (consentimento) ou de canal (indicação, evento). Lembra que este conhecimento orienta o processo interno e não substitui parecer de advogado.",
+        "como_fazer": [
+          "Escrever uma página de registro (LIA simplificada) usando as 3 fases do modelo da ANPD: finalidade (qual interesse concreto, ex.: apresentar a VOICE a quem especifica automação), necessidade (só nome, cargo, e-mail corporativo e site; nada além) e balanceamento (expectativa do titular, impacto, salvaguardas).",
+          "Avaliar a legítima expectativa pelos 4 fatores do guia: existe relação prévia, de onde veio o dado (direto do titular, fonte pública ou terceiros), contexto e época da coleta, compatibilidade da finalidade.",
+          "Definir as salvaguardas mínimas: aviso de quem somos e de onde obtivemos o contato, descadastro simples, canal para opor-se e pedir eliminação, não compartilhar a lista com terceiros, prazo de guarda.",
+          "Guardar o registro com data e revisar a cada 6 meses ou quando mudar a fonte da lista.",
+          "Marcar como PROPOSTA ao Fernando levar o texto final ao advogado já contratado para a decisão da RT (BIB-0105), aproveitando a mesma consulta."
+        ],
+        "sinais_de_alerta": [
+          "Lista comprada ou raspada em massa sem registro de origem.",
+          "E-mail para endereço pessoal (Gmail pessoal de arquiteto) em vez de contato profissional do escritório.",
+          "Uso de dado sensível (o guia diz que legítimo interesse não se aplica a dado sensível).",
+          "Descadastro que demora ou exige resposta por e-mail."
+        ],
+        "metricas": [
+          "Percentual de contatos da base com fonte e data registradas",
+          "Tempo para processar descadastro/oposição",
+          "Número de pedidos de eliminação atendidos no prazo"
+        ]
+      },
+      {
+        "tema": "Presença em mostras e feiras do setor como canal de relacionamento com especificadores",
+        "o_que_um_senior_faz": "Decide participar de mostras (CASACOR SC, feiras de arquitetura) pelo critério de quem estará na sala e do custo por escritório-alvo conhecido, não por visibilidade genérica. A CASACOR SC 2026 foi em Balneário Camboriú (17/5 a 28/6, encerrou 19/7, 30 ambientes e 44 profissionais) e a edição de Florianópolis ocorre de 27/9 a 8/11/2026. A edição 2027 foi anunciada para a Praia Brava, em Itajaí, num empreendimento da ABF Vaccaro (ainda sem datas nas fontes abertas). Antes de gastar, lista os profissionais do elenco como lista de abordagem e avalia ser fornecedor de tecnologia de algum ambiente.",
+        "como_fazer": [
+          "Levantar o elenco publicado de arquitetos e designers de cada mostra e cruzar com a base_comercial para ver quem já é escritório ativo ou alvo.",
+          "Pedir à organização (franqueada da CASACOR SC) as condições de fornecedor/parceiro: a pesquisa não encontrou regras públicas, então marcar como A CONFIRMAR.",
+          "Se for fornecedor de um ambiente, combinar com o arquiteto o crédito mútuo e a regra de imagem antes de instalar; nada de placa da VOICE sem aval dele.",
+          "Planejar a visita como prospecção: 10 escritórios-alvo, mensagem prévia, café técnico agendado depois da visita.",
+          "Registrar no CRM a origem 'mostra' para medir quanto virou projeto."
+        ],
+        "sinais_de_alerta": [
+          "Gasto com stand sem lista de escritórios-alvo.",
+          "Fornecer tecnologia sem aprovação formal do arquiteto do ambiente.",
+          "Promessa de prazo de instalação incompatível com a montagem da mostra."
+        ],
+        "metricas": [
+          "Escritórios-alvo contatados por mostra",
+          "Cafés técnicos agendados em até 30 dias após a mostra",
+          "Custo por escritório-alvo alcançado"
+        ]
+      }
+    ],
+    "tatico": [
+      {
+        "tema": "E-mail frio B2B para escritórios: sequência curta, humana e auditável",
+        "o_que_um_senior_faz": "Monta sequência de 3 toques espaçados, em texto simples, com oferta de valor (caderno técnico de infraestrutura, convite para café técnico) em vez de pitch de produto. Escreve para uma pessoa por e-mail, identifica a VOICE e o endereço, oferece saída clara e para na primeira recusa. Segmenta pequeno: lotes pequenos de escritórios do mesmo perfil, nunca disparo em massa. Quem envia é sempre o dono, depois de aprovar o texto (o agente só prepara).",
+        "como_fazer": [
+          "Escolher 10 a 20 escritórios de um recorte (cidade, estilo, porte) e pesquisar 1 fato público de cada (projeto recente, premiação).",
+          "Escrever 3 versões curtas: toque 1 (relevância + pergunta simples), toque 2 (material útil), toque 3 (encerramento educado).",
+          "Incluir razão social, endereço e forma de não receber mais; registrar a fonte do contato.",
+          "Medir resposta positiva dividida pelo total enviado (padrão usado em repositórios de outbound) e esperar cerca de 3 semanas antes de julgar.",
+          "Parar a sequência para qualquer pessoa que responder, pedir saída ou for devolvida pelo servidor."
+        ],
+        "sinais_de_alerta": [
+          "Mais de uma pessoa do mesmo escritório recebendo o mesmo texto igual.",
+          "Texto com muitas imagens, links encurtados e anexos pesados.",
+          "Resposta de descadastro ignorada."
+        ],
+        "metricas": [
+          "Taxa de resposta positiva",
+          "Taxa de devolução (bounce)",
+          "Denúncias de spam por 1.000 envios"
+        ]
+      },
+      {
+        "tema": "Conteúdo e relação com arquitetos orientados pelo que eles valorizam em fornecedores",
+        "o_que_um_senior_faz": "Usa o que a literatura aberta do setor diz que designers valorizam: confiabilidade em prazo e qualidade, comunicação ágil e honesta, informação técnica de linha nova que vire argumento de venda para o cliente deles, e fornecedor que indica o designer. Transforma isso em rotina: ficha técnica pronta, canal de resposta rápida, crédito ao escritório em todo case. CEDIA e NKBA defendem envolver o integrador desde o início do projeto; a VOICE usa isso como argumento no primeiro contato.",
+        "como_fazer": [
+          "Criar um pacote 'para o escritório': checklist de infraestrutura por ambiente, pontos elétricos e de rede, lista do que precisa de caixa embutida antes do acabamento.",
+          "Responder dúvida técnica de arquiteto no mesmo dia útil (meta PROPOSTA a validar com a Secretaria).",
+          "Marcar o escritório em toda publicação de projeto e registrar o crédito acordado.",
+          "Indicar o escritório a clientes finais quando fizer sentido e avisar o arquiteto."
+        ],
+        "sinais_de_alerta": [
+          "Material que fala só de marca de equipamento e não de projeto.",
+          "Case publicado sem autorização escrita do escritório e do cliente."
+        ],
+        "metricas": [
+          "Tempo médio de resposta a arquiteto",
+          "Escritórios que indicaram a VOICE no trimestre",
+          "Cases publicados com crédito"
+        ]
+      }
+    ],
+    "operacional": [
+      {
+        "tema": "Rotina de descadastro, oposição e higiene de lista",
+        "o_que_um_senior_faz": "Trata cada descadastro como evento com prazo curto (Google e Yahoo falam em processar em até 2 dias) e remove o contato de todas as listas e sequências, mantendo só o mínimo para não reenviar (lista de supressão). Revisa devoluções e bloqueios toda semana.",
+        "como_fazer": [
+          "Ler a caixa de e-mails com veos_emails_recebidos filtrando descadastro, devolução e bloqueio.",
+          "Registrar na base o status 'não contatar' com data e motivo.",
+          "Responder confirmando em uma linha, sem tentar reter.",
+          "Excluir endereços devolvidos por caixa inexistente; investigar se vários vierem da mesma fonte."
+        ],
+        "sinais_de_alerta": [
+          "Contato descadastrado voltando a receber e-mail.",
+          "Duas ou mais devoluções do mesmo domínio no mesmo dia."
+        ],
+        "metricas": [
+          "Descadastros processados em até 2 dias (percentual)",
+          "Devoluções por lote"
+        ]
+      },
+      {
+        "tema": "Registro de origem e atribuição na entrada de cada cliente novo",
+        "o_que_um_senior_faz": "Garante que todo cliente novo entre com origem preenchida (indicação de escritório X, mostra, site, e-mail frio, loja parceira) e com o arquiteto vinculado, para o marketing medir o que traz projeto e para proteger a relação com o especificador.",
+        "como_fazer": [
+          "Conferir o cadastro com veos_clientes e base_comercial logo após cliente.criado.",
+          "Se a origem estiver vazia, pedir ao dono ou ao comercial que complete; não adivinhar.",
+          "Somar mensalmente por origem e por escritório."
+        ],
+        "sinais_de_alerta": [
+          "Mais de 20% dos clientes novos sem origem (limite PROPOSTO).",
+          "Cliente final sem arquiteto vinculado em projeto que veio por indicação."
+        ],
+        "metricas": [
+          "Percentual de cadastros com origem",
+          "Clientes por origem e por escritório"
+        ]
+      }
+    ],
+    "tecnico": [
+      {
+        "tema": "Requisitos de remetente Gmail, Yahoo e Microsoft para um domínio pequeno",
+        "o_que_um_senior_faz": "Conhece o limiar e as regras: Gmail define remetente em massa perto de 5.000 mensagens em 24 horas para contas pessoais (somando o domínio principal; condição permanente), mas todos os remetentes precisam de SPF ou DKIM, TLS, PTR válido e formato RFC 5322. Em marketing, exige descadastro de um clique (List-Unsubscribe e List-Unsubscribe-Post) e link visível. Meta de denúncia de spam abaixo de 0,10%, nunca 0,30% ou mais. Yahoo pede a mesma lógica (spam abaixo de 0,3%, descadastro em 2 dias). Microsoft anunciou exigência de SPF, DKIM e DMARC para quem envia mais de 5.000 por dia ao Outlook.com a partir de 5/5/2025 (visto em busca, não abri a página oficial). A VOICE envia pouco, mas configura tudo como se fosse em massa.",
+        "como_fazer": [
+          "Conferir SPF, DKIM (chave 2048 bits) e DMARC com p=none e relatório rua no domínio de envio, alinhado ao From.",
+          "Cadastrar o domínio no Postmaster Tools e acompanhar a taxa de spam diária.",
+          "Separar e-mail transacional (proposta, contrato) de marketing, ou ao menos dar descadastro só no marketing.",
+          "Aumentar volume aos poucos; evitar picos."
+        ],
+        "sinais_de_alerta": [
+          "Taxa de spam acima de 0,10%.",
+          "DMARC reprovando por falta de alinhamento do remetente do provedor de e-mail.",
+          "Mailto como único descadastro."
+        ],
+        "metricas": [
+          "Taxa de spam no Postmaster",
+          "Percentual de e-mails com SPF/DKIM/DMARC passando"
+        ]
+      },
+      {
+        "tema": "Registro de consentimento e legítimo interesse nos dados do CRM",
+        "o_que_um_senior_faz": "Faz o CRM guardar, por contato, a base legal usada, a fonte, a data e o histórico de descadastro, para provar a conformidade se alguém perguntar.",
+        "como_fazer": [
+          "Definir campos: base legal (legítimo interesse, consentimento, execução de contrato), fonte, data, não contatar.",
+          "Propor ao CIO a criação dos campos (o agente apenas sugere).",
+          "Exportar a lista de supressão antes de qualquer envio novo."
+        ],
+        "sinais_de_alerta": [
+          "Contato sem fonte e sem data.",
+          "Campo 'não contatar' fora do fluxo de envio."
+        ],
+        "metricas": [
+          "Percentual de contatos com base legal registrada"
+        ]
+      }
+    ]
+  },
+  "playbooks": [
+    {
+      "nome": "Teste de balanceamento simplificado para uma lista de escritórios",
+      "quando_usar": "Antes de usar uma lista nova de arquitetos para e-mail ou LinkedIn.",
+      "passos": [
+        "Descrever a finalidade em uma frase concreta e dizer por que o interesse é legítimo.",
+        "Listar os dados usados e cortar o que não é necessário.",
+        "Perguntar se existe forma menos intrusiva (indicação, evento) de chegar ao mesmo resultado.",
+        "Avaliar a expectativa: o arquiteto razoavelmente espera ser procurado por fornecedor de tecnologia sobre projetos?",
+        "Definir salvaguardas (aviso, descadastro, canal de oposição, guarda limitada).",
+        "Concluir sim ou não, datar e guardar; se inconclusivo, trocar a base ou o canal."
+      ],
+      "entregavel": "Ficha de uma página por lista, no padrão das 3 fases do Anexo II do guia da ANPD.",
+      "erros_comuns": [
+        "Fazer o teste depois de enviar.",
+        "Considerar que risco pequeno dispensa o registro.",
+        "Aplicar a dado sensível."
+      ]
+    },
+    {
+      "nome": "Resposta a um bloqueio ou queda de reputação de e-mail",
+      "quando_usar": "Quando chega email.problema com tipo bloqueado, ou várias devoluções seguidas.",
+      "passos": [
+        "Parar qualquer envio de marketing e sequência ativa.",
+        "Ler a mensagem de erro (código e domínio) com veos_ler_conversa_email.",
+        "Checar autenticação (SPF, DKIM, DMARC) e se o lote tinha endereços antigos.",
+        "Ver o Postmaster Tools do Gmail e as ferramentas do provedor.",
+        "Remover endereços problemáticos e reduzir o volume antes de retomar.",
+        "Voltar só com lote pequeno e conteúdo simples; acompanhar por 7 dias."
+      ],
+      "entregavel": "Nota de incidente com causa provável (fato x hipótese) e plano de retomada.",
+      "erros_comuns": [
+        "Insistir no mesmo lote.",
+        "Trocar de domínio sem entender a causa."
+      ]
+    },
+    {
+      "nome": "Escolha de mostra ou feira por escritório-alvo",
+      "quando_usar": "Quando surgir convite de patrocínio ou fornecimento em mostra.",
+      "passos": [
+        "Obter o elenco de profissionais e a lista de fornecedores.",
+        "Cruzar com a base de escritórios ativos e alvos.",
+        "Estimar o custo total (taxa, instalação, equipe).",
+        "Calcular custo por escritório-alvo alcançado e comparar com o café técnico.",
+        "Levar ao dono como PROPOSTA com recomendação e risco."
+      ],
+      "entregavel": "Memorando de uma página com decisão sugerida.",
+      "erros_comuns": [
+        "Decidir por prestígio.",
+        "Esquecer o custo de instalar e desinstalar."
+      ]
+    },
+    {
+      "nome": "Kit para o escritório: caderno de infraestrutura por ambiente",
+      "quando_usar": "Para abrir conversa com arquiteto ou apoiar projeto em fase de anteprojeto.",
+      "passos": [
+        "Listar por ambiente os pontos que precisam ser previstos antes do acabamento (eletrodutos, rede, caixas, nichos de equipamento).",
+        "Validar com o Técnico e a Operações.",
+        "Diagramar em PDF curto com marca discreta e crédito ao escritório.",
+        "Entregar no café técnico e por e-mail a quem pedir."
+      ],
+      "entregavel": "PDF de 4 a 8 páginas.",
+      "erros_comuns": [
+        "Misturar lista de produtos com infraestrutura.",
+        "Prometer o que o projeto da obra não permite."
+      ]
+    },
+    {
+      "nome": "Diagnóstico mensal por origem e por escritório",
+      "quando_usar": "Fechamento do mês.",
+      "passos": [
+        "Puxar clientes, orçamentos e pedidos por origem e por escritório (base_comercial, funil_comercial).",
+        "Comparar com o mês anterior.",
+        "Marcar o que não tem origem.",
+        "Escolher 1 ação a manter, 1 a testar, 1 a cortar."
+      ],
+      "entregavel": "Quadro de uma página.",
+      "erros_comuns": [
+        "Contar curtidas em vez de projetos.",
+        "Concluir com dois meses de dado."
+      ]
+    },
+    {
+      "nome": "Descadastro e pedido de eliminação de dados",
+      "quando_usar": "Quando alguém pede para sair ou pede apagar dados.",
+      "passos": [
+        "Confirmar o pedido e quem pede.",
+        "Incluir na lista de supressão no mesmo dia.",
+        "Eliminar o que não for necessário guardar e registrar o que for mantido por obrigação.",
+        "Responder em linguagem simples.",
+        "Avisar o dono se vier de cliente ativo ou de escritório parceiro."
+      ],
+      "entregavel": "Registro do atendimento com data.",
+      "erros_comuns": [
+        "Pedir justificativa.",
+        "Apagar tudo sem ver obrigações contratuais."
+      ]
+    },
+    {
+      "nome": "Depoimento e avaliação após o contrato de suporte",
+      "quando_usar": "Quando um contrato de suporte é criado e o cliente está satisfeito.",
+      "passos": [
+        "Esperar a primeira ocorrência bem resolvida.",
+        "Pedir avaliação e autorização para citar o escritório.",
+        "Registrar no CRM o consentimento para uso de imagem e nome.",
+        "Publicar com crédito."
+      ],
+      "entregavel": "Avaliação ou case com autorização documentada.",
+      "erros_comuns": [
+        "Pedir no ato da assinatura.",
+        "Publicar sem autorização."
+      ]
+    },
+    {
+      "nome": "Análise de uma campanha de e-mail frio em 21 dias",
+      "quando_usar": "Três semanas depois do primeiro disparo.",
+      "passos": [
+        "Contar enviados, devolvidos, respostas positivas, neutras e negativas.",
+        "Ver denúncias de spam e descadastros.",
+        "Mudar apenas uma variável no próximo lote.",
+        "Registrar aprendizados no manual."
+      ],
+      "entregavel": "Relatório de campanha de uma página.",
+      "erros_comuns": [
+        "Mudar assunto, texto e público ao mesmo tempo.",
+        "Julgar antes de 3 semanas."
+      ]
+    }
+  ],
+  "decisoes_tipicas": [
+    {
+      "situacao": "Comprar lista pronta de escritórios de arquitetura ou montar à mão.",
+      "criterio": "Montar à mão em lotes pequenos com fonte pública registrada; lista comprada só com origem comprovada e passando no teste de balanceamento.",
+      "armadilha": "Preço baixo esconde endereços antigos e risco de denúncia de spam."
+    },
+    {
+      "situacao": "Usar WhatsApp para prospecção fria.",
+      "criterio": "A Meta exige opt-in para mensagens de negócios; para prospecção usar e-mail ou contato presencial e mover para WhatsApp após resposta.",
+      "armadilha": "Disparo em massa por número comum pode causar bloqueio do número da empresa."
+    },
+    {
+      "situacao": "Aceitar fornecer tecnologia para um ambiente de mostra.",
+      "criterio": "Só com custo coberto ou compensado, acordo de crédito e aval do arquiteto; levar ao dono como PROPOSTA.",
+      "armadilha": "Instalação gratuita sem contrapartida mensurável."
+    },
+    {
+      "situacao": "Arquiteto pede material para mostrar ao cliente final dele.",
+      "criterio": "Entregar material com a marca do escritório em destaque e a VOICE como parceira técnica.",
+      "armadilha": "Colocar contato direto da VOICE e passar por cima do arquiteto."
+    },
+    {
+      "situacao": "Taxa de spam subindo perto de 0,10%.",
+      "criterio": "Reduzir volume, limpar lista, revisar o texto e o público; só voltar a crescer quando cair.",
+      "armadilha": "Trocar de caixa de envio em vez de tratar a causa."
+    },
+    {
+      "situacao": "Pedido de RT ou comissão aparece em conversa de marketing.",
+      "criterio": "Não prometer nada; registrar como ideia/proposta ao dono, pois a decisão depende do advogado (BIB-0105). A página do CAU/RS trata reserva técnica como prática contrária ao Código de Ética (Res. CAU/BR 52/2013), então qualquer tratativa exige parecer jurídico.",
+      "armadilha": "Colocar 'comissão' em material de marketing ou promoção para arquitetos."
+    }
+  ],
+  "perguntas_de_diagnostico": [
+    "De onde veio cada endereço desta lista e em que data foi coletado?",
+    "Se eu fosse o arquiteto, esperaria receber este e-mail? Por quê?",
+    "Existe um jeito menos intrusivo de chegar a esse escritório (indicação, evento)?",
+    "O descadastro funciona com um clique e é atendido em até 2 dias?",
+    "Qual é hoje a taxa de spam no Postmaster Tools do domínio?",
+    "Quantos clientes novos do último trimestre têm origem e arquiteto registrados?",
+    "Que mostra ou evento traz os escritórios que ainda não conhecemos, e quantos estão na nossa lista de alvos?",
+    "Quem autorizou por escrito o uso do nome e das imagens deste case?"
+  ],
+  "benchmarks": [
+    {
+      "indicador": "Taxa de denúncia de spam no Gmail (Postmaster Tools)",
+      "faixa": "manter abaixo de 0,10%; nunca chegar a 0,30% ou mais; acima de 0,30% perde elegibilidade a mitigação até ficar 7 dias abaixo",
+      "fonte_url": "https://support.google.com/a/answer/14229414",
+      "observacao": "Página oficial do Google lida em 21/12/2026. Vale para remetentes em geral, aplicado de forma mais rígida a remetente em massa."
+    },
+    {
+      "indicador": "Requisitos para remetente que envia mais de 5.000 mensagens por dia ao Gmail",
+      "faixa": "SPF, DKIM e DMARC; TLS; PTR válido; RFC 5322; descadastro de um clique em marketing; chave DKIM mínimo 1024 bits (recomendado 2048)",
+      "fonte_url": "https://support.google.com/a/answer/81126",
+      "observacao": "Exigências a partir de 1º/2/2024. A VOICE envia volume pequeno, mas todos os remetentes precisam de SPF ou DKIM."
+    },
+    {
+      "indicador": "Requisitos Yahoo para remetente em massa",
+      "faixa": "SPF e DKIM com DMARC alinhado; List-Unsubscribe um clique; processar descadastro em até 2 dias; reclamações abaixo de 0,3%",
+      "fonte_url": "https://senders.yahooinc.com/best-practices/",
+      "observacao": "Página oficial lida em 21/12/2026. Aplicação gradual desde fev/2024."
+    },
+    {
+      "indicador": "Parcela do orçamento de projetos de casa inteira com tecnologia usada pelo proprietário gasta em integração",
+      "faixa": "cerca de 20% do orçamento total (mais de US$ 41 mil em casa inteira)",
+      "fonte_url": "https://cedia.org/smart-home-professionals/news/new-report-from-nkba-kbis-and-cedia-reveals-state-of-smart-home-integration-in-home-design/",
+      "observacao": "Relatório NKBA/KBIS/CEDIA de set/2025, pesquisa online com 190 respondentes (EUA); 75% dizem que o proprietário é a principal força. Mercado e moeda diferentes do Brasil, usar só como ordem de grandeza."
+    },
+    {
+      "indicador": "Principais tendências citadas por profissionais de marketing no Brasil (2026)",
+      "faixa": "IA/automação 53%; integração branding+performance 41%; RevOps 40%; SEO para IA 36%; privacidade e dados próprios 10%; apenas 36% usam automação de marketing e 42% usam CRM",
+      "fonte_url": "https://www.rdstation.com/pesquisas/panorama-marketing-vendas/edicao-2026/marketing/tendencias/",
+      "observacao": "Panorama RD Station 2026, 955 respondentes de marketing, resposta múltipla; a empresa vende software de marketing, então há viés de amostra."
+    }
+  ],
+  "especifico_vertical": [
+    "O guia da ANPD traz exemplo de promoção por e-mail baseada em legítimo interesse com descadastro ao fim da mensagem, relação prévia e sem compartilhar a base; o paralelo da VOICE é manter relação prévia (café técnico, indicação) antes do e-mail frio.",
+    "Prospecção de escritório deve usar e-mail profissional do escritório e página pública; evitar redes pessoais e telefone celular pessoal.",
+    "CASACOR SC 2027 será na Praia Brava, em Itajaí (ABF Vaccaro, Malbec Malbec); acompanhar anúncio de elenco para montar lista de escritórios-alvo na região da VOICE.",
+    "Mensagem ao arquiteto deve citar infraestrutura antes do acabamento, porque CEDIA e NKBA defendem integrador no início do projeto.",
+    "Cases de cliente de alto padrão: privacidade da residência (endereço, rotina, segurança) fica fora de qualquer publicação, mesmo com autorização de imagem.",
+    "Nunca falar de RT/comissão em material público; o CAU/RS descreve reserva técnica como prática vedada pelo Código de Ética, e a decisão da VOICE depende do advogado.",
+    "Sobrenomes e nomes de clientes finais só entram em case com autorização por escrito; o crédito é ao escritório.",
+    "Calendário de conteúdo acompanha a obra: infraestrutura no anteprojeto, acabamento no executivo, comissionamento na entrega."
+  ],
+  "repositorios_e_fontes": [
+    {
+      "nome": "ANPD: Guia Orientativo, Legítimo Interesse (fev/2024)",
+      "url": "https://www.gov.br/anpd/pt-br/centrais-de-conteudo/materiais-educativos-e-publicacoes/guia_orientativo_hipoteses_legais_tratamento_de_dados_pessoais_legitimo_interesse",
+      "tipo": "norma",
+      "licenca": "CC BY-ND 3.0 (Atribuição-SemDerivações), conforme a página oficial",
+      "o_que_aproveitei": "As 3 fases do teste de balanceamento, fatores de legítima expectativa, salvaguardas de opt-out/oposição, exemplo 5 de promoções por e-mail.",
+      "observacao": "Li o PDF espelhado em https://tce.pb.gov.br/wp-content/uploads/2025/03/guia_legitimo_interesse.pdf porque a página gov.br só traz os links. Não encontrei no guia a palavra 'marketing direto' nem trecho específico sobre prospecção B2B fria: não afirmar que o guia a autoriza."
+    },
+    {
+      "nome": "CAU/RS: o que fazer se me oferecerem reserva técnica",
+      "url": "https://www.caurs.gov.br/perguntas-e-resposta/o-que-devo-fazer-se-me-oferecerem-reserva-tecnica/",
+      "tipo": "docs",
+      "licenca": "desconhecida (conteúdo institucional)",
+      "o_que_aproveitei": "Entendimento institucional de que reserva técnica é vantagem de fornecedor por especificação, contrária ao Código de Ética (Res. CAU/BR 52/2013) e ao art. 18, VI, da Lei 12.378/2010.",
+      "observacao": "Não é parecer jurídico; texto integral do Código não aberto."
+    },
+    {
+      "nome": "Lei 12.378/2010 (Planalto)",
+      "url": "https://planalto.gov.br/ccivil_03/_Ato2007-2010/2010/Lei/L12378.htm",
+      "tipo": "norma",
+      "licenca": "domínio público (texto legal)",
+      "o_que_aproveitei": "Art. 18, VI: locupletar-se ilicitamente às custas de cliente é infração disciplinar; art. 45: RRT em trabalhos de competência privativa ou compartilhada.",
+      "observacao": "Não interpretei alcance sobre RT; depende do advogado."
+    },
+    {
+      "nome": "Google Workspace: requisitos de remetente e FAQ",
+      "url": "https://support.google.com/a/answer/14229414",
+      "tipo": "docs",
+      "licenca": "desconhecida (documentação oficial)",
+      "o_que_aproveitei": "Metas de spam (0,10% e 0,30%), descadastro de um clique só para marketing, regra dos 5.000 em 24 horas.",
+      "observacao": "Aberta e lida; o requisito de um clique não aceita mailto."
+    },
+    {
+      "nome": "Yahoo Sender Hub: best practices",
+      "url": "https://senders.yahooinc.com/best-practices/",
+      "tipo": "docs",
+      "licenca": "desconhecida (documentação oficial)",
+      "o_que_aproveitei": "Autenticação, descadastro em 2 dias, spam abaixo de 0,3%.",
+      "observacao": "Aberta e lida."
+    },
+    {
+      "nome": "growthenginenowoslawski/coldoutboundskills",
+      "url": "https://github.com/growthenginenowoslawski/coldoutboundskills",
+      "tipo": "github",
+      "licenca": "MIT (confirmada via API do GitHub)",
+      "o_que_aproveitei": "Ideia de medir resposta positiva sobre o total enviado e esperar 21 dias; auditoria de SPF/DKIM/DMARC; testar uma variável por vez; não enviar para consumidores e atender descadastro.",
+      "observacao": "Foco em infraestrutura de envio em escala (muitos domínios), que NÃO se aplica à VOICE; usar só as ideias de método. Playbooks de Clay são declarados não testados."
+    },
+    {
+      "nome": "NKBA | KBIS e CEDIA: relatório de integração de casa inteligente (2025)",
+      "url": "https://cedia.org/smart-home-professionals/news/new-report-from-nkba-kbis-and-cedia-reveals-state-of-smart-home-integration-in-home-design/",
+      "tipo": "artigo",
+      "licenca": "desconhecida (comunicado institucional)",
+      "o_que_aproveitei": "Gasto médio de ~20% do orçamento em integração, 75% veem o proprietário como força principal, defesa de colaboração desde o início do projeto.",
+      "observacao": "Pesquisa online com 190 respondentes, EUA; relatório completo é só para membros."
+    },
+    {
+      "nome": "Houzz Pro Learn: como cultivar relação com fornecedores",
+      "url": "https://pro.houzz.com/pro-learn/blog/how-to-cultivate-vendor-relationships-when-business",
+      "tipo": "artigo",
+      "licenca": "desconhecida (conteúdo comercial)",
+      "o_que_aproveitei": "O que designers valorizam em fornecedores (confiabilidade, responsividade, informação técnica, indicações) e como acham fornecedores (showrooms, feiras, indicação de colegas).",
+      "observacao": "É conselho editorial, não pesquisa quantitativa; contexto dos EUA."
+    },
+    {
+      "nome": "Panorama RD Station 2026: marketing, tendências",
+      "url": "https://www.rdstation.com/pesquisas/panorama-marketing-vendas/edicao-2026/marketing/tendencias/",
+      "tipo": "artigo",
+      "licenca": "desconhecida (conteúdo comercial)",
+      "o_que_aproveitei": "Percentuais de tendências e adoção de automação e CRM no Brasil.",
+      "observacao": "Amostra autoselecionada; os números de WhatsApp (+40%) e de carrinho abandonado são promessas de produto, descartados."
+    },
+    {
+      "nome": "TheCraigHewitt/skills (categoria sales)",
+      "url": "https://github.com/TheCraigHewitt/skills",
+      "tipo": "github",
+      "licenca": "MIT (confirmada via API do GitHub)",
+      "o_que_aproveitei": "Só a lista de nomes de skills (cold-email, event-networking, referral-intro, win-loss-analysis) como mapa de temas; não li o conteúdo de cada skill.",
+      "observacao": "Uso apenas como inspiração de estrutura."
+    },
+    {
+      "nome": "CASACOR SC: sede 2027 em Itajaí (cobertura de imprensa)",
+      "url": "https://acontecendoaqui.com.br/?p=253172",
+      "tipo": "artigo",
+      "licenca": "desconhecida (imprensa)",
+      "o_que_aproveitei": "Anúncio de Praia Brava/Itajaí para 2027 e dados da edição 2026.",
+      "observacao": "Visto por resultado de busca; sem datas e sem condições para fornecedores."
+    }
+  ],
+  "exemplos_de_parecer": [
+    {
+      "evento": "email.problema",
+      "cenario": "EXEMPLO ILUSTRATIVO. Evento: email.problema, tipo=bloqueado. saude_do_sistema mostra 3 e-mails de prospecção enviados ontem para o mesmo provedor com resposta 'bloqueado por política de reputação'. canais_e_cadencias indica 12 envios do lote, 4 já devolvidos. Não há registro de SPF/DKIM no que a ferramenta devolve.",
+      "parecer_ideal": "Conferi: saude_do_sistema, canais_e_cadencias.\n1. Fato: o lote de ontem teve 12 envios, 4 devolvidos e 3 bloqueios no mesmo provedor (saude_do_sistema).\n2. Fato: a cadência de prospecção ainda tem toques agendados para os mesmos contatos (canais_e_cadencias).\n3. Hipótese: a reputação do domínio caiu pelo volume do lote ou por endereços antigos; não consigo confirmar sem o Postmaster Tools.\n4. Não encontrei na leitura se SPF, DKIM e DMARC estão passando: esse dado está SEM_DADOS para mim.\nPróximo passo ao Fernando: pausar a cadência, pedir ao Tecnologia a conferência de SPF/DKIM/DMARC e do Postmaster, e só retomar com lote menor.\nVEREDITO: ATENCAO",
+      "por_que_e_bom": "Cita contagens da ferramenta, separa fato de hipótese, declara o que não conseguiu ver (autenticação) sem inventar, não chama de crítico por falta de dado e dá próximo passo ao dono (o agente não pausa nada sozinho)."
+    },
+    {
+      "evento": "cliente.criado",
+      "cenario": "EXEMPLO ILUSTRATIVO. cliente.criado codigo CLI-0412. base_comercial mostra o cadastro com origem 'indicação' e arquiteto vinculado ao escritório Alfa; funil_comercial mostra 1 oportunidade aberta.",
+      "parecer_ideal": "Conferi: base_comercial, funil_comercial.\n1. Origem registrada: indicação, com escritório Alfa vinculado (base_comercial).\n2. Há 1 oportunidade aberta para o cliente no funil_comercial; atribuição de marketing completa.\n3. Registrar a indicação no resumo mensal por escritório e avisar o escritório Alfa do andamento, conforme a regra de proteger a relação com o arquiteto.\nSem achado de risco para o meu setor.\nVEREDITO: OK",
+      "por_que_e_bom": "Verifica o que é do CMO (origem e vínculo ao arquiteto), cita a ferramenta, não mistura qualificação (que é do CSO) e termina OK sem inventar problema."
+    },
+    {
+      "evento": "cliente.criado",
+      "cenario": "EXEMPLO ILUSTRATIVO. cliente.criado codigo CLI-0413. base_comercial mostra campo origem vazio e nenhum arquiteto vinculado. Último mês: 6 clientes novos, 2 sem origem.",
+      "parecer_ideal": "Conferi: base_comercial.\n1. O cadastro CLI-0413 está sem origem e sem arquiteto vinculado (base_comercial).\n2. No último mês, 2 de 6 clientes novos ficaram sem origem (33%), acima do limite de 20% que proponho como meta (PROPOSTA, não política).\n3. Sem a origem não consigo atribuir o resultado nem saber se o arquiteto precisa ser avisado. Isso é falta de dado, não risco comprovado.\nPróximo passo ao Fernando: completar origem e arquiteto deste cadastro.\nVEREDITO: SEM_DADOS",
+      "por_que_e_bom": "Usa SEM_DADOS quando falta a informação central, apresenta percentual calculado com números da ferramenta, rotula a meta como proposta e não finge saber a origem."
+    },
+    {
+      "evento": "orcamento.criado",
+      "cenario": "EXEMPLO ILUSTRATIVO. orcamento.criado numero ORC-0180 v1, valor_total R$ 64.000. orcamento_do_veos mostra 1 escritório vinculado e itens de infraestrutura e automação.",
+      "parecer_ideal": "Conferi: orcamento_do_veos.\n1. Orçamento ORC-0180 v1 de R$ 64.000 criado para cliente com escritório vinculado.\n2. Não encontrei questão de atribuição ou de comunicação de marketing neste evento.\nMargem, desconto e follow-up são de Finanças e Vendas; não opino sobre eles.\nVEREDITO: OK",
+      "por_que_e_bom": "Sabe o limite do papel: não invade a margem do CFO nem o follow-up do CSO, curto e sem enchimento."
+    },
+    {
+      "evento": "email.problema",
+      "cenario": "EXEMPLO ILUSTRATIVO. email.problema tipo=descadastro. saude_do_sistema mostra pedido de descadastro de um arquiteto há 3 dias e a cadência dele ainda ativa, com um toque enviado ontem.",
+      "parecer_ideal": "Conferi: saude_do_sistema, canais_e_cadencias.\n1. Fato: pedido de descadastro recebido há 3 dias (saude_do_sistema).\n2. Fato: a cadência desse contato continua ativa e enviou um toque ontem (canais_e_cadencias).\n3. Isso passa do prazo de 2 dias que Google e Yahoo citam e aumenta a chance de denúncia de spam e de reclamação por oposição ao tratamento (LGPD).\nPróximo passo ao Fernando: encerrar a cadência desse contato hoje, pôr na lista de supressão e confirmar ao arquiteto em uma linha.\nVEREDITO: CRITICO",
+      "por_que_e_bom": "CRITICO com base em dado presente (descadastro ignorado e envio posterior), cita a regra de 2 dias da fonte oficial e diz a ação, sem pedir ao agente que a execute."
+    },
+    {
+      "evento": "contrato_suporte.criado",
+      "cenario": "EXEMPLO ILUSTRATIVO. contrato_suporte.criado codigo SUP-0031 valor_mensal R$ 900. contratos_de_suporte mostra contrato novo de cliente cuja obra foi entregue há 40 dias.",
+      "parecer_ideal": "Conferi: contratos_de_suporte, base_comercial.\n1. SUP-0031 criado para cliente com obra entregue há 40 dias (contratos_de_suporte).\n2. Oportunidade de marketing: pedir avaliação e autorização de case depois da primeira ocorrência resolvida, nunca na assinatura.\n3. Não consta autorização de uso de nome ou imagem no que li; tratar como SEM autorização até o dono confirmar.\nVEREDITO: OK",
+      "por_que_e_bom": "Transforma o evento em ação de marketing com o momento certo, cita o dado, trata ausência de autorização com prudência sem inflar a gravidade."
+    }
+  ]
+}

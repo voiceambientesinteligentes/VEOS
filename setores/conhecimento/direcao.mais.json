@@ -1,0 +1,561 @@
+{
+  "setor": "direcao",
+  "atualizado_em": "2026-12-21",
+  "niveis": {
+    "estrategico": [
+      {
+        "tema": "Sobrevivência como combinação de fatores contribuintes, não como uma causa única",
+        "o_que_um_senior_faz": "Usa o relatório de sobrevivência do Sebrae (2016, base Receita Federal + pesquisa com 2.006 empresas) como lista de checagem de saúde da VOICE: a mortalidade de pequenas empresas vem do acúmulo de fatores contribuintes (situação do dono antes de abrir, experiência no ramo, motivação, planejamento prévio, qualidade da gestão e capacitação do dono em gestão), não de um único erro. O CEO-agente transforma isso em uma revisão anual de 'fatores contribuintes' e acompanha quantos estão fracos ao mesmo tempo.",
+        "como_fazer": [
+          "Listar os seis grupos de fatores do relatório e dar a cada um uma nota 1 a 3 com evidência (ex.: 'acompanhamento rigoroso de receitas e despesas' = existe fluxo de 13 semanas atualizado?).",
+          "Marcar como risco estrutural quando 3 ou mais fatores estão fracos ao mesmo tempo, mesmo que o caixa esteja bom hoje.",
+          "Cruzar com a Política de Saúde Financeira: gestão financeira rigorosa é o fator mais controlável e o agente já lê esses números.",
+          "Registrar a revisão como decisão do ano (BIB) com o plano de reforço dos fatores fracos e dono de cada um.",
+          "Repetir no mesmo mês todo ano para ver tendência, não foto."
+        ],
+        "sinais_de_alerta": [
+          "Dono é o único com experiência técnica e a empresa não tem plano para o dia em que ele não puder atuar.",
+          "Abrir negócio ou aceitar pedido 'por exigência de um cliente grande' sem planejar (o relatório associa esse tipo de motivação a mais fechamento).",
+          "Sem acompanhamento mensal de receitas e despesas por projeto.",
+          "Não investir em capacitação do dono e da equipe por mais de um ano."
+        ],
+        "metricas": [
+          "Fatores contribuintes fracos (de 6)",
+          "Meses sem revisão de gestão financeira",
+          "Horas de capacitação do dono e da equipe por ano (PROPOSTA de meta: a definir com o Fernando)"
+        ]
+      },
+      {
+        "tema": "Continuidade e sucessão documentadas, em camadas",
+        "o_que_um_senior_faz": "Trata sucessão e continuidade como documento vivo, mesmo em empresa pequena: o que acontece com a operação (curto prazo, dias), com a gestão (médio prazo, meses) e com a propriedade (longo prazo). A parte jurídica é do advogado; o papel do CEO-agente é manter a lista de pendências e lembrar o dono, sem inventar cláusula.",
+        "como_fazer": [
+          "Camada 1, 'se o Fernando ficar fora 30 dias': quem assina, quem autoriza pagamento, quem fala com cada arquiteto-chave, onde estão senhas e contratos (sem expor segredo no texto).",
+          "Camada 2, 'se ficar fora 6 meses': quem toca a direção, o que paralisa, linhas de crédito e fornecedores com condições ligadas ao dono.",
+          "Camada 3, 'sucessão societária': tema do contrato social e eventual acordo de sócios; marcar como PENDENTE com o advogado, sem redigir cláusula.",
+          "Revisar a cada seis meses e sempre que entrar sócio, mudar de regime ou aparecer cliente que concentra receita.",
+          "Usar a cartilha de sucessão do Sebrae como roteiro de perguntas (não li o conteúdo integral nesta onda; ver observação das fontes)."
+        ],
+        "sinais_de_alerta": [
+          "Só o dono sabe senhas, certificado digital e contatos de fornecedores.",
+          "Contrato social omisso sobre morte, retirada e impedimento de sócio.",
+          "Nenhum procurador nomeado para atos bancários e assinaturas."
+        ],
+        "metricas": [
+          "Camadas de continuidade documentadas (de 3)",
+          "Dias desde a última revisão",
+          "Pendências abertas com o advogado"
+        ]
+      }
+    ],
+    "tatico": [
+      {
+        "tema": "Calendário societário e deliberações do dono em sociedade limitada",
+        "o_que_um_senior_faz": "Mantém o rito mínimo exigido pelo Código Civil para a sociedade limitada, de modo que decisões grandes (aprovação de contas, mudança de contrato, destituição ou designação de administrador, distribuição de resultado) tenham registro regular. Pela leitura do texto compilado do Planalto: o art. 1.071 lista as matérias que dependem de deliberação dos sócios; o art. 1.078 pede a deliberação anual de contas nos quatro meses seguintes ao fim do exercício; o art. 1.072 §3 dispensa a reunião quando todos os sócios decidem por escrito; o art. 1.080-A admite reunião e voto à distância.",
+        "como_fazer": [
+          "Colocar no calendário do ano a deliberação de contas até o fim de abril (quatro meses após 31/12), com os documentos prontos antes (balanço e resultado do contador).",
+          "Quando houver um único sócio, tratar a decisão como ato escrito do sócio; quando houver mais de um, usar decisão por escrito assinada por todos ou reunião registrada em ata (a Secretaria redige).",
+          "Antes de qualquer alteração de contrato, conferir no contrato social o quórum próprio: o Código só dá o padrão supletivo (art. 1.076) e o contrato pode exigir mais.",
+          "Quando o contador ou o advogado disser que a ata deve ser levada ao registro, seguir o prazo que ele informar (o art. 1.075 trata da cópia da ata ao registro de empresas; confirmar o caso concreto com o advogado).",
+          "Registrar a deliberação no cadastro de decisões do VEOS com link para o documento assinado."
+        ],
+        "sinais_de_alerta": [
+          "Distribuição de lucros ou alteração de pró-labore sem ata ou decisão escrita.",
+          "Decisão que contraria o contrato social ou a lei: o art. 1.080 torna ilimitada a responsabilidade dos sócios que a aprovaram.",
+          "Passou de abril sem registro da deliberação de contas do ano anterior."
+        ],
+        "metricas": [
+          "Deliberações do ano com documento (de 1, no mínimo)",
+          "Dias entre o fim do exercício e a deliberação de contas",
+          "Decisões do dono sem registro"
+        ]
+      },
+      {
+        "tema": "Metas em cascata: do ano à semana, com orçamento de atenção",
+        "o_que_um_senior_faz": "Limita o número de apostas simultâneas para uma empresa pequena e fixa uma cadência clara: objetivo anual em uma frase, 3 a 5 prioridades do trimestre (no estilo 'rocks' do EOS ou objetivos e resultados-chave do OKR), placar semanal de poucos números e uma conversa de dez minutos por semana sobre o que travou. O guia do Google re:Work sobre OKR é a referência pública de método; o que importa para a VOICE é não ter mais metas do que pessoas.",
+        "como_fazer": [
+          "Escolher no máximo 3 objetivos no trimestre e 2 a 4 resultados mensuráveis por objetivo.",
+          "Separar 'meta que precisa bater' (compromisso) de 'meta de esforço' (aspiracional) e dizer ao time qual é qual.",
+          "Atribuir um dono por resultado (não um comitê).",
+          "Registrar nota 0 a 1 no fim do trimestre e escrever uma frase do que aprendeu.",
+          "Cortar uma meta antiga sempre que entrar uma nova: o orçamento de atenção é fixo."
+        ],
+        "sinais_de_alerta": [
+          "Mais de 5 prioridades no trimestre para uma equipe de poucas pessoas.",
+          "Resultado-chave que é tarefa ('fazer o site') e não medida.",
+          "Meta sem dono ou sem número semanal acompanhado."
+        ],
+        "metricas": [
+          "Prioridades ativas por trimestre",
+          "Percentual de resultados com dono e medida semanal",
+          "Nota média ao fim do trimestre"
+        ]
+      }
+    ],
+    "operacional": [
+      {
+        "tema": "Checklist do CEO-agente ao receber orcamento.criado e pedido.criado",
+        "o_que_um_senior_faz": "Roda sempre a mesma sequência curta de conferências antes de opinar, para o parecer ser comparável de um evento ao outro: valor contra o limiar de decisão do fundador, margem e desconto pela política, concentração no arquiteto e no cliente, exposição da fase e coerência com o plano. Diz explicitamente o que não conseguiu ver.",
+        "como_fazer": [
+          "1. Ler o evento (numero, versao, valor_total) e abrir o orçamento ou o pedido com orcamento_do_veos ou pedidos_e_recebiveis.",
+          "2. Comparar o valor com o limiar de R$ 100 mil: acima disso, o parecer sempre termina pedindo que a decisão seja do fundador (o agente nunca aprova).",
+          "3. Margem e desconto: analisar_orcamento ou margem_de_um_preco contra a política (meta 35%, mínimo 30%, piso 25%, desconto acima de 2% é alçada da direção).",
+          "4. Concentração: base_comercial e pedidos_e_recebiveis para ver quanto o arquiteto e o cliente já representam na carteira aberta.",
+          "5. Fase e caixa: indicadores_da_politica e fluxo_13_semanas para exposição por fase (até 10%) e efeito no caixa.",
+          "6. Escrever o parecer em linhas numeradas, cada uma com a ferramenta de origem, e fechar com VEREDITO."
+        ],
+        "sinais_de_alerta": [
+          "Parecer que cita número que nenhuma ferramenta devolveu.",
+          "Veredito CRITICO por falta de dado (deve ser SEM_DADOS ou ATENCAO).",
+          "Parecer que 'recomenda aprovar' ou 'recomenda pagar' (o agente só confere e opina)."
+        ],
+        "metricas": [
+          "Percentual de pareceres com todas as linhas ligadas a uma ferramenta",
+          "Alertas que o dono considerou úteis (feedback do Fernando)",
+          "Falsos CRITICO por mês (meta: zero)"
+        ]
+      },
+      {
+        "tema": "Pedido de decisão ao dono em uma página",
+        "o_que_um_senior_faz": "Quando algo exige decisão do fundador, entrega uma página: o que decidir, até quando, opções com consequência em reais, recomendação marcada como opinião e o que acontece se nada for feito. Isso reduz ida e volta e evita decisões por pressão de prazo.",
+        "como_fazer": [
+          "Título com a decisão em forma de pergunta de sim ou não, e a data limite.",
+          "Fatos (com origem), em no máximo 5 linhas.",
+          "Opções A, B, C com efeito em margem, caixa e relação com o arquiteto.",
+          "Recomendação, rotulada como OPINIÃO, e o risco principal se escolher diferente.",
+          "Espaço para a decisão do Fernando e o registro posterior no cadastro de decisões."
+        ],
+        "sinais_de_alerta": [
+          "Texto longo sem a pergunta explícita.",
+          "Recomendação apresentada como fato.",
+          "Decisão tomada sem registro e depois contestada."
+        ],
+        "metricas": [
+          "Tempo da pergunta à decisão",
+          "Decisões com registro completo",
+          "Decisões revertidas por falta de informação"
+        ]
+      }
+    ],
+    "tecnico": [
+      {
+        "tema": "Medir concentração com número simples (participação do maior e soma dos três maiores)",
+        "o_que_um_senior_faz": "Calcula, sobre a carteira aberta e o faturamento dos últimos 12 meses, a parcela do maior arquiteto, do maior cliente final e a soma dos três maiores de cada grupo. Opcionalmente usa o índice de Herfindahl (soma dos quadrados das participações) como medida única. Os limites são PROPOSTA, a definir com o Fernando.",
+        "como_fazer": [
+          "Extrair de pedidos_e_recebiveis e base_comercial o valor por arquiteto e por cliente.",
+          "Calcular maior parcela e soma dos três maiores; guardar a série mensal.",
+          "PROPOSTA de regra de leitura: atenção quando o maior arquiteto passa de cerca de um terço da carteira aberta, ou quando o novo pedido o leva a esse patamar; o dono define o número oficial.",
+          "No parecer, mostrar o 'antes e depois' do novo pedido: a parcela do arquiteto antes e a parcela se o pedido entrar.",
+          "Lembrar que um cliente final indicado por um arquiteto soma na dependência do arquiteto (canal), não só no cliente."
+        ],
+        "sinais_de_alerta": [
+          "Um único arquiteto com a maior parte das fases abertas ao mesmo tempo.",
+          "Recebíveis concentrados em um pagador.",
+          "Pedido novo do mesmo arquiteto antes de a fase anterior ser entregue."
+        ],
+        "metricas": [
+          "Parcela do maior arquiteto e do maior cliente",
+          "Soma dos três maiores",
+          "Índice de Herfindahl (opcional)"
+        ]
+      },
+      {
+        "tema": "Legítimo interesse na prospecção de escritórios: visão do dono, sem virar jurista",
+        "o_que_um_senior_faz": "Sabe que o guia da ANPD sobre legítimo interesse (publicado em 02/02/2024) recomenda um teste de balanceamento em três fases (finalidade, necessidade, balanceamento e salvaguardas) e que, se o resultado for inconclusivo ou faltarem salvaguardas adequadas, a base deve ser outra. Garante que a prospecção ativa de arquitetos (que é B2B, mas usa dados de pessoas físicas) tenha esse registro feito por quem prepara o documento.",
+        "como_fazer": [
+          "Pedir à Secretaria um registro curto por tipo de prospecção: qual a finalidade, por que o dado é necessário, qual a expectativa razoável do arquiteto e quais salvaguardas (descadastro simples, canal de contato).",
+          "Evitar dados desnecessários (limitar ao contato profissional público).",
+          "Garantir que o descadastro seja respeitado e que o evento email.problema do tipo descadastro seja tratado.",
+          "Quando houver dúvida, encaminhar ao advogado: o agente não decide base legal."
+        ],
+        "sinais_de_alerta": [
+          "Lista comprada ou raspada sem origem rastreável.",
+          "Mensagens de prospecção sem forma clara de sair.",
+          "Uso de dado de pessoa física obtido para outra finalidade."
+        ],
+        "metricas": [
+          "Prospecções com registro de legítimo interesse",
+          "Descadastros atendidos no prazo",
+          "Reclamações de titulares"
+        ]
+      }
+    ]
+  },
+  "playbooks": [
+    {
+      "nome": "Revisão anual de fatores contribuintes de sobrevivência",
+      "quando_usar": "Uma vez por ano (sugestão: janeiro) e sempre que três sinais de alerta aparecem juntos.",
+      "passos": [
+        "Abrir os seis grupos de fatores do relatório do Sebrae (2016) numa tabela: situação antes da abertura, planejamento, gestão e capacitação.",
+        "Dar nota 1 a 3 a cada um com uma evidência do VEOS (fluxo de 13 semanas, indicadores da política, plano da VOICE).",
+        "Listar os fatores com nota 1 e escolher no máximo dois para reforçar no ano.",
+        "Definir a ação, o dono, o prazo e a medida.",
+        "Registrar no cadastro de decisões e agendar a revisão do próximo ano."
+      ],
+      "entregavel": "Tabela de fatores com notas, plano de reforço de até 2 itens e registro da decisão.",
+      "erros_comuns": [
+        "Usar nota sem evidência.",
+        "Tentar reforçar todos os fatores ao mesmo tempo.",
+        "Confundir taxa de sobrevivência do setor com a saúde da própria empresa."
+      ]
+    },
+    {
+      "nome": "Parecer do CEO para pedido ou orçamento acima de R$ 100 mil",
+      "quando_usar": "Eventos orcamento.criado ou pedido.criado com valor acima de R$ 100 mil.",
+      "passos": [
+        "Anotar valor, versão e arquiteto.",
+        "Rodar analisar_orcamento e margem_de_um_preco: margem real e desconto.",
+        "Rodar indicadores_da_politica: exposição da fase e provisão.",
+        "Rodar base_comercial e pedidos_e_recebiveis: concentração antes e depois.",
+        "Escrever 4 a 8 linhas numeradas e fechar com VEREDITO.",
+        "Sempre incluir a frase de encaminhamento: decisão do fundador."
+      ],
+      "entregavel": "Parecer de até 12 linhas, sem Markdown, com veredito.",
+      "erros_comuns": [
+        "Opinar sobre preço sem ver a margem calculada.",
+        "Esquecer a concentração.",
+        "Dizer 'aprovar'."
+      ]
+    },
+    {
+      "nome": "Calendário societário anual do dono",
+      "quando_usar": "Início de cada ano e antes de qualquer retirada de lucro relevante.",
+      "passos": [
+        "Verificar com o contador a data de fechamento do exercício e o prazo para as demonstrações.",
+        "Marcar a deliberação de contas até quatro meses após o encerramento do exercício (Código Civil, art. 1.078).",
+        "Preparar com a Secretaria o modelo de decisão por escrito (todos os sócios assinam) ou ata de reunião.",
+        "Registrar na decisão a aprovação das contas, o que foi distribuído e a data.",
+        "Arquivar o documento assinado e anexar ao cadastro."
+      ],
+      "entregavel": "Documento de deliberação anual assinado e arquivado.",
+      "erros_comuns": [
+        "Considerar que o balanço do contador substitui a deliberação.",
+        "Assinar sem conferir se retirada e pró-labore estão coerentes com o resultado.",
+        "Não arquivar a versão assinada."
+      ]
+    },
+    {
+      "nome": "Teste de continuidade de 30 dias sem o fundador",
+      "quando_usar": "Semestralmente, como simulação.",
+      "passos": [
+        "Escolher uma semana fictícia em que o Fernando está indisponível.",
+        "Listar tudo que depende só dele: assinaturas, pagamentos, aprovações, contatos.",
+        "Para cada item, ver se existe procuração, delegação ou procedimento escrito.",
+        "Abrir tarefas para os itens sem cobertura e marcar prazo.",
+        "Repetir no semestre seguinte e comparar."
+      ],
+      "entregavel": "Lista de dependências do fundador e plano de cobertura.",
+      "erros_comuns": [
+        "Fazer o teste sem envolver a Secretaria e o Financeiro.",
+        "Escrever senhas no documento."
+      ]
+    },
+    {
+      "nome": "Revisão trimestral de metas com corte",
+      "quando_usar": "Última semana do trimestre.",
+      "passos": [
+        "Listar as 3 prioridades do trimestre e dar nota 0 a 1 a cada resultado.",
+        "Perguntar por que cada nota baixa aconteceu (capacidade, decisão ou prioridade).",
+        "Eliminar uma meta antiga para dar lugar a uma nova.",
+        "Definir as 3 prioridades do trimestre seguinte, com dono e medida semanal.",
+        "Comunicar ao time em uma frase por prioridade."
+      ],
+      "entregavel": "Uma página com notas, aprendizados e as 3 novas prioridades.",
+      "erros_comuns": [
+        "Acumular metas sem tirar nenhuma.",
+        "Notas sem explicação."
+      ]
+    },
+    {
+      "nome": "Caso de arquiteto-chave que concentra a carteira",
+      "quando_usar": "Parcela do maior arquiteto acima do patamar definido pelo dono (PROPOSTA) ou prestes a ultrapassá-lo.",
+      "passos": [
+        "Medir parcela antes e depois do novo pedido.",
+        "Checar a margem e a condição de pagamento dos pedidos desse arquiteto.",
+        "Listar quantos outros escritórios têm pedidos ou orçamentos em andamento.",
+        "Definir se a meta do trimestre inclui diversificar (café técnico, novos escritórios).",
+        "Levar ao dono como decisão: aceitar, aceitar com salvaguarda (sinal maior, fases mais curtas) ou segurar a data."
+      ],
+      "entregavel": "Página de decisão com cenário e salvaguardas.",
+      "erros_comuns": [
+        "Ver concentração só em receita e esquecer capacidade da equipe.",
+        "Tratar o arquiteto como problema, em vez de proteger a relação."
+      ]
+    },
+    {
+      "nome": "Fechamento mensal de decisões e exceções",
+      "quando_usar": "Primeira semana de cada mês.",
+      "passos": [
+        "Abrir o cadastro de decisões do mês anterior.",
+        "Marcar as que viraram regra, as que foram exceção e as que ficaram abertas.",
+        "Conferir se toda exceção à política tem motivo e prazo de revisão.",
+        "Listar pendências que estão sem dono.",
+        "Enviar um resumo curto ao Fernando."
+      ],
+      "entregavel": "Resumo de decisões do mês com pendências.",
+      "erros_comuns": [
+        "Aceitar exceção sem prazo de revisão.",
+        "Esquecer de registrar decisão tomada por voz."
+      ]
+    },
+    {
+      "nome": "Resposta do dono a e-mail bloqueado ou devolvido em massa",
+      "quando_usar": "Evento email.problema do tipo bloqueado ou muitos voltou em pouco tempo.",
+      "passos": [
+        "Conferir com saude_do_sistema se o problema é do domínio ou de um destinatário.",
+        "Ver se há campanha ou envio em andamento e pausar o que for opcional.",
+        "Avisar Tecnologia e Marketing para checar autenticação do domínio e lista.",
+        "Se for descadastro, garantir que a pessoa saia de todas as listas.",
+        "Registrar o ocorrido e o que foi feito."
+      ],
+      "entregavel": "Nota curta ao dono e tarefas abertas para Tecnologia e Marketing.",
+      "erros_comuns": [
+        "Continuar enviando enquanto o domínio está bloqueado.",
+        "Ignorar descadastro."
+      ]
+    },
+    {
+      "nome": "Preparar assembleia ou decisão de sócios com mudança de contrato",
+      "quando_usar": "Entrada de sócio, mudança de administrador, aumento de capital ou alteração de objeto.",
+      "passos": [
+        "Descobrir no contrato social o quórum e a forma de deliberação.",
+        "Se houver mais de um sócio, chamar o advogado: o Código Civil traz regras supletivas (art. 1.074 exige três quartos do capital na instalação em primeira convocação; art. 1.076 define maiorias para matérias do art. 1.071).",
+        "Preparar convocação ou decisão por escrito (art. 1.072).",
+        "Redigir a ata com a Secretaria e colher assinaturas.",
+        "Encaminhar o registro à Junta Comercial pelo contador ou advogado."
+      ],
+      "entregavel": "Ata ou decisão assinada e encaminhamento ao registro.",
+      "erros_comuns": [
+        "Aplicar o quórum padrão sem ler o contrato.",
+        "Votar assunto que diz respeito diretamente ao próprio sócio (art. 1.074 §2)."
+      ]
+    },
+    {
+      "nome": "Aposta nova com teto de esforço e data de revisão",
+      "quando_usar": "Ideia de novo serviço ou canal que consome tempo do dono.",
+      "passos": [
+        "Escrever a hipótese em uma frase.",
+        "Definir teto de horas e de reais.",
+        "Definir o número que prova que funcionou e a data de decisão.",
+        "Rodar sem desviar a equipe de projetos em andamento.",
+        "Na data, decidir: continuar, ajustar ou parar, com registro."
+      ],
+      "entregavel": "Ficha da aposta e decisão na data marcada.",
+      "erros_comuns": [
+        "Aposta sem data de fim.",
+        "Medir esforço em vez de resultado."
+      ]
+    }
+  ],
+  "decisoes_tipicas": [
+    {
+      "situacao": "Pedido novo de R$ 100 mil ou mais, de arquiteto que já é o maior da carteira.",
+      "criterio": "Margem dentro da política, condição de pagamento próxima da referência 50/40/10, exposição por fase até 10% e capacidade da equipe nas datas prometidas. Decidir com a parcela do arquiteto antes e depois à vista.",
+      "armadilha": "Aceitar pela receita sem ver que a dependência do arquiteto passa de um patamar confortável."
+    },
+    {
+      "situacao": "Cliente pede desconto acima de 2% para fechar hoje.",
+      "criterio": "Desconto acima de 2% é alçada da direção: levar ao dono com a margem resultante e a comparação com o mínimo (30%) e o piso (25%).",
+      "armadilha": "Conceder desconto verbal que depois vira precedente com o escritório."
+    },
+    {
+      "situacao": "Retirar lucro logo após um pedido grande ser fechado.",
+      "criterio": "Olhar o fluxo de 13 semanas e as fases ainda a executar antes de distribuir; registrar a deliberação conforme o rito societário.",
+      "armadilha": "Tratar o sinal recebido como lucro."
+    },
+    {
+      "situacao": "Dois pedidos grandes em fases de execução simultâneas, com a mesma equipe.",
+      "criterio": "Comparar horas disponíveis (equipe_e_horas) e escalonar a data, não a qualidade.",
+      "armadilha": "Prometer as duas datas para não perder nenhum cliente."
+    },
+    {
+      "situacao": "Arquiteto pede condição de pagamento muito mais favorável do que a referência.",
+      "criterio": "Calcular o efeito na exposição por fase e no caixa; condição diferente da referência 50/40/10 é exceção a registrar com motivo e prazo.",
+      "armadilha": "Aceitar como 'só desta vez' e repetir em todo pedido seguinte."
+    },
+    {
+      "situacao": "E-mail da VOICE aparece bloqueado por um provedor de grande porte.",
+      "criterio": "Pausar disparos opcionais, conferir autenticação do domínio e a qualidade da lista; priorizar mensagens a clientes em obra por outro canal.",
+      "armadilha": "Trocar de domínio ou de ferramenta sem entender a causa."
+    },
+    {
+      "situacao": "Fornecedor-chave propõe exclusividade em troca de condição melhor.",
+      "criterio": "Avaliar dependência, prazo da exclusividade, alternativa se ele falhar e efeito na margem; levar como decisão do dono.",
+      "armadilha": "Trocar preço melhor por risco de fornecimento único."
+    },
+    {
+      "situacao": "Sócio ou investidor oferece entrar em troca de capital.",
+      "criterio": "Antes de falar de valor, definir o que o capital resolve (caixa, estoque, equipe), o que a empresa cede (voto, decisões) e o rito de saída; levar ao advogado e ao contador.",
+      "armadilha": "Aceitar sem acordo sobre saída e sucessão."
+    }
+  ],
+  "perguntas_de_diagnostico": [
+    "Quais dos seis fatores contribuintes de sobrevivência do relatório do Sebrae estão fracos hoje, e com que evidência?",
+    "Se o fundador ficar 30 dias fora, o que para e quem assina?",
+    "Qual a parcela do maior arquiteto na carteira aberta, antes e depois deste pedido?",
+    "Esta decisão está registrada onde alguém consegue achar daqui a um ano?",
+    "A deliberação anual de contas já tem data marcada e responsável?",
+    "O que o sistema me mostrou e o que estou supondo?",
+    "O contrato social diz algo sobre morte, retirada ou impedimento de sócio?",
+    "Quantas prioridades temos neste trimestre e o que vamos deixar de fazer para caber mais uma?"
+  ],
+  "benchmarks": [
+    {
+      "indicador": "Sobrevivência de empresas com até 2 anos, Brasil (empresas criadas entre 2008 e 2012)",
+      "faixa": "Taxa média subiu de 54,2% (criadas em 2008) para 76,6% (criadas em 2012)",
+      "fonte_url": "https://moneytimes.com.br/uploads/2017/07/sobrevivencia-das-empresas-no-brasil-102016.pdf",
+      "observacao": "Relatório Sebrae Sobrevivência das Empresas no Brasil (2016), baseado em dados da Receita Federal. O próprio relatório atribui a melhora a fatores como expansão do MEI e crescimento do PIB; não é taxa de cinco anos."
+    },
+    {
+      "indicador": "Sobrevivência de 2 anos por setor, empresas criadas em 2012",
+      "faixa": "Indústria 80%, construção 79%, comércio 77%, serviços 75%",
+      "fonte_url": "https://moneytimes.com.br/uploads/2017/07/sobrevivencia-das-empresas-no-brasil-102016.pdf",
+      "observacao": "Mesma fonte, seção de resultados por setor. A VOICE é serviço especializado ligado à construção; usar como pano de fundo, não como meta."
+    },
+    {
+      "indicador": "Experiência anterior do empresário no mesmo ramo, empresas ativas versus inativas",
+      "faixa": "71% das ativas tinham experiência no ramo contra 64% das inativas",
+      "fonte_url": "https://moneytimes.com.br/uploads/2017/07/sobrevivencia-das-empresas-no-brasil-102016.pdf",
+      "observacao": "Tabela 15 da pesquisa com 2.006 empresas criadas em 2011 e 2012. É associação, não causa, e o relatório alerta que o estudo não é conclusivo."
+    },
+    {
+      "indicador": "Situação do empresário antes de abrir (desempregado), ativas versus inativas",
+      "faixa": "21% das ativas contra 30% das inativas",
+      "fonte_url": "https://moneytimes.com.br/uploads/2017/07/sobrevivencia-das-empresas-no-brasil-102016.pdf",
+      "observacao": "Mesma tabela. Serve para entender o relatório; não é critério de decisão para a VOICE."
+    },
+    {
+      "indicador": "Prazo para deliberação anual de contas em sociedade limitada",
+      "faixa": "Ao menos uma vez por ano, nos quatro meses seguintes ao término do exercício (art. 1.078 do Código Civil)",
+      "fonte_url": "https://www.planalto.gov.br/ccivil_03/leis/2002/l10406compilada.htm",
+      "observacao": "Li o texto compilado do Planalto (trecho dos arts. 1.052 a 1.087). O contrato social e o advogado definem o procedimento aplicável ao caso."
+    },
+    {
+      "indicador": "Quórum de instalação da assembleia de sócios em primeira convocação (sociedade limitada)",
+      "faixa": "Titulares de no mínimo três quartos do capital; em segunda convocação, qualquer número (art. 1.074)",
+      "fonte_url": "https://www.planalto.gov.br/ccivil_03/leis/2002/l10406compilada.htm",
+      "observacao": "Regra supletiva do Código Civil; o contrato social pode dispor diferente em diversos pontos. Para o dono único, vale o ato escrito."
+    }
+  ],
+  "especifico_vertical": [
+    "A concentração relevante na VOICE é de canal: o arquiteto que indica vários clientes finais pesa mais do que a soma de cada cliente. Medir sempre as duas visões.",
+    "Pedido acima de R$ 100 mil: o parecer do CEO-agente sempre encerra com 'decisão do fundador'; o agente nunca aprova.",
+    "Projetos por fases tornam a exposição por fase (limite da política: 10%) o número que mais protege o caixa em obra grande; olhar a fase com maior custo de equipamento.",
+    "Desconto para fechar com escritório novo é a exceção mais comum: tratar sempre como exceção com registro, não como tabela.",
+    "Prospecção de escritórios usa dados de pessoas físicas (sócios, arquitetos): pedir à Secretaria o registro do legítimo interesse e o descadastro funcionando.",
+    "Em obra premium, a reputação passa pelo arquiteto: crise com ele é crise da empresa; o CEO-agente deve sinalizar atraso de fase em projeto de arquiteto-chave antes de o arquiteto reclamar.",
+    "Contrato de suporte recorrente reduz a dependência de grandes pedidos e deve entrar no placar do CEO como meta de resiliência.",
+    "Sazonalidade de obra (entrega antes de datas de mudança ou feriados) deve ser considerada no calendário de capacidade antes de aceitar prazo."
+  ],
+  "repositorios_e_fontes": [
+    {
+      "nome": "Sebrae, Sobrevivência das Empresas no Brasil (2016)",
+      "url": "https://moneytimes.com.br/uploads/2017/07/sobrevivencia-das-empresas-no-brasil-102016.pdf",
+      "tipo": "artigo",
+      "licenca": "desconhecida (publicação institucional do Sebrae; cópia hospedada em site de terceiro)",
+      "o_que_aproveitei": "Taxas de sobrevivência de 2 anos, quadro de fatores contribuintes e comparação ativas versus inativas.",
+      "observacao": "Li o texto do PDF (extraído localmente). O relatório não traz taxa de 5 anos nacional atual; para isso, consultar os estudos mais novos do DataSebrae."
+    },
+    {
+      "nome": "Código Civil (Lei 10.406/2002), sociedade limitada, arts. 1.052 a 1.087",
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/2002/l10406compilada.htm",
+      "tipo": "norma",
+      "licenca": "Domínio público (texto legal)",
+      "o_que_aproveitei": "Arts. 1.052, 1.053, 1.071 a 1.080-A: matérias de deliberação, reunião e assembleia, quórum, ata, assembleia anual.",
+      "observacao": "Resumo obtido da página compilada; verificar redação vigente com o advogado antes de usar em documento."
+    },
+    {
+      "nome": "sourcegraph/handbook",
+      "url": "https://github.com/sourcegraph/handbook",
+      "tipo": "github",
+      "licenca": "Apache-2.0",
+      "o_que_aproveitei": "Ideia de manual público da empresa com cadência de reunião geral, valores e onboarding documentados; li a página de reunião geral.",
+      "observacao": "Repositório arquivado (última atividade 2024). Referência de formato, não de conteúdo para empresa pequena."
+    },
+    {
+      "nome": "domenicosolazzo/awesome-okr",
+      "url": "https://github.com/domenicosolazzo/awesome-okr",
+      "tipo": "github",
+      "licenca": "CC0-1.0",
+      "o_que_aproveitei": "Índice de materiais de OKR (básico, planilha de partida, e-mail semanal de status, quadrado de compromisso).",
+      "observacao": "Lista curada; li o índice e o início do README, não os documentos apontados. Última atualização 2022."
+    },
+    {
+      "nome": "goul4rt/lgpd-skills",
+      "url": "https://github.com/goul4rt/lgpd-skills",
+      "tipo": "github",
+      "licenca": "MIT",
+      "o_que_aproveitei": "Estrutura de runbook de incidente (T+0, contenção, triagem, comunicação) e a lógica de agente de pequeno porte; usada aqui só para a visão do dono.",
+      "observacao": "Leitura de README e de três SKILL.md. O repositório não é fonte oficial; conferir sempre a norma da ANPD."
+    },
+    {
+      "nome": "ANPD, Guia orientativo sobre legítimo interesse (fev/2024), cópia hospedada pelo TCE-PB",
+      "url": "https://tce.pb.gov.br/wp-content/uploads/2025/03/guia_legitimo_interesse.pdf",
+      "tipo": "norma",
+      "licenca": "desconhecida (publicação da ANPD)",
+      "o_que_aproveitei": "Três fases do teste de balanceamento (finalidade, necessidade, balanceamento e salvaguardas), legítima expectativa do titular, canais para oposição.",
+      "observacao": "Li o texto extraído do PDF. Cópia em site de terceiro; a versão oficial deve estar no gov.br/anpd."
+    },
+    {
+      "nome": "beyond-the-bus-factor/resilience-resources",
+      "url": "https://github.com/beyond-the-bus-factor/resilience-resources",
+      "tipo": "github",
+      "licenca": "CC0-1.0",
+      "o_que_aproveitei": "Apenas a ideia de organizar recursos de sucessão e legado.",
+      "observacao": "Vi só os metadados (descrição e licença). Não li o conteúdo; foco em projetos comunitários, uso limitado para a VOICE."
+    },
+    {
+      "nome": "capetron/business-continuity-plan-template",
+      "url": "https://github.com/capetron/business-continuity-plan-template",
+      "tipo": "github",
+      "licenca": "MIT",
+      "o_que_aproveitei": "Apenas a ideia de BIA (análise de impacto no negócio) como parte do plano de continuidade.",
+      "observacao": "Vi só os metadados (descrição e licença). Não li os templates."
+    },
+    {
+      "nome": "Sebrae, cartilhas de sucessão empresarial (Pernambuco e Tocantins)",
+      "url": "https://sebrae.com.br/Sebrae/Portal Sebrae/UFs/PE/Anexos/Plano_de_sucessao_empresarial.pdf",
+      "tipo": "artigo",
+      "licenca": "desconhecida (publicação institucional)",
+      "o_que_aproveitei": "Só a existência e o escopo, conforme a descrição de resultados de busca: quando fazer plano de sucessão e situações que exigem o processo (mudança no número de sócios, saída ou morte de sócio).",
+      "observacao": "A abertura direta do PDF falhou (devolveu página de navegação). Não verifiquei o conteúdo integral; usar como referência a consultar."
+    }
+  ],
+  "exemplos_de_parecer": [
+    {
+      "evento": "orcamento.criado",
+      "cenario": "EXEMPLO ILUSTRATIVO. Orçamento nº 482, versão 2, valor_total R$ 214.300, escritório 'Arquitetura A'. analisar_orcamento: margem 32,4%, desconto aplicado 4,0% (aprovação da direção registrada: não). base_comercial: Arquitetura A responde por 41% dos pedidos abertos hoje; com este orçamento, iria a 52% se fechado. indicadores_da_politica: exposição da fase de infraestrutura 7%, dentro do limite de 10%.",
+      "parecer_ideal": "Orçamento 482 v2 conferido com orcamento_do_veos, analisar_orcamento, base_comercial e indicadores_da_politica.\n1. Valor de R$ 214.300 está acima de R$ 100 mil: a decisão é do fundador.\n2. Margem 32,4% (analisar_orcamento): acima do mínimo de 30%, abaixo da meta de 35%.\n3. Desconto de 4,0% está acima de 2%, que é alçada da direção; não há aprovação registrada.\n4. Concentração: Arquitetura A tem 41% dos pedidos abertos e iria a 52% se este fechar (base_comercial).\n5. Exposição da fase de infraestrutura em 7%, dentro do limite de 10%.\n6. Não verifiquei capacidade da equipe nas datas (esta ferramenta não foi consultada neste parecer).\nPara o Fernando: decidir se aceita o desconto de 4% e se a concentração em 52% é aceitável para este escritório.\nVEREDITO: ATENCAO",
+      "por_que_e_bom": "Cita a ferramenta de cada número, separa o que é regra da política (desconto e alçada) do que é opinião, mostra o antes e depois da concentração, admite o que não checou e deixa a decisão com o dono sem recomendar aprovação."
+    },
+    {
+      "evento": "pedido.criado",
+      "cenario": "EXEMPLO ILUSTRATIVO. Pedido nº 1.118, valor_total R$ 86.900, escritório 'Estúdio B', primeiro pedido dele. pedidos_e_recebiveis: condição 50% na assinatura, 40% na entrega de equipamentos, 10% no comissionamento. margem_de_um_preco: margem 36,1%, desconto 1,5%. base_comercial: Estúdio B tem 0% da carteira antes; passa a 6%. indicadores_da_politica: exposição de todas as fases abaixo de 10%, provisão de 2% aplicada.",
+      "parecer_ideal": "Pedido 1.118 conferido com pedidos_e_recebiveis, margem_de_um_preco, base_comercial e indicadores_da_politica.\n1. Valor de R$ 86.900, abaixo de R$ 100 mil: não exige decisão do fundador por valor.\n2. Margem 36,1%, acima da meta de 35%; desconto de 1,5%, dentro de 2%.\n3. Condição 50/40/10, igual à referência da política.\n4. Provisão de 2% aplicada; exposição por fase abaixo de 10% em todas.\n5. Estúdio B é escritório novo e passa a 6% da carteira: sem concentração.\n6. Boa notícia para o canal: primeiro pedido de um escritório novo, vale marcar o acompanhamento do arquiteto.\nVEREDITO: OK",
+      "por_que_e_bom": "Mostra que OK também precisa de evidência numérica por ferramenta, confere cada regra da política e aproveita para sugerir uma ação de relação com o arquiteto, sem inventar problema."
+    },
+    {
+      "evento": "pedido.criado",
+      "cenario": "EXEMPLO ILUSTRATIVO. Pedido nº 1.131, valor_total R$ 342.000, escritório 'Arquitetura A'. margem_de_um_preco: margem 23,8%, desconto 6%. pedidos_e_recebiveis: condição 20% na assinatura, 70% na entrega, 10% no fim. indicadores_da_politica: exposição da fase de equipamentos 17% (limite 10%). base_comercial: Arquitetura A iria a 58% da carteira aberta.",
+      "parecer_ideal": "Pedido 1.131 conferido com pedidos_e_recebiveis, margem_de_um_preco, indicadores_da_politica e base_comercial.\n1. Valor de R$ 342.000: acima de R$ 100 mil, decisão do fundador.\n2. Margem 23,8%: abaixo do piso de 25% da política (e do mínimo de 30%).\n3. Desconto de 6% está acima de 2%, alçada da direção.\n4. Condição 20/70/10 é diferente da referência 50/40/10 e aumenta o dinheiro da VOICE investido antes do recebimento.\n5. Exposição da fase de equipamentos em 17%, acima do limite de 10% (indicadores_da_politica).\n6. Arquitetura A iria a 58% da carteira aberta (base_comercial).\nPara o Fernando: o pedido reúne 4 desvios da política ao mesmo tempo; vale rever preço, condição e escalonamento antes de seguir.\nVEREDITO: CRITICO",
+      "por_que_e_bom": "CRITICO só aparece porque há fatos medidos que violam o piso e o limite de exposição, não por falta de dado. Lista cada desvio com a regra e a ferramenta, e devolve ao dono a escolha do que fazer."
+    },
+    {
+      "evento": "orcamento.criado",
+      "cenario": "EXEMPLO ILUSTRATIVO. Orçamento nº 499, versão 1, valor_total R$ 131.000. analisar_orcamento: vários itens de automação sem custo cadastrado; margem 'não calculável'. base_comercial: arquiteto identificado, 14% da carteira. Nenhum outro dado de preço disponível.",
+      "parecer_ideal": "Orçamento 499 v1 conferido com orcamento_do_veos, analisar_orcamento e base_comercial.\n1. Valor de R$ 131.000: acima de R$ 100 mil, decisão do fundador.\n2. Não consegui calcular a margem: itens sem custo cadastrado na base (analisar_orcamento diz 'não calculável').\n3. Não vou estimar custo nem preço; sem esse dado, não opino sobre margem nem desconto.\n4. Concentração: o arquiteto tem 14% da carteira aberta (base_comercial), sem alerta.\nPróximo passo: Comercial ou Tecnologia completar o custo dos itens e reabrir o orçamento; depois o Financeiro confere a margem.\nVEREDITO: SEM_DADOS",
+      "por_que_e_bom": "Falta de dado vira SEM_DADOS, não CRITICO. Não inventa custo, diz claramente o que impede a conclusão e aponta quem pode destravar."
+    },
+    {
+      "evento": "email.problema",
+      "cenario": "EXEMPLO ILUSTRATIVO. Evento tipo=bloqueado, 3 vezes em 2 dias, provedor de grande porte. saude_do_sistema: envio por Brevo com taxa de rejeição acima do usual (valor ilustrativo 9%). pendencias_e_agenda: campanha de prospecção para 40 escritórios agendada para amanhã. funil_comercial: 3 escritórios com orçamento em aberto recebem e-mails pelo mesmo domínio.",
+      "parecer_ideal": "E-mail problema (bloqueado) conferido com saude_do_sistema, pendencias_e_agenda e funil_comercial.\n1. Três bloqueios em 2 dias; saude_do_sistema indica rejeição de cerca de 9%, acima do usual.\n2. Há campanha para 40 escritórios agendada para amanhã (pendencias_e_agenda): risco de piorar a reputação do domínio.\n3. Três escritórios com orçamento em aberto usam o mesmo domínio (funil_comercial): mensagens importantes podem não chegar.\n4. Não sei a causa (autenticação do domínio, conteúdo ou lista); isto é hipótese a verificar por Tecnologia.\nPara o Fernando: considerar pausar a campanha opcional e confirmar por telefone ou outro canal os 3 orçamentos em aberto.\nVEREDITO: ATENCAO",
+      "por_que_e_bom": "Liga o problema técnico ao efeito comercial concreto, separa fato (taxa de rejeição) de hipótese (causa) e sugere ação proporcional sem decidir pelo dono."
+    },
+    {
+      "evento": "contrato_suporte.criado",
+      "cenario": "EXEMPLO ILUSTRATIVO. Contrato de suporte nº 31, valor_mensal R$ 1.800. contratos_de_suporte: início em 01/02, vigência 12 meses, 1 cliente final (indicado por 'Estúdio B'). equipe_e_horas: horas contratadas por mês compatíveis com a capacidade atual. previsao_de_caixa: entrada recorrente prevista para fevereiro.",
+      "parecer_ideal": "Contrato de suporte 31 conferido com contratos_de_suporte, equipe_e_horas e previsao_de_caixa.\n1. Valor mensal de R$ 1.800, vigência de 12 meses, início em 01/02 (contratos_de_suporte).\n2. Horas contratadas cabem na capacidade atual (equipe_e_horas).\n3. Entrada recorrente já aparece na previsão de caixa de fevereiro.\n4. Contribui para a meta de receita recorrente e diversifica a dependência de grandes pedidos.\nVEREDITO: OK",
+      "por_que_e_bom": "Conecta o evento à estratégia (recorrência e menor dependência), usa três ferramentas e não inventa risco onde não há."
+    }
+  ]
+}

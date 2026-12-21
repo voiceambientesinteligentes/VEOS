@@ -9,6 +9,7 @@
 //      completa em ia_execucoes. Sem provedor ou com falha, a pergunta volta para a fila do Claude Code.
 // deno-lint-ignore-file no-explicit-any
 import { servico } from "../banco.ts";
+import { licoesDoSetor } from "./licoes.ts";
 import { apenasGratuitos, type Provedor, responderComFallback } from "./provedores.ts";
 import { conferirValores, limparMarkdown, montarSistema, numerosDe, rodapeConferencia, termosDaPergunta } from "./texto.ts";
 import { levantamentoPrevio, perguntaDeDados, REFAZER_COM_FERRAMENTA, REFAZER_EXECUTANDO } from "./texto.ts";
@@ -140,7 +141,7 @@ export async function responderPergunta(perguntaId: string) {
     const curta = reservada.pergunta.trim().split(/\s+/).length <= 10;
     const execucao = pedidoDeAcao(reservada.pergunta) || (curta && /\b(FEITO|PARA CONFIRMAR)\b/.test(historico.slice(-2500)) && /\b(sim|pode|faça|faca|isso|ok|segue|continue|manda|cadastra|prepara)\b/i.test(reservada.pergunta));
     const membro = await membroDoPedido(reservada.autor).catch(() => null);
-    const sistema = montarSistema({ diretor: dir.diretor, setorNome: dir.setorNome, hoje: hojeBR(), quem: `${autor?.nome ?? "membro"} (papel: ${ctx.papel})`, gratuito, procedimentos: procedimentosDoSetor(ctx.setor), execucao });
+    const sistema = montarSistema({ diretor: dir.diretor, setorNome: dir.setorNome, hoje: hojeBR(), quem: `${autor?.nome ?? "membro"} (papel: ${ctx.papel})`, gratuito, procedimentos: procedimentosDoSetor(ctx.setor), execucao }) + (await licoesDoSetor(ctx.setor));
     const pergunta = `${historico ? `CONVERSA ATÉ AQUI (continue a mesma conversa: responda à mensagem nova considerando o que já foi dito; não repita o que já explicou; se a mensagem for curta, como "e isso?" ou "detalhe o item 2", ela se refere ao que veio antes):\n${historico}\n\n` : ""}${historico ? "MENSAGEM NOVA" : execucao ? "PEDIDO" : "PERGUNTA"} (feita no VEOS em ${new Date(reservada.criada_em).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}${reservada.contexto ? `; referência: ${reservada.contexto}` : ""}):\n${reservada.pergunta}\n\nPRECEDENTES JÁ CONSULTADOS (termos: ${termos}):\n${resumoPrec}\n\n${execucao
       ? "LEMBRE: EXECUTE o pedido com as ferramentas de ação (procure antes de criar; e-mail = preparar_email, a pessoa confirma o envio). Nada de inventar contato ou número. No fim: FEITO / PARA CONFIRMAR / LACUNAS."
       : "LEMBRE: número (percentual, valor, quantidade) só se vier de uma ferramenta chamada nesta resposta ou do histórico acima; para falar de vendas, funil, clientes ou caixa, CHAME a ferramenta antes. Sem dado, escreva LACUNA."}`;

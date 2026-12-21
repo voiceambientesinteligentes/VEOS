@@ -6,6 +6,7 @@
 // deno-lint-ignore-file no-explicit-any
 import { servico } from "../banco.ts";
 import { MANUAIS } from "./manuais.ts";
+import { licoesDoSetor } from "./licoes.ts";
 import { provedores } from "./motor.ts";
 import { responderComFallback } from "./provedores.ts";
 import { diretorDoSetor, executarFerramenta, ferramentasDoSetor, procedimentosDoSetor, type Contexto } from "./ferramentas.ts";
@@ -71,7 +72,11 @@ async function agir(ev: Evento, a: Assinatura, quem: { user_id: string; papel: s
   const sistema = montarSistema({ diretor: dir.diretor, setorNome: dir.setorNome, hoje: hojeBR(), quem: "gatilho automático do VEOS (você acordou sozinho por um acontecimento)", gratuito: provs.some((p) => p.gratuito), procedimentos: procedimentosDoSetor(a.setor), execucao: false });
   const g = ((MANUAIS[a.setor]?.conhecimento?.gatilhos_do_agente ?? []) as any[]).find((x) => x.evento === ev.tipo);
   const manual = g ? `\n\nCHECAGENS DO SEU MANUAL SÊNIOR para este acontecimento: ${(g.o_que_conferir ?? []).join(" · ")}. Critério de alerta: ${g.quando_alertar ?? "use seu julgamento"}.`.slice(0, 1800) : "";
-  const pergunta = `${a.tarefa(ev.dados)}${manual}\n\n${FORMATO}`;
+  const exs = ((MANUAIS[a.setor]?.conhecimento?.exemplos_de_parecer ?? []) as any[]).filter((x) => x.evento === ev.tipo);
+  const ex = exs.length ? exs[Math.floor(Math.random() * exs.length)] : null; // varia o exemplo para não viciar o veredito
+  const exemplo = ex ? `\n\nEXEMPLO ILUSTRATIVO DE BOM PARECER (dados FICTÍCIOS: só o formato e o rigor valem; nunca copie número nem veredito dele):\nCenário: ${ex.cenario}\nParecer: ${ex.parecer_ideal}`.slice(0, 2400) : "";
+  const licoes = await licoesDoSetor(a.setor);
+  const pergunta = `${a.tarefa(ev.dados)}${manual}${licoes}${exemplo}\n\n${FORMATO}`;
   const resultados: unknown[] = [];
   const coletados: { nome: string; args: unknown; texto: string }[] = [];
   const t0 = Date.now();
@@ -149,4 +154,64 @@ export async function processarEvento(ev: Evento, limiteEm = Date.now() + 110_00
     try { await concluir(msg); } catch { /* nada a fazer */ }
     return { ok: false, falhas: [msg] };
   }
+}
+
+
+// ---------------------------------------------------------------- teste com historico (backtest)
+// O CFO reanalisa orcamentos ANTIGOS do Zoho (resultado ja conhecido) e comparamos o veredito dele com a faixa
+// calculada pela mesma ferramenta oficial (analisar_orcamento). Nao grava parecer nem alerta; so mede acerto, tokens
+// e numeros sem origem.
+const ESPERADO: Record<string, string> = { VERDE: "OK", ACEITAVEL: "OK", ATENCAO: "ATENCAO", "NAO APROVADO": "CRITICO" };
+
+export async function backtestar(numero: string) {
+  const provs = provedores();
+  if (!provs.length) throw new Error("sem provedor de IA configurado");
+  const [quem] = await servico(`/rest/v1/membros?papel=eq.direcao&select=user_id,papel&limit=1`);
+  const dir = diretorDoSetor("financas")!;
+  const ctx: Contexto = { usuario: quem.user_id, papel: quem.papel, setor: "financas", perguntaId: `backtest:${numero}`, fontes: new Map(), bib: new Map(), procedimentos: new Set(), cache: new Map() };
+  const verdade: any = await executarFerramenta("analisar_orcamento", { numero }, ctx);
+  if (verdade?.erro) return { numero, erro: String(verdade.erro).slice(0, 200) };
+  const faixaReal = verdade.margem_total?.faixa ?? "NAO RESOLVIDO";
+  // Gabarito DETERMINISTICO (mesma ferramenta oficial): CRITICO se a margem total fere o piso; ATENCAO se a margem total
+  // esta em atencao OU algum item esta abaixo da meta/piso OU falta condicao de pagamento OU a ferramenta lista pontos
+  // de atencao; OK caso contrario; SEM_DADOS se nao ha margem total calculavel.
+  const itensRuins = (verdade.itens ?? []).filter((i: any) => i.faixa === "ATENCAO" || i.faixa === "NAO APROVADO").length;
+  const semCondicao = !verdade.orcamento?.tem_condicao_de_pagamento;
+  const pontos = (verdade.pontos_de_atencao ?? []).length;
+  let esperado = ESPERADO[faixaReal] ?? "SEM_DADOS";
+  if (esperado === "OK" && (itensRuins > 0 || semCondicao || pontos > 0)) esperado = "ATENCAO";
+  const sistema = montarSistema({ diretor: dir.diretor, setorNome: dir.setorNome, hoje: hojeBR(), quem: "teste de qualidade com histórico", gratuito: provs.some((p) => p.gratuito), procedimentos: procedimentosDoSetor("financas"), execucao: false });
+  const pergunta = `ACONTECIMENTO (reanálise de um orçamento antigo do Zoho, para teste): confira o orçamento ${numero}. Como CFO, chame analisar_orcamento com o número e dê o parecer pela Política V1: margem total e faixa, itens sem custo (LACUNA), desconto, condição de pagamento e pontos de atenção.\n\n${FORMATO}`;
+  const resultados: unknown[] = [];
+  const coletados: { nome: string; args: unknown; texto: string }[] = [];
+  const t0 = Date.now();
+  const r = await responderComFallback(provs, {
+    sistema, pergunta, ferramentas: ferramentasDoSetor("financas"), maxPassos: 6, prazo: t0 + 30_000, limite: t0 + 45_000,
+    executar: async (c) => { const out = await executarFerramenta(c.nome, c.args, ctx); resultados.push(out); coletados.push({ nome: c.nome, args: c.args, texto: JSON.stringify(out).slice(0, 6000) }); return out; },
+    dadosLevantados: () => coletados.map((x) => `- ${x.nome}(${JSON.stringify(x.args)}) → ${x.texto}`).join("\n").slice(0, 24_000),
+  });
+  for (const t of r.tentativas) {
+    try { await servico("/rest/v1/ia_execucoes", { method: "POST", body: JSON.stringify({ pergunta_id: null, setor_id: "financas", provedor: t.provedor, modelo: t.modelo, ok: t.ok, passos: t.passos, uso: t.uso, ms: t.ms, erro: t.erro ?? null, origem: "backtest", evento_id: null }) }); } catch { /* medicao e opcional */ }
+  }
+  if (!r.ok) return { numero, faixa_real: faixaReal, esperado, erro: r.tentativas.map((t) => `${t.provedor}/${t.modelo}: ${t.erro}`).join(" | ").slice(0, 300) };
+  const texto = limparMarkdown(r.resultado.texto);
+  const conhecidos = numerosDe(resultados);
+  const veredito = coletados.length === 0 ? "SEM_DADOS" : lerVeredito(texto);
+  return {
+    numero, total: verdade.orcamento?.total ?? null, margem_pct: verdade.margem_total?.pct ?? null, faixa_real: faixaReal, itens_ruins: itensRuins, sem_condicao: semCondicao, pontos_de_atencao: pontos, esperado, veredito, acertou: veredito === esperado,
+    chamou_ferramenta: coletados.length > 0, numeros_sem_origem: conferirValores(texto, conhecidos).length, tokens: r.resultado.uso.entrada + r.resultado.uso.saida,
+    motor: `${r.provedor.id}/${r.resultado.modelo}`, texto: texto.slice(0, 1200),
+  };
+}
+
+/** Candidatos para o teste: orcamentos do Zoho em varias situacoes (aceitos, recusados, enviados). */
+export async function candidatosBacktest(n = 12) {
+  const [quem] = await servico(`/rest/v1/membros?papel=eq.direcao&select=user_id,papel&limit=1`);
+  const ctx: Contexto = { usuario: quem.user_id, papel: quem.papel, setor: "financas", perguntaId: "backtest:lista", fontes: new Map(), bib: new Map(), procedimentos: new Set(), cache: new Map() };
+  const lista: any[] = [];
+  for (const situacao of ["accepted", "declined", "sent"]) {
+    const r: any = await executarFerramenta("buscar_orcamentos", { situacao, limite: 30 }, ctx);
+    for (const o of (r.orcamentos ?? []).slice(0, Math.ceil(n / 3) + 2)) lista.push({ numero: o.numero, situacao: o.situacao, total: o.total });
+  }
+  return lista.slice(0, n + 4);
 }

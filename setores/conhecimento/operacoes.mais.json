@@ -1,0 +1,578 @@
+{
+  "setor": "operacoes",
+  "atualizado_em": "2026-12-21",
+  "niveis": {
+    "estrategico": [
+      {
+        "tema": "Conformidade regulatória de produto como restrição de portfólio (Anatel e importação)",
+        "o_que_um_senior_faz": "Trata a homologação Anatel como critério de entrada de um produto no catálogo, não como burocracia na hora de comprar. Pelo Ato 18.086/2025 (lido na página da Receita e no resumo do Teletime), a importação para comercialização só é permitida com homologação prévia, o código da homologação vai na declaração de importação e a Anatel passou a cruzar dados da DUIMP (a atuação plena foi anunciada a partir de maio de 2026). O sênior mantém uma lista de produtos aprovados com o código de homologação conferido e não aceita importar marca nova sem essa checagem.",
+        "como_fazer": [
+          "Criar na lista de produtos homologados um campo para o código de homologação Anatel, quem é o detentor e a data da conferência no site oficial",
+          "Antes de incluir produto novo (principalmente com Wi-Fi, Bluetooth, rádio ou rede) no catálogo ou no orçamento, conferir se existe certificado definitivo, e não só código reservado",
+          "Exigir do fornecedor ou distribuidor brasileiro a informação de quem é o detentor da homologação; importação direta pela VOICE só se ela (ou o representante legal) puder usar o código",
+          "Se o produto for comprado em distribuidor nacional, guardar a nota fiscal e a conferência do código como evidência de regularidade",
+          "Escalar ao dono qualquer item sem homologação identificável: decisão de vender ou não é dele e do advogado"
+        ],
+        "sinais_de_alerta": [
+          "Produto de marca internacional sem revenda oficial no Brasil e sem código de homologação visível",
+          "Fornecedor sugere trazer na bagagem ou por remessa postal para revender",
+          "Código de homologação informado é de outro modelo ou de outra fábrica (a página da Receita trata isso como irregularidade)",
+          "Equipamento retido na alfândega com liberação condicionada ao certificado"
+        ],
+        "metricas": [
+          "Percentual de itens do catálogo ativo com código de homologação conferido",
+          "Itens vendidos sem conferência registrada (meta: zero)",
+          "Dias entre pedido de importação e liberação, separando atraso por homologação"
+        ]
+      },
+      {
+        "tema": "Calendário regulatório de segurança do trabalho (NR-10, NR-18, NR-35 em 2026)",
+        "o_que_um_senior_faz": "Mantém um quadro curto de mudanças das normas que afetam a empresa, com data de vigência e ação interna, em vez de depender de notícia solta. Em 2026 saíram: Portaria MTE 836/2026 (NR-18, vigência 45 dias após a publicação de 15/05/2026), Portaria MTE 737/2026 (nova redação da NR-10, vigência 1 ano após a publicação de 01/06/2026, ou seja, 01/06/2027, segundo o resumo da CNI) e Portaria MTE 1.259/2026 (NR-35, treinamentos presenciais). O sênior distingue o que vale hoje do que vale depois e confere o texto no gov.br antes de mudar procedimento.",
+        "como_fazer": [
+          "Registrar cada portaria com número, data do DOU, vigência e o impacto na VOICE em uma linha",
+          "Para a NR-35, conferir se os certificados de treinamento do pessoal foram feitos de forma presencial; o art. 8º da Portaria 1.259/2026 deu 1 ano para refazer ou complementar o treinamento inicial que não tenha sido presencial",
+          "Para a NR-10, planejar até 01/06/2027 a revisão do procedimento elétrico e do treinamento com o profissional de segurança do trabalho, sem presumir o conteúdo item a item antes de ler o texto oficial",
+          "Para a NR-18, repassar à obra a exigência de proteção contra queda de materiais em todo o perímetro de edifícios em construção e o desenho do guarda-corpo do andaime multidirecional; a VOICE normalmente depende do que a construtora monta, então perguntar na integração",
+          "Revisar o quadro a cada trimestre e sempre que o dono receber aviso do sindicato ou da consultoria de SST"
+        ],
+        "sinais_de_alerta": [
+          "Ninguém sabe a data de vigência da última mudança",
+          "Certificado de NR-35 emitido de forma não presencial depois de 16/07/2026 sendo aceito sem questionamento",
+          "Procedimento interno citando item de norma que foi renumerado",
+          "Informação de portaria vinda só de blog ou notícia, sem abrir o texto oficial"
+        ],
+        "metricas": [
+          "Portarias relevantes registradas com vigência e responsável",
+          "Treinamentos de NR-35 e NR-10 com validade e modalidade conferidas",
+          "Dias de antecedência com que cada mudança foi tratada antes da vigência"
+        ]
+      },
+      {
+        "tema": "Padrão de entrega técnica como ativo (checklists, as-built e garantia)",
+        "o_que_um_senior_faz": "Transforma o que o fabricante e a comunidade já publicam (checklists de rede, requisitos de switch, limites de cabo) em um padrão VOICE de entrega, de modo que cada obra termine com o mesmo pacote: as-built, IPs e VLANs, backup da configuração, credenciais entregues com segurança e termo de garantia. O diferencial perante o arquiteto é obra que termina limpa e documentada.",
+        "como_fazer": [
+          "Montar um pacote-padrão de entrega com: planta as-built, planilha de rede, backup das configurações, lista de equipamentos com número de série, termo de garantia e orientação ao usuário",
+          "Usar como base a estrutura do checklist de instalação de rede da Control4 (cabos, roteador, switch, PoE, Wi-Fi, VPN, monitoramento) e reescrever com a realidade da VOICE",
+          "Definir que nenhum projeto vai a 90% da condição de referência 50/40/10 sem o pacote de entrega pronto (PROPOSTA a validar com o dono; a política financeira não foi alterada por este item)",
+          "Guardar o pacote no registro da obra para suporte futuro e para o contrato de suporte"
+        ],
+        "sinais_de_alerta": [
+          "Chamado de suporte que exige redescobrir o IP ou a senha de um equipamento",
+          "Cada técnico entrega de um jeito",
+          "Garantia citada em proposta sem prazo e sem lista do que cobre"
+        ],
+        "metricas": [
+          "Obras entregues com pacote completo",
+          "Tempo médio para resolver primeiro chamado pós-entrega",
+          "Chamados causados por falta de documentação"
+        ]
+      }
+    ],
+    "tatico": [
+      {
+        "tema": "Revisão de projeto de rede e Wi-Fi antes de comprar equipamento",
+        "o_que_um_senior_faz": "Faz uma revisão de 30 minutos do projeto de rede antes da compra: quantidade de pontos, comprimento de cabo, orçamento de PoE, necessidade de multicast, necessidade de VLAN e escolha de canais. A Control4 publica números concretos em seu checklist: nenhuma corrida Ethernet acima de 100 m, consumo total de PoE não superior a 85% do orçamento de potência do switch, largura de 20 MHz em 2,4 GHz, RSSI de transição de 70 dB negativos em 2,4 GHz e 65 dB negativos em 5 GHz, canais atribuídos estaticamente após levantamento do local e band steering desligado.",
+        "como_fazer": [
+          "Somar o consumo de todos os dispositivos PoE por switch e comparar com 85% do orçamento do equipamento",
+          "Medir ou estimar cada trecho de cabo e sinalizar qualquer trecho perto ou acima de 100 m",
+          "Decidir se há VLAN: a Control4 sugere só quando necessário (vigilância grande, vários fluxos de vídeo de alta definição, mídia sobre IP, segregação de segurança, isolamento de dispositivos IoT inseguros)",
+          "Ativar multicast e IGMP só se houver sistema que exija, e confirmar que não quebra outros sistemas; manter a consulta (querier) no switch central de vídeo, não no roteador",
+          "Definir plano de canais depois do levantamento do local, com canais estáticos, 20 MHz em 2,4 GHz e largura de 40 ou 80 MHz em 5 GHz conforme o caso, desligando band steering conforme o checklist"
+        ],
+        "sinais_de_alerta": [
+          "Switch de PoE comprado sem cálculo de potência",
+          "Extensor Wi-Fi sem fio para sistema de áudio (a Sonos lista extensores sem fio como configuração não suportada)",
+          "Roteador da operadora e roteador novo fazendo NAT duplo sem modo bridge",
+          "Canal automático em casa com muitos pontos de acesso"
+        ],
+        "metricas": [
+          "Orçamento de PoE usado por switch (meta abaixo de 85%)",
+          "Número de pontos de acesso com RSSI de transição fora da meta",
+          "Chamados de Wi-Fi nos 60 dias depois da entrega"
+        ]
+      },
+      {
+        "tema": "Compatibilidade de áudio multiroom com a rede do cliente",
+        "o_que_um_senior_faz": "Antes de prometer áudio em vários ambientes, confere os requisitos de rede do fabricante. Para a Sonos, a página oficial de requisitos diz que app e produtos precisam estar na mesma sub-rede, que a configuração com fio exige suporte a STP, e que não são suportados: internet sem fio via satélite ou LTE, redes de convidados ou com página de login, extensores de alcance sem fio, roteadores só de 5 GHz, Ethernet sobre rede elétrica, WPA/WPA2 Enterprise e VPN que bloqueia a rede local.",
+        "como_fazer": [
+          "Incluir no levantamento do projeto uma pergunta sobre a rede existente (operadora, roteador, mesh, VLAN de IoT)",
+          "Se houver VLAN de IoT, garantir que app e produtos de áudio fiquem na mesma sub-rede e que o controle por celular alcance essa rede",
+          "Se STP for necessário, seguir o padrão do checklist (prioridade de bridge 4096 no núcleo e 8192 nos switches de borda, conforme os valores do checklist Control4 para Araknis e Pakedge) e testar",
+          "Registrar no as-built em qual switch e porta está o produto cabeado que cria a rede dedicada"
+        ],
+        "sinais_de_alerta": [
+          "Cliente com internet via rádio ou LTE",
+          "Rede de convidados usada para o áudio",
+          "Loop de rede sem STP depois de ligar dois caminhos"
+        ],
+        "metricas": [
+          "Obras com checagem de rede feita antes da compra",
+          "Chamados de áudio por causa de rede"
+        ]
+      }
+    ],
+    "operacional": [
+      {
+        "tema": "Checklist de comissionamento de rede em campo",
+        "o_que_um_senior_faz": "Entrega ao técnico uma lista executável, na ordem em que as coisas acontecem em campo, e exige foto e anotação de cada etapa. Itens do checklist de rede publicado pela Control4 que valem como modelo: terminar todos os cabos no mesmo padrão (TIA-568B é o melhor), testar cada cabo, trocar usuário e senha de roteador, switches e pontos de acesso, nomear equipamentos e anotar o local, proteger e condicionar a energia, fazer backup da configuração, DHCP com reservas para equipamentos-chave e IP fixo só quando necessário.",
+        "como_fazer": [
+          "Imprimir ou abrir no celular a lista por equipamento (roteador, switch central, switches de ramal, pontos de acesso, fonte gerenciável)",
+          "Marcar cada item com data e responsável; fotografar etiqueta de porta e rack",
+          "Exportar o backup de configuração de cada equipamento para a pasta da obra",
+          "Anotar usuários e senhas somente no cofre de senhas, nunca na planilha de obra",
+          "Fechar o checklist com o teste de remoção de cabo e reinício do roteador para ver se o sistema volta sozinho"
+        ],
+        "sinais_de_alerta": [
+          "Senha padrão de fábrica ainda ativa na entrega",
+          "Equipamento sem nome e sem etiqueta",
+          "Backup de configuração feito depois do último ajuste, ou não feito"
+        ],
+        "metricas": [
+          "Itens do checklist fechados no dia do comissionamento",
+          "Equipamentos entregues sem credencial padrão",
+          "Tempo de recuperação no teste de reinício"
+        ]
+      },
+      {
+        "tema": "Teste e documentação de iluminação e cortinas em obra",
+        "o_que_um_senior_faz": "Trata iluminação e cortina motorizada como sistemas com restrições elétricas e não só de programação. Para dimmer Lutron, os materiais públicos da Lutron indicam verificar se há neutro na caixa, respeitar a redução de capacidade (derating) em dimmers agrupados, usar só os modelos de driver e lâmpada LED listados como compatíveis e ajustar o limite inferior de dimerização depois de cada instalação ou troca de lâmpada.",
+        "como_fazer": [
+          "No projeto, listar cada carga com potência, tipo de lâmpada e modelo de dimmer ou driver compatível",
+          "Na infraestrutura, confirmar que há neutro e espaço para dimmers agrupados com a redução de capacidade aplicada",
+          "No comissionamento, ajustar o limite inferior com a lâmpada final instalada e anotar o valor no as-built",
+          "Registrar cenas, horários e cortinas com nome claro para o suporte"
+        ],
+        "sinais_de_alerta": [
+          "Lâmpada LED trocada por outra marca depois da entrega",
+          "Dimmers agrupados sem cálculo de capacidade",
+          "Cena com nome genérico que ninguém consegue interpretar"
+        ],
+        "metricas": [
+          "Chamados de cintilação ou desligamento de luz nos 90 dias após a entrega",
+          "Cargas com dimmer fora da lista de compatibilidade"
+        ]
+      }
+    ],
+    "tecnico": [
+      {
+        "tema": "NR-35 depois da Portaria MTE 1.259/2026",
+        "o_que_um_senior_faz": "Lê o texto da portaria no gov.br e aplica ao que a VOICE faz (escadas de uso individual, acesso a forro, escada em obra). A portaria de 15/07/2026 (DOU de 16/07/2026) incluiu o item 35.4.5: os treinamentos previstos na NR-35 devem ser presenciais. O item 4.1.1 do Anexo III passou a exigir análise de risco antes de usar escada como meio de acesso e como posto de trabalho em altura. O art. 8º concede 1 ano para as organizações refazerem o treinamento inicial no formato presencial ou complementarem a carga horária.",
+        "como_fazer": [
+          "Conferir os certificados do pessoal e anotar a modalidade; planejar a reciclagem presencial dentro do prazo de 1 ano",
+          "Incluir na permissão de trabalho de altura o campo de análise de risco da escada",
+          "Padronizar o uso de escada no procedimento: tipo, altura, apoio, quem segura e quando é vedado trabalhar sobre ela",
+          "Confirmar com o profissional de SST se há exigência adicional para a atividade da VOICE"
+        ],
+        "sinais_de_alerta": [
+          "Técnico em escada sem análise de risco registrada",
+          "Certificado de treinamento emitido a distância depois da vigência sem plano de complementação",
+          "Altura de trabalho acima de 2 m sem procedimento"
+        ],
+        "metricas": [
+          "Pessoas com NR-35 presencial válida",
+          "Permissões de trabalho em altura com análise de risco anexada"
+        ]
+      },
+      {
+        "tema": "Barramentos e padrões de automação: KNX, Matter e quando usar cada um",
+        "o_que_um_senior_faz": "Escolhe o protocolo pela necessidade do cliente e não pela moda. O site do KNX se descreve como padrão aberto para casas e edifícios, com mais de 8.000 dispositivos certificados de mais de 500 fabricantes, com o software ETS para projetar, comissionar e gerenciar. A CSA descreve o Matter como padrão com suporte a vários administradores (Apple Home, Google Home, Alexa, SmartThings e Home Assistant) e mais de 30 tipos de dispositivo. Sênior combina: cabeado e certificado onde a durabilidade importa (KNX, infraestrutura), e Matter ou Zigbee onde flexibilidade e custo pesam, documentando quem é o controlador.",
+        "como_fazer": [
+          "Na fase de projeto, perguntar ao arquiteto o que não pode ser trocado depois (iluminação, cortina) e cabear esses pontos para o padrão mais durável",
+          "Para KNX, projetar no ETS com endereços físicos e de grupo documentados e exportar o arquivo do projeto para o pacote de entrega",
+          "Para Matter, registrar qual controlador é o principal, quais ecossistemas foram adicionados e quem tem convite",
+          "Evitar misturar três padrões na mesma sala sem necessidade"
+        ],
+        "sinais_de_alerta": [
+          "Projeto KNX sem arquivo ETS arquivado",
+          "Matter adicionado a vários ecossistemas sem registro de quem administra",
+          "Dispositivo sem certificação do padrão alegado"
+        ],
+        "metricas": [
+          "Obras com arquivo de projeto do protocolo no pacote de entrega",
+          "Dispositivos fora de padrão por obra"
+        ]
+      }
+    ]
+  },
+  "playbooks": [
+    {
+      "nome": "Conferência de homologação Anatel de um produto antes de orçar ou comprar",
+      "quando_usar": "Produto novo no catálogo, ou compra de equipamento com rádio (Wi-Fi, Bluetooth, Zigbee, celular) ou ligado à rede.",
+      "passos": [
+        "Identificar fabricante, modelo exato e versão regional do produto",
+        "Procurar o certificado de homologação na base pública da Anatel e anotar código, detentor e situação",
+        "Conferir que o certificado é definitivo e que o modelo e a fábrica batem com o item que será comprado",
+        "Confirmar com o fornecedor quem é o detentor e quem importa; se a VOICE importar direto, avaliar com o contador e o despachante quem é o importador legitimado",
+        "Registrar o código de homologação na ficha do produto e na compra",
+        "Se não houver homologação, bloquear a inclusão no orçamento e avisar o dono"
+      ],
+      "entregavel": "Ficha do produto com código de homologação, detentor e data da conferência.",
+      "erros_comuns": [
+        "Aceitar código de outro modelo",
+        "Considerar código reservado como certificado definitivo",
+        "Comprar produto de uso doméstico estrangeiro com firmware ou rádio diferente do homologado no Brasil"
+      ]
+    },
+    {
+      "nome": "Importação de equipamento com homologação no despacho (DUIMP)",
+      "quando_usar": "Compra internacional por CNPJ para revenda ou instalação em projeto.",
+      "passos": [
+        "Antes de fechar o pedido ao exterior, confirmar homologação definitiva do modelo e o detentor",
+        "Combinar com o despachante os dados que irão para a declaração: importador, NCM, fabricante, exportador e o código de homologação nas informações complementares",
+        "Garantir que a identificação Anatel esteja na embalagem ou produto antes da entrada no Brasil, conforme a página da Receita sobre o Ato 18.086/2025",
+        "Reservar no cronograma a possibilidade de retenção e as exigências do órgão",
+        "Registrar prazo real de cada etapa (embarque, desembaraço, entrega) para alimentar o lead time do catálogo",
+        "Se houver retenção, parar o cronograma da fase e avisar o dono e o arquiteto com nova data realista"
+      ],
+      "entregavel": "Pasta da importação com certificado, declaração, nota e prazos reais.",
+      "erros_comuns": [
+        "Embarcar o lote antes de a homologação estar definitiva",
+        "Esquecer que o código é pessoal e intransferível",
+        "Não incluir folga de prazo no cronograma da obra"
+      ]
+    },
+    {
+      "nome": "Revisão de projeto de rede (PoE, cabo, VLAN, multicast)",
+      "quando_usar": "Antes de aprovar a lista de equipamentos de rede de uma obra.",
+      "passos": [
+        "Listar switches, portas e dispositivos PoE com o consumo de cada um",
+        "Somar o consumo por switch e comparar com 85% do orçamento de potência",
+        "Conferir o comprimento máximo de cada corrida (limite de 100 m citado no checklist da Control4)",
+        "Decidir VLANs e justificar por escrito (vigilância, vídeo, segregação, IoT)",
+        "Decidir se há multicast ou IGMP, onde fica o querier e quais VLANs participam",
+        "Definir plano de canais e potência dos pontos de acesso depois de levantamento no local",
+        "Aprovar a lista e travar a compra"
+      ],
+      "entregavel": "Folha de revisão de rede assinada pelo responsável técnico e anexada à obra.",
+      "erros_comuns": [
+        "Comprar switch pelo número de portas sem olhar potência",
+        "Habilitar IGMP na rede toda sem necessidade",
+        "Trocar canais automaticamente em vez de definir de forma estática"
+      ]
+    },
+    {
+      "nome": "Auditoria de Wi-Fi em residência de alto padrão",
+      "quando_usar": "Casa com mais de um pavimento, muitos pontos de acesso ou queixa de sinal.",
+      "passos": [
+        "Levantar plantas e materiais de parede relevantes (concreto, vidro, metal, espelho)",
+        "Posicionar pontos de acesso pensando em cobertura e em backhaul cabeado",
+        "Definir 2,4 GHz com 20 MHz, 5 GHz com 40 ou 80 MHz conforme canais disponíveis e interferência",
+        "Ajustar a potência para que as áreas de transição fiquem em 70 dB negativos (2,4 GHz) e 65 dB negativos (5 GHz), valores do checklist da Control4",
+        "Habilitar roaming rápido entre pontos quando houver mais de um e desligar band steering conforme o checklist",
+        "Criar rede de convidados isolada com isolamento de clientes",
+        "Medir depois da instalação e anotar os valores"
+      ],
+      "entregavel": "Relatório de cobertura com mapa de pontos e medições.",
+      "erros_comuns": [
+        "Potência máxima em todos os pontos de acesso",
+        "Mesmo canal em pontos vizinhos",
+        "Não medir depois de mobiliada a casa"
+      ]
+    },
+    {
+      "nome": "Instalação de áudio multiroom (Sonos e similares)",
+      "quando_usar": "Projeto com áudio em vários ambientes usando produtos que dependem da rede do cliente.",
+      "passos": [
+        "Conferir os requisitos do fabricante (mesma sub-rede, tipo de rede, STP se cabeado)",
+        "Decidir entre configuração sem fio e com fio e justificar",
+        "Se for com fio, escolher o produto que será ligado ao roteador ou switch, sabendo que subwoofer e surround têm restrições para a rede dedicada",
+        "Definir canais fora do automático conforme orientação do fabricante",
+        "Testar reprodução simultânea em todos os ambientes e queda de cabo",
+        "Registrar produtos, IPs reservados e local do produto cabeado no as-built"
+      ],
+      "entregavel": "Mapa de áudio com produtos, rede e testes.",
+      "erros_comuns": [
+        "Usar rede de convidados",
+        "Usar extensor sem fio",
+        "Ligar dois caminhos Ethernet sem STP"
+      ]
+    },
+    {
+      "nome": "Antecipação de risco de NR-10 e NR-35 na infraestrutura",
+      "quando_usar": "Quando a obra tem quadro, painel, passagem em forro, escada ou trabalho acima de 2 m.",
+      "passos": [
+        "Listar atividades elétricas e de altura da obra",
+        "Conferir que cada técnico tem treinamento e autorização válidos e compatíveis (NR-35 presencial e NR-10 vigente)",
+        "Emitir permissão de trabalho com análise de risco, incluindo escada se for o caso",
+        "Conferir com a construtora a condição das áreas e dos desligamentos",
+        "Registrar a execução e arquivar"
+      ],
+      "entregavel": "Permissão de trabalho preenchida, com análise de risco e lista de pessoas autorizadas.",
+      "erros_comuns": [
+        "Deixar o treinamento vencer",
+        "Usar escada improvisada",
+        "Executar sem permissão porque é serviço curto"
+      ]
+    },
+    {
+      "nome": "Preparação para a nova NR-10 (vigência 01/06/2027)",
+      "quando_usar": "Segundo semestre de 2026 até a vigência.",
+      "passos": [
+        "Baixar o texto oficial da portaria e da norma no gov.br e imprimir para o responsável técnico",
+        "Comparar o procedimento atual de segurança elétrica com o novo texto, item a item, com ajuda do profissional de SST",
+        "Verificar treinamentos e prazos de reciclagem do pessoal",
+        "Atualizar documentos e formulários para o novo formato",
+        "Marcar em agenda as datas de adequação e acompanhar"
+      ],
+      "entregavel": "Plano de adequação com datas, responsável e status.",
+      "erros_comuns": [
+        "Supor que nada muda por ser empresa pequena",
+        "Basear o plano em notícia sem ler a norma"
+      ]
+    },
+    {
+      "nome": "Checagem de proteção de borda e andaime em obra de terceiros (NR-18, Portaria 836/2026)",
+      "quando_usar": "Entrada em obra em construção com perímetro aberto ou uso de andaime multidirecional por terceiros.",
+      "passos": [
+        "Perguntar à construtora se há proteção contra queda de materiais em todo o perímetro, projetada por profissional habilitado",
+        "Se houver andaime multidirecional que a equipe usará, conferir guarda-corpo com travessão superior entre 1,0 e 1,20 m, travessão intermediário 0,50 m abaixo e rodapé com no mínimo 0,15 m",
+        "Registrar a resposta no kickoff com data e nome do responsável",
+        "Se estiver em desacordo, não iniciar o trabalho no local e avisar o dono e a construtora"
+      ],
+      "entregavel": "Registro de conferência anexado ao kickoff.",
+      "erros_comuns": [
+        "Assumir que a construtora cumpre",
+        "Subir em andaime de terceiro sem checar"
+      ]
+    },
+    {
+      "nome": "Checklist de entrega e garantia (as-built, termos e treinamento)",
+      "quando_usar": "Fim de obra, antes do último pagamento da condição 50/40/10.",
+      "passos": [
+        "Verificar que o checklist de comissionamento está 100% fechado",
+        "Atualizar as-built com o que foi realmente instalado",
+        "Entregar planilha de rede, backups e lista de equipamentos com número de série",
+        "Entregar termo de garantia com prazo, o que cobre e o que não cobre, e procedimento de chamado",
+        "Treinar o cliente e o arquiteto em 30 a 60 minutos e registrar presença",
+        "Coletar aceite assinado"
+      ],
+      "entregavel": "Pasta de entrega e aceite assinado.",
+      "erros_comuns": [
+        "Entregar sem treinar",
+        "Garantia genérica",
+        "As-built desatualizado"
+      ]
+    },
+    {
+      "nome": "Plano de contingência para atraso de importação",
+      "quando_usar": "Equipamento importado com prazo ameaçando uma fase.",
+      "passos": [
+        "Identificar o ponto crítico (embarque, alfândega, transportadora, homologação)",
+        "Pedir previsão por escrito ao fornecedor ou despachante",
+        "Avaliar substituto nacional equivalente com homologação e impacto de custo e margem",
+        "Reprogramar a fase e conversar com o arquiteto antes de ele descobrir",
+        "Registrar a causa e ajustar o lead time padrão do catálogo"
+      ],
+      "entregavel": "Comunicado ao arquiteto com nova data e alternativa.",
+      "erros_comuns": [
+        "Prometer data sem prova",
+        "Trocar produto sem aprovação do arquiteto"
+      ]
+    }
+  ],
+  "decisoes_tipicas": [
+    {
+      "situacao": "Fornecedor internacional oferece produto bom e barato, mas sem representante no Brasil.",
+      "criterio": "Só entra no catálogo se houver homologação definitiva identificável e alguém legitimado a importar; caso contrário, buscar equivalente nacional ou pedir ao dono para decidir.",
+      "armadilha": "Trazer por remessa pessoal ou usar código de terceiro; a Receita descreve retenção, devolução, apreensão e multa como consequências."
+    },
+    {
+      "situacao": "Cliente já tem roteador da operadora e não quer trocar.",
+      "criterio": "Colocar o equipamento da operadora em modo bridge quando possível, ou aceitar NAT duplo documentado quando os sistemas locais não dependerem de entrada externa; exigir o roteador VOICE se houver multicast, VLAN ou áudio crítico.",
+      "armadilha": "Prometer garantia de desempenho em rede que a VOICE não controla."
+    },
+    {
+      "situacao": "Switch PoE existente está com 92% do orçamento de potência.",
+      "criterio": "Acima de 85% o checklist recomenda revisão; adicionar switch ou fonte antes de ligar novos pontos.",
+      "armadilha": "Ligar mais uma câmera 'só para testar' e causar queda de todos."
+    },
+    {
+      "situacao": "Treinamento de NR-35 do técnico foi feito a distância antes de 16/07/2026.",
+      "criterio": "Planejar a complementação presencial dentro de 1 ano (art. 8º da Portaria 1.259/2026) e restringir tarefas de altura até regularizar, conforme orientação do profissional de SST.",
+      "armadilha": "Deixar para o último mês do prazo."
+    },
+    {
+      "situacao": "Construtora pede para a VOICE usar andaime próprio de terceiro para passar cabo em fachada.",
+      "criterio": "Só com conferência do guarda-corpo (1,0 a 1,20 m no travessão superior, rodapé mínimo de 0,15 m) e responsável da montagem identificado.",
+      "armadilha": "Aceitar a palavra do encarregado sem registro."
+    },
+    {
+      "situacao": "Produto com Wi-Fi comprado no exterior para um cliente específico.",
+      "criterio": "Importação para uso próprio segue regras diferentes da comercial; para entrega em projeto remunerado, tratar como comercial e consultar o advogado antes.",
+      "armadilha": "Confundir Remessa Conforme (programa voltado a compras de pessoa física em plataformas) com importação por CNPJ; nas fontes que li, a regra para CNPJ continua a geral e as informações sobre alíquotas de 2026 divergem."
+    },
+    {
+      "situacao": "Arquiteto quer trocar o modelo do dimmer na hora da compra.",
+      "criterio": "Só aceitar se o novo modelo for compatível com a carga e a lista de lâmpadas e se tiver neutro disponível; refazer a carga e o aditivo.",
+      "armadilha": "Aceitar a troca sem recalcular derating nem conferir o neutro."
+    }
+  ],
+  "perguntas_de_diagnostico": [
+    "O modelo exato que vamos comprar tem certificado de homologação definitivo e quem é o detentor?",
+    "Qual o consumo de PoE por switch e qual percentual do orçamento isso representa?",
+    "Algum trecho de cabo passa de 100 m ou está perto?",
+    "Há VLAN, multicast ou STP no projeto? Por quê, e onde fica o querier?",
+    "O cliente já tem roteador da operadora? Dá para usar modo bridge?",
+    "Quem na equipe tem NR-10 e NR-35 válidos, e o treinamento de altura foi presencial?",
+    "A construtora garantiu proteção contra queda de materiais no perímetro e guarda-corpo de andaime conforme a NR-18?",
+    "O que acontece com o sistema se o roteador reiniciar? Testamos?",
+    "Qual a data mais cedo realista para o equipamento importado chegar, e o que do cronograma depende disso?",
+    "O pacote de entrega (as-built, backups, credenciais, garantia) está completo antes da última parcela?"
+  ],
+  "benchmarks": [
+    {
+      "indicador": "Comprimento máximo de cabo Ethernet e consumo de PoE em checklist de instalador",
+      "faixa": "Corrida de até 100 m; consumo total de PoE de no máximo 85% do orçamento de potência do switch",
+      "fonte_url": "https://docs.control4.com/docs/product/networking/checklist/english/latest/",
+      "observacao": "Checklist de instalação de rede da Control4 lido em PDF; vale para o ecossistema Araknis/Pakedge/Control4, adotar como referência e não como norma."
+    },
+    {
+      "indicador": "RSSI de transição e larguras de canal em Wi-Fi residencial",
+      "faixa": "2,4 GHz em 20 MHz com RSSI de transição de 70 dB negativos; 5 GHz em 40 ou 80 MHz com 65 dB negativos; canais estáticos e band steering desligado",
+      "fonte_url": "https://docs.control4.com/docs/product/networking/checklist/english/latest/",
+      "observacao": "Mesmo checklist da Control4; confirmar sempre com medição no local."
+    },
+    {
+      "indicador": "Prazo previsto para homologação de produto de telecomunicações no serviço público",
+      "faixa": "Estimativa geral de 16 a 30 dias corridos, serviço gratuito para o cidadão; produto precisa de selo com número de homologação",
+      "fonte_url": "https://www.gov.br/pt-br/servicos/homologar-produtos-de-telecomunicacoes-anatel",
+      "observacao": "Estimativa da página do serviço gov.br; o prazo real em certificação por OCD pode ser outro e depende do produto e dos ensaios."
+    },
+    {
+      "indicador": "Vigência das mudanças de norma regulamentadora de 2026",
+      "faixa": "NR-18 (Portaria 836/2026): 45 dias após a publicação de 15/05/2026. NR-35 (Portaria 1.259/2026): prazo de 1 ano para refazer treinamento presencial. NR-10 (Portaria 737/2026): 1 ano após a publicação, ou seja, 01/06/2027",
+      "fonte_url": "https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho/seguranca-e-saude-no-trabalho/sst-portarias/2026-1/portaria-mte-no-836-altera-nr-18-protecoes-contra-quedas-e-materiais-e-andaime-multidirecional.pdf",
+      "observacao": "As portarias 836 e 1.259 foram lidas no PDF oficial do gov.br; a vigência da 737 vem de resumo da CNI (conexaotrabalho.portaldaindustria.com.br) e não do texto oficial."
+    },
+    {
+      "indicador": "Dispositivos e fabricantes no padrão KNX",
+      "faixa": "Mais de 8.000 dispositivos certificados de mais de 500 fabricantes",
+      "fonte_url": "https://www.knx.org/",
+      "observacao": "Autodeclaração da associação, lida na página inicial em dezembro de 2026."
+    }
+  ],
+  "especifico_vertical": [
+    "Colocar o código de homologação Anatel na ficha de cada produto do catálogo e conferir antes de orçar; produto sem certificado definitivo não vai para proposta.",
+    "No kickoff, pedir à construtora confirmação por escrito de proteção de perímetro contra queda de materiais e do tipo de andaime usado, citando a NR-18 atualizada em 2026.",
+    "Manter dois cadastros de lead time: tempo de compra nacional e tempo de importação, com os atrasos reais das últimas obras.",
+    "Usar o checklist de rede (cabo, roteador, switch, PoE, Wi-Fi, VPN, fonte gerenciável e monitoramento) como base da folha de comissionamento; ele evita a perda de configuração e cria o as-built.",
+    "Em áudio multiroom, perguntar na primeira visita se o cliente tem internet por operadora fixa ou por rádio ou LTE, pois alguns fabricantes não suportam essas redes.",
+    "Para dimmers e cortinas em casas de alto padrão, registrar por carga o modelo de dimmer, a lâmpada e o valor de limite inferior ajustado, para o suporte reproduzir o resultado.",
+    "Arquivar o projeto do padrão (ETS para KNX, exportação do controlador para Matter e Zigbee) junto ao as-built, pois o arquiteto ou o cliente pode trocar de integrador.",
+    "Termo de garantia da VOICE separado em três blocos: instalação (serviço), equipamentos (garantia do fabricante) e programação (ajustes até a data X); texto final a validar com o advogado."
+  ],
+  "repositorios_e_fontes": [
+    {
+      "nome": "Portaria MTE 836/2026 (altera a NR-18)",
+      "url": "https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho/seguranca-e-saude-no-trabalho/sst-portarias/2026-1/portaria-mte-no-836-altera-nr-18-protecoes-contra-quedas-e-materiais-e-andaime-multidirecional.pdf",
+      "tipo": "norma",
+      "licenca": "Ato oficial de domínio público (gov.br)",
+      "o_que_aproveitei": "Item 18.9.1.1 (proteção contra queda de materiais em todo o perímetro), 18.12.15.2 (medidas do guarda-corpo de andaime multidirecional) e vigência de 45 dias após a publicação",
+      "observacao": "Lido o PDF oficial por extração de texto."
+    },
+    {
+      "nome": "Portaria MTE 1.259/2026 (NR-35: treinamento presencial e Anexo III)",
+      "url": "https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho/seguranca-e-saude-no-trabalho/sst-portarias/2026-1/portaria-mte-no-1-259-alteracao-do-anexo-iii-da-nr-35.pdf",
+      "tipo": "norma",
+      "licenca": "Ato oficial de domínio público (gov.br)",
+      "o_que_aproveitei": "Item 35.4.5, análise de risco para escadas, prazo de 1 ano do art. 8º para refazer o treinamento presencial",
+      "observacao": "A leitura do texto extraído cortou o fim do art. 9º; o resumo de busca informa vigência na publicação (16/07/2026), mas conferir."
+    },
+    {
+      "nome": "Portaria MTE 737/2026 (nova redação da NR-10), resumo da CNI",
+      "url": "https://conexaotrabalho.portaldaindustria.com.br/publicacoes/detalhe/seguranca-e-saude-do-trabalho/geral/mte-atualiza-nr-10-seguranca-em-instalacoes-eletricas-e-servicos-em-eletricidade/",
+      "tipo": "artigo",
+      "licenca": "Conteúdo de terceiros; só as ideias gerais foram usadas",
+      "o_que_aproveitei": "Data da portaria (29/05/2026), DOU de 01/06/2026, vigência 1 ano depois e alinhamento ao GRO da NR-01",
+      "observacao": "Fonte secundária; o texto oficial no gov.br não foi aberto. A página do TSE (sintse) devolveu erro 403."
+    },
+    {
+      "nome": "Homologar produtos de telecomunicações (Anatel, serviço gov.br)",
+      "url": "https://www.gov.br/pt-br/servicos/homologar-produtos-de-telecomunicacoes-anatel",
+      "tipo": "docs",
+      "licenca": "Conteúdo público do governo federal",
+      "o_que_aproveitei": "Etapas no sistema CERTIFICA, estimativa de 16 a 30 dias, código pessoal e intransferível, selo obrigatório, vedação de uso e comercialização sem homologação",
+      "observacao": "A página do portal da Anatel de certificação deu bloqueio anti-robô."
+    },
+    {
+      "nome": "Receita Federal: controle da Anatel no despacho de importação",
+      "url": "https://www.gov.br/receitafederal/pt-br/assuntos/aduana-e-comercio-exterior/manuais/despacho-de-importacao/topicos-1/procedimentos-preliminares/outros-controles-1/anatel",
+      "tipo": "docs",
+      "licenca": "Conteúdo público do governo federal",
+      "o_que_aproveitei": "Importação comercial só com homologação prévia (Ato 18.086/2025, item 6.1), código na declaração, identificação antes da entrada no Brasil, consequências de retenção",
+      "observacao": "Li os primeiros 100 mil de 112 mil caracteres da página."
+    },
+    {
+      "nome": "Teletime: Anatel atualiza procedimentos de importação (Ato 18.086/2025)",
+      "url": "https://teletime.com.br/27/11/2025/anatel-atualiza-procedimentos-de-importacao-de-produtos-de-telecom/",
+      "tipo": "artigo",
+      "licenca": "Conteúdo de terceiros; só as ideias gerais foram usadas",
+      "o_que_aproveitei": "Ato de 25/11/2025, DUIMP, revogação do Ato 4.521/2021 e atuação da Anatel a partir de maio de 2026",
+      "observacao": "O texto do Ato no site da Anatel retornou 404 na minha tentativa."
+    },
+    {
+      "nome": "Control4 Network Install Checklist (PDF oficial)",
+      "url": "https://docs.control4.com/docs/product/networking/checklist/english/latest/",
+      "tipo": "docs",
+      "licenca": "Material do fabricante, todos os direitos reservados; reescrevi só as ideias e números",
+      "o_que_aproveitei": "Limite de 100 m, PoE até 85% do orçamento, 20 MHz em 2,4 GHz, RSSI de transição, canais estáticos, STP, VLAN só se necessário, evitar encaminhamento de portas e usar VPN",
+      "observacao": "Específico do ecossistema Araknis/Pakedge/OvrC."
+    },
+    {
+      "nome": "Sonos: requisitos do sistema",
+      "url": "https://support.sonos.com/en-us/article/sonos-system-requirements",
+      "tipo": "docs",
+      "licenca": "Material do fabricante, todos os direitos reservados; só ideias foram usadas",
+      "o_que_aproveitei": "Mesma sub-rede, STP em configuração com fio, lista de configurações não suportadas, limite de 32 produtos",
+      "observacao": "A recomendação dos canais 1, 6 e 11 não apareceu na página de requisitos que abri; veio de resumo de busca de outro artigo."
+    },
+    {
+      "nome": "KNX: página institucional",
+      "url": "https://www.knx.org/",
+      "tipo": "docs",
+      "licenca": "Conteúdo do fabricante/associação; só ideias foram usadas",
+      "o_que_aproveitei": "Escala do padrão (8.000 dispositivos, 500 fabricantes), ETS, certificação e treinamento",
+      "observacao": "Texto de autopromoção; não usei como prova técnica."
+    },
+    {
+      "nome": "Lutron: materiais públicos de especificação e fiação (resultado de busca)",
+      "url": "https://assets.lutron.com/a/documents/spec_guide_volume_1_traditional.pdf",
+      "tipo": "docs",
+      "licenca": "Material do fabricante, todos os direitos reservados",
+      "o_que_aproveitei": "Ideias gerais sobre compatibilidade de LED, derating de dimmers agrupados e ajuste do limite inferior",
+      "observacao": "Não abri o PDF; as ideias vieram de um resumo de busca. Confirmar na documentação do modelo antes de usar em obra."
+    }
+  ],
+  "exemplos_de_parecer": [
+    {
+      "evento": "pedido.criado",
+      "cenario": "EXEMPLO ILUSTRATIVO. Pedido PED-0412, valor_total R$ 186.400, fase inicial infraestrutura. pedidos_e_recebiveis: entrada de 50% (R$ 93.200) com vencimento em 5 dias, ainda sem baixa. estoque_e_compras: 2 de 9 itens relevantes são importados, lead time cadastrado de 70 dias; início da fase de equipamentos pretendido em 45 dias. equipe_e_horas: um técnico com NR-10 válido, alocado em outra obra nas próximas 3 semanas.",
+      "parecer_ideal": "Conferi o pedido com pedidos_e_recebiveis, estoque_e_compras, equipe_e_horas e pendencias_e_agenda.\n1. A entrada de 50% (R$ 93.200) consta a receber, sem baixa; a compra de equipamentos só deve ser disparada depois do recebimento, conforme a condição de referência 50/40/10.\n2. Dois itens importados têm lead time cadastrado de 70 dias; a fase de equipamentos está prevista para daqui a 45 dias: descompasso de 25 dias (fato, a partir do cadastro).\n3. Só há um técnico com NR-10 válida registrado, ocupado por mais 3 semanas; a fase de infraestrutura não tem quem execute o serviço elétrico no começo (fato do cadastro de equipe).\n4. HIPÓTESE: se os dois itens importados forem comprados já na assinatura, o prazo de 70 dias caberia; confirmar com o dono se aceita antecipar a compra só depois da entrada.\n5. Não vi no que li a homologação Anatel dos dois itens importados; peço conferir antes do embarque.\nPróximo passo ao dono: confirmar a data da entrada, renegociar a data de início de equipamentos com o arquiteto ou definir quem faz o elétrico.\nVEREDITO: ATENCAO",
+      "por_que_e_bom": "Cita cada ferramenta e número, separa fato de hipótese, não inventa custo, respeita a condição 50/40/10, não bloqueia nada e entrega o próximo passo ao dono. Usa ATENCAO porque há risco de prazo, mas não perda confirmada."
+    },
+    {
+      "evento": "compra.criada",
+      "cenario": "EXEMPLO ILUSTRATIVO. Compra COMP-0231 valor R$ 41.800, fornecedor nacional, fase de equipamentos do PED-0398. pedidos_e_recebiveis: entrada de 50% recebida; segunda parcela de 40% prevista para a semana 6. indicadores_da_politica: exposição da fase 6,2% (limite 10%). estoque_e_compras: itens da compra batem com a lista do orçamento e há 0 itens duplicados em estoque.",
+      "parecer_ideal": "Conferi a compra com pedidos_e_recebiveis, indicadores_da_politica e estoque_e_compras.\n1. A entrada de 50% do PED-0398 está recebida; a compra de R$ 41.800 é da fase de equipamentos.\n2. Exposição da fase: 6,2%, dentro do limite de 10% da política.\n3. Os itens batem com o orçamento e não há duplicidade em estoque.\n4. Observação: a ferramenta não mostra o código de homologação dos 3 itens com rádio; vale confirmar no recebimento, sem impacto para o veredito.\nNenhuma ação urgente.\nVEREDITO: OK",
+      "por_que_e_bom": "Aprova de forma enxuta: dá o número da exposição e o limite da política, indica o que não conseguiu ver (homologação) sem transformar em alerta, e não pede ao dono nada além de rotina."
+    },
+    {
+      "evento": "compra.criada",
+      "cenario": "EXEMPLO ILUSTRATIVO. Compra COMP-0240 valor R$ 118.000 de equipamentos importados para o PED-0431 (valor R$ 560.000). pedidos_e_recebiveis: nenhuma parcela recebida do PED-0431. indicadores_da_politica: exposição da fase 21% (limite 10%). fluxo_13_semanas: caixa projetado negativo de R$ 34.000 na semana 5 considerando esta compra.",
+      "parecer_ideal": "Conferi a compra com pedidos_e_recebiveis, indicadores_da_politica e fluxo_13_semanas.\n1. O PED-0431 não tem nenhuma parcela recebida; a condição de referência 50/40/10 pede entrada de 50% antes de comprar equipamentos.\n2. A exposição da fase está em 21%, acima do limite de 10% da política.\n3. O fluxo de 13 semanas mostra caixa negativo de R$ 34.000 na semana 5 se esta compra for mantida.\n4. FATO: os três números vêm das ferramentas; HIPÓTESE: o pagamento ao fornecedor pode ser parcelado, o que reduziria a exposição, mas isso não consta nos dados.\nRecomendo não pagar antes da entrada; a decisão de manter, adiar ou renegociar é do dono. Não decido nem cancelo nada.\nVEREDITO: CRITICO",
+      "por_que_e_bom": "Só usa CRITICO porque há três números confirmados que violam a política e ameaçam o caixa. Separa fato de hipótese, não propõe preço, e deixa a decisão para o dono."
+    },
+    {
+      "evento": "orcamento.criado",
+      "cenario": "EXEMPLO ILUSTRATIVO. Orçamento ORC-0507 versão 2, valor_total R$ 320.000. analisar_orcamento: 14 itens de equipamentos listados, 9 marcados como importados; margem dentro da política. estoque_e_compras: lead time não cadastrado para 6 dos 9 importados. Sem cronograma da obra anexado.",
+      "parecer_ideal": "Conferi o orçamento com analisar_orcamento, estoque_e_compras e pendencias_e_agenda.\n1. O orçamento tem 14 itens de equipamentos; 9 estão marcados como importados.\n2. Faltam lead times cadastrados para 6 dos 9 importados, então não consigo avaliar o prazo de importação.\n3. Não há cronograma da obra anexado, nem data pretendida de entrega.\n4. Não vi dados de homologação Anatel para os importados.\nCom esses dados ausentes, não opino sobre exequibilidade. Peço ao dono cadastrar os lead times e a data de entrega pretendida, e conferir a homologação dos 9 itens, para eu reavaliar.\nVEREDITO: SEM_DADOS",
+      "por_que_e_bom": "Admite o limite em vez de supor prazo, usa SEM_DADOS (e não CRITICO) por falta de informação, e diz exatamente o que cadastrar para voltar a avaliar."
+    },
+    {
+      "evento": "orcamento.criado",
+      "cenario": "EXEMPLO ILUSTRATIVO. Orçamento ORC-0512, valor_total R$ 148.000, casa de 280 m2 em fase de acabamento. analisar_orcamento: infraestrutura de rede e 6 pontos de acesso incluídos, PoE somando 62% do orçamento do switch informado, horas de comissionamento previstas 48 h. equipe_e_horas: capacidade livre de 80 h nas próximas 6 semanas. Lead times cadastrados: maior é 28 dias, nacional.",
+      "parecer_ideal": "Conferi o orçamento com analisar_orcamento, estoque_e_compras e equipe_e_horas.\n1. Infraestrutura de rede e 6 pontos de acesso estão no escopo; o PoE soma 62% do orçamento do switch, abaixo da referência de 85% do checklist do fabricante.\n2. O orçamento prevê 48 h de comissionamento; a equipe tem 80 h livres nas próximas 6 semanas, o que cobre o plano.\n3. O maior lead time dos itens é de 28 dias e nacional, sem exposição de importação.\n4. Não há linha de as-built e termo de garantia no orçamento; vale incluir como entrega (sugestão, não obrigação).\nVEREDITO: OK",
+      "por_que_e_bom": "Usa números das três ferramentas, compara PoE com a referência pública, valida a capacidade de horas e ainda sugere um item sem transformar a sugestão em alerta."
+    }
+  ]
+}

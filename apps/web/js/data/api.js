@@ -200,6 +200,9 @@ export const api = {
   // Sistema: saude, usuarios e exportacao (direcao)
   sistemaSaude: () => request("GET", "sistema/saude"),
   sistemaAgentes: () => request("GET", "sistema/agentes"),
+  sistemaAgenteRetorno: (parecerId, dados) => request("POST", `sistema/agentes/pareceres/${encodeURIComponent(parecerId)}/retorno`, dados, { "Idempotency-Key": crypto.randomUUID() }),
+  sistemaLicaoCriar: (dados) => request("POST", "sistema/agentes/licoes", dados, { "Idempotency-Key": crypto.randomUUID() }),
+  sistemaLicaoDecidir: (id, acao) => request("POST", `sistema/agentes/licoes/${encodeURIComponent(id)}`, { acao }, { "Idempotency-Key": crypto.randomUUID() }),
   sistemaMembros: () => request("GET", "sistema/membros"),
   sistemaAcessos: (usuario = "") => request("GET", `sistema/acessos${usuario ? `?usuario=${encodeURIComponent(usuario)}` : ""}`),
   sistemaExportar: (conjunto = "") => request("GET", `sistema/exportar${conjunto ? `/${encodeURIComponent(conjunto)}` : ""}`),

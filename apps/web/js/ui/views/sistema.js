@@ -14,11 +14,34 @@ const DIRETOR = { direcao: "CEO", financas: "CFO", operacoes: "COO", tecnologia:
 const VEREDITO_TOM = { OK: ["Conforme", "ok"], ATENCAO: ["Atenção", "warn"], CRITICO: ["Crítico", "risk"], SEM_DADOS: ["Sem dados", "neutral"] };
 const nTokens = (v) => Number(v ?? 0).toLocaleString("pt-BR");
 
-/** Diretores-agentes de IA: quanto cada um gastou de tokens (30 dias) e o que opinaram sozinhos. */
-function painelAgentes(ag) {
+/** Diretores-agentes de IA: tokens por diretor, pareceres com retorno (útil / errado / alarme falso) e lições. */
+function painelAgentes(ag, recarregar) {
   if (!ag) return panel({ title: "Diretores-agentes (IA)" }, h("p", { class: "result-empty" }, "Não foi possível ler os dados dos agentes."));
   const ev = ag.eventos_7d ?? {};
-  return panel({ title: "Diretores-agentes (IA)", subtitle: `Acordam sozinhos quando algo acontece (orçamento novo, pedido novo) e opinam; não decidem. Eventos nos últimos 7 dias: ${ev.feito ?? 0} atendidos, ${ev.pendente ?? 0} na fila, ${ev.falhou ?? 0} com falha.` },
+  const saida = h("div", { role: "status" });
+  const botao = (texto, tom = "ghost") => h("button", { class: `btn btn-${tom}`, type: "button" }, texto);
+  const agir = (b, fn) => b.addEventListener("click", async () => {
+    b.disabled = true;
+    clear(saida);
+    try { await fn(); await recarregar(); } catch (e) { saida.append(errorNotice(e.message)); b.disabled = false; }
+  });
+  const rot = { util: "Útil", errado: "Errado", alarme_falso: "Alarme falso" };
+  const retornoDe = (p) => {
+    const r = p.retornos?.[0];
+    const motivo = h("input", { class: "input", type: "text", maxlength: "600", autocomplete: "off", placeholder: "Por que? (obrigatório para Errado e Alarme falso; vira proposta de lição)", value: r?.motivo ?? "" });
+    const mk = (av, tom) => { const b = botao(rot[av], r?.avaliacao === av ? "primary" : tom); agir(b, async () => { if (av !== "util" && String(motivo.value).trim().length < 10) throw new Error("explique em pelo menos 10 letras para o diretor aprender"); await api.sistemaAgenteRetorno(p.id, { avaliacao: av, motivo: motivo.value }); }); return b; };
+    return h("div", { class: "stack-s" }, h("div", { class: "row" }, mk("util", "ghost"), mk("errado", "ghost"), mk("alarme_falso", "ghost")), motivo,
+      r ? h("p", { class: "field-hint" }, `Seu retorno: ${rot[r.avaliacao]}${r.motivo ? ` · ${r.motivo}` : ""}`) : null);
+  };
+  const propostas = ag.licoes.filter((l) => l.estado === "proposta");
+  const aprovadas = ag.licoes.filter((l) => l.estado === "aprovada");
+  const setorSel = h("select", { class: "select" }, ...Object.entries(DIRETOR).map(([id, sigla]) => h("option", { value: id }, `${sigla} (${id})`)));
+  const textoLicao = h("textarea", { class: "input", rows: "2", maxlength: "600", placeholder: "Ensine o diretor: uma regra ou um jeito de agir, em uma ou duas frases. Vale já nos próximos pareceres e respostas do setor." });
+  const ensinar = botao("Ensinar ao diretor", "primary");
+  agir(ensinar, async () => { await api.sistemaLicaoCriar({ setor_id: setorSel.value, texto: textoLicao.value }); });
+  const retPorSetor = Object.entries(ag.retorno_por_setor ?? {}).map(([st, c]) => `${DIRETOR[st] ?? st}: ${c.util ?? 0} úteis, ${c.errado ?? 0} errados, ${c.alarme_falso ?? 0} alarmes falsos`).join(" · ");
+  return panel({ title: "Diretores-agentes (IA)", subtitle: `Acordam sozinhos quando algo acontece (orçamento, pedido, compra, cliente, contrato, e-mail) e opinam; não decidem. Eventos nos últimos 7 dias: ${ev.feito ?? 0} atendidos, ${ev.pendente ?? 0} na fila, ${ev.falhou ?? 0} com falha.` },
+    saida,
     ag.uso.length
       ? table({
         caption: "Tokens por diretor nos últimos 30 dias",
@@ -26,15 +49,27 @@ function painelAgentes(ag) {
         rows: ag.uso.map((u) => [DIRETOR[u.setor_id] ?? u.setor_id ?? "—", u.origem === "evento" ? "sozinho (evento)" : "pergunta no site", `${u.execucoes_ok}/${u.execucoes}`, nTokens(u.tokens_entrada), nTokens(u.tokens_saida), h("strong", null, nTokens(u.tokens_total))]),
       })
       : h("p", { class: "result-empty" }, "Nenhuma execução de IA nos últimos 30 dias."),
+    retPorSetor ? h("p", { class: "field-hint" }, `Seu retorno até agora — ${retPorSetor}`) : null,
     ag.pareceres.length
-      ? h("div", { class: "stack-s" }, h("h3", null, "Últimos pareceres dados sozinhos"), ...ag.pareceres.map((p) => {
-        const [rot, tom] = VEREDITO_TOM[p.veredito] ?? [p.veredito, "neutral"];
+      ? h("div", { class: "stack-s" }, h("h3", null, "Últimos pareceres dados sozinhos (avalie para eles aprenderem)"), ...ag.pareceres.map((p) => {
+        const [r, tom] = VEREDITO_TOM[p.veredito] ?? [p.veredito, "neutral"];
         return h("details", { class: "method" },
-          h("summary", null, `${formatDateTime(p.criado_em)} · ${DIRETOR[p.setor_id] ?? p.setor_id} · ${p.evento?.tipo ?? ""} ${p.evento?.dados?.numero ?? ""} · `, stamp(rot, tom)),
+          h("summary", null, `${formatDateTime(p.criado_em)} · ${DIRETOR[p.setor_id] ?? p.setor_id} · ${p.evento?.tipo ?? ""} ${p.evento?.dados?.numero ?? p.evento?.dados?.codigo ?? ""} · `, stamp(r, tom), p.retornos?.length ? ` · ${rot[p.retornos[0].avaliacao]}` : ""),
           h("p", { class: "field-hint" }, `${p.motor ?? ""} · ${nTokens((p.uso?.entrada ?? 0) + (p.uso?.saida ?? 0))} tokens · opinião de IA, não decisão`),
-          h("pre", { class: "texto-pre" }, p.texto));
+          h("pre", { class: "texto-pre" }, p.texto), retornoDe(p));
       }))
-      : h("p", { class: "result-empty" }, "Nenhum parecer ainda: o próximo orçamento ou pedido novo acorda os diretores."));
+      : h("p", { class: "result-empty" }, "Nenhum parecer ainda: o próximo orçamento ou pedido novo acorda os diretores."),
+    h("div", { class: "stack-s" }, h("h3", null, `Lições para os diretores (${propostas.length} esperando sua decisão, ${aprovadas.length} valendo)`),
+      propostas.length
+        ? h("ul", { class: "list-plain stack-s" }, propostas.map((l) => {
+          const ok = botao("Aprovar", "primary"), no = botao("Rejeitar");
+          agir(ok, () => api.sistemaLicaoDecidir(l.id, "aprovar"));
+          agir(no, () => api.sistemaLicaoDecidir(l.id, "rejeitar"));
+          return h("li", null, h("strong", null, `${DIRETOR[l.setor_id] ?? l.setor_id}: `), l.texto, " ", ok, no);
+        }))
+        : h("p", { class: "result-empty" }, "Nenhuma lição esperando decisão: elas nascem do seu retorno \"errado\" ou \"alarme falso\" nos pareceres."),
+      aprovadas.length ? h("details", { class: "method" }, h("summary", null, `Lições valendo (${aprovadas.length})`), h("ul", { class: "list-plain stack-s" }, aprovadas.map((l) => h("li", null, h("strong", null, `${DIRETOR[l.setor_id] ?? l.setor_id}: `), l.texto)))) : null,
+      h("div", { class: "row" }, setorSel, ensinar), textoLicao));
 }
 
 export async function telaSaude(root) {
@@ -73,7 +108,7 @@ export async function telaSaude(root) {
         stat("Arquivos (anexos)", formatBytes(armBytes), h("span", null, stamp(`${arm.pct}% de ${formatBytes(s.limites.armazenamento_bytes)}`, arm.tom))),
         stat("Zoho", s.zoho_conectado ? haQuanto(ultSync, agora) : "desconectado", s.zoho_conectado ? `última sincronização · ${z.chamadas ?? 0} chamadas em 24 h` : "conecte em Integrações"),
         stat("Usuários", String(s.usuarios.membros_ativos), `membros ativos · ${s.usuarios.contas} contas de login`)),
-      painelAgentes(ag),
+      painelAgentes(ag, desenhar),
       panel({ title: "Sincronização do Zoho", subtitle: `Últimas 24 h: ${z.rodadas ?? 0} rodadas, ${z.chamadas ?? 0} chamadas à API, ${z.gravados ?? 0} registros gravados, ${z.rodadas_com_erro ?? 0} rodadas com erro.` },
         table({
           caption: "Estado por módulo",

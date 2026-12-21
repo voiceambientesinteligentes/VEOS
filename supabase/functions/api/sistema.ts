@@ -67,20 +67,57 @@ export async function rotearSistema(req: Request, partes: string[], eu: Membro) 
   if (req.method === "GET" && a === "agentes") {
     // diretores-agentes de IA: tokens por diretor (30 dias) e os ultimos pareceres que deram sozinhos
     if (!["direcao", "tecnologia"].includes(eu.papel)) throw new HttpError(403, "somente direção e tecnologia");
-    const [uso, pareceres, fila] = await Promise.all([
+    const [uso, pareceres, fila, licoes, retornos] = await Promise.all([
       servico("/rest/v1/ia_uso_por_diretor?select=*&order=tokens_total.desc"),
-      servico("/rest/v1/pareceres_agentes?select=id,setor_id,veredito,texto,motor,uso,criado_em,evento:eventos_negocio(tipo,dados)&order=criado_em.desc&limit=15"),
+      servico("/rest/v1/pareceres_agentes?select=id,setor_id,veredito,texto,motor,uso,criado_em,evento:eventos_negocio(tipo,dados),retornos:pareceres_feedback(avaliacao,motivo)&order=criado_em.desc&limit=15"),
       servico("/rest/v1/eventos_negocio?select=estado&criado_em=gte." + encodeURIComponent(new Date(Date.now() - 7 * 864e5).toISOString())),
+      servico("/rest/v1/licoes_agentes?select=id,setor_id,texto,origem,estado,criado_em&estado=in.(proposta,aprovada)&order=criado_em.desc&limit=40"),
+      servico("/rest/v1/pareceres_feedback?select=avaliacao,parecer:pareceres_agentes(setor_id)&limit=2000"),
     ]);
+    const retorno_por_setor: Record<string, Record<string, number>> = {};
+    for (const r of retornos) { const st = r.parecer?.setor_id ?? "?"; (retorno_por_setor[st] ??= {})[r.avaliacao] = (retorno_por_setor[st][r.avaliacao] ?? 0) + 1; }
     const eventos = { pendente: 0, processando: 0, feito: 0, falhou: 0 } as Record<string, number>;
     for (const e of fila) eventos[e.estado] = (eventos[e.estado] ?? 0) + 1;
-    return { uso, pareceres, eventos_7d: eventos };
+    return { uso, pareceres, eventos_7d: eventos, licoes, retorno_por_setor };
   }
   if (eu.papel !== "direcao") throw new HttpError(403, "somente a direção");
   const post = req.method === "POST";
   const corpo = post ? ((await lerCorpo(req)) ?? {}) : {};
   if (post && !CHAVE_RE.test(req.headers.get("Idempotency-Key") ?? "")) throw new HttpError(400, "Idempotency-Key obrigatorio");
 
+  if (a === "agentes" && post) {
+    const c = partes[3], d = partes[4];
+    if (b === "pareceres" && c && UUID_RE.test(c) && d === "retorno") {
+      const avaliacao = String(corpo.avaliacao ?? "");
+      if (!["util", "errado", "alarme_falso"].includes(avaliacao)) throw new HttpError(400, "avaliação inválida (util, errado ou alarme_falso)");
+      const motivo = txt(corpo.motivo, 600);
+      const [p] = await servico(`/rest/v1/pareceres_agentes?id=eq.${c}&select=id,setor_id,evento:eventos_negocio(tipo)`);
+      if (!p) throw new HttpError(404, "parecer inexistente");
+      await servico("/rest/v1/pareceres_feedback?on_conflict=parecer_id,usuario", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ parecer_id: c, avaliacao, motivo: motivo || null, usuario: eu.user_id, em: new Date().toISOString() }) });
+      let licao = false;
+      if (avaliacao !== "util" && motivo && motivo.length >= 10) {
+        // o retorno negativo vira PROPOSTA de lição; só vale depois que o dono aprovar
+        await servico("/rest/v1/licoes_agentes?on_conflict=parecer_id", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates,return=minimal" }, body: JSON.stringify({ setor_id: p.setor_id, texto: `Num parecer sobre ${p.evento?.tipo ?? "um acontecimento"}, o fundador marcou "${avaliacao === "errado" ? "errado" : "alarme falso"}": ${motivo}`.slice(0, 600), origem: "retorno", parecer_id: c, criado_por: eu.user_id }) });
+        licao = true;
+      }
+      return { ok: true, licao_proposta: licao };
+    }
+    if (b === "licoes" && !c) {
+      const setor = String(corpo.setor_id ?? "");
+      const texto = txt(corpo.texto, 600);
+      if (!(CATALOGO as { id: string }[]).some((x) => x.id === setor)) throw new HttpError(400, "setor inválido");
+      if (!texto || texto.length < 10) throw new HttpError(400, "escreva a lição (mínimo 10 letras)");
+      await servico("/rest/v1/licoes_agentes", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ setor_id: setor, texto, origem: "dono", estado: "aprovada", criado_por: eu.user_id, decidido_por: eu.user_id, decidido_em: new Date().toISOString() }) });
+      return { ok: true };
+    }
+    if (b === "licoes" && c && UUID_RE.test(c)) {
+      const acao = String(corpo.acao ?? "");
+      if (!["aprovar", "rejeitar"].includes(acao)) throw new HttpError(400, "ação inválida (aprovar ou rejeitar)");
+      await servico(`/rest/v1/licoes_agentes?id=eq.${c}&estado=eq.proposta`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ estado: acao === "aprovar" ? "aprovada" : "rejeitada", decidido_por: eu.user_id, decidido_em: new Date().toISOString() }) });
+      return { ok: true };
+    }
+    throw new HttpError(404, "rota de agentes inexistente");
+  }
   if (a === "exportar" && !post) {
     if (!b) return { conjuntos: Object.entries(CONJUNTOS).map(([id, c]) => ({ id, nome: c.nome })) };
     const c = CONJUNTOS[b];

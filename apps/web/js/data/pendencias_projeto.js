@@ -184,3 +184,47 @@ export const DIRETORES = [
     ],
   },
 ];
+
+// ---------------------------------------------------------------------------------------------
+// 21/12/2026 · O que cada diretor-agente (IA) precisa do Fernando para opinar melhor. Os agentes acordam sozinhos por
+// evento; a qualidade do parecer depende de dado real e de decisão do dono. Fonte: docs/PLANO_AGENTES_REATIVOS.md.
+const FONTE_AG = "Agentes reativos · 21/12/2026";
+const PRECISAM = {
+  financas: t("CFO-IA", "Para o CFO-agente opinar bem: custos e decisões reais", "pendente", "Fernando", "agora",
+    "O CFO confere margem item a item. Sem custo real cadastrado ele só pode dizer SEM_DADOS.",
+    ["Cadastrar o custo real dos produtos e do custo-hora de serviço usados nos orçamentos (catálogo).", "Confirmar com o contador regime, anexo e alíquota (CFO-05).", "Preencher o Formulário do CFO e cadastrar contas e extrato (CFO-06).", "Dar retorno (útil/errado/alarme falso) nos primeiros pareceres em Sistema → Saúde."],
+    "Os pareceres do CFO deixam de dar SEM_DADOS por falta de custo e passam a apontar margem real.", FONTE_AG),
+  vendas: t("CSO-IA", "Para o CSO-agente opinar bem: decisões comerciais", "pendente", "Fernando", "agora",
+    "O CSO confere ticket, follow-up e relação com o arquiteto, mas depende de regras que só você decide.",
+    ["Decidir com o advogado a RT/comissão ao arquiteto (BIB-0105).", "Aprovar as metas comerciais (BIB-0106) e a cadência de follow-up da proposta.", "Informar o motivo de cada orçamento perdido (para aprender com as perdas).", "Listar os escritórios de arquitetura prioritários."],
+    "O CSO usa metas e cadência aprovadas, e o motivo das perdas, nos pareceres.", FONTE_AG),
+  marketing: t("CMO-IA", "Para o CMO-agente opinar bem: material e autorizações", "pendente", "Fernando", "agora",
+    "O CMO precisa de material próprio e de limites claros sobre o que pode ser prometido.",
+    ["Enviar fotos próprias e cases autorizados pelo cliente (CMO-11).", "Definir tom de voz e o que NÃO pode ser prometido (garantia, prazo, RT).", "Conectar a conta comercial do Instagram a uma Página do Facebook.", "Manter a lista de contatos só com consentimento (LGPD)."],
+    "O CMO avalia atribuição, entregabilidade e conteúdo com base em material e regras suas.", FONTE_AG),
+  operacoes: t("COO-IA", "Para o COO-agente opinar bem: prazos e padrões reais", "pendente", "Fernando", "agora",
+    "O COO confere estoque, compras e exequibilidade; prazos e tempos reais evitam alarme falso.",
+    ["Informar o prazo real (lead time) dos fornecedores principais, inclusive importação.", "Confirmar os tempos-padrão de instalação por grupo (rede, automação, áudio/vídeo).", "Aprovar o checklist de comissionamento e entrega da VOICE.", "Aprovar o modelo de termo de aceite com o jurídico."],
+    "O COO compara o prazo e o escopo dos pedidos com a sua realidade, não com média genérica.", FONTE_AG),
+  tecnologia: t("CIO-IA", "Para o CIO-agente opinar bem: inventário e decisões de segurança", "pendente", "Fernando", "agora",
+    "O CIO vigia saúde do sistema e entregabilidade de e-mail.",
+    ["Fazer o teste no Hotmail/Outlook e informar onde o e-mail caiu (CIO-19).", "Decidir quando endurecer o DMARC de p=none para p=quarantine (depois de 2 a 4 semanas de relatórios limpos).", "Listar os sistemas, contas e acessos da empresa (inventário).", "Fazer o teste de restauração do backup (CIO)."],
+    "O CIO acompanha reputação do domínio e riscos com inventário e decisões suas.", FONTE_AG),
+  posvenda: t("CXO-IA", "Para o CXO-agente opinar bem: garantia, suporte e preços", "pendente", "Fernando", "agora",
+    "O CXO confere garantia, plano de suporte e experiência pós-entrega.",
+    ["Aprovar o texto de garantia e os prazos com o jurídico (o VEOS não inventa prazo de garantia).", "Definir planos e preço do suporte recorrente e o que cada plano promete (SLA).", "Definir o canal oficial de chamados e quem atende.", "Aprovar a pesquisa de satisfação (NPS/CSAT)."],
+    "O CXO compara cada pedido e contrato com garantia e SLA aprovados.", FONTE_AG),
+  pessoas: t("CHRO-IA", "Para o CHRO-agente opinar bem: equipe e regras", "pendente", "Fernando", "agora",
+    "O CHRO confere capacidade, horas e segurança em obra; precisa saber quem faz parte da equipe e as regras.",
+    ["Cadastrar a equipe (CLT ou PJ) e os papéis, sem dados pessoais desnecessários.", "Definir regra de ponto/horas e de trabalho externo (confirmar com contador/advogado).", "Listar treinamentos e certificações exigidas em obra (NRs).", "Aprovar o modelo de contrato e onboarding."],
+    "O CHRO compara a carga dos pedidos com a equipe real e aponta treinamento e segurança.", FONTE_AG),
+  secretaria: t("SEC-IA", "Para o SEC-agente opinar bem: documentos aprovados", "pendente", "Fernando", "agora",
+    "O SEC confere aceite, contrato, anexos e LGPD em cada pedido e cliente novo.",
+    ["Aprovar os modelos de contrato, aceite e termo de uso de dados com o jurídico.", "Definir a política de consentimento (LGPD) e quem é o encarregado.", "Definir onde ficam os documentos de cada pedido (pasta padrão).", "Responder as pendências que o SEC apontar no Radar."],
+    "O SEC aponta o que falta formalizar contra modelos aprovados.", FONTE_AG),
+  direcao: t("CEO-IA", "Para os diretores-agentes melhorarem: o seu retorno semanal", "pendente", "Fernando", "agora",
+    "Os agentes só aprendem com o que você valida: eles não alteram as próprias regras.",
+    ["Em Sistema → Saúde, avaliar os pareceres (útil, errado, alarme falso) com o motivo.", "Aprovar ou rejeitar as lições propostas (uma vez por semana).", "Ensinar regras diretamente aos diretores quando perceber um erro.", "Em ~21/01/2027, olhar o gasto de tokens por diretor e decidir se paga alguma IA."],
+    "Os pareceres melhoram semana a semana com as lições aprovadas.", FONTE_AG),
+};
+for (const d of DIRETORES) if (PRECISAM[d.id]) d.topicos.push(PRECISAM[d.id]);

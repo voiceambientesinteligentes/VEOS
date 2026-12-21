@@ -47,13 +47,36 @@ function validarConhecimento(c, id) {
 }
 const errosConh = [];
 if (existsSync("setores/conhecimento")) {
-  for (const f of readdirSync("setores/conhecimento").filter((x) => x.endsWith(".json")).sort()) {
+  const todos = readdirSync("setores/conhecimento").filter((x) => x.endsWith(".json")).sort();
+  for (const f of todos.filter((x) => !x.endsWith(".mais.json"))) {
     const id = f.replace(".json", "");
     const c = JSON.parse(readFileSync(`setores/conhecimento/${f}`, "utf8"));
     const m = manuais.find(([mid]) => mid === id);
     if (!m) { errosConh.push(`conhecimento de setor sem manual: ${id}`); continue; }
     errosConh.push(...validarConhecimento(c, id));
     m[1].conhecimento = c;
+  }
+  // 2ª onda (<id>.mais.json): acrescenta às listas da 1ª e traz os exemplos de parecer ideal (few-shot dos agentes)
+  const LISTAS = ["playbooks", "decisoes_tipicas", "perguntas_de_diagnostico", "benchmarks", "especifico_vertical", "repositorios_e_fontes"];
+  for (const f of todos.filter((x) => x.endsWith(".mais.json"))) {
+    const id = f.replace(".mais.json", "");
+    const c = JSON.parse(readFileSync(`setores/conhecimento/${f}`, "utf8"));
+    const m = manuais.find(([mid]) => mid === id);
+    if (!m?.[1].conhecimento) { errosConh.push(`conhecimento mais de setor sem base: ${id}`); continue; }
+    if (c.setor !== id) errosConh.push(`conhecimento mais ${id}: campo setor diferente do arquivo`);
+    const base = m[1].conhecimento;
+    for (const k of LISTAS) {
+      const nomeDe = (x) => String(x.nome ?? x.situacao ?? x.indicador ?? x.url ?? x).toLowerCase().trim();
+      const ja = new Set((base[k] ?? []).map(nomeDe));
+      base[k] = [...(base[k] ?? []), ...(c[k] ?? []).filter((x) => !ja.has(nomeDe(x)))];
+    }
+    for (const nivel of ["estrategico", "tatico", "operacional", "tecnico"]) base.niveis[nivel] = [...base.niveis[nivel], ...(c.niveis?.[nivel] ?? [])];
+    for (const [i, b] of (base.benchmarks ?? []).entries()) if (!/^https?:\/\//.test(b.fonte_url ?? "")) errosConh.push(`conhecimento ${id}: benchmark ${i + 1} sem fonte_url`);
+    const ex = c.exemplos_de_parecer ?? [];
+    for (const [i, e] of ex.entries()) {
+      if (!e.evento || !e.cenario || !/VEREDITO:\s*(OK|ATENCAO|CRITICO|SEM_DADOS)/.test(e.parecer_ideal ?? "")) errosConh.push(`conhecimento ${id}: exemplo ${i + 1} incompleto (evento, cenario, parecer_ideal com VEREDITO)`);
+    }
+    base.exemplos_de_parecer = ex;
   }
 }
 if (errosConh.length) {
