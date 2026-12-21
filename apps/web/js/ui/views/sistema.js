@@ -10,7 +10,7 @@ import { SEV_ROTULO, SEV_TOM } from "../componentes.js";
 const ESTADO_SYNC = { ok: ["Em dia", "ok"], pendente: ["Pendente", "neutral"], listando: ["Lendo lista", "live"], detalhando: ["Lendo detalhes", "live"], erro: ["Erro", "risk"] };
 const STATUS_CRON = { succeeded: ["Ok", "ok"], failed: ["Falhou", "risk"], running: ["Rodando", "live"], starting: ["Iniciando", "live"] };
 
-const DIRETOR = { direcao: "CEO", financas: "CFO", operacoes: "COO", tecnologia: "CIO", marketing: "CMO", vendas: "CSO", secretaria: "SEC", pessoas: "CHRO", pos_venda: "CXO" };
+const DIRETOR = { direcao: "CEO", financas: "CFO", operacoes: "COO", tecnologia: "CIO", marketing: "CMO", vendas: "CSO", secretaria: "SEC", pessoas: "CHRO", posvenda: "CXO" };
 const VEREDITO_TOM = { OK: ["Conforme", "ok"], ATENCAO: ["Atenção", "warn"], CRITICO: ["Crítico", "risk"], SEM_DADOS: ["Sem dados", "neutral"] };
 const nTokens = (v) => Number(v ?? 0).toLocaleString("pt-BR");
 

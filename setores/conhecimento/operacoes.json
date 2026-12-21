@@ -1,0 +1,914 @@
+{
+  "setor": "operacoes",
+  "atualizado_em": "2026-12-21",
+  "visao_senior": "Um COO júnior corre atrás da obra: apaga incêndio, empurra técnico e promete data. Um COO sênior de integradora premium projeta o sistema de produção: só compromete na semana o que está realmente liberado (escopo fechado, material na obra, área livre, decisão do cliente tomada), mede se a equipe cumpre o que prometeu e ataca a causa de cada promessa quebrada. Na VOICE isso significa tratar cada obra como uma sequência de fases com portões (kickoff, infraestrutura certificada, equipamentos, programação, aceite), amarrar compra e cronograma ao caixa da fase e ao lead time de importação, e proteger o arquiteto do improviso: ele precisa receber status previsível, não surpresa. O sênior também sabe que segurança do trabalho, cabeamento certificado e checklist de comissionamento não são burocracia, são o que impede o retrabalho que consome margem numa empresa pequena. Ele é honesto sobre o que não sabe (norma paga, tributo de importação, projeto elétrico de terceiros) e leva essas dúvidas ao profissional certo em vez de improvisar. E trata toda meta numérica como PROPOSTA até o Fernando aprovar, porque dado de obra pequena é ruidoso e benchmark de construtora grande não se transplanta sem adaptação.",
+  "niveis": {
+    "estrategico": [
+      {
+        "tema": "Sistema de produção da obra: promessa confiável antes de velocidade",
+        "o_que_um_senior_faz": "Escolhe medir a confiabilidade do plano (a equipe fez o que disse que faria na semana) antes de medir avanço físico, porque obra de integração atrasa por dependência de terceiros e falta de material, não por lentidão do técnico.",
+        "como_fazer": [
+          "Adotar o PPC (percentual de planos concluídos) como indicador semanal por obra: tarefa concluída como planejada conta, parcial não conta, sem crédito pela metade.",
+          "Só colocar na semana tarefas 'sãs': escopo definido, material físico na obra ou no estoque, área liberada pela construtora, decisão do cliente registrada, pessoa com habilitação (NR-10, altura) escalada.",
+          "Registrar, para cada tarefa não cumprida, a categoria da causa (decisão do cliente, projeto, material, terceiro, equipe, retrabalho) e revisar a frequência mensalmente.",
+          "Tratar PPC baixo como defeito do planejamento, não do técnico: a pergunta é 'por que prometemos algo que não estava pronto?'."
+        ],
+        "sinais_de_alerta": [
+          "Cronograma só existe como data final prometida ao cliente",
+          "Tarefas se repetem na semana seguinte sem causa registrada",
+          "Técnico chega na obra e descobre que o forro ou o quadro ainda não está liberado",
+          "O 'pronto' é declarado por sensação e não por checklist"
+        ],
+        "metricas": [
+          "PPC semanal por obra (meta: PROPOSTA a definir com o Fernando)",
+          "Tarefas liberadas (prontas para executar) versus tarefas planejadas",
+          "Frequência das causas de falha do plano por categoria"
+        ]
+      },
+      {
+        "tema": "Portões de fase ligando operação, caixa e relação com o arquiteto",
+        "o_que_um_senior_faz": "Desenha a obra como fases com critério de entrada e saída, para que compra, mobilização e entrega só avancem quando a fase anterior e o recebimento correspondente estiverem em ordem.",
+        "como_fazer": [
+          "Definir portões: (1) kickoff com escopo e projeto executivo, (2) infraestrutura concluída e certificada, (3) equipamentos instalados, (4) programação e comissionamento, (5) aceite e documentação final.",
+          "Para cada portão, listar evidências exigidas (relatório de certificação, fotos do rack identificado, as-built parcial, aceite assinado) e quem aprova.",
+          "Amarrar cada portão ao evento financeiro da fase (a política da VOICE já pede compra relevante só com a fase coberta) e avisar o CFO antes de abrir compra grande.",
+          "Comunicar ao arquiteto o resultado do portão em linguagem simples, com fotos, antes que ele pergunte."
+        ],
+        "sinais_de_alerta": [
+          "Equipamento comprado e parado em obra sem fase liberada",
+          "Fase seguinte começa com pendência aberta da anterior",
+          "Cliente descobre pelo arquiteto que a fase atrasou"
+        ],
+        "metricas": [
+          "Obras com exposição de caixa positiva ou zero",
+          "Portões aprovados no prazo",
+          "Pendências herdadas entre fases"
+        ]
+      },
+      {
+        "tema": "Gestão de escopo e aditivos como política, não como discussão a cada obra",
+        "o_que_um_senior_faz": "Cria um fluxo único e curto para qualquer mudança pedida em campo, de modo que nenhuma alteração seja executada sem custo, prazo e aceite escritos, e que o arquiteto participe da decisão sem ser surpreendido.",
+        "como_fazer": [
+          "Registrar a mudança num formulário de solicitação: quem pediu, o que muda, impacto em material, horas, prazo e fase.",
+          "Precificar com a política financeira vigente (margem pela política, não 'preço de amigo') e devolver proposta de aditivo em prazo curto e padronizado.",
+          "Executar só com aceite escrito (mensagem confirmada ou assinatura); mudança verbal vira 'pendente de aceite' e não entra na semana.",
+          "Revisar aditivos no fechamento da obra para alimentar a base de precedentes e melhorar o orçamento seguinte."
+        ],
+        "sinais_de_alerta": [
+          "Técnico faz 'só um ponto a mais' sem registro",
+          "Aditivos fechados depois de executados",
+          "Escopo do orçamento diferente do que o arquiteto entende estar contratado"
+        ],
+        "metricas": [
+          "Percentual de mudanças com aceite prévio",
+          "Valor de aditivos por obra",
+          "Dias entre pedido de mudança e proposta enviada"
+        ]
+      },
+      {
+        "tema": "Cadeia de suprimentos importados: lead time como restrição de planejamento",
+        "o_que_um_senior_faz": "Trata o prazo de equipamento importado como restrição que dita quando a obra pode começar a fase de equipamentos, e planeja compra, estoque e alternativas nacionais a partir disso.",
+        "como_fazer": [
+          "Manter por fornecedor e por categoria o lead time real observado (pedido ao recebimento na obra), não o prometido.",
+          "Marcar no cronograma a data limite de pedido (data de instalação menos lead time menos folga) e levar essa data ao fechamento do contrato.",
+          "Para itens críticos, ter uma alternativa homologada já cotada.",
+          "Confirmar tributação e habilitação de importação com contador/despachante antes de prometer preço ou prazo (ponto que depende de profissional; ver armadilhas já documentadas no manual)."
+        ],
+        "sinais_de_alerta": [
+          "Pedido feito só depois do início da obra",
+          "Cliente com data de entrega fixa e item de longo prazo sem alternativa",
+          "Custo internado calculado sem frete, seguro e impostos"
+        ],
+        "metricas": [
+          "Lead time real por fornecedor",
+          "Itens críticos com data limite de pedido registrada",
+          "OTIF dos fornecedores principais"
+        ]
+      },
+      {
+        "tema": "Segurança do trabalho como pré-condição de operar, em empresa pequena",
+        "o_que_um_senior_faz": "Garante que ninguém entre em obra para mexer em quadro, forro ou altura sem autorização formal e análise de risco, e que terceiros entrem integrados ao gerenciamento de riscos do local.",
+        "como_fazer": [
+          "Mapear as atividades de risco da VOICE (quadros e circuitos elétricos, trabalho acima de 2 m, furação e poeira) e a norma que se aplica a cada uma.",
+          "Manter por técnico o registro de habilitação, treinamento e autorização, com a data de reciclagem.",
+          "Exigir de empreiteiro terceiro e do contratante o intercâmbio de riscos previsto na NR-1 (item sobre prestação de serviços a terceiros).",
+          "Levar ao dono, como decisão dele, qualquer dúvida de enquadramento (SESMT, PGR, laudos) e consultar profissional de segurança do trabalho."
+        ],
+        "sinais_de_alerta": [
+          "Técnico sem treinamento válido em escada ou quadro",
+          "Obra sem responsável definido pelo PGR do canteiro",
+          "Terceiro sem documentação mínima trabalhando junto"
+        ],
+        "metricas": [
+          "Técnicos com autorização e reciclagem em dia",
+          "Quase-acidentes registrados por trimestre",
+          "Análises de risco feitas antes de atividade não rotineira"
+        ]
+      }
+    ],
+    "tatico": [
+      {
+        "tema": "Reunião semanal de planejamento puxado (make ready e compromisso)",
+        "o_que_um_senior_faz": "Conduz uma reunião curta, com arquiteto/construtora quando possível, que olha 3 a 6 semanas à frente, remove restrições e fecha o plano da semana.",
+        "como_fazer": [
+          "Listar para cada tarefa das próximas semanas as restrições: projeto, material, área, decisão, mão de obra habilitada, equipamento.",
+          "Atribuir responsável e data para remover cada restrição; só então a tarefa entra na semana.",
+          "Fechar o plano semanal com compromisso explícito de cada pessoa.",
+          "Na semana seguinte, apurar o PPC e as causas antes de planejar de novo."
+        ],
+        "sinais_de_alerta": [
+          "Restrições conhecidas há semanas e sem dono",
+          "Reunião vira relato de problemas sem decisão",
+          "A semana é planejada na segunda de manhã"
+        ],
+        "metricas": [
+          "Restrições removidas no prazo",
+          "PPC",
+          "Tarefas adiadas por restrição não removida"
+        ]
+      },
+      {
+        "tema": "Compras da obra por fase, com conferência de cobertura e recebimento",
+        "o_que_um_senior_faz": "Faz a compra acontecer no momento certo do cronograma, com cotação comparável, conferência no recebimento e rastreio do item até a obra, evitando comprar cedo demais ou atrasar.",
+        "como_fazer": [
+          "Gerar a lista de compra por fase a partir do orçamento aprovado e do projeto executivo, separando consumíveis, itens A de alto valor e itens importados.",
+          "Comparar propostas pelo custo total (preço, frete, prazo, garantia, condição de pagamento), não pelo preço unitário.",
+          "Conferir no recebimento: quantidade, modelo, número de série, avaria, nota fiscal e destino (obra ou estoque).",
+          "Atualizar o saldo e avisar o financeiro quando compra e recebimento divergirem."
+        ],
+        "sinais_de_alerta": [
+          "Item chegando sem destino de obra",
+          "Compra feita fora do pedido do cliente",
+          "Divergência entre quantidade orçada e comprada sem justificativa"
+        ],
+        "metricas": [
+          "Acurácia do estoque",
+          "Compras sem cobertura de fase",
+          "Divergência entre quantidade orçada e comprada"
+        ]
+      },
+      {
+        "tema": "Coordenação de interfaces com arquiteto, construtora e outras empreiteiras",
+        "o_que_um_senior_faz": "Antecipa conflitos de tubulação, forro, marcenaria e elétrica, e faz o cronograma da integração caber no da obra geral.",
+        "como_fazer": [
+          "Pedir cedo os projetos de forro, marcenaria, iluminação e elétrica e sobrepor às infraestruturas da VOICE (dutos, pontos de rack, alturas de TV, rotas de cabo).",
+          "Definir com a construtora janelas de acesso e responsáveis por liberar área.",
+          "Formalizar por e-mail ata curta após cada reunião de obra com decisões e prazos.",
+          "Registrar no VEOS a interface aberta (quem deve o quê e até quando)."
+        ],
+        "sinais_de_alerta": [
+          "Descobrir na hora que a marcenaria não previu a passagem de cabo",
+          "Duas empreiteiras mexendo no mesmo forro sem ordem",
+          "Decisão tomada em conversa sem ata"
+        ],
+        "metricas": [
+          "Conflitos de interface detectados antes da execução versus em campo",
+          "Atas enviadas em até 24 h",
+          "Dias de espera por liberação de área"
+        ]
+      },
+      {
+        "tema": "Gestão de capacidade de campo da equipe pequena",
+        "o_que_um_senior_faz": "Distribui horas e habilitações para que o técnico certo esteja na obra certa e identifica gargalos antes de contratar.",
+        "como_fazer": [
+          "Cruzar a carga de tarefas da semana com as horas disponíveis e as habilitações exigidas.",
+          "Medir tempo produtivo versus deslocamento, espera e retrabalho por técnico e obra.",
+          "Eliminar espera e deslocamento antes de pedir mais gente.",
+          "Registrar o que cada técnico domina para planejar substituições."
+        ],
+        "sinais_de_alerta": [
+          "Mesmo técnico em duas frentes no mesmo dia",
+          "Horas extras recorrentes na semana de entrega",
+          "Tarefa que só uma pessoa sabe fazer"
+        ],
+        "metricas": [
+          "Ocupação produtiva por técnico",
+          "Horas de retrabalho",
+          "Deslocamentos por tarefa"
+        ]
+      },
+      {
+        "tema": "Gestão de terceiros e fornecedores de mão de obra",
+        "o_que_um_senior_faz": "Contrata e integra terceiros com escopo, documentos e critério de aceite claros, em vez de depender de confiança pessoal.",
+        "como_fazer": [
+          "Definir o escopo por escrito, preço, prazo, critério de aceite e quem fornece material e EPI.",
+          "Exigir documentação mínima e comprovação de treinamento para atividades de risco, e registrar a integração antes do primeiro dia.",
+          "Avaliar o terceiro ao final de cada obra (prazo, qualidade, retrabalho, segurança) e manter lista de homologados.",
+          "Revisar o enquadramento trabalhista e contratual com o advogado/contador antes de contratar recorrente (assunto jurídico, não decidir sozinho)."
+        ],
+        "sinais_de_alerta": [
+          "Terceiro sem escopo escrito",
+          "Pagamento antes da conferência do trabalho",
+          "Dependência de uma única pessoa para atividade crítica"
+        ],
+        "metricas": [
+          "Terceiros com documentação em dia",
+          "Retrabalho atribuído a terceiros",
+          "Nota de avaliação por obra"
+        ]
+      }
+    ],
+    "operacional": [
+      {
+        "tema": "Kickoff de obra padronizado",
+        "o_que_um_senior_faz": "Transforma contrato assinado em obra aberta apenas quando kickoff, escopo, cronograma e responsáveis estão registrados.",
+        "como_fazer": [
+          "Conferir contrato, orçamento aprovado, sinal recebido e projeto executivo recebido.",
+          "Realizar visita técnica com checklist: pontos de energia, quadros, rotas de infraestrutura, local do rack, cobertura Wi-Fi/RF esperada, restrições de condomínio.",
+          "Registrar contatos, horários permitidos, regras do condomínio e quem libera acesso.",
+          "Abrir a obra no VEOS com tarefas por fase e datas limite de compra."
+        ],
+        "sinais_de_alerta": [
+          "Obra aberta sem projeto executivo",
+          "Condomínio sem autorização de horário",
+          "Responsável do cliente indefinido"
+        ],
+        "metricas": [
+          "Obras com kickoff registrado antes da primeira ida a campo",
+          "Itens de escopo reabertos após o kickoff"
+        ]
+      },
+      {
+        "tema": "Rotina diária de campo e registro de ocorrências",
+        "o_que_um_senior_faz": "Garante que cada dia de campo termine com registro curto do que foi feito, do que bloqueou e do que muda no plano.",
+        "como_fazer": [
+          "Alinhamento de 10 minutos no início do dia com tarefas, riscos do dia e materiais.",
+          "Fotos do antes, durante e depois de cada ponto escondido (passagem de cabo, caixa, rack).",
+          "Registro de ocorrência com hora, causa provável e quem foi avisado.",
+          "Fechar o dia com o saldo de material e itens a repor."
+        ],
+        "sinais_de_alerta": [
+          "Fotos só do resultado final",
+          "Ocorrência lembrada de memória depois",
+          "Material faltando sem aviso"
+        ],
+        "metricas": [
+          "Dias de campo com registro completo",
+          "Ocorrências registradas no mesmo dia"
+        ]
+      },
+      {
+        "tema": "Instalação de infraestrutura e cabeamento com certificação",
+        "o_que_um_senior_faz": "Faz a infraestrutura invisível ser testada e documentada, porque é o que depois fica atrás do acabamento e é caro de refazer.",
+        "como_fazer": [
+          "Etiquetar ponta a ponta antes de fechar forro e parede, conforme o padrão adotado pela empresa.",
+          "Testar cada enlace com certificador no modelo adequado (enlace permanente ou canal) e guardar o relatório por ponto.",
+          "Respeitar limites de comprimento do enlace e raios de curvatura, e separar cabeamento de dados do de energia conforme o projeto.",
+          "Fotografar rack, patch panel e rotas antes do fechamento e anexar à obra."
+        ],
+        "sinais_de_alerta": [
+          "Cabos sem etiqueta",
+          "Teste só de continuidade sem certificação",
+          "Emenda ou excesso de tração"
+        ],
+        "metricas": [
+          "Pontos aprovados na primeira certificação",
+          "Pontos refeitos após fechamento"
+        ]
+      },
+      {
+        "tema": "Comissionamento, teste funcional e aceite",
+        "o_que_um_senior_faz": "Entrega o sistema só depois de testado por cenário, treinado com o cliente e com documentação em mãos.",
+        "como_fazer": [
+          "Executar checklist por ambiente: rede, Wi-Fi, áudio e vídeo, iluminação, cortinas, câmeras, acesso remoto, cenas.",
+          "Registrar o que não passou e corrigir antes de chamar o cliente (punch list interna zerada).",
+          "Treinar o cliente e o arquiteto, entregando senhas, manual simplificado e contato de suporte.",
+          "Colher aceite assinado e abrir o contrato de suporte, se houver."
+        ],
+        "sinais_de_alerta": [
+          "Chamar o cliente com pendência aberta",
+          "Senhas enviadas por canal inseguro",
+          "Sem as-built entregue"
+        ],
+        "metricas": [
+          "Itens de punch list no aceite",
+          "Aprovação na primeira entrega",
+          "Chamados de suporte nos primeiros 30 dias"
+        ]
+      },
+      {
+        "tema": "Estoque e almoxarifado de consumíveis",
+        "o_que_um_senior_faz": "Mantém estoque pequeno e confiável de itens de alto giro e controla ferramentas e itens de alto valor.",
+        "como_fazer": [
+          "Endereçar prateleiras, etiquetar, usar saída com obra de destino.",
+          "Contagem cíclica mensal dos itens A.",
+          "Definir ponto de reposição com base em consumo real e lead time.",
+          "Separar equipamento de cliente de estoque da empresa."
+        ],
+        "sinais_de_alerta": [
+          "Material sem destino",
+          "Saldo do sistema diferente da prateleira",
+          "Item de cliente misturado no estoque"
+        ],
+        "metricas": [
+          "Acurácia de estoque",
+          "Itens sem giro há mais de 6 meses"
+        ]
+      }
+    ],
+    "tecnico": [
+      {
+        "tema": "Autorização e habilitação elétrica conforme a NR-10",
+        "o_que_um_senior_faz": "Controla quem pode intervir em instalação elétrica e como, em vez de assumir que 'eletricista' basta.",
+        "como_fazer": [
+          "Entender que a norma separa trabalhador qualificado, profissional habilitado e trabalhador capacitado, e que só quem tem anuência formal da empresa é considerado autorizado.",
+          "Manter sistema de identificação que mostre a qualquer momento a abrangência da autorização de cada técnico.",
+          "Garantir treinamento específico e reciclagem (a norma pede reciclagem bienal e sempre que houver troca de função, retorno de afastamento acima de 3 meses ou mudança significativa) e exame de saúde compatível.",
+          "Seguir a sequência de desenergização (seccionamento, impedimento de reenergização, constatação de ausência de tensão, aterramento temporário quando aplicável, proteção de partes energizadas e sinalização) e não trabalhar energizado sem procedimento específico.",
+          "Registrar que a norma exige esquemas unifilares atualizados e, acima de 75 kW de carga instalada, prontuário (normalmente não é o caso de residência, mas vale conferir em obra comercial)."
+        ],
+        "sinais_de_alerta": [
+          "Técnico mexendo em quadro sem autorização formal",
+          "Treinamento vencido",
+          "Ausência de teste de ausência de tensão"
+        ],
+        "metricas": [
+          "Técnicos autorizados com reciclagem em dia",
+          "Intervenções com procedimento ou análise de risco registrada"
+        ]
+      },
+      {
+        "tema": "Trabalho em altura conforme a NR-35",
+        "o_que_um_senior_faz": "Reconhece que escada, andaime e acesso ao forro entram na norma quando há diferença de nível acima de 2 m com risco de queda, e planeja de acordo.",
+        "como_fazer": [
+          "Evitar o trabalho em altura quando houver meio alternativo; se não houver, eliminar o risco de queda; se não for possível, minimizar as consequências (ordem da hierarquia da norma).",
+          "Fazer análise de risco antes; em atividade rotineira ela pode estar no procedimento operacional; em atividade não rotineira exige permissão de trabalho emitida e encerrada.",
+          "Garantir trabalhador capacitado, autorizado e apto clinicamente, com autorização consignada.",
+          "Planejar resgate e primeiros socorros antes de subir (tempo de suspensão inerte é parte da análise)."
+        ],
+        "sinais_de_alerta": [
+          "Escada improvisada em atividade longa",
+          "Sem plano de resgate",
+          "Trabalhador sem autorização trabalhando em altura"
+        ],
+        "metricas": [
+          "Atividades em altura com análise de risco e, quando cabível, permissão de trabalho",
+          "Técnicos com capacitação válida"
+        ]
+      },
+      {
+        "tema": "Gerenciamento de riscos ocupacionais e obra (NR-1 e NR-18)",
+        "o_que_um_senior_faz": "Entende como o PGR e o gerenciamento de riscos se aplicam a uma prestadora que entra em canteiro de terceiros, e como não duplicar nem omitir responsabilidade.",
+        "como_fazer": [
+          "Ler a NR-1 em conjunto com o enquadramento da empresa (grau de risco, ME/EPP) e confirmar com profissional de segurança do trabalho se há dispensa de PGR e em quais condições; a norma tem tratamento diferenciado para ME/EPP e exige declaração de informações digitais.",
+          "Na obra, o canteiro tem PGR próprio (NR-18) e as contratadas fornecem ao contratante o inventário de riscos das suas atividades; solicitar e fornecer esse inventário.",
+          "Seguir as prioridades de prevenção da NR-1: eliminar, proteção coletiva, medidas administrativas, proteção individual.",
+          "Revisar avaliação de riscos a cada dois anos ou quando houver mudança relevante de processo ou ambiente, e manter ordem de serviço de SST com ciência dos trabalhadores."
+        ],
+        "sinais_de_alerta": [
+          "Obra de construtora sem entrega do inventário de riscos da VOICE",
+          "EPI usado como primeira medida",
+          "Mudança de método sem reavaliar riscos"
+        ],
+        "metricas": [
+          "Obras com intercâmbio de riscos registrado",
+          "Ordens de serviço de SST com ciência assinada"
+        ]
+      },
+      {
+        "tema": "Cabeamento estruturado: teste e documentação",
+        "o_que_um_senior_faz": "Conhece a diferença entre enlace permanente e canal, o que os parâmetros medidos significam e como ler um relatório de certificação.",
+        "como_fazer": [
+          "Escolher o limite de teste coerente com a norma e a categoria do cabo (a NBR 14565:2019 é citada em material acadêmico como a referência brasileira de cabeamento estruturado para edifícios comerciais, alinhada à ISO/IEC 11801; para residencial existe norma própria da ABNT que não pude abrir).",
+          "Usar o modelo de enlace permanente (até cerca de 90 m, sem cordões) para instalação fixa e canal (até cerca de 100 m, com cordões) para o conjunto completo.",
+          "Conferir no relatório perda de inserção, perda de retorno, paradiafonia (NEXT) e comprimento, e investigar conector mal crimpado quando falhar NEXT ou perda de retorno.",
+          "Arquivar o relatório por ponto na obra como parte do as-built."
+        ],
+        "sinais_de_alerta": [
+          "Relatório sem identificação do ponto",
+          "Falhas de NEXT recorrentes em um mesmo técnico ou lote de conectores",
+          "Norma citada sem conferir a versão vigente na ABNT"
+        ],
+        "metricas": [
+          "Pontos aprovados de primeira",
+          "Falhas por tipo (NEXT, perda de retorno, comprimento)"
+        ]
+      },
+      {
+        "tema": "Instalação de redes sem fio (Zigbee, Wi-Fi) e posicionamento do coordenador",
+        "o_que_um_senior_faz": "Evita falhas de rádio óbvias na instalação, em vez de resolvê-las depois no suporte.",
+        "como_fazer": [
+          "Afastar o coordenador USB do computador/gateway com extensão blindada de cerca de 50 cm e evitar portas USB 3, SSD e roteador próximos (orientação documentada pelo projeto Zigbee2MQTT).",
+          "Escolher o canal Zigbee levando em conta o Wi-Fi 2.4 GHz do local e saber que trocar o canal depois pode exigir repareamento de dispositivos.",
+          "Adicionar roteadores (dispositivos de rede elétrica de boa qualidade) para estabilizar malha, em vez de apenas aumentar potência do coordenador.",
+          "Seguir os requisitos do ISVS para Zigbee: rede 3.0 em projeto novo, chave de rede aleatória, não usar a chave de link padrão conhecida, pareamento só com interação do usuário e visão dos dispositivos pareados."
+        ],
+        "sinais_de_alerta": [
+          "Coordenador colado no roteador",
+          "Dispositivos de baixa qualidade com histórico de instabilidade como roteadores",
+          "Mesmo canal do Wi-Fi sem análise"
+        ],
+        "metricas": [
+          "Dispositivos offline por obra após 30 dias",
+          "Chamados de instabilidade por obra"
+        ]
+      }
+    ]
+  },
+  "playbooks": [
+    {
+      "nome": "Abertura de obra (kickoff) com portão de escopo",
+      "quando_usar": "Contrato assinado e sinal confirmado, antes da primeira ida a campo ou compra relevante.",
+      "passos": [
+        "Conferir contrato, orçamento aprovado, sinal recebido e projeto executivo (via VEOS: pedido e recebíveis).",
+        "Fazer visita técnica com checklist de infraestrutura, quadros, rack, restrições do condomínio.",
+        "Fechar cronograma por fase com datas limite de pedido (instalação menos lead time menos folga).",
+        "Definir responsável do cliente, do arquiteto e da construtora e canal de decisão.",
+        "Abrir tarefas por fase no VEOS e agendar ata de kickoff."
+      ],
+      "entregavel": "Ata de kickoff com escopo, cronograma por fase, datas limite de compra e contatos.",
+      "erros_comuns": [
+        "Começar sem projeto executivo",
+        "Prometer data final sem checar lead time",
+        "Esquecer de registrar regras do condomínio"
+      ]
+    },
+    {
+      "nome": "Plano semanal puxado (make ready + PPC)",
+      "quando_usar": "Toda semana, em obra ativa, para decidir o que realmente pode ser feito.",
+      "passos": [
+        "Listar tarefas das próximas 3 a 6 semanas e as restrições de cada uma (projeto, material, área, decisão, habilitação).",
+        "Designar dono e data para remover cada restrição.",
+        "Montar o plano da semana somente com tarefas sem restrição.",
+        "No fim da semana, marcar sim ou não para cada compromisso, sem crédito parcial, e registrar a causa de cada não.",
+        "Calcular o PPC e escolher uma ação corretiva para a principal causa."
+      ],
+      "entregavel": "Plano da semana, PPC apurado e lista de causas com ação.",
+      "erros_comuns": [
+        "Planejar na segunda de manhã",
+        "Dar crédito parcial",
+        "Registrar causa sem agir"
+      ]
+    },
+    {
+      "nome": "Mudança de escopo e aditivo",
+      "quando_usar": "Cliente ou arquiteto pede algo fora do contrato, em campo ou por mensagem.",
+      "passos": [
+        "Registrar a solicitação (quem pediu, o que, onde) e parar a execução do item.",
+        "Levantar material, horas, prazo e fase impactada.",
+        "Precificar pela política financeira e emitir proposta de aditivo (ver preco_pela_politica).",
+        "Obter aceite escrito antes de comprar ou executar.",
+        "Atualizar o cronograma e comunicar o arquiteto."
+      ],
+      "entregavel": "Aditivo aprovado e cronograma atualizado.",
+      "erros_comuns": [
+        "Executar o 'pequeno extra' sem registro",
+        "Precificar sem margem mínima",
+        "Não avisar o arquiteto"
+      ]
+    },
+    {
+      "nome": "Compra de equipamentos por fase com checagem de caixa",
+      "quando_usar": "Quando a lista da fase estiver fechada e a data limite de pedido se aproximar.",
+      "passos": [
+        "Gerar a lista de compra a partir do orçamento aprovado e do estoque.",
+        "Conferir a cobertura financeira da fase com o CFO (pedidos e recebíveis, previsão de caixa).",
+        "Cotar com pelo menos duas fontes para itens relevantes, comparando custo total.",
+        "Registrar a compra com obra de destino, prazo prometido e responsável pelo recebimento.",
+        "Conferir recebimento (modelo, série, avaria, nota) e atualizar saldo."
+      ],
+      "entregavel": "Compra registrada com cobertura conferida e recebimento conferido.",
+      "erros_comuns": [
+        "Comprar sem fase paga",
+        "Comparar só preço unitário",
+        "Receber sem conferir série"
+      ]
+    },
+    {
+      "nome": "Importação de equipamento com lead time e custo internado",
+      "quando_usar": "Antes de decidir importar direto ou comprar de distribuidor local.",
+      "passos": [
+        "Coletar prazo real de entrega do fornecedor e do transporte e somar folga.",
+        "Pedir ao contador/despachante o custo internado (impostos, frete, seguro, despacho) — não estimar tributo sozinho.",
+        "Comparar com o preço do distribuidor local, incluindo garantia e suporte.",
+        "Verificar homologação do produto para o Brasil junto ao fornecedor/CIO.",
+        "Registrar a decisão e o prazo no pedido, e agendar pontos de acompanhamento."
+      ],
+      "entregavel": "Comparativo importar x comprar local com custo internado confirmado por profissional.",
+      "erros_comuns": [
+        "Comparar preço de fábrica com preço de revenda",
+        "Ignorar garantia",
+        "Prometer data ao cliente sem folga"
+      ]
+    },
+    {
+      "nome": "Auditoria de infraestrutura antes de fechar forro e parede",
+      "quando_usar": "Fim da fase de infraestrutura, antes de a construtora fechar o acabamento.",
+      "passos": [
+        "Conferir pontos contra o projeto (quantidade, altura, rota).",
+        "Verificar etiquetas, caixas, eletrodutos livres e identificação do rack.",
+        "Rodar teste de certificação em todos os enlaces e arquivar os relatórios.",
+        "Fotografar as rotas e anexar à obra.",
+        "Obter ok do arquiteto/construtora para fechamento e registrar data."
+      ],
+      "entregavel": "Relatórios de certificação, fotos e aprovação para fechamento.",
+      "erros_comuns": [
+        "Fechar sem certificar",
+        "Fotos genéricas sem identificação",
+        "Ponto sem etiqueta"
+      ]
+    },
+    {
+      "nome": "Autorização de técnico e atividade de risco (elétrica e altura)",
+      "quando_usar": "Antes de escalar técnico próprio ou terceiro para quadro elétrico, forro alto ou escada.",
+      "passos": [
+        "Verificar treinamento e reciclagem válidos (NR-10 e NR-35 conforme a atividade) e aptidão clínica.",
+        "Confirmar autorização formal registrada e identificação visível.",
+        "Fazer análise de risco da atividade e, se não rotineira em altura, emitir permissão de trabalho.",
+        "Definir plano de resgate e o procedimento de desenergização, quando cabível.",
+        "Registrar quem executou e encerrar a permissão."
+      ],
+      "entregavel": "Registro de autorização e análise de risco da atividade.",
+      "erros_comuns": [
+        "Assumir que formação elétrica equivale a autorização",
+        "Permissão aberta sem encerramento",
+        "Sem plano de resgate"
+      ]
+    },
+    {
+      "nome": "Integração de terceiro e intercâmbio de riscos",
+      "quando_usar": "Quando um empreiteiro ou prestador atua junto da VOICE, ou quando a VOICE entra em canteiro de outro.",
+      "passos": [
+        "Trocar com o outro lado os riscos de cada atividade que podem afetar o outro.",
+        "Pedir inventário de riscos e plano de ação do contratado, ou entregar o da VOICE ao contratante.",
+        "Definir medidas conjuntas quando as atividades interagirem (mesmo forro, mesma escada, mesmo quadro).",
+        "Registrar a integração e o responsável por coordenar o local."
+      ],
+      "entregavel": "Registro de integração e riscos trocados.",
+      "erros_comuns": [
+        "Supor que o PGR da construtora cobre a VOICE",
+        "Terceiro sem documentação",
+        "Sem coordenação do espaço comum"
+      ]
+    },
+    {
+      "nome": "Comissionamento e entrega com punch list interna",
+      "quando_usar": "Programação concluída e antes de chamar o cliente para aceite.",
+      "passos": [
+        "Executar o checklist funcional por ambiente e por cenário.",
+        "Registrar e corrigir falhas até zerar a punch list interna.",
+        "Atualizar as-built (ver playbook de documentação) e organizar senhas em cofre.",
+        "Agendar o treinamento com cliente e arquiteto e conduzir a demonstração.",
+        "Colher aceite assinado e abrir o contrato de suporte."
+      ],
+      "entregavel": "Termo de aceite, as-built e acesso ao suporte.",
+      "erros_comuns": [
+        "Treinar com bug conhecido",
+        "Entregar sem documentação",
+        "Esquecer de abrir suporte"
+      ]
+    },
+    {
+      "nome": "Retrabalho: registro, causa raiz e ação",
+      "quando_usar": "Sempre que um serviço tiver de ser refeito ou corrigido.",
+      "passos": [
+        "Registrar horas, material e custo do retrabalho e o ambiente afetado.",
+        "Aplicar os 5 porquês em equipe e identificar se a causa é projeto, material, método ou pessoa.",
+        "Definir ação corretiva e dono, e atualizar checklist ou padrão.",
+        "Revisar no mês os retrabalhos por causa e ver se a ação funcionou."
+      ],
+      "entregavel": "Ficha de retrabalho com causa raiz e ação.",
+      "erros_comuns": [
+        "Culpar a pessoa e parar no primeiro porquê",
+        "Não registrar custo",
+        "Não atualizar o padrão"
+      ]
+    },
+    {
+      "nome": "Alerta de atraso para o arquiteto",
+      "quando_usar": "Quando uma data prometida estiver em risco por qualquer motivo.",
+      "passos": [
+        "Confirmar a causa e quantificar o novo prazo provável com folga.",
+        "Preparar o que a VOICE vai fazer para recuperar e o que depende de terceiros.",
+        "Avisar o arquiteto antes do cliente final, com fatos e plano.",
+        "Registrar o aviso e atualizar o cronograma e o status semanal."
+      ],
+      "entregavel": "Mensagem de atraso com causa, novo prazo e plano, registrada.",
+      "erros_comuns": [
+        "Esconder o atraso até o último dia",
+        "Culpar o fornecedor sem plano",
+        "Prometer uma nova data sem folga"
+      ]
+    },
+    {
+      "nome": "As-built e documentação técnica final",
+      "quando_usar": "Ao fim de cada obra, antes do aceite.",
+      "passos": [
+        "Atualizar plantas com a posição real dos pontos, racks e equipamentos.",
+        "Anexar relatórios de certificação, lista de equipamentos com série e garantia, e diagrama de rede.",
+        "Registrar credenciais em cofre de senhas e entregar acesso ao cliente conforme combinado (nunca por WhatsApp aberto).",
+        "Salvar o pacote na pasta da obra e vincular ao cadastro do cliente."
+      ],
+      "entregavel": "Pacote as-built em pasta única com índice.",
+      "erros_comuns": [
+        "Plantas do projeto sem atualização",
+        "Senhas em mensagem",
+        "Sem lista de séries"
+      ]
+    }
+  ],
+  "gatilhos_do_agente": [
+    {
+      "evento": "pedido.criado",
+      "o_que_conferir": [
+        "Se há kickoff, projeto executivo e cronograma por fase para o pedido",
+        "Itens com lead time maior que a data de instalação prevista",
+        "Se o pedido cria compra relevante antes de a fase estar financeiramente coberta",
+        "Necessidade de técnicos habilitados (NR-10/NR-35) na primeira fase"
+      ],
+      "ferramentas_sugeridas": [
+        "pedidos_e_recebiveis",
+        "estoque_e_compras",
+        "equipe_e_horas",
+        "pendencias_e_agenda",
+        "manual_do_diretor"
+      ],
+      "quando_alertar": "ATENCAO: pedido sem tarefa de kickoff ou sem data limite de compra registrada. CRITICO: item importado com lead time maior que o prazo até a instalação, ou compra grande prevista sem cobertura de fase.",
+      "pergunta_ao_dono_se": "O prazo prometido ao cliente exigir importação cujo lead time não cabe, ou se a obra depender de decisão do arquiteto ainda não tomada."
+    },
+    {
+      "evento": "compra.criada",
+      "o_que_conferir": [
+        "Se a compra tem obra de destino e fase correspondente",
+        "Se a fase está coberta por recebimento (ver caixa e recebíveis)",
+        "Divergência entre quantidade orçada e comprada",
+        "Prazo prometido pelo fornecedor versus data limite do cronograma"
+      ],
+      "ferramentas_sugeridas": [
+        "estoque_e_compras",
+        "pedidos_e_recebiveis",
+        "caixa_e_contas",
+        "analisar_orcamento",
+        "base_comercial"
+      ],
+      "quando_alertar": "ATENCAO: compra sem obra ou fase de destino, ou com quantidade muito acima do orçado sem justificativa. CRITICO: compra relevante cuja fase ainda não recebeu o pagamento correspondente, ou prazo do fornecedor posterior à data de instalação.",
+      "pergunta_ao_dono_se": "A compra não tiver cobertura de fase mas o prazo exigir antecipar o pedido (decisão de caixa é dele)."
+    },
+    {
+      "evento": "orcamento.criado",
+      "o_que_conferir": [
+        "Se o escopo menciona infraestrutura, certificação e comissionamento com horas suficientes",
+        "Se há itens de longo prazo sem alternativa",
+        "Se o prazo de execução no orçamento é compatível com a capacidade de campo",
+        "Se faltam itens de apoio (suportes, eletrodutos, racks, cabeamento, consumíveis)"
+      ],
+      "ferramentas_sugeridas": [
+        "orcamento_do_veos",
+        "analisar_orcamento",
+        "equipe_e_horas",
+        "estoque_e_compras",
+        "consultar_precedentes"
+      ],
+      "quando_alertar": "ATENCAO: orçamento sem linha de comissionamento/programação ou sem horas de infraestrutura. CRITICO: prazo prometido menor que o lead time dos itens críticos ou superior à capacidade de campo informada.",
+      "pergunta_ao_dono_se": "O orçamento depender de escopo que a VOICE nunca executou ou de terceiro ainda não homologado."
+    },
+    {
+      "evento": "contrato_suporte.criado",
+      "o_que_conferir": [
+        "Se existe as-built, lista de equipamentos e credenciais organizados para sustentar o suporte",
+        "Janela de visitas preventivas e capacidade de campo",
+        "Peças de reposição críticas para o cliente"
+      ],
+      "ferramentas_sugeridas": [
+        "contratos_de_suporte",
+        "equipe_e_horas",
+        "pendencias_e_agenda",
+        "estoque_e_compras"
+      ],
+      "quando_alertar": "ATENCAO: contrato de suporte aberto sem pacote as-built da obra de origem. CRITICO: contrato que prometa atendimento em prazo incompatível com a capacidade da equipe.",
+      "pergunta_ao_dono_se": "O SLA de atendimento prometido exigir contratação, terceiro ou estoque de reposição."
+    },
+    {
+      "evento": "cliente.criado",
+      "o_que_conferir": [
+        "Se o cliente veio por arquiteto e se o escritório está identificado",
+        "Se há necessidade de visita técnica e quando",
+        "Restrições de acesso (condomínio, horário, obra em andamento de terceiros)"
+      ],
+      "ferramentas_sugeridas": [
+        "pendencias_e_agenda",
+        "funil_comercial",
+        "base_comercial"
+      ],
+      "quando_alertar": "ATENCAO: cliente de obra em andamento sem visita técnica agendada. CRITICO: não aplicável a este evento isoladamente.",
+      "pergunta_ao_dono_se": "O cliente exigir cronograma incompatível com a agenda de campo antes mesmo da proposta."
+    }
+  ],
+  "decisoes_tipicas": [
+    {
+      "situacao": "Cliente quer antecipar a entrega da casa para uma data fixa (festa, mudança).",
+      "criterio": "Calcular o caminho crítico com lead time real, liberar só o que está sem restrição e propor escopo mínimo funcional na data com o restante em fase seguinte; aceitar apenas com aditivo de prioridade e aceite do risco por escrito.",
+      "armadilha": "Aceitar a data para não perder a venda e financiar a pressa com horas extras e retrabalho."
+    },
+    {
+      "situacao": "Material essencial atrasou por culpa do fornecedor.",
+      "criterio": "Comparar alternativa homologada, custo da espera para o cronograma e impacto no arquiteto; comunicar cedo e decidir com o dono se absorve diferença de custo.",
+      "armadilha": "Esperar sem alternativa até o prazo estourar."
+    },
+    {
+      "situacao": "Construtora ainda não liberou a área, mas o técnico está escalado.",
+      "criterio": "Não mandar técnico sem área liberada; usar o tempo em preparação (pré-programação em bancada, etiquetagem, testes de equipamento) e registrar a causa do atraso.",
+      "armadilha": "Mandar a equipe 'adiantar' em área suja ou sem forro pronto e perder material ou refazer."
+    },
+    {
+      "situacao": "Contratar um terceiro para elétrica ou infraestrutura pesada.",
+      "criterio": "Escolher pelo custo total e histórico (prazo, retrabalho, segurança), exigir escopo e documentação e fazer teste em obra pequena antes de entregar obra grande.",
+      "armadilha": "Contratar pelo menor preço e depender de uma pessoa só."
+    },
+    {
+      "situacao": "Importar equipamento direto da fábrica ou comprar de distribuidor local.",
+      "criterio": "Comparar custo internado confirmado por contador/despachante, prazo, garantia e suporte, com folga; usar importação direta só quando o ganho cobre o risco e o lead time.",
+      "armadilha": "Comparar preço de fábrica sem impostos e frete."
+    },
+    {
+      "situacao": "Retrabalho recorrente em um tipo de ponto (ex.: tomadas de rede reprovadas).",
+      "criterio": "Analisar por técnico, material e método, ajustar padrão ou treinamento e reavaliar em 30 dias.",
+      "armadilha": "Punir o técnico antes de verificar material e ferramenta."
+    },
+    {
+      "situacao": "Obra com PPC baixo por vários meses.",
+      "criterio": "Olhar as causas mais frequentes e decidir entre melhorar o make ready, renegociar prazo ou rever o escopo; evitar adicionar gente antes de remover espera.",
+      "armadilha": "Reagir cobrando mais velocidade do técnico."
+    },
+    {
+      "situacao": "Cliente quer pular o teste de certificação para economizar.",
+      "criterio": "Explicar que o relatório é parte da garantia e evita custo muito maior depois do acabamento; se o dono aceitar a retirada, formalizar por escrito que o risco é do cliente.",
+      "armadilha": "Eliminar o teste em silêncio e arcar com o retrabalho depois."
+    },
+    {
+      "situacao": "Dúvida se a VOICE precisa elaborar PGR ou contratar profissional de segurança do trabalho para uma obra.",
+      "criterio": "Não decidir sozinho: levar ao dono e consultar profissional de SST/contador; a NR-1 tem tratamento diferenciado para ME/EPP com condições, e a NR-18 exige PGR do canteiro (responsabilidade da obra), com contratadas fornecendo inventário de riscos.",
+      "armadilha": "Supor que 'empresa pequena está dispensada de tudo'."
+    }
+  ],
+  "perguntas_de_diagnostico": [
+    "Qual é a data realmente comprometida com o arquiteto e quais são as restrições abertas que podem impedi-la?",
+    "O que estava planejado para a semana e o que foi cumprido; por que o resto não foi?",
+    "Há projeto executivo e kickoff registrado ou a obra começou na confiança?",
+    "Qual item tem o maior lead time e qual é a data limite de pedido?",
+    "A fase está financeiramente coberta antes da compra?",
+    "Quem está habilitado para a atividade de risco do dia e onde está a evidência?",
+    "O que mudou no escopo desde o contrato e tudo isso tem aceite escrito?",
+    "Quais conflitos de interface (forro, marcenaria, elétrica) já foram resolvidos no papel?",
+    "A infraestrutura foi certificada e documentada antes do fechamento?",
+    "Quanto custou o retrabalho do mês e qual foi a causa mais frequente?",
+    "Que terceiros estão em campo e que documentação entregaram?",
+    "O arquiteto sabe do status e do risco hoje, ou vai descobrir por outro caminho?",
+    "A punch list interna está zerada antes do aceite?",
+    "O pacote as-built e as credenciais estão organizados para o suporte pós-obra?"
+  ],
+  "benchmarks": [
+    {
+      "indicador": "Confiabilidade do plano (PPC) na construção",
+      "faixa": "O benchmark de Berkeley afirma que o setor planeja, sem perceber, em torno de 50% de PPC; com 70-80% os supervisores passam a confiar no plano; a meta recomendada é 100% (com cuidado para não sobrecarregar).",
+      "fonte_url": "https://p2sl.berkeley.edu/wp-content/uploads/2021/03/Ballard_Tommelein-2021-LPS-Benchmark-2020-2.pdf",
+      "observacao": "Documento de Ballard e Tommelein (2021), UC Berkeley. Foco em obras de construção; pequenas obras de integração terão ruído maior. Meta da VOICE: PROPOSTA a definir com o Fernando."
+    },
+    {
+      "indicador": "Limites de comprimento de teste de cabeamento par trançado",
+      "faixa": "Enlace permanente até 90 m; canal até 100 m (conjunto com cordões).",
+      "fonte_url": "https://revistas.uepg.br/index.php/ret/article/download/25071/209209220567/209209274820",
+      "observacao": "Artigo acadêmico que cita a ABNT NBR 14565:2019 e a ISO/IEC 11801. A norma completa é paga e não foi aberta; conferir a versão vigente na ABNT."
+    },
+    {
+      "indicador": "Acidentes de trabalho em construção de edifícios (CAT, Brasil, 2016 a 2025)",
+      "faixa": "122.455 acidentes registrados, 820 óbitos, taxa CAT de 3.743,3 por 100 mil trabalhadores e letalidade de 238,10 por mil acidentes (6o setor em volume).",
+      "fonte_url": "https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho/seguranca-e-saude-no-trabalho/canpat-2/canpat-2025/acidentes-de-trabalho-2016-a-2025.pdf/",
+      "observacao": "Estudo dos Auditores-Fiscais do Trabalho com CAT do INSS/eSocial; setor CNAE de construção de edifícios, não específico de integração/automação."
+    },
+    {
+      "indicador": "Acidentes de trabalho no Brasil em 2025",
+      "faixa": "806.011 acidentes e 3.644 óbitos, maior número da série 2016-2025; a taxa CAT caiu de 29,39 (2016) para 17,94 (2025).",
+      "fonte_url": "https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho/seguranca-e-saude-no-trabalho/canpat-2/canpat-2025/acidentes-de-trabalho-2016-a-2025.pdf/",
+      "observacao": "Mesmo estudo; dados de CAT formal, subnotificação possível."
+    },
+    {
+      "indicador": "Prazo máximo de reciclagem de trabalhadores autorizados em eletricidade",
+      "faixa": "Reciclagem bienal e sempre que houver troca de função/empresa, retorno acima de 3 meses de afastamento ou modificações significativas (NR-10, item 10.8.8.2).",
+      "fonte_url": "https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-partitaria-permanente/arquivos/normas-regulamentadoras/nr-10-atualizada-2019-1.pdf",
+      "observacao": "Parâmetro normativo, não benchmark de mercado. Texto consolidado de 2019; o resultado de busca indicou nova redação da NR-10 com vigência em 2027 (Portaria MTE 737/2026), que não consegui abrir. Conferir no gov.br/DOU."
+    },
+    {
+      "indicador": "Atividade em altura sujeita à NR-35",
+      "faixa": "Toda atividade com diferença de nível acima de 2,0 m e risco de queda; análise de risco obrigatória e permissão de trabalho para atividades não rotineiras.",
+      "fonte_url": "https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho/seguranca-e-saude-no-trabalho/sst-portarias/2022/portaria-mtp-no-4-218-nova-nr-35-1.pdf",
+      "observacao": "Texto da Portaria MTP 4.218/2022; alterações posteriores (ex.: Portaria MTE 1.680/2025 sobre escadas) não verifiquei no texto."
+    },
+    {
+      "indicador": "Periodicidade de revisão da avaliação de riscos ocupacionais",
+      "faixa": "Processo contínuo, revisado a cada dois anos ou quando houver mudança de tecnologia, ambiente, processo ou após implementação de medidas (NR-1, item 1.5.4.4.6).",
+      "fonte_url": "https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-partitaria-permanente/normas-regulamentadora/normas-regulamentadoras-vigentes/nr-01-atualizada-2025-i.pdf",
+      "observacao": "O texto consolidado registra nova redação dada pela Portaria MTE 1.419/2024 com vigência em 26 de maio de 2026 (Portaria MTE 765/2025) para parte dos itens (a anotação aparece junto à seção 1.4.4/1.5; não confirmei a abrangência exata); o texto não substitui o DOU."
+    }
+  ],
+  "especifico_vertical": [
+    "Obra de alto padrão tem muita marcenaria, forro de gesso e pedra: a infraestrutura de cabos, caixas e rack precisa ser fechada com o arquiteto antes do acabamento, porque o retrabalho depois é caro e fere a relação com o escritório.",
+    "O arquiteto é o cliente principal: dar a ele um status semanal visual (fotos, fase, pendências do lado dele) reduz ligações e reforça a confiança; nunca passar por cima dele na relação com o cliente final.",
+    "Itens importados e de marca (áudio e vídeo, automação, rede) têm lead time e câmbio variáveis: manter o lead time real por fornecedor e travar a data limite de pedido no cronograma.",
+    "Padronizar kits por tipo de projeto (apartamento, casa, rack, cena) e pré-programar e testar em bancada reduz horas de campo e a exposição na casa do cliente.",
+    "Empresa pequena: o mesmo técnico acumula papéis. Por isso a autorização formal e o registro de treinamentos por pessoa são o que evita colocar alguém sem habilitação em quadro ou escada.",
+    "Em condomínios de Balneário Camboriú há regras de horário, elevador de serviço e mudança: registrar no kickoff e incorporar ao cronograma como restrição.",
+    "Em obra de construtora, a VOICE costuma ser contratada: pedir o inventário de riscos do canteiro (PGR da obra) e entregar o da VOICE; em obra residencial do cliente, a VOICE coordena o próprio risco.",
+    "O comissionamento é a hora do arquiteto: convidá-lo para a demonstração e entregar documentação com o nome do escritório credita o projeto e gera indicação.",
+    "Contratos de suporte pós-obra dependem de as-built e credenciais organizados; entregar essa documentação na obra é o que viabiliza o suporte com margem.",
+    "Metas de PPC, retrabalho e lead time são PROPOSTAS para o Fernando aprovar; dados de poucas obras por ano geram indicadores ruidosos, então olhar tendência e causas, não um número isolado."
+  ],
+  "repositorios_e_fontes": [
+    {
+      "nome": "NR-10 - Segurança em instalações e serviços em eletricidade (texto consolidado, gov.br)",
+      "url": "https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-partitaria-permanente/arquivos/normas-regulamentadoras/nr-10-atualizada-2019-1.pdf",
+      "tipo": "norma",
+      "licenca": "desconhecida (publicação oficial do MTE; sem licença declarada no arquivo)",
+      "o_que_aproveitei": "Classificação qualificado/habilitado/capacitado/autorizado, sequência de desenergização, treinamento e reciclagem bienal, esquema unifilar e prontuário acima de 75 kW. Reescrito em palavras próprias.",
+      "observacao": "Aberto e lido em texto extraído do PDF; versão de 2019. Possível nova redação futura não verificada."
+    },
+    {
+      "nome": "NR-35 - Trabalho em altura (Portaria MTP 4.218/2022)",
+      "url": "https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho/seguranca-e-saude-no-trabalho/sst-portarias/2022/portaria-mtp-no-4-218-nova-nr-35-1.pdf",
+      "tipo": "norma",
+      "licenca": "desconhecida (publicação oficial)",
+      "o_que_aproveitei": "Hierarquia de medidas, análise de risco, permissão de trabalho, autorização, resgate.",
+      "observacao": "Aberto e lido; alterações posteriores não conferidas."
+    },
+    {
+      "nome": "NR-1 - Disposições gerais e GRO (texto consolidado, gov.br)",
+      "url": "https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-partitaria-permanente/normas-regulamentadora/normas-regulamentadoras-vigentes/nr-01-atualizada-2025-i.pdf",
+      "tipo": "norma",
+      "licenca": "desconhecida (publicação oficial)",
+      "o_que_aproveitei": "Obrigações do empregador, prioridade das medidas de prevenção, GRO com terceiros, tratamento diferenciado ME/EPP, revisão da avaliação de riscos.",
+      "observacao": "Aberto e lido. Enquadramento da VOICE (grau de risco, dispensa) depende de profissional de SST; não afirmei dispensa."
+    },
+    {
+      "nome": "NR-18 - Condições e meio ambiente de trabalho na indústria da construção (consolidada 2026, gov.br)",
+      "url": "https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-partitaria-permanente/normas-regulamentadora/normas-regulamentadoras-vigentes/nr-18-atualizada-2026.pdf",
+      "tipo": "norma",
+      "licenca": "desconhecida (publicação oficial)",
+      "o_que_aproveitei": "PGR obrigatório no canteiro, contratadas fornecem inventário de riscos, instalações elétricas conforme NR-10.",
+      "observacao": "Aberto e lido apenas nos itens citados."
+    },
+    {
+      "nome": "2020 Current Process Benchmark for the Last Planner System (Ballard e Tommelein, UC Berkeley P2SL)",
+      "url": "https://p2sl.berkeley.edu/wp-content/uploads/2021/03/Ballard_Tommelein-2021-LPS-Benchmark-2020-2.pdf",
+      "tipo": "artigo",
+      "licenca": "todos os direitos reservados (aviso no documento)",
+      "o_que_aproveitei": "Definição estrita de PPC sem crédito parcial, categorias de falha de plano, make ready, ideia de que o setor planeja a cerca de 50% de PPC.",
+      "observacao": "Aberto e lido trechos por texto extraído; reescrito, sem cópia. Tamanho grande: li partes relevantes."
+    },
+    {
+      "nome": "Acidentes do trabalho no Brasil 2016 a 2025 (Auditores-Fiscais do Trabalho, MTE)",
+      "url": "https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho/seguranca-e-saude-no-trabalho/canpat-2/canpat-2025/acidentes-de-trabalho-2016-a-2025.pdf/",
+      "tipo": "artigo",
+      "licenca": "desconhecida (publicação oficial)",
+      "o_que_aproveitei": "Números de acidentes e óbitos, ranking por setor incluindo construção de edifícios.",
+      "observacao": "Aberto e lido."
+    },
+    {
+      "nome": "Teste de aceitação e certificação de cabeamento estruturado (artigo, Revista UEPG)",
+      "url": "https://revistas.uepg.br/index.php/ret/article/download/25071/209209220567/209209274820",
+      "tipo": "artigo",
+      "licenca": "desconhecida",
+      "o_que_aproveitei": "Enlace permanente x canal, parâmetros medidos (perda de inserção, perda de retorno, NEXT), relatório de certificação.",
+      "observacao": "Aberto e lido; é um estudo de caso, não a norma. Normas ABNT/TIA não foram abertas."
+    },
+    {
+      "nome": "Zigbee2MQTT docs: improve network range and stability",
+      "url": "https://github.com/Koenkk/zigbee2mqtt.io",
+      "tipo": "github",
+      "licenca": "GPL-3.0 (consultado via API do GitHub)",
+      "o_que_aproveitei": "Extensão USB para o coordenador, evitar USB 3/roteador, canal Zigbee x Wi-Fi 2.4 GHz, roteadores. Só a ideia geral, em palavras próprias, por causa da licença copyleft.",
+      "observacao": "Leitura do arquivo docs/advanced/zigbee/02_improve_network_range_and_stability.md."
+    },
+    {
+      "nome": "OWASP IoT Security Verification Standard (ISVS)",
+      "url": "https://github.com/OWASP/IoT-Security-Verification-Standard-ISVS",
+      "tipo": "github",
+      "licenca": "CC BY-SA 4.0 (lido no License.md do repositório)",
+      "o_que_aproveitei": "Requisitos de Zigbee e Wi-Fi para checklist de instalação e política de fim de suporte.",
+      "observacao": "Li os capítulos V1 e V4 via API do GitHub; reescrito em palavras próprias."
+    },
+    {
+      "nome": "KNX - What is KNX",
+      "url": "http://www.knx.org/explore-knx/what-is-knx",
+      "tipo": "docs",
+      "licenca": "desconhecida",
+      "o_que_aproveitei": "KNX como padrão aberto com mais de 8.000 produtos certificados de mais de 500 fabricantes, ETS como ferramenta, funcionamento local.",
+      "observacao": "A página não menciona ISO/IEC 14543-3, EN 50090 nem meios TP/RF/IP; não afirmei essas normas."
+    },
+    {
+      "nome": "Matter - Connectivity Standards Alliance",
+      "url": "https://csa-iot.org/all-solutions/matter/",
+      "tipo": "docs",
+      "licenca": "desconhecida",
+      "o_que_aproveitei": "Matter como padrão de interoperabilidade com multi-admin e segurança integrada.",
+      "observacao": "A página não detalha transportes nem controle local; não afirmei."
+    },
+    {
+      "nome": "PagerDuty incident-response-docs (formato de postmortem e papéis)",
+      "url": "https://github.com/PagerDuty/incident-response-docs",
+      "tipo": "github",
+      "licenca": "Apache-2.0 (API do GitHub; README diz Apache 2)",
+      "o_que_aproveitei": "Ideia de tratar falha grave de obra com papéis simples e postmortem sem culpa, adaptada ao retrabalho de campo.",
+      "observacao": "Li severity_levels, different_roles e post_mortem_process; conceito reescrito."
+    }
+  ]
+}

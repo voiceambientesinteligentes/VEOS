@@ -1,0 +1,767 @@
+{
+  "setor": "vendas",
+  "atualizado_em": "2026-12-21",
+  "visao_senior": "Um diretor comercial sênior de uma integradora premium vende confiança e previsibilidade, não equipamento. O júnior corre atrás do cliente final e dá desconto para fechar; o sênior entende que o arquiteto é o especificador e o champion, que o casal é o decisor econômico, e que o ganho real está em entrar na obra na fase de infraestrutura. Ele qualifica com disciplina (dor, decisor, critério, processo de decisão, prazo de obra) e desqualifica cedo o que não tem fit. Gerencia pipeline por evidência, com critério escrito de saída por etapa e previsão em categorias, e calcula a cobertura necessária a partir da taxa de ganho real da VOICE, não de regra de 3x copiada. Defende a margem da política (meta 35%, mínimo 30%, piso 25%) negociando escopo, fases, equipamento e pagamento antes de preço, e leva ao dono tudo que sai da alçada. Trata RT e comissão a arquiteto como assunto jurídico pendente, não como moeda de venda. Perda é fonte de aprendizado: entrevista, classifica e devolve ao marketing e à operação. Em empresa pequena, o sênior também faz: prospecta toda semana, mantém o CRM limpo e garante a passagem sem ruído para Operações e Financeiro.",
+  "niveis": {
+    "estrategico": [
+      {
+        "tema": "Estratégia de canal: ICP de escritórios e de projetos",
+        "o_que_um_senior_faz": "Define o perfil de escritório e de projeto onde a VOICE ganha com margem: obras de alto padrão com infraestrutura ainda aberta, arquiteto que valoriza processo, cliente com decisão em casal. Fala não a projetos fora do perfil ou entra neles com preço e escopo ajustados.",
+        "como_fazer": [
+          "Analisar os últimos 12 meses de ganhos e perdas por escritório, ticket, fase de entrada e margem.",
+          "Escrever o ICP em 6 a 8 critérios objetivos (ticket mínimo, fase da obra, tipo de arquiteto, localização, prazo).",
+          "Classificar escritórios A/B/C em conjunto com Marketing.",
+          "Definir regras de exceção (ticket menor, obra pronta) e o preço de entrada nesses casos, como PROPOSTA ao dono.",
+          "Revisar a cada trimestre com os dados de ganho."
+        ],
+        "sinais_de_alerta": ["Muitas propostas fora do perfil", "Receita concentrada em um escritório", "Entrada tardia na obra gerando retrabalho"],
+        "metricas": ["Taxa de ganho por classe de escritório", "Margem por faixa de ticket", "Percentual de projetos com entrada na fase de infraestrutura", "Concentração de receita por escritório"]
+      },
+      {
+        "tema": "Programa de relacionamento com arquitetos baseado em serviço",
+        "o_que_um_senior_faz": "Constrói relacionamento por valor profissional: suporte técnico rápido, memorial de infraestrutura, visita ao showroom, crédito em cases, retorno rápido ao arquiteto sobre o projeto dele. Não oferece RT nem comissão sem decisão do dono e parecer do advogado.",
+        "como_fazer": [
+          "Mapear o que cada escritório A precisa da VOICE antes e durante a obra.",
+          "Definir SLA de suporte ao arquiteto (primeira resposta e prazo de memorial).",
+          "Registrar indicações e projetos por escritório e dar retorno do andamento ao indicador.",
+          "Agendar contato regular por classe, junto com o marketing.",
+          "Levar ao dono a decisão sobre qualquer incentivo financeiro (BIB-0105) com opções e riscos."
+        ],
+        "sinais_de_alerta": ["Arquiteto A sem contato há mais de 60 dias", "Arquiteto cobra RT em conversa informal", "Indicação sem retorno ao indicador"],
+        "metricas": ["Indicações por escritório e conversão", "Tempo de resposta ao arquiteto", "Escritórios A com contato no mês"]
+      },
+      {
+        "tema": "Política comercial: preço, desconto e alçada",
+        "o_que_um_senior_faz": "Transforma a Política de Saúde Financeira em regras comerciais claras: o que o consultor pode ceder, o que exige o diretor e o que vai ao dono. Cada concessão tem contrapartida e é registrada. Mantém as faixas atuais da política: margem meta 35%, mínimo 30%, piso 25% e desconto de até 2% com margem a partir de 32% dentro da autonomia comercial.",
+        "como_fazer": [
+          "Escrever a escada de concessões: escopo e fases, mix de equipamento, condição de pagamento, benefício de serviço, só depois preço.",
+          "Definir alçadas por faixa de margem e por valor, em acordo com Finanças.",
+          "Exigir registro de exceção com motivo, contrapartida e aprovador.",
+          "Revisar mensalmente descontos concedidos e o efeito na margem média."
+        ],
+        "sinais_de_alerta": ["Desconto concedido antes da conversa de valor", "Exceções sem registro", "Margem média caindo por mês"],
+        "metricas": ["Desconto médio e percentual de propostas com desconto", "Margem de contribuição média das vendas", "Vendas abaixo de 30% de margem"]
+      },
+      {
+        "tema": "Previsibilidade: pipeline, cobertura e previsão",
+        "o_que_um_senior_faz": "Constrói previsão por categorias de compromisso (comprometido, melhor cenário, pipeline) e calcula a cobertura necessária como o inverso da taxa de ganho real. Entende que, com ciclo longo, o pipeline de hoje é a venda de 2 a 4 meses à frente.",
+        "como_fazer": [
+          "Medir a taxa de ganho da VOICE por faixa de ticket e origem nos últimos 12 meses.",
+          "Calcular cobertura necessária (1 dividido pela taxa de ganho) e comparar com o pipeline qualificado atual.",
+          "Excluir do cálculo negócios parados por mais de duas vezes o ciclo médio.",
+          "Definir critério escrito para cada categoria de previsão.",
+          "Comparar previsão e resultado mensal e ajustar o critério."
+        ],
+        "sinais_de_alerta": ["Previsão muito diferente do realizado em 3 meses seguidos", "Pipeline cheio de oportunidades sem próximo passo", "Cobertura calculada com regra fixa de 3x"],
+        "metricas": ["Cobertura de pipeline qualificado", "Acurácia da previsão", "Ciclo de venda por faixa", "Taxa de ganho por origem"]
+      },
+      {
+        "tema": "Base instalada como segunda fonte de receita",
+        "o_que_um_senior_faz": "Trata cliente entregue como carteira: revisão periódica, atualização de sistema, ampliação de cenas, contrato de suporte. Faz isso com Pós-venda, sem atropelar o relacionamento.",
+        "como_fazer": [
+          "Segmentar a base por tempo de entrega, tamanho do projeto e satisfação.",
+          "Definir gatilhos de oferta (lançamento relevante, fim de garantia, mudança de uso da casa).",
+          "Planejar contato anual com proposta de revisão técnica.",
+          "Registrar oportunidades de ampliação como oportunidade no funil."
+        ],
+        "sinais_de_alerta": ["Cliente sem contato após a entrega", "Cliente com problema técnico recebendo oferta"],
+        "metricas": ["Receita da base instalada", "Taxa de conversão de ampliação", "Contratos de suporte ativos"]
+      }
+    ],
+    "tatico": [
+      {
+        "tema": "Qualificação adaptada para projeto residencial de alto padrão",
+        "o_que_um_senior_faz": "Usa MEDDIC como lista de verificação de venda complexa, adaptada ao residencial: M é o valor e a prioridade para o casal; E é quem decide e paga; D é critério de decisão e processo de decisão (arquiteto, casal, construtora); I é a dor (casa que não funciona, obra com retrabalho); C é o champion (em geral o arquiteto) e a concorrência (outro integrador, eletricista, marcas de varejo).",
+        "como_fazer": [
+          "Registrar em cada oportunidade: dor, decisor econômico, quem influencia, critérios, prazo de obra, concorrência.",
+          "Perguntar sempre qual a fase da obra e quando a infraestrutura fecha.",
+          "Identificar se o arquiteto é champion de fato ou apenas informou o contato.",
+          "Desqualificar ou deixar em baixa prioridade o que não tem decisor, prazo ou orçamento aproximado.",
+          "Rever a ficha em cada mudança de etapa."
+        ],
+        "sinais_de_alerta": ["Só um dos cônjuges nas conversas", "Sem data de obra", "Apenas o arquiteto fala e o cliente nunca aparece"],
+        "metricas": ["Percentual de oportunidades com ficha completa", "Taxa de conversão por qualidade de qualificação", "Oportunidades desqualificadas antes da proposta"]
+      },
+      {
+        "tema": "Descoberta consultiva (SPIN e funil de dor)",
+        "o_que_um_senior_faz": "Conduz o briefing com perguntas de situação, problema, implicação e necessidade de solução, indo do geral ao específico e do problema ao impacto (corte de obra, retrabalho, frustração com a casa). Resume com palavras do cliente antes de propor.",
+        "como_fazer": [
+          "Preparar com o arquiteto o contexto: projeto, fase, estilo, restrições.",
+          "Perguntar rotinas da família, não só equipamentos.",
+          "Explorar o custo de não planejar a infraestrutura agora.",
+          "Resumir em uma página e pedir confirmação antes de orçar.",
+          "Registrar o briefing no CRM e compartilhar com o arquiteto."
+        ],
+        "sinais_de_alerta": ["Orçar sem briefing", "Conversa só sobre marca de produto", "Cliente não confirma o resumo"],
+        "metricas": ["Propostas com briefing registrado", "Taxa de ganho com e sem briefing completo"]
+      },
+      {
+        "tema": "Mensagem Challenger: ensinar o risco de entrar tarde",
+        "o_que_um_senior_faz": "Entra na conversa com um insight sobre o negócio do cliente: quem decide a infraestrutura depois da alvenaria paga mais e aceita menos. Adapta ao arquiteto (risco de projeto, prazo, estética) e ao casal (conforto, valor, uso) e conduz a decisão com firmeza e respeito.",
+        "como_fazer": [
+          "Preparar 2 ou 3 exemplos reais de obra (com autorização e sem dados pessoais) em que a infraestrutura antecipada evitou retrabalho.",
+          "Apresentar o insight em um minuto antes da lista de itens.",
+          "Adaptar a mensagem ao interlocutor e à fase da obra.",
+          "Conduzir o próximo passo com data (visita técnica, plano, reunião com construtora)."
+        ],
+        "sinais_de_alerta": ["Pitch de produto disfarçado de insight", "Tom confrontador com o arquiteto", "Sem próximo passo marcado"],
+        "metricas": ["Entrada na fase de infraestrutura", "Propostas com reunião ao vivo", "Ciclo de venda"]
+      },
+      {
+        "tema": "Proposta em fases e opções",
+        "o_que_um_senior_faz": "Apresenta a proposta ao vivo, em fases (infraestrutura primeiro, equipamentos depois) e opções, deixando claro o que muda em escopo e preço entre elas. Evita proposta única e PDF solto.",
+        "como_fazer": [
+          "Montar 2 ou 3 opções com escopo, resultado de vida e preço.",
+          "Marcar apresentação com decisor econômico e arquiteto presentes.",
+          "Mostrar o que fica de fora em cada opção e o custo de decidir depois.",
+          "Registrar prazo de validade e próxima reunião antes de sair."
+        ],
+        "sinais_de_alerta": ["Proposta enviada sem conversa", "Só uma opção", "Sem data de validade"],
+        "metricas": ["Propostas apresentadas ao vivo", "Ticket médio por opção escolhida", "Taxa de conversão de proposta em venda"]
+      },
+      {
+        "tema": "Negociação baseada em interesse e alçada",
+        "o_que_um_senior_faz": "Prepara a melhor alternativa à negociação e a faixa possível de acordo antes da reunião. Negocia escopo, fases, prazos e pagamento antes de preço. Quando precisa conceder, troca por algo (decisão rápida, entrada maior, indicação de escopo).",
+        "como_fazer": [
+          "Calcular a margem de cada opção antes de entrar na reunião.",
+          "Definir o limite e quem aprova acima dele.",
+          "Perguntar o que está por trás do pedido de desconto (orçamento limite, comparação com outra proposta, prazo).",
+          "Trocar concessão por contrapartida e registrar.",
+          "Confirmar por escrito o que foi combinado."
+        ],
+        "sinais_de_alerta": ["Concessão sem contrapartida", "Desconto oferecido antes de ser pedido", "Margem recalculada só depois"],
+        "metricas": ["Desconto médio concedido", "Margem final x margem da primeira proposta", "Concessões com contrapartida registrada"]
+      },
+      {
+        "tema": "Plano de ação mútuo amarrado ao cronograma da obra",
+        "o_que_um_senior_faz": "Constrói com cliente e arquiteto um plano compartilhado com marcos, responsáveis e datas ancorados na obra (início da elétrica, fechamento de gesso, mobiliário), não em meta trimestral da VOICE.",
+        "como_fazer": [
+          "Listar marcos de obra e as decisões que dependem deles.",
+          "Atribuir ao cliente, ao arquiteto, à construtora e à VOICE as ações de cada marco.",
+          "Revisar o plano no início e no fim de cada reunião.",
+          "Atualizar o CRM com a data de decisão real do cliente."
+        ],
+        "sinais_de_alerta": ["Marco sem responsável", "Data de decisão sempre empurrada", "Construtora fora da conversa"],
+        "metricas": ["Oportunidades com plano ativo", "Aderência às datas do plano"]
+      }
+    ],
+    "operacional": [
+      {
+        "tema": "Prospecção ativa de escritórios de arquitetura",
+        "o_que_um_senior_faz": "Faz prospecção diária em bloco fixo, com pesquisa curta de cada escritório e abordagem personalizada. Combina canais (e-mail 1:1, Instagram, LinkedIn, telefone, visita) em cadência curta e respeitosa, e registra tudo.",
+        "como_fazer": [
+          "Selecionar 5 a 10 escritórios por semana por classe e pesquisar projetos recentes.",
+          "Escrever mensagem de 4 a 6 linhas com um motivo específico (projeto, fase, problema comum).",
+          "Cadência sugerida como PROPOSTA: dia 1 e-mail, dia 3 Instagram ou LinkedIn, dia 7 telefone, dia 14 convite ao café técnico, dia 30 último toque.",
+          "Parar quando o contato pedir ou não houver resposta ao último toque, e registrar.",
+          "Respeitar LGPD: identificar remetente, motivo e meio fácil de recusa."
+        ],
+        "sinais_de_alerta": ["Mensagens genéricas", "Mais de 5 toques sem resposta", "Contato sem registro"],
+        "metricas": ["Contatos novos por semana", "Respostas e reuniões marcadas", "Escritórios que viram parceiros"]
+      },
+      {
+        "tema": "Velocidade de resposta a leads e indicações",
+        "o_que_um_senior_faz": "Responde rápido e com informação útil. Tem rotina para não perder lead fora do horário (resposta automática honesta) e prioriza indicação de arquiteto.",
+        "como_fazer": [
+          "Definir prazo máximo de primeira resposta (PROPOSTA: 1 hora útil para indicação e lead quente).",
+          "Usar resposta de contato que agradece, pergunta o essencial e propõe um horário.",
+          "Priorizar lead indicado e quem informa prazo de obra.",
+          "Registrar o horário de entrada e de resposta no CRM."
+        ],
+        "sinais_de_alerta": ["Lead sem resposta por mais de um dia útil", "Indicação tratada como lead frio"],
+        "metricas": ["Tempo até a primeira resposta", "Taxa de qualificação por faixa de tempo"]
+      },
+      {
+        "tema": "Follow-up de proposta",
+        "o_que_um_senior_faz": "Agenda o próximo passo na própria reunião de apresentação e faz follow-up com informação nova (exemplo, dúvida técnica respondida, ajuste de fase), não com cobrança.",
+        "como_fazer": [
+          "Registrar data de decisão esperada e o que pode alterá-la.",
+          "Enviar resumo no mesmo dia com próximos passos.",
+          "Dia 3: pergunta objetiva sobre dúvida; dia 7: conteúdo ou exemplo relevante; dia 14: conversa de decisão; depois, última mensagem educada com fim da validade.",
+          "Falar com o arquiteto quando o cliente silencia, sem passar por cima dele."
+        ],
+        "sinais_de_alerta": ["Proposta enviada sem data de retorno", "Follow-up só com 'conseguiu ver?'"],
+        "metricas": ["Propostas com follow-up no prazo", "Tempo entre proposta e decisão"]
+      },
+      {
+        "tema": "Higiene do CRM e do pipeline",
+        "o_que_um_senior_faz": "Mantém cada oportunidade com valor, etapa, próximo passo com data, origem, arquiteto e motivo de perda. Limpa semanalmente.",
+        "como_fazer": [
+          "Revisar oportunidades sem próximo passo ou paradas além do dobro do ciclo médio.",
+          "Fechar como perdidas, com motivo, as que não têm mais vida.",
+          "Conferir valores e margem estimada nas propostas abertas.",
+          "Garantir origem e indicador preenchidos."
+        ],
+        "sinais_de_alerta": ["Pipeline inflado", "Campos vazios", "Etapa que não corresponde ao critério"],
+        "metricas": ["Percentual de oportunidades com próximo passo", "Oportunidades paradas", "Campos obrigatórios completos"]
+      },
+      {
+        "tema": "Fechamento e passagem para Operações e Financeiro",
+        "o_que_um_senior_faz": "Entrega um dossiê de passagem com escopo, premissas, promessas feitas, cronograma de obra, condição de pagamento e contatos. Evita promessa verbal que vira prejuízo.",
+        "como_fazer": [
+          "Conferir contrato, dados do cliente e condição de recebimento (referência 50/40/10 salvo exceção aprovada).",
+          "Preencher o dossiê com tudo que foi combinado, inclusive o que ficou fora.",
+          "Reunião curta de passagem com Operações e Financeiro.",
+          "Avisar o arquiteto e o cliente do próximo contato e de quem é o responsável."
+        ],
+        "sinais_de_alerta": ["Promessa fora do escopo", "Dossiê entregue incompleto", "Condição de pagamento diferente da referência sem aprovação"],
+        "metricas": ["Prazo de passagem", "Retrabalhos atribuídos a escopo mal passado"]
+      }
+    ],
+    "tecnico": [
+      {
+        "tema": "Cálculo de margem e uso da política em orçamento",
+        "o_que_um_senior_faz": "Conhece as faixas da política (meta 35%, mínimo 30%, piso 25%) e usa as ferramentas de leitura para simular antes de prometer. Entende que aprovação comercial não substitui aprovação financeira.",
+        "como_fazer": [
+          "Ler a margem do orçamento antes de apresentar e na versão final.",
+          "Simular efeito de desconto, de troca de equipamento e de condição de pagamento.",
+          "Classificar a proposta (verde, atenção, crítico) e registrar a justificativa quando em atenção.",
+          "Levar à direção as faixas abaixo do mínimo."
+        ],
+        "sinais_de_alerta": ["Proposta enviada sem conferir margem", "Várias versões com margem decrescente"],
+        "metricas": ["Percentual de propostas dentro da meta", "Propostas em atenção com justificativa"]
+      },
+      {
+        "tema": "Funil por etapa com critérios de saída",
+        "o_que_um_senior_faz": "Define critério objetivo de entrada e saída de cada etapa e mede conversão e tempo por etapa. Usa dados para localizar o gargalo.",
+        "como_fazer": [
+          "Escrever critério de saída: lead qualificado, briefing feito, proposta apresentada, negociação, ganho ou perda.",
+          "Calcular conversão e tempo médio por etapa.",
+          "Comparar com meses anteriores e investigar variação grande.",
+          "Revisar os critérios em conjunto com o time e Marketing."
+        ],
+        "sinais_de_alerta": ["Etapas sem critério", "Conversão alta em uma etapa e baixa na seguinte sem explicação"],
+        "metricas": ["Conversão por etapa", "Tempo por etapa", "Ciclo total"]
+      },
+      {
+        "tema": "Análise de ganhos e perdas",
+        "o_que_um_senior_faz": "Entrevista clientes e arquitetos de negócios ganhos e perdidos com um entrevistador neutro e perguntas abertas, evitando defender a decisão. Classifica os motivos reais e leva os padrões a Marketing, Operações e Preço.",
+        "como_fazer": [
+          "Selecionar casos relevantes por trimestre (ganhos e perdidos).",
+          "Preparar 10 a 15 perguntas abertas ligadas a objetivos de aprendizado.",
+          "Entrevistar com quem não vendeu, ou com o dono, deixando o entrevistado falar a maior parte do tempo.",
+          "Classificar motivos e quantificar padrões.",
+          "Apresentar decisões de mudança na reunião mensal."
+        ],
+        "sinais_de_alerta": ["Concluir 'perdemos por preço' sem entrevistar", "Entrevistador é o próprio vendedor"],
+        "metricas": ["Entrevistas por trimestre", "Motivos recorrentes", "Mudanças de processo originadas por perda"]
+      },
+      {
+        "tema": "Dados e ferramentas: CRM, e-mail e modelos",
+        "o_que_um_senior_faz": "Usa o CRM como fonte única, com campos mínimos e automações modestas (lembretes, modelos), sem enviar nada em nome da empresa sem confirmação humana. Conhece o uso das ferramentas de leitura do VEOS para orçamento, funil, cadência e metas.",
+        "como_fazer": [
+          "Padronizar campos e etapas e documentar o significado.",
+          "Criar modelos de e-mail e mensagem por situação (primeiro contato, follow-up, reativação, agradecimento).",
+          "Revisar mensalmente o uso dos modelos e a taxa de resposta.",
+          "Manter o registro de descadastro respeitado por toda cadência."
+        ],
+        "sinais_de_alerta": ["Planilha paralela", "Modelo copiado sem ajuste", "Cadência ignorando descadastro"],
+        "metricas": ["Atividades registradas por oportunidade", "Taxa de resposta por modelo"]
+      }
+    ]
+  },
+  "playbooks": [
+    {
+      "nome": "Prospecção de 20 escritórios de arquitetura em 30 dias",
+      "quando_usar": "Quando o número de escritórios ativos é baixo ou o pipeline de parceiros está seco.",
+      "passos": [
+        "Montar lista de 20 escritórios com fonte e data (site, Instagram, indicações) usando a busca de contatos públicos.",
+        "Para cada um, anotar 2 projetos recentes e o estilo; classificar A/B/C.",
+        "Escrever mensagem curta e específica por escritório e mostrar ao Fernando antes de enviar.",
+        "Executar a cadência proposta (e-mail, rede social, telefone, convite ao café técnico).",
+        "Registrar respostas e agendar conversas curtas ou visita ao showroom.",
+        "Parar quem pediu para não ser contatado e registrar.",
+        "Na semana 4, revisar taxa de resposta e ajustar abordagem."
+      ],
+      "entregavel": "Planilha ou registro no CRM com 20 escritórios, status, próximo passo e aprendizados.",
+      "erros_comuns": ["Mensagem genérica", "Lista sem origem", "Insistir depois de recusa"]
+    },
+    {
+      "nome": "Primeira reunião com arquiteto novo",
+      "quando_usar": "Quando um escritório aceita conversar.",
+      "passos": [
+        "Pesquisar projetos recentes e preparar duas observações sobre como a infraestrutura poderia ser planejada.",
+        "Perguntar como o escritório lida hoje com tecnologia na obra e onde sofre mais.",
+        "Apresentar rapidamente a VOICE (processo, entrega, suporte) e dois exemplos autorizados.",
+        "Combinar o que o escritório espera de um integrador (SLA, memorial, comunicação com cliente).",
+        "Definir um próximo passo concreto (visita ao showroom, análise de um projeto em andamento).",
+        "Registrar no CRM e enviar resumo no mesmo dia."
+      ],
+      "entregavel": "Ficha do escritório com necessidades, projetos em curso e próximo passo.",
+      "erros_comuns": ["Falar só de produtos", "Falar de comissão antes de entender o trabalho", "Sair sem próximo passo"]
+    },
+    {
+      "nome": "Briefing de descoberta com o casal e o arquiteto",
+      "quando_usar": "Antes de elaborar qualquer orçamento relevante.",
+      "passos": [
+        "Alinhar com o arquiteto o contexto do projeto e o papel dele na reunião.",
+        "Fazer perguntas de situação sobre rotina, uso dos ambientes e histórico com tecnologia.",
+        "Aprofundar problemas e implicações (frustrações atuais, retrabalho, custo de decidir tarde).",
+        "Explorar necessidade de solução com perguntas sobre o que mudaria na vida do casal.",
+        "Resumir em palavras do cliente e pedir confirmação.",
+        "Combinar prazo de obra, orçamento aproximado e quem decide.",
+        "Registrar tudo no CRM."
+      ],
+      "entregavel": "Briefing de uma página confirmado pelo cliente e anexado ao registro da oportunidade.",
+      "erros_comuns": ["Orçar sem confirmar o resumo", "Conversar só com um dos cônjuges", "Ignorar o prazo de obra"]
+    },
+    {
+      "nome": "Qualificar e decidir ir ou não ir em oportunidade grande",
+      "quando_usar": "Oportunidade com valor muito acima do habitual, concorrência ou construtora.",
+      "passos": [
+        "Preencher ficha de qualificação (dor, decisor, critérios, processo, champion, concorrência, prazo).",
+        "Estimar margem com as premissas conhecidas e a carga de trabalho para Operações.",
+        "Verificar capacidade de entrega no prazo da obra e impacto no caixa (recebimento x compras).",
+        "Listar riscos e o que precisaria ser verdade para ganhar.",
+        "Apresentar ao dono com recomendação de ir, ir com condições ou não ir.",
+        "Registrar a decisão e o motivo."
+      ],
+      "entregavel": "Parecer de decisão em uma página, arquivado como precedente.",
+      "erros_comuns": ["Entusiasmo sem margem", "Ignorar capacidade", "Aceitar prazo irreal da construtora"]
+    },
+    {
+      "nome": "Proposta e apresentação ao vivo em fases",
+      "quando_usar": "Para todo orçamento acima do ticket mínimo.",
+      "passos": [
+        "Montar 2 ou 3 opções com escopo, resultado e preço, e conferir a margem de cada uma.",
+        "Agendar reunião com decisor econômico e arquiteto.",
+        "Apresentar primeiro o problema e a solução em infraestrutura; depois equipamentos e cenas.",
+        "Mostrar o efeito de decidir agora ou depois.",
+        "Pedir decisão de fase e definir próximo passo com data.",
+        "Enviar o documento e o resumo no mesmo dia."
+      ],
+      "entregavel": "Proposta apresentada, registrada com data de decisão esperada.",
+      "erros_comuns": ["Enviar só PDF", "Mostrar preço antes do valor", "Não marcar retorno"]
+    },
+    {
+      "nome": "Negociação de desconto com proteção de margem",
+      "quando_usar": "Quando o cliente ou arquiteto pede desconto ou compara proposta.",
+      "passos": [
+        "Perguntar o que está por trás do pedido (teto de orçamento, outra proposta, prazo, regra interna).",
+        "Recalcular a margem de cada alternativa antes de responder.",
+        "Oferecer primeiro ajustes de escopo, fases ou mix de equipamento.",
+        "Se houver concessão de preço, dentro da alçada, trocar por contrapartida e registrar.",
+        "Se sair da autonomia comercial, preparar pedido de aprovação com justificativa e impacto na margem e enviar à direção.",
+        "Confirmar por escrito o acordo final."
+      ],
+      "entregavel": "Registro de exceção ou confirmação de acordo com margem final.",
+      "erros_comuns": ["Dar desconto na primeira pressão", "Responder sem recalcular", "Alterar a condição de recebimento sem aprovação"]
+    },
+    {
+      "nome": "Recuperação de proposta parada",
+      "quando_usar": "Proposta sem resposta há 14 dias ou mais.",
+      "passos": [
+        "Verificar o registro: última conversa, decisor, data prevista e o que travou.",
+        "Falar com o arquiteto para entender o contexto da obra.",
+        "Enviar mensagem com informação nova (um exemplo, uma dúvida técnica resolvida, ajuste de fase).",
+        "Propor conversa curta de 15 minutos para decidir o que fazer.",
+        "Se confirmar que não há interesse, perguntar o motivo e registrar como perda.",
+        "Agendar toque de relacionamento futuro."
+      ],
+      "entregavel": "Oportunidade avançada, repriorizada ou fechada como perdida com motivo.",
+      "erros_comuns": ["Cobrar sem novidade", "Passar por cima do arquiteto", "Deixar a oportunidade aberta indefinidamente"]
+    },
+    {
+      "nome": "Análise de perda com entrevista",
+      "quando_usar": "Após perda relevante ou a cada trimestre.",
+      "passos": [
+        "Escolher quem entrevistar (cliente e arquiteto) e quem conduz, de preferência alguém que não vendeu.",
+        "Preparar perguntas abertas sobre decisão, critérios, concorrentes e experiência com a VOICE.",
+        "Pedir permissão para registrar e garantir confidencialidade.",
+        "Ouvir sem defender e perguntar por quê mais de uma vez.",
+        "Classificar motivos e repetir o padrão com outras entrevistas.",
+        "Apresentar mudanças propostas na reunião mensal com Marketing e Operações."
+      ],
+      "entregavel": "Relatório trimestral de motivos de perda e ganho com ações.",
+      "erros_comuns": ["Entrevista conduzida pelo vendedor", "Aceitar 'foi preço' sem investigar", "Não agir"]
+    },
+    {
+      "nome": "Reativação de cliente antigo e base instalada",
+      "quando_usar": "Em ciclos semestrais ou quando surgir novidade relevante.",
+      "passos": [
+        "Listar clientes entregues há 12 a 36 meses com bom histórico.",
+        "Verificar com Pós-venda se há pendência ou problema.",
+        "Preparar mensagem pessoal: revisão técnica, atualização ou ampliação concreta.",
+        "Oferecer visita ou chamada curta e evitar disparo em massa.",
+        "Registrar oportunidade e resposta.",
+        "Informar o arquiteto do projeto original quando fizer sentido."
+      ],
+      "entregavel": "Lista de clientes contatados, respostas e oportunidades abertas.",
+      "erros_comuns": ["Ofertar para cliente com problema aberto", "Mensagem genérica", "Esquecer o arquiteto"]
+    },
+    {
+      "nome": "Passagem de venda ganha para Operações e Financeiro",
+      "quando_usar": "No dia do aceite ou da assinatura.",
+      "passos": [
+        "Conferir contrato, cadastro completo e condição de pagamento (referência 50/40/10, exceções aprovadas).",
+        "Preencher o dossiê: escopo, premissas, itens fora, cronograma de obra, contatos, promessas.",
+        "Reunião de 20 minutos com Operações e Financeiro.",
+        "Confirmar ao cliente e ao arquiteto os próximos passos e responsáveis.",
+        "Registrar a venda com origem, arquiteto indicador e margem final.",
+        "Agradecer e abrir o caso de indicação e de case no marketing."
+      ],
+      "entregavel": "Dossiê de passagem assinado por Operações e Financeiro.",
+      "erros_comuns": ["Promessa verbal", "Esquecer condição de pagamento negociada", "Deixar o dossiê para depois"]
+    },
+    {
+      "nome": "Tratar pedido de RT ou comissão de arquiteto",
+      "quando_usar": "Quando um arquiteto, designer ou parceiro pergunta sobre comissão, RT ou incentivo.",
+      "passos": [
+        "Não prometer nem recusar de forma definitiva; agradecer e dizer que a VOICE trabalha a parceria por serviço e que o tema será tratado com cuidado.",
+        "Registrar a conversa e o que foi pedido, sem valores combinados.",
+        "Levar ao dono como ideia ou proposta, citando a decisão pendente com o advogado (BIB-0105).",
+        "Lembrar que a regra ética do CAU/BR orienta arquitetos a recusar vantagem de fornecedor por especificação.",
+        "Enquanto não houver decisão, manter o relacionamento por serviço e retorno profissional.",
+        "Quando houver decisão, aplicar de forma igual a todos os parceiros e por escrito."
+      ],
+      "entregavel": "Registro de proposta ao dono com contexto e riscos, sem compromisso assumido.",
+      "erros_comuns": ["Prometer percentual informal", "Tratar parceiros de forma desigual", "Incluir o valor no preço sem transparência"]
+    },
+    {
+      "nome": "Previsão mensal de vendas",
+      "quando_usar": "Na última semana de cada mês para o mês seguinte.",
+      "passos": [
+        "Listar propostas abertas com valor, margem, data prevista e próximo passo.",
+        "Classificar em comprometido, melhor cenário e pipeline com critério escrito.",
+        "Aplicar a taxa de ganho histórica por faixa e origem.",
+        "Calcular cobertura e comparar com a necessidade.",
+        "Marcar riscos (decisor ausente, obra atrasada, concorrência).",
+        "Apresentar ao dono com ações para fechar a diferença e prospecção necessária."
+      ],
+      "entregavel": "Previsão de uma página com faixas, cobertura e plano para o gap.",
+      "erros_comuns": ["Contar oportunidade sem próximo passo", "Usar taxa de ganho de outro mercado", "Esquecer o efeito da sazonalidade"]
+    }
+  ],
+  "gatilhos_do_agente": [
+    {
+      "evento": "orcamento.criado",
+      "o_que_conferir": [
+        "Margem da versão e faixa na política (meta 35%, mínimo 30%, piso 25%).",
+        "Desconto implícito entre versões e se está dentro da autonomia comercial.",
+        "Se há briefing registrado e decisor econômico identificado.",
+        "Se o orçamento está em opções e fases e qual a fase da obra.",
+        "Se há arquiteto indicador e origem.",
+        "Condição de pagamento em relação à referência 50/40/10."
+      ],
+      "ferramentas_sugeridas": ["orcamento_do_veos", "analisar_orcamento", "margem_de_um_preco", "preco_pela_politica", "politica_financeira", "funil_comercial", "consultar_precedentes"],
+      "quando_alertar": "ATENCAO se a margem ficar entre 25% e 29,99%, ou se o desconto entre versões ultrapassar 2%, ou se a margem cair abaixo de 32% por desconto; CRITICO se a margem for abaixo de 25%, ou se houver versões sucessivas com margem decrescente sem justificativa registrada.",
+      "pergunta_ao_dono_se": "A proposta está abaixo do mínimo de margem, ou o cliente pediu condição de pagamento diferente da referência, ou a oportunidade é muito acima do ticket habitual."
+    },
+    {
+      "evento": "pedido.criado",
+      "o_que_conferir": [
+        "Se o pedido corresponde ao orçamento aprovado (escopo, valor, fases).",
+        "Se a condição de recebimento é a referência 50/40/10 ou há exceção aprovada.",
+        "Se o dossiê de passagem foi gerado para Operações e Financeiro.",
+        "Se há arquiteto indicador e origem registrados para atribuição.",
+        "Se há promessas fora do escopo na conversa de fechamento."
+      ],
+      "ferramentas_sugeridas": ["pedidos_e_recebiveis", "orcamento_do_veos", "funil_comercial", "indicadores_da_politica", "pendencias_e_agenda"],
+      "quando_alertar": "ATENCAO se o valor do pedido diferir do orçamento aprovado ou faltar o dossiê; CRITICO se o pedido tiver margem abaixo de 25% ou condição de pagamento alterada sem aprovação registrada.",
+      "pergunta_ao_dono_se": "O pedido tem exceção de margem, de pagamento ou de escopo que ainda não foi aprovada por você."
+    },
+    {
+      "evento": "cliente.criado",
+      "o_que_conferir": [
+        "Se a origem e o arquiteto indicador estão preenchidos.",
+        "Se há primeiro contato e prazo de resposta cumpridos.",
+        "Se o cliente já tem oportunidade aberta ou duplicidade de cadastro.",
+        "Se o arquiteto é parceiro conhecido e como está o relacionamento com ele."
+      ],
+      "ferramentas_sugeridas": ["base_comercial", "funil_comercial", "canais_e_cadencias", "metas_comerciais"],
+      "quando_alertar": "ATENCAO se não houver origem, ou se o cliente indicado por arquiteto A não tiver contato registrado em 1 dia útil; CRITICO se for indicação de arquiteto A sem resposta por mais de 2 dias úteis.",
+      "pergunta_ao_dono_se": "O cliente chegou por um arquiteto que você quer que seja atendido por você pessoalmente."
+    },
+    {
+      "evento": "email.problema",
+      "o_que_conferir": [
+        "O tipo (voltou, spam, descadastro, bloqueado) e o destinatário.",
+        "Se o e-mail era proposta, follow-up ou prospecção, e se o cliente corre risco de ficar sem a proposta.",
+        "Se o contato deve sair das cadências automáticas ou de lembretes.",
+        "Se o destinatário é arquiteto parceiro e qual o relacionamento."
+      ],
+      "ferramentas_sugeridas": ["canais_e_cadencias", "funil_comercial", "base_comercial", "saude_do_sistema"],
+      "quando_alertar": "ATENCAO se o e-mail que voltou continha proposta ou follow-up de oportunidade aberta; CRITICO se o destinatário for arquiteto A com spam, bloqueio ou descadastro, ou se uma proposta de valor alto não chegou.",
+      "pergunta_ao_dono_se": "Um cliente ou arquiteto importante não recebeu a proposta, ou pediu para não receber mais contato."
+    },
+    {
+      "evento": "contrato_suporte.criado",
+      "o_que_conferir": [
+        "Se o contrato nasceu de uma venda do projeto ou de ampliação e se a origem foi registrada.",
+        "Se o valor mensal cobre a carga de suporte prevista.",
+        "Se o arquiteto do projeto original foi informado.",
+        "Se há oportunidade de ampliação a ser registrada no funil."
+      ],
+      "ferramentas_sugeridas": ["contratos_de_suporte", "funil_comercial", "base_comercial", "equipe_e_horas"],
+      "quando_alertar": "ATENCAO se o contrato não tiver origem ou vínculo com o cliente e o projeto; sem alerta crítico típico.",
+      "pergunta_ao_dono_se": "O contrato sugere que o cliente quer ampliar o sistema e vale abrir uma oportunidade comercial."
+    },
+    {
+      "evento": "compra.criada",
+      "o_que_conferir": [
+        "Se a compra corresponde a pedido de venda com margem conhecida.",
+        "Se o custo de compra mudou em relação ao orçado e afeta a margem de propostas abertas.",
+        "Se há itens para propostas ainda não fechadas (compra antecipada de risco)."
+      ],
+      "ferramentas_sugeridas": ["estoque_e_compras", "pedidos_e_recebiveis", "margem_de_um_preco", "orcamento_do_veos"],
+      "quando_alertar": "ATENCAO se o custo real superar o orçado e reduzir a margem do pedido abaixo de 30%; CRITICO se levar abaixo de 25%.",
+      "pergunta_ao_dono_se": "O reajuste de custo exige renegociar com o cliente ou com o arquiteto antes do próximo pagamento."
+    }
+  ],
+  "decisoes_tipicas": [
+    {
+      "situacao": "Cliente pede 5% de desconto para fechar na semana.",
+      "criterio": "Perguntar o motivo, recalcular a margem e oferecer ajustes de escopo, fases ou pagamento primeiro. Se der desconto, trocar por contrapartida e respeitar a alçada (acima de 2% ou margem abaixo de 32% sai da autonomia comercial).",
+      "armadilha": "Ceder por medo de perder e esquecer o efeito na margem."
+    },
+    {
+      "situacao": "Arquiteto pede RT ou comissão para indicar.",
+      "criterio": "Não prometer. Registrar como proposta ao dono, com a decisão pendente com o advogado (BIB-0105). Manter a parceria por serviço. A regra ética do CAU orienta o arquiteto a recusar vantagem por especificação.",
+      "armadilha": "Acordo informal que cria passivo e desigualdade entre parceiros."
+    },
+    {
+      "situacao": "Proposta de alto valor com construtora e prazo apertado.",
+      "criterio": "Avaliar margem, capacidade de entrega, cronograma da obra e efeito no caixa antes de ir. Documentar premissas e exigir condição de pagamento compatível.",
+      "armadilha": "Aceitar volume que sufoca a operação e o caixa."
+    },
+    {
+      "situacao": "Cliente chega com a obra pronta e quer 'colocar automação'.",
+      "criterio": "Explicar limites e custos de retrofit, propor escopo viável e, se a margem não fecha, ajustar o preço de entrada ou declinar de forma educada.",
+      "armadilha": "Vender como se fosse infraestrutura antecipada e frustrar o cliente."
+    },
+    {
+      "situacao": "Só um dos cônjuges participa das reuniões.",
+      "criterio": "Combinar com o arquiteto uma apresentação com o casal antes de enviar a proposta. Sem decisor econômico presente, tratar a oportunidade como em risco.",
+      "armadilha": "Seguir orçando sem acesso ao decisor."
+    },
+    {
+      "situacao": "Dois orçamentos de integradores com preços muito diferentes.",
+      "criterio": "Comparar escopo e premissas, não só valor; pedir ao cliente e ao arquiteto os critérios de decisão; mostrar o que cada opção entrega em infraestrutura, programação e suporte.",
+      "armadilha": "Entrar em guerra de preço sem comparar escopo."
+    },
+    {
+      "situacao": "Oportunidade parada há mais de duas vezes o ciclo médio.",
+      "criterio": "Fazer uma última tentativa com informação nova e, se não houver retorno, fechar como perdida com motivo e retirar do cálculo da cobertura.",
+      "armadilha": "Manter no pipeline para parecer saudável."
+    },
+    {
+      "situacao": "Cliente quer mudar a condição de pagamento da referência 50/40/10.",
+      "criterio": "Levar a Finanças e ao dono com o impacto no caixa e na margem, e aceitar apenas com aprovação registrada e contrapartida.",
+      "armadilha": "Aceitar para fechar e criar descompasso entre recebimento e compras."
+    },
+    {
+      "situacao": "Arquiteto indica cliente que não tem perfil de projeto.",
+      "criterio": "Agradecer e atender com respeito; propor escopo que cabe ou orientar a outra solução, explicando o motivo ao arquiteto para preservar a relação.",
+      "armadilha": "Ignorar a indicação ou aceitar um projeto ruim para agradar."
+    }
+  ],
+  "perguntas_de_diagnostico": [
+    "Quantas oportunidades ganhamos nos últimos 30 e 90 dias e qual foi a taxa de ganho por origem e por faixa de ticket?",
+    "Qual a cobertura de pipeline qualificado em relação à meta, usando a nossa taxa de ganho real?",
+    "Quais propostas abertas não têm próximo passo com data?",
+    "Em que fase da obra entramos nas últimas 10 vendas e qual foi a margem de cada uma?",
+    "Quem é o decisor econômico em cada proposta e já falamos com ele?",
+    "O arquiteto é champion de verdade ou apenas nos passou o contato?",
+    "Qual a margem das propostas em aberto e quantas estão na faixa de atenção?",
+    "Que concessões demos nos últimos 90 dias e o que recebemos em troca?",
+    "Quais arquitetos indicaram nos últimos 90 dias e quais sumiram?",
+    "Quais motivos de perda se repetem e quando foi a última entrevista de perda?",
+    "O dossiê de passagem das últimas vendas chegou completo a Operações e Financeiro?",
+    "Quantas horas por semana o time dedica à prospecção ativa e qual o resultado?",
+    "Há algum pedido de RT ou comissão em aberto e o que já foi dito ao arquiteto?"
+  ],
+  "benchmarks": [
+    {
+      "indicador": "Taxa de ganho média B2B (todas as oportunidades e apenas qualificadas)",
+      "faixa": "21% em média e 29% para oportunidades qualificadas",
+      "fonte_url": "https://www.landbase.com/blog/win-rate-benchmarks-industry-deal-size-2026",
+      "observacao": "Agregador de fornecedor que cita outros fornecedores; amostra majoritariamente de software B2B. Páginas com datas inconsistentes. Uso como ordem de grandeza; calcular a taxa real da VOICE."
+    },
+    {
+      "indicador": "Taxa de ganho por origem do lead",
+      "faixa": "Indicação de parceiro 35% a 55%; pedido de demonstração 30% a 45%; download de conteúdo 15% a 25%; outbound baseado em sinal 15% a 25%; outbound frio 8% a 15%",
+      "fonte_url": "https://www.landbase.com/blog/win-rate-benchmarks-industry-deal-size-2026",
+      "observacao": "A página não informa a fonte desses números; é HIPÓTESE direcional. Reforça a prioridade de indicação de arquitetos, mas deve ser medida na VOICE."
+    },
+    {
+      "indicador": "Taxa de ganho por tamanho de negócio",
+      "faixa": "Menos de US$ 50 mil: 25% a 35%; US$ 50 mil a 250 mil: 18% a 28%; acima de US$ 250 mil: 12% a 22%",
+      "fonte_url": "https://www.landbase.com/blog/win-rate-benchmarks-industry-deal-size-2026",
+      "observacao": "A página atribui o recorte a um estudo de 847 empresas de SaaS B2B, sem ano. Valores em dólar e mercado diferente; só para entender que ticket maior tende a ter taxa menor."
+    },
+    {
+      "indicador": "Cobertura de pipeline necessária",
+      "faixa": "Cobertura = 1 dividido pela taxa de ganho (50% pede 2x; 33% pede 3x; 25% pede 4x; 20% pede 5x); 3x só serve quando a taxa é próxima de 33%",
+      "fonte_url": "https://www.salesloft.com/resources/blog/pipeline-coverage-ratio",
+      "observacao": "Regra de cálculo de fornecedor de software; recomenda descontar negócios parados por mais de duas vezes o ciclo médio. Aplicar a taxa real da VOICE."
+    },
+    {
+      "indicador": "Velocidade de resposta a leads",
+      "faixa": "Média de 42 horas para a primeira resposta e chance de qualificar cerca de 7 vezes maior com resposta em até 1 hora (HBR 2011)",
+      "fonte_url": "https://www.expertise.ai/stats/speed-to-lead-statistics",
+      "observacao": "Fonte secundária (página de fornecedor) que separa números verificados de folclore. Dados de leads web de empresas de outros setores, não de projetos residenciais de ticket alto."
+    },
+    {
+      "indicador": "Perfil Challenger entre os melhores vendedores de vendas complexas",
+      "faixa": "Quase 40% dos melhores vendedores de vendas complexas eram do perfil Challenger (estudo CEB/Gartner de 2011, cerca de 6.000 vendedores)",
+      "fonte_url": "https://resources.rework.com/libraries/pipeline-management/challenger-sale",
+      "observacao": "Número citado por um artigo de terceiro com base no estudo original; contexto de vendas B2B corporativas dos EUA. Não é meta da VOICE."
+    },
+    {
+      "indicador": "Ciclo de venda B2B de tecnologia",
+      "faixa": "6,5 meses (contra 4,9 meses em 2019), segundo fonte secundária citada por relatório de fornecedor",
+      "fonte_url": "https://www.trykondo.com/blog/b2b-sales-data-insights",
+      "observacao": "Dado de 2023 repassado por um relatório que cita outra fonte; setor de tecnologia B2B, não residencial. Útil apenas para lembrar que o ciclo longo exige prospecção constante."
+    },
+    {
+      "indicador": "Resposta típica a e-mail frio",
+      "faixa": "1% a 5%",
+      "fonte_url": "https://www.trykondo.com/blog/b2b-sales-data-insights",
+      "observacao": "O texto da página não cita fonte para esse número; é HIPÓTESE. Em prospecção personalizada de arquitetos, esperar variação; medir a taxa própria."
+    }
+  ],
+  "especifico_vertical": [
+    "O decisor econômico no residencial de alto padrão costuma ser o casal; a proposta deve ser apresentada com os dois e o arquiteto presentes, e o arquiteto é champion e influenciador, não o pagador.",
+    "A fase de entrada na obra é a principal variável de margem e de satisfação: antes da alvenaria a VOICE define infraestrutura e vende mais valor; depois, vira retrofit com custo e risco maiores.",
+    "O funil mede escritórios ativos, cafés técnicos e indicações por escritório antes de leads de cliente final, conforme o modelo de negócio declarado pelo fundador.",
+    "Atendimento ao cliente final protege a relação com o arquiteto: nunca passar por cima dele, informá-lo do andamento e creditar o escritório.",
+    "RT e comissão a arquitetos seguem decisão pendente com o advogado (BIB-0105). A regra ética do CAU/BR orienta o arquiteto a recusar valores de fornecedores por especificação; qualquer programa deve ser formalizado, transparente e igual para todos. Não é parecer jurídico.",
+    "A condição de recebimento de referência é 50/40/10, alinhada com Finanças; qualquer mudança é decisão do dono.",
+    "Margem em faixas: meta 35%, mínimo 30%, piso 25%. Entre 25% e 29,99% exige autorização expressa da direção; abaixo de 25% não é venda normal.",
+    "Propostas em fases (infraestrutura agora, equipamentos depois) reduzem a resistência de preço e protegem a margem do primeiro estágio.",
+    "O ciclo de venda segue o cronograma da obra e da construtora; amarrar o plano de ação mútuo às datas de elétrica, gesso e mobiliário.",
+    "Em Balneário Camboriú e litoral de SC, a alta temporada e as entregas de empreendimentos concentram demanda e agenda; planejar prospecção e propostas com antecedência e checar capacidade de entrega.",
+    "Base instalada: revisão anual, atualização e contrato de suporte geram receita e indicações; coordenar com Pós-venda antes de ofertar.",
+    "Prospecção de escritórios de arquitetura é B2B: usar contatos públicos, identificar-se, explicar o motivo e permitir recusa; respeitar descadastro e a LGPD."
+  ],
+  "repositorios_e_fontes": [
+    {
+      "nome": "anthropics/knowledge-work-plugins (plugin sales)",
+      "url": "https://github.com/anthropics/knowledge-work-plugins/tree/main/sales",
+      "tipo": "github",
+      "licenca": "Apache-2.0",
+      "o_que_aproveitei": "Mapa de 36 skills de vendas (preparação de ligação, pesquisa de conta, mapa de interessados, revisão de negócio, sinais de risco, plano de fechamento, tratamento de objeção, revisão de pipeline, higiene de CRM, previsão, revisão de ganhos e perdas, saúde de cliente) para conferir lacunas; usei como lista de temas.",
+      "observacao": "Li apenas as descrições das skills, não o conteúdo interno. Licença lida na página do repositório principal. Nada copiado."
+    },
+    {
+      "nome": "gtm-skills/gtm",
+      "url": "https://github.com/gtm-skills/gtm",
+      "tipo": "github",
+      "licenca": "MIT",
+      "o_que_aproveitei": "Organização por função, metodologia (MEDDPICC, SPIN, Challenger, Gap Selling, Sandler), fluxos de descoberta a proposta e biblioteca de objeções; inspirou os playbooks.",
+      "observacao": "Li a página inicial. Quantidades anunciadas pelo projeto não foram verificadas. Há conteúdo premium separado."
+    },
+    {
+      "nome": "louisblythe/Sales-Skills",
+      "url": "https://github.com/louisblythe/Sales-Skills",
+      "tipo": "github",
+      "licenca": "MIT (indicada no README; arquivo LICENSE não aberto)",
+      "o_que_aproveitei": "Estrutura em skills essenciais de vendas e processo (descoberta, objeções, negociação, pipeline, win/loss).",
+      "observacao": "Li a página inicial. Cerca de 80 das skills são de SDR com IA e bots, de pouca utilidade aqui. O próprio projeto diz ser fork do repositório de marketing de Corey Haines."
+    },
+    {
+      "nome": "vladar107/awesome-sales-engineer",
+      "url": "https://github.com/vladar107/awesome-sales-engineer",
+      "tipo": "github",
+      "licenca": "CC0-1.0",
+      "o_que_aproveitei": "Estrutura de seções (metodologias, descoberta, demonstração, objeções, prova de conceito) para conferir cobertura.",
+      "observacao": "Lista de links; não abri os recursos listados."
+    },
+    {
+      "nome": "coreyhaines31/marketingskills",
+      "url": "https://github.com/coreyhaines31/marketingskills",
+      "tipo": "github",
+      "licenca": "MIT",
+      "o_que_aproveitei": "Temas de prospecção, operações de receita, indicação e co-marketing para a interface marketing-vendas.",
+      "observacao": "Li a página principal, não cada skill."
+    },
+    {
+      "nome": "MEDDICC: quem criou o MEDDIC",
+      "url": "https://meddicc.com/resources/who-created-meddic",
+      "tipo": "artigo",
+      "licenca": "desconhecida (conteúdo comercial; apenas referenciado)",
+      "o_que_aproveitei": "Origem (criado em 1996 na PTC) e significado das letras M, E, D, D, P, I, C, C para a ficha de qualificação.",
+      "observacao": "Texto reescrito e adaptado ao residencial."
+    },
+    {
+      "nome": "Rework: The Challenger Sale",
+      "url": "https://resources.rework.com/libraries/pipeline-management/challenger-sale",
+      "tipo": "artigo",
+      "licenca": "desconhecida (conteúdo comercial; apenas referenciado)",
+      "o_que_aproveitei": "Os 5 perfis de vendedor e os três movimentos (ensinar, adaptar, assumir controle).",
+      "observacao": "Resumo de terceiros do livro de Dixon e Adamson (2011); não substitui a leitura do livro."
+    },
+    {
+      "nome": "Gong: Sandler Pain Funnel",
+      "url": "https://www.gong.io/blog/sandler-pain-funnel",
+      "tipo": "artigo",
+      "licenca": "desconhecida (conteúdo comercial; apenas referenciado)",
+      "o_que_aproveitei": "Sequência de perguntas do geral ao específico (objetivo, problema, impacto, emocional) para o briefing.",
+      "observacao": "Texto reescrito."
+    },
+    {
+      "nome": "Salesloft: razão de cobertura de pipeline",
+      "url": "https://www.salesloft.com/resources/blog/pipeline-coverage-ratio",
+      "tipo": "artigo",
+      "licenca": "desconhecida (conteúdo comercial; apenas referenciado)",
+      "o_que_aproveitei": "Cálculo da cobertura como inverso da taxa de ganho e cuidado com negócios parados.",
+      "observacao": "O endereço antigo da Clari redireciona para esta página."
+    },
+    {
+      "nome": "Salesforce: plano de ação mútuo",
+      "url": "https://www.salesforce.com/blog/sales/mutual-action-plan/",
+      "tipo": "artigo",
+      "licenca": "desconhecida (conteúdo comercial; apenas referenciado)",
+      "o_que_aproveitei": "Componentes do plano (objetivo, comitê de compra, datas ancoradas no cliente, entregas, resultados) adaptados ao cronograma da obra.",
+      "observacao": "Texto reescrito."
+    },
+    {
+      "nome": "Klue: como conduzir entrevistas de ganho e perda",
+      "url": "https://klue.com/blog/win-loss-interviews",
+      "tipo": "artigo",
+      "licenca": "desconhecida (conteúdo comercial; apenas referenciado)",
+      "o_que_aproveitei": "Entrevistador neutro, perguntas abertas, comprador falando a maior parte, confidencialidade e busca de padrões.",
+      "observacao": "Texto reescrito."
+    },
+    {
+      "nome": "Expertise AI: estatísticas de speed-to-lead",
+      "url": "https://www.expertise.ai/stats/speed-to-lead-statistics",
+      "tipo": "artigo",
+      "licenca": "desconhecida (conteúdo comercial; apenas referenciado)",
+      "o_que_aproveitei": "Separação entre números rastreáveis (HBR 2011, InsideSales 2007) e folclore sobre rapidez de resposta.",
+      "observacao": "Fonte secundária de fornecedor; originais não conferidos por mim."
+    },
+    {
+      "nome": "Landbase: benchmarks de taxa de ganho 2026",
+      "url": "https://www.landbase.com/blog/win-rate-benchmarks-industry-deal-size-2026",
+      "tipo": "artigo",
+      "licenca": "desconhecida (conteúdo comercial; apenas referenciado)",
+      "o_que_aproveitei": "Faixas de taxa de ganho por origem e por ticket, marcadas como HIPÓTESE direcional.",
+      "observacao": "Datas inconsistentes na página e fontes parcialmente não citadas."
+    },
+    {
+      "nome": "CAU/RS: o que fazer se oferecerem reserva técnica",
+      "url": "https://www.caurs.gov.br/perguntas-e-resposta/o-que-devo-fazer-se-me-oferecerem-reserva-tecnica/",
+      "tipo": "artigo",
+      "licenca": "desconhecida (conteúdo institucional; apenas referenciado)",
+      "o_que_aproveitei": "Orientação de que o código de ética do arquiteto veda receber valores de fornecedores por especificação (Resolução CAU/BR 052/2013).",
+      "observacao": "Não é parecer jurídico; a decisão sobre RT permanece com o dono e o advogado (BIB-0105)."
+    },
+    {
+      "nome": "CEDIA: departamento de aproximação com design e construção",
+      "url": "https://cedia.org/en-us/smart-home-professionals/news/cedia-creates-design-build-outreach-department-to-connect-members-to-architects-designers-and-builders/",
+      "tipo": "artigo",
+      "licenca": "desconhecida (comunicado institucional; apenas referenciado)",
+      "o_que_aproveitei": "Evidência de que a indústria de integração prioriza parceria com arquitetos, designers e construtoras.",
+      "observacao": "Sem números de mercado."
+    },
+    {
+      "nome": "Lei Geral de Proteção de Dados (Lei 13.709/2018) no Planalto",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm",
+      "tipo": "norma",
+      "licenca": "domínio público (texto legal)",
+      "o_que_aproveitei": "Bases legais, direitos do titular e transparência para cadências e prospecção B2B.",
+      "observacao": "Li parte do texto; não substitui orientação do advogado."
+    }
+  ]
+}

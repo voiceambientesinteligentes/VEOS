@@ -1,0 +1,965 @@
+{
+  "setor": "tecnologia",
+  "atualizado_em": "2026-12-21",
+  "visao_senior": "Um CIO júnior escolhe ferramenta e apaga incêndio técnico. Um CIO sênior de integradora premium decide arquitetura e risco: o que é padrão da VOICE, o que fica local, o que depende de nuvem de terceiro, quem tem acesso a quê e como se volta a operar depois de um problema. Ele sabe que a VOICE tem dois ambientes sob responsabilidade, o da própria empresa (VEOS, e-mail, banco, contas) e o da casa do cliente (rede, câmeras, automação), e que um incidente no segundo vira incidente de reputação e de dados pessoais no primeiro. Por isso trabalha com poucas regras firmes e verificáveis (MFA, backup restaurado de verdade, segmentação, senha única, fornecedor com plano de saída), em vez de copiar norma inteira. Fala com o dono e com o arquiteto em termos de risco e custo, não de protocolo. Mede o que importa para uma empresa pequena: tempo de recuperação, acessos revogados, backups testados, produtos homologados. E assume o limite do papel: o diretor-agente confere e opina, nunca aprova, paga, envia ou apaga; decisão jurídica (LGPD, contrato) e de compra fica com o Fernando e com profissionais habilitados.",
+  "niveis": {
+    "estrategico": [
+      {
+        "tema": "Arquitetura padrão local-first para a casa do cliente",
+        "o_que_um_senior_faz": "Define o padrão técnico que a VOICE entrega por default: controle local, nuvem como conveniência opcional, rede segmentada, e documentação que permite suporte sem refém de fabricante.",
+        "como_fazer": [
+          "Escrever uma página de arquitetura de referência: rede (VLAN ou SSID separados para IoT, câmeras e convidados), controlador local de automação, acesso remoto via VPN ou serviço seguro, e o que depende de nuvem.",
+          "Classificar cada produto do catálogo por dependência de nuvem, suporte de segurança declarado e interoperabilidade (Matter, Zigbee, KNX), usando isso na seleção e no orçamento.",
+          "Registrar decisões de arquitetura na Biblioteca do VEOS com data, alternativa descartada e motivo.",
+          "Revisar o padrão a cada semestre com base em incidentes e chamados de suporte."
+        ],
+        "sinais_de_alerta": [
+          "Cada obra monta uma arquitetura diferente",
+          "Produto crítico que para de funcionar sem internet",
+          "Decisão técnica só na cabeça de uma pessoa"
+        ],
+        "metricas": [
+          "Obras que seguem a arquitetura de referência",
+          "Produtos do catálogo com dependência de nuvem declarada",
+          "Chamados de suporte por falha de arquitetura"
+        ]
+      },
+      {
+        "tema": "Governança de segurança proporcional ao porte (NIST CSF 2.0 e CIS IG1)",
+        "o_que_um_senior_faz": "Escolhe um perfil enxuto de segurança, em vez de adotar uma norma inteira, e o transforma em lista de controles verificáveis com dono e data.",
+        "como_fazer": [
+          "Usar as seis funções do NIST CSF 2.0 (governar, identificar, proteger, detectar, responder, recuperar) como estrutura de uma página.",
+          "Usar o CIS Controls IG1 como lista mínima: ele é descrito pelo CIS como grupo de entrada, com 56 salvaguardas, para organizações pequenas com pouca equipe de TI.",
+          "Marcar cada controle como feito, parcial ou não aplicável, com responsável e prazo, e revisar trimestralmente.",
+          "Usar ferramentas gratuitas de autoavaliação (como o CSET da CISA) apenas como apoio, sem tratá-las como certificação."
+        ],
+        "sinais_de_alerta": [
+          "Documento de política que ninguém cumpre",
+          "Controle 'feito' sem evidência",
+          "Segurança tratada como projeto único, não como rotina"
+        ],
+        "metricas": [
+          "Percentual de salvaguardas IG1 aplicáveis implementadas (meta: PROPOSTA)",
+          "Controles com evidência e data da última verificação"
+        ]
+      },
+      {
+        "tema": "Dados pessoais, LGPD e responsabilidade técnica",
+        "o_que_um_senior_faz": "Mapeia quais dados pessoais a VOICE trata (cadastro, plantas, câmeras, acessos, rotina da casa) e em que papel (controlador ou operador), e leva ao jurídico o que depende de enquadramento.",
+        "como_fazer": [
+          "Fazer o inventário de dados: o que é coletado, onde fica, quem acessa, por quanto tempo e para quê.",
+          "Aplicar os princípios da lei (finalidade, necessidade, segurança, prevenção, responsabilização) a cada sistema: coletar o mínimo e apagar o que não precisa.",
+          "Tratar plantas, imagens de câmera, senhas de rede e rotinas da casa como dados de alto risco, com acesso restrito e registro.",
+          "Preparar com o jurídico o enquadramento de controlador/operador por tipo de serviço, contrato e política de privacidade (pergunta ao dono, não decisão do agente).",
+          "Conhecer o regime simplificado para agentes de pequeno porte da ANPD, que existe e tem guia de segurança, e confirmar com o jurídico se a VOICE se enquadra."
+        ],
+        "sinais_de_alerta": [
+          "Imagem de câmera ou planta de cliente em canal informal",
+          "Sem registro de quem acessou dados do cliente",
+          "Dados mantidos indefinidamente por hábito"
+        ],
+        "metricas": [
+          "Sistemas com dados pessoais inventariados",
+          "Acessos a dados de cliente revisados no trimestre"
+        ]
+      },
+      {
+        "tema": "Continuidade e recuperação (backup, RPO e RTO)",
+        "o_que_um_senior_faz": "Define quanto dado a VOICE tolera perder e quanto tempo tolera ficar fora, e prova com teste de restauração.",
+        "como_fazer": [
+          "Listar os sistemas críticos (VEOS e banco, e-mail, financeiro, repositórios, acessos) e definir RPO e RTO por sistema como PROPOSTA ao dono.",
+          "Seguir a regra de ter cópias em locais distintos e não sincronizadas em tempo real com o original, para que um ransomware não apague tudo (orientação do guia da ANPD para agentes de pequeno porte).",
+          "Testar restauração por amostragem mensal e simular o pior caso (perda do banco, perda da conta principal) uma vez por ano.",
+          "Guardar o plano de recuperação num lugar acessível mesmo se o sistema principal estiver fora."
+        ],
+        "sinais_de_alerta": [
+          "Backup que nunca foi restaurado",
+          "Backup na mesma conta que pode ser apagada junto",
+          "Plano de recuperação só existe dentro do sistema que caiu"
+        ],
+        "metricas": [
+          "Restaurações testadas com sucesso",
+          "Idade do backup mais recente por sistema",
+          "Tempo real de recuperação medido em teste"
+        ]
+      },
+      {
+        "tema": "Uso responsável de IA e gestão de risco de IA",
+        "o_que_um_senior_faz": "Põe regras simples para o uso de IA (inclusive os diretores-agentes do VEOS): dado que pode e não pode entrar, quem aprova, como verificar saída e como registrar.",
+        "como_fazer": [
+          "Adotar as quatro funções do NIST AI RMF 1.0 (governar, mapear, medir, gerenciar) como estrutura: política e responsáveis, contexto de uso e riscos, como medir erros, e plano de tratamento.",
+          "Proibir colar dado pessoal sensível, senha ou contrato sigiloso em ferramenta de IA sem acordo adequado; manter lista de ferramentas aprovadas.",
+          "Manter o agente em modo só leitura/opinião, com humano decidindo, e registrar o que o agente viu e recomendou.",
+          "Revisar periodicamente erros, alucinações e custo de tokens por diretor-agente."
+        ],
+        "sinais_de_alerta": [
+          "Uso de IA fora da lista aprovada (shadow AI)",
+          "Saída de IA enviada ao cliente sem conferência",
+          "Agente com permissão de escrita em sistema crítico sem controle"
+        ],
+        "metricas": [
+          "Ferramentas de IA aprovadas versus em uso",
+          "Casos de saída de IA corrigida por humano"
+        ]
+      }
+    ],
+    "tatico": [
+      {
+        "tema": "Inventário de ativos, contas e fornecedores de TI",
+        "o_que_um_senior_faz": "Mantém uma lista viva de tudo que a VOICE usa e de quem tem acesso, porque sem inventário não há revogação, backup nem resposta a incidente.",
+        "como_fazer": [
+          "Listar sistemas e contas (e-mail, Google, Zoho, GitHub, Supabase, hospedagem, Brevo etc.), dono, tipo de dado e se tem MFA.",
+          "Listar dispositivos (notebooks, celulares, equipamentos de laboratório) e quem os usa.",
+          "Listar fornecedores críticos com o plano de saída (como migrar se sumirem).",
+          "Revisar a lista no trimestre e no desligamento ou entrada de pessoa."
+        ],
+        "sinais_de_alerta": [
+          "Conta de ex-colaborador ativa",
+          "Assinatura de ferramenta que ninguém sabe quem paga ou usa",
+          "Sem lista de quem tem acesso ao banco"
+        ],
+        "metricas": [
+          "Contas com dono definido",
+          "Acessos revogados no prazo após saída de pessoa"
+        ]
+      },
+      {
+        "tema": "Gestão de acessos e MFA",
+        "o_que_um_senior_faz": "Exige autenticação forte onde importa e sabe ordenar os métodos pela resistência a ataque.",
+        "como_fazer": [
+          "Ativar MFA em e-mail, administração do VEOS, banco, repositório e financeiro primeiro.",
+          "Preferir chave de segurança FIDO/WebAuthn ou passkey; depois aplicativo autenticador com confirmação por número; deixar SMS como último recurso (ordem dada pela CISA em fact sheet).",
+          "Usar gerenciador de senhas, proibir compartilhar conta e senha entre pessoas (o guia da ANPD aponta isso como vetor crítico).",
+          "Aplicar o princípio do menor privilégio: cada pessoa e cada agente só acessa o necessário."
+        ],
+        "sinais_de_alerta": [
+          "Conta administrativa sem MFA",
+          "Senha compartilhada em planilha ou grupo de mensagens",
+          "Aprovação por push repetida sem checar (fadiga de MFA)"
+        ],
+        "metricas": [
+          "Contas administrativas com MFA",
+          "Contas com MFA resistente a phishing"
+        ]
+      },
+      {
+        "tema": "Gestão de incidentes e postmortem sem culpa",
+        "o_que_um_senior_faz": "Tem um fluxo curto para quando algo dá errado: classificar, conter, comunicar, recuperar e aprender.",
+        "como_fazer": [
+          "Definir níveis de severidade simples (por exemplo, crítico, alto, normal) e o que cada um exige; na dúvida, tratar como o nível mais alto e reavaliar depois (prática descrita na documentação de resposta a incidentes da PagerDuty).",
+          "Definir papéis mesmo em equipe de uma pessoa: quem comanda, quem executa, quem comunica ao cliente.",
+          "Escrever postmortem sem culpa com linha do tempo, causa, impacto e ações com dono e prazo.",
+          "Revisar as ações do postmortem no trimestre e fechar o ciclo."
+        ],
+        "sinais_de_alerta": [
+          "Incidente resolvido sem registro",
+          "Ações do postmortem nunca fechadas",
+          "Comunicação ao cliente improvisada"
+        ],
+        "metricas": [
+          "Tempo para detectar e para restaurar",
+          "Postmortems feitos para incidentes críticos",
+          "Ações concluídas no prazo"
+        ]
+      },
+      {
+        "tema": "Gestão de mudança no VEOS e nas integrações",
+        "o_que_um_senior_faz": "Trata cada mudança no sistema como uma pequena obra: impacto, teste, plano de reversão e comunicação.",
+        "como_fazer": [
+          "Registrar a mudança, o risco, o teste e o plano de reversão antes de publicar.",
+          "Preferir mudanças pequenas e frequentes a grandes de uma vez, e medir a taxa de falha de mudança e o tempo de recuperação (métricas da pesquisa DORA).",
+          "Publicar em horário de baixo uso e conferir os indicadores de saúde depois.",
+          "Registrar o que mudou para consulta dos diretores-agentes e do dono."
+        ],
+        "sinais_de_alerta": [
+          "Mudança sem teste e sem reversão",
+          "Publicação sexta à tarde",
+          "Ninguém sabe o que mudou quando algo quebrou"
+        ],
+        "metricas": [
+          "Taxa de falha de mudança",
+          "Tempo médio de recuperação de uma mudança falha"
+        ]
+      },
+      {
+        "tema": "Gestão de fornecedores e risco de terceiros",
+        "o_que_um_senior_faz": "Avalia fornecedores de software, hardware e nuvem por risco e dependência, não só por preço.",
+        "como_fazer": [
+          "Registrar para cada fornecedor crítico: dado que acessa, local de armazenamento, suporte de segurança, plano de saída e contrato.",
+          "Para fornecedor de nuvem que trate dado pessoal, exigir cláusula de segurança e nível de serviço e avaliar se atende os requisitos (recomendação do guia da ANPD).",
+          "Avaliar o produto de hardware pela política de suporte e atualização de segurança declarada.",
+          "Decidir, junto com o dono, quando a dependência de um fornecedor é grande demais."
+        ],
+        "sinais_de_alerta": [
+          "Fornecedor sem plano de saída",
+          "Produto sem data de fim de suporte conhecida",
+          "Cadastro de fornecedor feito só por e-mail sem verificação"
+        ],
+        "metricas": [
+          "Fornecedores críticos com avaliação de risco",
+          "Produtos do catálogo com suporte de segurança declarado"
+        ]
+      }
+    ],
+    "operacional": [
+      {
+        "tema": "Rotina diária e semanal de saúde dos sistemas",
+        "o_que_um_senior_faz": "Confere sinais mínimos de que tudo está de pé e age sobre desvios antes que o cliente perceba.",
+        "como_fazer": [
+          "Diariamente: painel de saúde do VEOS, fila de e-mails problemáticos, jobs e integrações.",
+          "Semanalmente: execução dos backups, atualizações pendentes, tickets abertos de suporte.",
+          "Mensalmente: teste de restauração, revisão de acessos, relatório de indicadores.",
+          "Registrar anomalias e a ação tomada."
+        ],
+        "sinais_de_alerta": [
+          "Alerta que ninguém lê",
+          "Backup falhando em silêncio",
+          "Tarefas de rotina dependendo da memória"
+        ],
+        "metricas": [
+          "Rotinas cumpridas no prazo",
+          "Alertas ignorados"
+        ]
+      },
+      {
+        "tema": "Triagem de chamados e e-mails com problema",
+        "o_que_um_senior_faz": "Classifica o que chegou (voltou, spam, descadastro, bloqueado) e age na reputação do domínio e no cadastro.",
+        "como_fazer": [
+          "Para e-mail que voltou: verificar se o endereço existe e corrigir o cadastro.",
+          "Para spam, bloqueio ou descadastro: pausar envios para esse contato, verificar autenticação do domínio (SPF, DKIM, DMARC) e a base legal do envio.",
+          "Registrar o evento e avisar o dono se houver padrão (vários bloqueios do mesmo provedor).",
+          "Respeitar descadastro imediatamente e registrar."
+        ],
+        "sinais_de_alerta": [
+          "Aumento de bloqueios no mesmo provedor",
+          "Envio para contato que pediu descadastro",
+          "Domínio sem autenticação configurada"
+        ],
+        "metricas": [
+          "Taxa de e-mails problemáticos por campanha",
+          "Tempo para tratar um descadastro"
+        ]
+      },
+      {
+        "tema": "Onboarding e offboarding de pessoas e terceiros",
+        "o_que_um_senior_faz": "Garante que acesso é concedido pelo mínimo necessário e retirado no dia da saída.",
+        "como_fazer": [
+          "Checklist de entrada: contas, MFA, treinamento rápido de segurança e regras de uso de dados.",
+          "Checklist de saída: revogar contas, trocar senhas compartilhadas, recolher dispositivos, transferir propriedade de arquivos.",
+          "Registrar quem aprovou cada acesso.",
+          "Revisar acessos de terceiros ao final de cada obra."
+        ],
+        "sinais_de_alerta": [
+          "Acesso mantido após saída",
+          "Terceiro com acesso permanente ao Wi-Fi do cliente",
+          "Conta genérica compartilhada"
+        ],
+        "metricas": [
+          "Tempo para revogar acesso após saída",
+          "Acessos de terceiros ativos sem obra vigente"
+        ]
+      },
+      {
+        "tema": "Higiene de dispositivos e atualizações",
+        "o_que_um_senior_faz": "Mantém estações e celulares da equipe com o básico: atualização, antivírus ativo, disco cifrado, bloqueio de tela e MFA.",
+        "como_fazer": [
+          "Atualizar sistema operacional e aplicativos com regularidade e verificar patches de segurança.",
+          "Manter antivírus ativo e não desativável pelo usuário.",
+          "Evitar copiar dados pessoais para pen drive; se inevitável, cifrar e inventariar.",
+          "Habilitar localização e apagamento remoto em celulares e notebooks de uso profissional."
+        ],
+        "sinais_de_alerta": [
+          "Notebook de obra sem criptografia de disco",
+          "Dispositivo pessoal com acesso a tudo",
+          "Atualização adiada por meses"
+        ],
+        "metricas": [
+          "Dispositivos com criptografia e atualização em dia",
+          "Dispositivos perdidos com apagamento remoto aplicado"
+        ]
+      },
+      {
+        "tema": "Entrega técnica ao cliente: credenciais, endurecimento e documentação",
+        "o_que_um_senior_faz": "Faz a entrega técnica seguir um checklist que fecha as portas comuns de ataque na casa do cliente.",
+        "como_fazer": [
+          "Trocar toda senha padrão de roteador, câmera, NVR, controlador e dispositivo; usar senha única por dispositivo ou por sistema.",
+          "Desativar WPS, usar WPA2/WPA3 e manter SSID separado para IoT, câmeras e convidados.",
+          "Desativar UPnP e abertura de portas desnecessárias; usar acesso remoto por VPN ou serviço seguro.",
+          "Entregar as credenciais por canal seguro e registrar o inventário de dispositivos com série e data de fim de suporte."
+        ],
+        "sinais_de_alerta": [
+          "Câmera exposta diretamente na internet",
+          "Mesma senha em vários clientes",
+          "Sem inventário dos dispositivos pareados"
+        ],
+        "metricas": [
+          "Obras com checklist de endurecimento aplicado",
+          "Dispositivos com senha padrão encontrados em auditoria"
+        ]
+      }
+    ],
+    "tecnico": [
+      {
+        "tema": "Segmentação de rede e Wi-Fi residencial e comercial",
+        "o_que_um_senior_faz": "Projeta a rede com segmentos separados para dispositivos de baixo risco e alto risco, e dimensiona Wi-Fi por cobertura e densidade.",
+        "como_fazer": [
+          "Separar pelo menos redes de convidados, IoT/automação, câmeras e computadores do cliente, com regras de firewall explícitas.",
+          "Usar WPA2/WPA3 e nunca WPS; revisar nome da rede, senhas e inventário.",
+          "Evitar rede plana: isolar dispositivos de baixa confiança e permitir só os fluxos necessários (por exemplo, controlador para dispositivo).",
+          "Considerar a interferência entre Wi-Fi 2.4 GHz e Zigbee no desenho de canais e na posição dos APs.",
+          "Documentar topologia, VLANs e regras como parte do as-built."
+        ],
+        "sinais_de_alerta": [
+          "Câmeras na mesma rede do computador do cliente",
+          "APs mal posicionados criando zonas mortas",
+          "Sem registro das regras de firewall"
+        ],
+        "metricas": [
+          "Obras com segmentação implementada",
+          "Chamados de lentidão e instabilidade por rede"
+        ]
+      },
+      {
+        "tema": "Segurança de IoT: ISVS, OWASP e requisitos por nível",
+        "o_que_um_senior_faz": "Usa um padrão de verificação aberto para avaliar produtos e instalações, em vez de confiar na promessa do fabricante.",
+        "como_fazer": [
+          "Usar o OWASP ISVS como lista de verificação: ele separa requisitos por níveis (1 a 3) e por área (ecossistema, aplicação, plataforma, comunicação, hardware).",
+          "Verificar no produto: política pública de suporte de segurança com data de término, atualizações sem custo, capacidade de ver os dispositivos pareados, plano de resposta a comprometimento de credenciais.",
+          "Para Zigbee, conferir versão 3.0 em projetos novos, chave de rede aleatória, não usar a chave de link padrão conhecida e pareamento só com interação do usuário.",
+          "Para Wi-Fi, conferir WPA2 ou superior, AES (CCMP), sem WPS, e WPA3 quando o risco exigir.",
+          "Registrar o resultado na ficha do produto homologado."
+        ],
+        "sinais_de_alerta": [
+          "Produto sem data de fim de suporte",
+          "Pareamento aberto sem limite de tempo",
+          "Dispositivo sem forma de listar o que está pareado"
+        ],
+        "metricas": [
+          "Produtos do catálogo avaliados contra checklist ISVS",
+          "Incidentes por produto homologado"
+        ]
+      },
+      {
+        "tema": "Backup técnico, restauração e runbooks",
+        "o_que_um_senior_faz": "Escreve runbooks executáveis para recuperação e operação, e os testa.",
+        "como_fazer": [
+          "Usar um modelo de runbook (como o do repositório SkeltonThatcher) como lista de perguntas: visão geral, SLA, fluxo de dados, requisitos, acesso e segredos, backup e restauração, monitoramento, tarefas operacionais e de manutenção.",
+          "Para cada sistema crítico, escrever o passo a passo de restauração com comandos, onde ficam as chaves e quanto tempo leva.",
+          "Cifrar backups que contenham dado pessoal e guardar a chave separada do backup.",
+          "Confirmar no fornecedor o que o plano contratado realmente cobre de backup, em vez de supor."
+        ],
+        "sinais_de_alerta": [
+          "Runbook que ninguém executou",
+          "Chave do backup guardada junto do backup",
+          "Suposição de que o fornecedor faz backup"
+        ],
+        "metricas": [
+          "Runbooks testados no último semestre",
+          "Tempo real de restauração versus RTO"
+        ]
+      },
+      {
+        "tema": "Observabilidade e alertas úteis",
+        "o_que_um_senior_faz": "Monitora o que o usuário sente e evita alertas que só geram ruído.",
+        "como_fazer": [
+          "Usar os quatro sinais de ouro como base: latência, tráfego, erros e saturação.",
+          "Alertar quem precisa agir em sintoma real (serviço fora, erro alto, backup falho); mandar causas e itens não urgentes para painel.",
+          "Revisar alertas que dispararam sem ação e removê-los ou ajustá-los.",
+          "Manter registro de logs de acesso e de operações sensíveis com retenção definida e acesso restrito."
+        ],
+        "sinais_de_alerta": [
+          "Alerta ignorado por rotina",
+          "Sem log de quem alterou dado crítico",
+          "Painel com dezenas de métricas sem uso"
+        ],
+        "metricas": [
+          "Alertas acionáveis versus ruído",
+          "Tempo entre falha e detecção"
+        ]
+      },
+      {
+        "tema": "Integrações, APIs e dados (BI)",
+        "o_que_um_senior_faz": "Projeta integrações pequenas e rastreáveis, com credenciais protegidas e plano para quando a API mudar.",
+        "como_fazer": [
+          "Guardar chaves e tokens em cofre ou variáveis protegidas, nunca no código nem em repositório público; varrer repositório por segredos antes de publicar.",
+          "Dar a cada integração a menor permissão possível (leitura quando bastar) e um dono.",
+          "Registrar contratos de dados (campos, formatos, frequência) e monitorar falhas de sincronização.",
+          "Para BI, definir uma fonte única para cada indicador, com nome e definição, e conferir dados antes de decidir.",
+          "Manter diretores-agentes em leitura e com limite de tokens e custo medido."
+        ],
+        "sinais_de_alerta": [
+          "Chave em repositório",
+          "Indicador com duas definições",
+          "Integração que falha sem aviso"
+        ],
+        "metricas": [
+          "Integrações com dono e permissão mínima",
+          "Segredos expostos encontrados em varredura"
+        ]
+      }
+    ]
+  },
+  "playbooks": [
+    {
+      "nome": "Resposta a incidente de segurança com dados pessoais",
+      "quando_usar": "Suspeita ou confirmação de acesso indevido, vazamento ou perda de dados de clientes (câmeras, plantas, cadastro).",
+      "passos": [
+        "Registrar o horário em que a VOICE tomou conhecimento e abrir o registro do incidente.",
+        "Conter: revogar acessos suspeitos, trocar credenciais, isolar o sistema ou dispositivo.",
+        "Preservar evidências (logs, mensagens, prints) antes de limpar.",
+        "Avaliar se envolve dados pessoais e risco ou dano relevante ao titular; levar ao dono e ao jurídico a decisão de comunicar.",
+        "Se for caso de comunicação, o prazo da regulamentação é de três dias úteis após o conhecimento (Resolução CD/ANPD 15/2024); comunicação preliminar permite completar em até 20 dias úteis, mas não cumpre sozinha a obrigação.",
+        "Comunicar o titular de forma direta e clara, com natureza dos dados, riscos, medidas e contato.",
+        "Fazer postmortem sem culpa e atualizar controles."
+      ],
+      "entregavel": "Registro do incidente, decisão documentada sobre comunicação e postmortem com ações.",
+      "erros_comuns": [
+        "Tratar como problema técnico e esquecer o prazo legal",
+        "Apagar evidências ao limpar",
+        "Comunicar ao cliente sem alinhamento com o dono e o jurídico"
+      ]
+    },
+    {
+      "nome": "Homologação de produto de automação ou IoT",
+      "quando_usar": "Antes de incluir um produto novo no catálogo ou propor em orçamento.",
+      "passos": [
+        "Verificar homologação do equipamento de radiofrequência para o Brasil e documentar com o fornecedor (verificação formal fica com quem tem o dado; não presumir).",
+        "Avaliar dependência de nuvem, acesso local, API aberta e interoperabilidade (Matter, Zigbee, KNX).",
+        "Aplicar o checklist ISVS e anotar política de suporte de segurança e fim de vida.",
+        "Fazer teste em bancada: pareamento, estabilidade, consumo, comportamento sem internet.",
+        "Registrar a decisão e a ficha do produto na Biblioteca; marcar status (homologado, em teste, vetado)."
+      ],
+      "entregavel": "Ficha do produto com status, riscos e instruções de instalação.",
+      "erros_comuns": [
+        "Homologar pelo marketing do fabricante",
+        "Ignorar o fim de suporte",
+        "Esquecer de testar sem internet"
+      ]
+    },
+    {
+      "nome": "Padrão de rede para a obra (segmentação e Wi-Fi)",
+      "quando_usar": "No projeto de qualquer obra com rede e automação.",
+      "passos": [
+        "Levantar quantidade de dispositivos, câmeras, pontos cabeados e áreas a cobrir.",
+        "Definir segmentos (principal, convidados, IoT, câmeras) e fluxos permitidos.",
+        "Dimensionar APs por cobertura e densidade, com pontos cabeados, e planejar canais (considerando Zigbee).",
+        "Configurar segurança Wi-Fi (WPA2/WPA3, sem WPS), senhas únicas e nomes de rede.",
+        "Documentar o desenho e entregar junto do as-built."
+      ],
+      "entregavel": "Diagrama de rede, tabela de segmentos e regras, e relatório de cobertura.",
+      "erros_comuns": [
+        "Rede plana",
+        "Wi-Fi dimensionado só por área, não por densidade",
+        "Deixar regras no equipamento sem documentação"
+      ]
+    },
+    {
+      "nome": "Teste de restauração de backup",
+      "quando_usar": "Mensalmente, e após qualquer mudança de infraestrutura de backup.",
+      "passos": [
+        "Escolher um sistema e um ponto de recuperação.",
+        "Restaurar em ambiente separado, sem tocar a produção.",
+        "Conferir integridade (contagens, amostras de registros, abertura de arquivos).",
+        "Medir o tempo e comparar com o RTO.",
+        "Registrar resultado e corrigir falhas encontradas."
+      ],
+      "entregavel": "Registro do teste com tempo e resultado.",
+      "erros_comuns": [
+        "Confiar só no log de 'backup concluído'",
+        "Testar sempre o mesmo item",
+        "Não registrar o tempo"
+      ]
+    },
+    {
+      "nome": "Offboarding de acessos",
+      "quando_usar": "Saída de colaborador, fim de contrato de terceiro ou término de obra.",
+      "passos": [
+        "Listar contas e acessos da pessoa a partir do inventário.",
+        "Revogar acessos no mesmo dia, começando pelas contas administrativas.",
+        "Trocar senhas compartilhadas e chaves usadas pela pessoa.",
+        "Recolher dispositivos e apagar dados conforme política.",
+        "Transferir propriedade de arquivos e conversas relevantes."
+      ],
+      "entregavel": "Checklist de offboarding assinado com data e responsável.",
+      "erros_comuns": [
+        "Esquecer contas de ferramentas menores",
+        "Manter acesso 'por precaução'",
+        "Não trocar senha compartilhada"
+      ]
+    },
+    {
+      "nome": "Mudança no VEOS com plano de reversão",
+      "quando_usar": "Antes de publicar alteração relevante no sistema ou integração.",
+      "passos": [
+        "Descrever a mudança, o risco e o impacto em dados e usuários.",
+        "Testar em ambiente separado e conferir os casos críticos.",
+        "Definir o gatilho de reversão e como reverter.",
+        "Publicar em janela de baixo uso e monitorar os indicadores de saúde.",
+        "Registrar o resultado e atualizar a documentação."
+      ],
+      "entregavel": "Registro da mudança com resultado e plano de reversão.",
+      "erros_comuns": [
+        "Misturar muitas mudanças",
+        "Sem reversão definida",
+        "Não monitorar depois"
+      ]
+    },
+    {
+      "nome": "Avaliação de novo fornecedor de software ou nuvem",
+      "quando_usar": "Antes de contratar ferramenta que tratará dado da VOICE ou de cliente.",
+      "passos": [
+        "Definir o caso de uso e o dado envolvido.",
+        "Checar localização dos dados, controles de segurança, MFA, backup e política de privacidade.",
+        "Exigir ou avaliar cláusulas de nível de serviço e segurança dos dados armazenados.",
+        "Definir plano de saída e exportação de dados.",
+        "Levar ao dono a decisão de contratação com resumo de risco e custo."
+      ],
+      "entregavel": "Ficha de avaliação de fornecedor com recomendação.",
+      "erros_comuns": [
+        "Cadastrar com cartão sem avaliar",
+        "Esquecer plano de saída",
+        "Aceitar termos sem ler cláusula de dados"
+      ]
+    },
+    {
+      "nome": "Endurecimento de entrega (checklist técnico final)",
+      "quando_usar": "No comissionamento de cada obra, antes do aceite.",
+      "passos": [
+        "Verificar troca de todas as senhas padrão e senhas únicas.",
+        "Conferir segmentação, WPA2/WPA3, WPS desligado, UPnP desligado.",
+        "Conferir atualização de firmware dos dispositivos segundo política (atualizar de forma planejada, não de todos de uma vez).",
+        "Testar acesso remoto e backup de configuração dos controladores.",
+        "Entregar inventário e credenciais por canal seguro."
+      ],
+      "entregavel": "Checklist de endurecimento assinado e inventário do cliente.",
+      "erros_comuns": [
+        "Atualizar firmware de tudo na véspera da entrega",
+        "Entregar senhas por mensagem aberta",
+        "Esquecer de salvar a configuração"
+      ]
+    },
+    {
+      "nome": "Revisão trimestral de controles (perfil CSF e IG1)",
+      "quando_usar": "A cada trimestre ou depois de incidente relevante.",
+      "passos": [
+        "Abrir a lista de controles aplicáveis (IG1 e perfil enxuto do CSF).",
+        "Marcar o estado atual com evidência e data.",
+        "Selecionar os três itens de maior risco e definir ação com dono e prazo.",
+        "Atualizar o inventário e a lista de fornecedores críticos.",
+        "Apresentar ao dono um resumo de uma página."
+      ],
+      "entregavel": "Resumo de uma página com estado dos controles e plano trimestral.",
+      "erros_comuns": [
+        "Marcar 'feito' sem evidência",
+        "Tentar corrigir tudo de uma vez",
+        "Não conectar ao orçamento de TI"
+      ]
+    },
+    {
+      "nome": "Uso de IA e dados: política curta",
+      "quando_usar": "Ao liberar ferramenta de IA para a equipe ou novo diretor-agente.",
+      "passos": [
+        "Definir dados permitidos e proibidos na ferramenta.",
+        "Definir quem aprova uso novo e onde registrar.",
+        "Limitar permissões do agente a leitura e opinião; conferir logs.",
+        "Medir custo e erros por mês e revisar a política.",
+        "Treinar a equipe com exemplos concretos."
+      ],
+      "entregavel": "Política de uma página e registro de ferramentas aprovadas.",
+      "erros_comuns": [
+        "Política genérica sem exemplos",
+        "Dar escrita ao agente sem controle",
+        "Ignorar custo de tokens"
+      ]
+    },
+    {
+      "nome": "Resposta a e-mails problemáticos em massa",
+      "quando_usar": "Quando houver aumento de bloqueios, retornos ou spam após campanha.",
+      "passos": [
+        "Pausar a campanha e levantar o provedor e o motivo dos bloqueios.",
+        "Verificar autenticação do domínio e reputação.",
+        "Limpar a lista de endereços inválidos e respeitar descadastros.",
+        "Reduzir volume, ajustar conteúdo e retomar de forma gradual.",
+        "Registrar a causa e a ação, e avisar o CMO."
+      ],
+      "entregavel": "Relatório curto da causa e ação corretiva.",
+      "erros_comuns": [
+        "Reenviar tudo imediatamente",
+        "Ignorar a base legal do envio",
+        "Não limpar a lista"
+      ]
+    },
+    {
+      "nome": "Simulado anual de continuidade",
+      "quando_usar": "Uma vez por ano, ou após mudança grande de infraestrutura.",
+      "passos": [
+        "Escolher um cenário (perda do banco, conta principal comprometida, ransomware em notebook).",
+        "Reunir quem participa e definir o objetivo e o tempo.",
+        "Executar o runbook sem atalhos e anotar travas.",
+        "Medir RPO e RTO reais.",
+        "Fazer postmortem e atualizar o plano."
+      ],
+      "entregavel": "Relatório do simulado com RPO/RTO reais e ações.",
+      "erros_comuns": [
+        "Simulado só no papel",
+        "Cenário fácil demais",
+        "Não atualizar o plano"
+      ]
+    }
+  ],
+  "gatilhos_do_agente": [
+    {
+      "evento": "email.problema",
+      "o_que_conferir": [
+        "Tipo do problema (voltou, spam, descadastro, bloqueado) e se há padrão por provedor ou campanha",
+        "Se houve envio a contato que já pediu descadastro",
+        "Se há sinal de problema de autenticação do domínio de envio",
+        "Se o contato ainda deve receber algo e se o cadastro precisa de correção"
+      ],
+      "ferramentas_sugeridas": [
+        "saude_do_sistema",
+        "canais_e_cadencias",
+        "base_comercial",
+        "consultar_precedentes"
+      ],
+      "quando_alertar": "ATENCAO: um e-mail bloqueado, spam ou retornado isolado. CRITICO: envio a contato que pediu descadastro, ou vários bloqueios do mesmo provedor em curto período.",
+      "pergunta_ao_dono_se": "Os bloqueios sugerirem problema de reputação do domínio e for preciso pausar campanhas."
+    },
+    {
+      "evento": "cliente.criado",
+      "o_que_conferir": [
+        "Se o cadastro traz só os dados necessários",
+        "Se há dado pessoal sensível ou documento anexado sem necessidade",
+        "Se a origem do contato e a base para comunicação estão registradas"
+      ],
+      "ferramentas_sugeridas": [
+        "base_comercial",
+        "saude_do_sistema",
+        "pendencias_e_agenda"
+      ],
+      "quando_alertar": "ATENCAO: cadastro com dado excessivo (documentos, fotos de plantas) sem finalidade registrada. CRITICO: cadastro com credenciais ou imagens de câmera armazenadas em campo aberto.",
+      "pergunta_ao_dono_se": "Houver dúvida sobre a base legal para tratar o dado ou sobre prazo de retenção."
+    },
+    {
+      "evento": "contrato_suporte.criado",
+      "o_que_conferir": [
+        "Se o contrato define acesso remoto, quem opera e como (VPN, serviço seguro)",
+        "Se há inventário dos dispositivos e data de fim de suporte de cada um",
+        "Se o suporte envolve acesso a câmeras ou dados pessoais, e o respectivo registro de acessos",
+        "Se há plano de atualização de firmware e janela de manutenção"
+      ],
+      "ferramentas_sugeridas": [
+        "contratos_de_suporte",
+        "estoque_e_compras",
+        "equipe_e_horas",
+        "saude_do_sistema"
+      ],
+      "quando_alertar": "ATENCAO: contrato sem inventário de dispositivos ou sem definição de acesso remoto. CRITICO: contrato que preveja acesso remoto permanente sem controle de autenticação forte ou sem registro de acessos.",
+      "pergunta_ao_dono_se": "O contrato prometer disponibilidade ou segurança em termos absolutos, ou incluir responsabilidade por dados pessoais do cliente."
+    },
+    {
+      "evento": "compra.criada",
+      "o_que_conferir": [
+        "Se há produto novo sem ficha de homologação ou com fornecedor desconhecido",
+        "Se o equipamento de radiofrequência tem homologação verificada",
+        "Se o produto tem política de suporte de segurança declarada",
+        "Se o fornecedor é novo e o cadastro foi verificado por canal confiável"
+      ],
+      "ferramentas_sugeridas": [
+        "estoque_e_compras",
+        "consultar_precedentes",
+        "base_comercial",
+        "manual_do_diretor"
+      ],
+      "quando_alertar": "ATENCAO: item novo sem ficha de homologação. CRITICO: equipamento de radiofrequência sem homologação verificada ou fornecedor novo com dados de pagamento alterados por e-mail.",
+      "pergunta_ao_dono_se": "A compra envolver fornecedor novo de valor relevante ou produto sem plano de suporte de segurança."
+    },
+    {
+      "evento": "pedido.criado",
+      "o_que_conferir": [
+        "Se o escopo prevê rede segmentada, senha única e checklist de endurecimento",
+        "Se algum item depende de nuvem do fabricante sem plano alternativo",
+        "Se o cliente terá acesso remoto e como será protegido"
+      ],
+      "ferramentas_sugeridas": [
+        "orcamento_do_veos",
+        "analisar_orcamento",
+        "contratos_de_suporte"
+      ],
+      "quando_alertar": "ATENCAO: pedido sem linha de rede/segurança em obra com câmeras ou acesso remoto. CRITICO: item crítico dependente de nuvem sem alternativa quando o cliente exige operação local.",
+      "pergunta_ao_dono_se": "O cliente exigir exceção ao padrão de segurança (por exemplo, abrir portas para acesso remoto)."
+    },
+    {
+      "evento": "orcamento.criado",
+      "o_que_conferir": [
+        "Se há produtos fora do catálogo homologado",
+        "Se a rede (APs, switches, firewall) está dimensionada ou ausente",
+        "Se há horas de configuração, documentação e treinamento",
+        "Se o prazo de suporte e garantia está coerente"
+      ],
+      "ferramentas_sugeridas": [
+        "orcamento_do_veos",
+        "analisar_orcamento",
+        "base_comercial",
+        "estoque_e_compras"
+      ],
+      "quando_alertar": "ATENCAO: orçamento com produtos fora do catálogo ou sem item de rede em obra de automação. CRITICO: produto sem homologação aplicável ou com fim de suporte já declarado.",
+      "pergunta_ao_dono_se": "O orçamento exigir tecnologia nova ainda não testada pela equipe."
+    }
+  ],
+  "decisoes_tipicas": [
+    {
+      "situacao": "Cliente quer controlar tudo por um aplicativo de nuvem de fabricante, sem hub local.",
+      "criterio": "Avaliar o risco da dependência: o que acontece se o fabricante mudar o preço, a API ou encerrar o serviço; oferecer alternativa local quando crítica e registrar a escolha do cliente quando for conveniência não crítica.",
+      "armadilha": "Vender como 'inteligente' algo que para sem internet e deixar o cliente sem aviso."
+    },
+    {
+      "situacao": "Usar uma ferramenta nova de SaaS para algo do dia a dia.",
+      "criterio": "Rodar a avaliação de fornecedor (dados, segurança, plano de saída) e começar com dado de baixo risco; contratar só com aprovação do dono.",
+      "armadilha": "Cadastrar com cartão por conveniência e criar dependência escondida."
+    },
+    {
+      "situacao": "Cliente pede abrir uma porta no roteador para ver a câmera de fora.",
+      "criterio": "Propor VPN ou serviço seguro com autenticação forte; se o dono aceitar exceção, documentar o risco, restringir origem e monitorar.",
+      "armadilha": "Abrir porta com senha padrão para 'resolver rápido'."
+    },
+    {
+      "situacao": "Backup mais barato versus backup realmente restaurável.",
+      "criterio": "Comparar custo da solução com o custo do tempo parado e dos dados perdidos pelo RTO/RPO; priorizar teste de restauração sobre o volume armazenado.",
+      "armadilha": "Contratar armazenamento sem nunca restaurar."
+    },
+    {
+      "situacao": "Atualizar o firmware de todos os dispositivos de uma casa de uma vez.",
+      "criterio": "Atualizar de forma escalonada, com backup de configuração e plano de reversão; priorizar correções críticas.",
+      "armadilha": "Atualizar na véspera da entrega e quebrar integrações."
+    },
+    {
+      "situacao": "Uso de IA para redigir proposta com dados do cliente.",
+      "criterio": "Permitir só dados mínimos e não sensíveis em ferramenta aprovada; revisão humana obrigatória antes do envio.",
+      "armadilha": "Colar contrato e dados pessoais em ferramenta pública."
+    },
+    {
+      "situacao": "Incidente com possível exposição de dados de cliente.",
+      "criterio": "Conter, preservar evidências e levar ao dono e ao jurídico a decisão de comunicar, lembrando o prazo regulatório de três dias úteis após conhecer o incidente.",
+      "armadilha": "Esperar a investigação terminar para só então pensar em comunicação."
+    },
+    {
+      "situacao": "Fornecedor propõe suporte 24x7 com acesso remoto permanente aos equipamentos.",
+      "criterio": "Aceitar apenas com autenticação forte, registro de acessos, menor privilégio e cláusula de responsabilidade; avaliar se o dono quer assumir o SLA.",
+      "armadilha": "Dar acesso total sem registro e sem revisão."
+    },
+    {
+      "situacao": "Adotar uma norma inteira (por exemplo ISO 27001) para parecer profissional.",
+      "criterio": "Começar por um perfil enxuto (CSF e IG1), medir o que se cumpre e só expandir se houver exigência de cliente ou contrato.",
+      "armadilha": "Governança de papel que ninguém segue."
+    }
+  ],
+  "perguntas_de_diagnostico": [
+    "Quais dados pessoais estamos tratando, em quais sistemas, e quem tem acesso?",
+    "Qual foi a última vez que um backup foi realmente restaurado e quanto tempo levou?",
+    "Todas as contas administrativas têm MFA e qual tipo?",
+    "Quem foi embora recentemente (colaborador ou terceiro) e todos os acessos foram revogados?",
+    "O produto em discussão tem suporte de segurança declarado e até quando?",
+    "O que acontece com a operação da casa se a internet cair ou o fabricante encerrar o serviço?",
+    "As redes de IoT, câmeras e convidados estão separadas da rede do cliente?",
+    "Existe algum segredo (chave, token, senha) em repositório, planilha ou mensagem?",
+    "Como saberíamos que fomos comprometidos e quem receberia o alerta?",
+    "Qual é o RPO e o RTO aceitável para o VEOS e as integrações, segundo o Fernando?",
+    "Quais fornecedores, se saíssem do ar amanhã, parariam a operação?",
+    "O uso de IA no dia a dia está dentro da lista aprovada e sem dado sensível?",
+    "Há exceções ao padrão de segurança em obras ativas e quem as aprovou?",
+    "O incidente em análise envolve dados pessoais com risco ou dano relevante, e quando a VOICE tomou conhecimento?"
+  ],
+  "benchmarks": [
+    {
+      "indicador": "Prazo de comunicação de incidente de segurança com dados pessoais à ANPD e aos titulares",
+      "faixa": "Até três dias úteis após o conhecimento do incidente (quando houver risco ou dano relevante); comunicação preliminar permite complementar em até 20 dias úteis.",
+      "fonte_url": "https://www.gov.br/anpd/pt-br/assuntos/incidente-de-seguranca",
+      "observacao": "Resolução CD/ANPD 15/2024 e art. 48 da LGPD, conforme página da ANPD. Interpretação jurídica e enquadramento da VOICE ficam com o jurídico."
+    },
+    {
+      "indicador": "Custo médio de violação de dados no Brasil",
+      "faixa": "R$ 7,19 milhões em 2025 (alta de 6,5% sobre R$ 6,75 milhões em 2024); phishing 18% das violações; comprometimento de terceiros 15% com custo médio de R$ 8,98 milhões.",
+      "fonte_url": "https://www.prnewswire.com/br/comunicados-para-a-imprensa/relatorio-da-ibm-custo-medio-de-uma-violacao-de-dados-no-brasil-atinge-r-7-19-milhoes-302517777.html",
+      "observacao": "Relatório IBM Cost of a Data Breach 2025 (dados de mar/2024 a fev/2025) via comunicado de imprensa; amostra de organizações grandes e médias, não representa uma empresa de poucos funcionários."
+    },
+    {
+      "indicador": "Governança de IA e custo de violação no Brasil",
+      "faixa": "Organizações que usam amplamente IA e automação de segurança: R$ 6,48 mi; sem essas tecnologias: R$ 8,78 mi. 87% das organizações brasileiras sem políticas de governança de IA; shadow AI adicionou cerca de R$ 591 mil ao custo.",
+      "fonte_url": "https://www.prnewswire.com/br/comunicados-para-a-imprensa/relatorio-da-ibm-custo-medio-de-uma-violacao-de-dados-no-brasil-atinge-r-7-19-milhoes-302517777.html",
+      "observacao": "Mesmo relatório; correlação, não causalidade, e dados de grandes organizações."
+    },
+    {
+      "indicador": "Desempenho de entrega de software e recuperação (DORA 2024)",
+      "faixa": "Elite: lead time menos de 1 dia, deploys sob demanda, taxa de falha de mudança 5%, recuperação em menos de 1 hora; Alto: 20% falha e recuperação em menos de 1 dia; Médio: 10% falha, recuperação em menos de 1 dia; Baixo: 40% falha e recuperação entre 1 semana e 1 mês.",
+      "fonte_url": "https://services.google.com/fh/files/misc/2024_final_dora_report.pdf",
+      "observacao": "Relatório DORA 2024 (Google Cloud), pesquisa de equipes de software; ordem não monotônica entre alto e médio na taxa de falha. Para o VEOS usar como referência de direção, não meta."
+    },
+    {
+      "indicador": "Salvaguardas CIS Controls IG1",
+      "faixa": "56 salvaguardas no Grupo de Implementação 1, voltado a organizações pequenas e médias com pouca equipe de TI.",
+      "fonte_url": "https://www.cisecurity.org/controls/implementation-groups/ig1",
+      "observacao": "Descrição na página do CIS (v8.1). Não abri a lista completa."
+    },
+    {
+      "indicador": "Sanção máxima da LGPD",
+      "faixa": "Multa de até 2% do faturamento no Brasil, limitada a R$ 50 milhões por infração (art. 52).",
+      "fonte_url": "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm",
+      "observacao": "Teto, não valor típico; sanções incluem também advertência e outras. Resumo de leitura do texto compilado."
+    },
+    {
+      "indicador": "Forma de MFA mais resistente a ataque",
+      "faixa": "Ordem de força: FIDO/WebAuthn e PKI (resistentes a phishing) acima de aplicativo com confirmação por número, acima de OTP e push sem número, e SMS/voz como último recurso.",
+      "fonte_url": "https://www.cisa.gov/sites/default/files/publications/fact-sheet-implementing-phishing-resistant-mfa-508c.pdf",
+      "observacao": "Fact sheet da CISA (outubro de 2022); a própria CISA indica app ou token OTP e push com número como melhores opções para PMEs que não podem migrar de imediato."
+    },
+    {
+      "indicador": "Tempo para identificar e conter violação (global)",
+      "faixa": "241 dias em média, 17 dias a menos que no ano anterior.",
+      "fonte_url": "https://www.prnewswire.com/br/comunicados-para-a-imprensa/relatorio-da-ibm-custo-medio-de-uma-violacao-de-dados-no-brasil-atinge-r-7-19-milhoes-302517777.html",
+      "observacao": "Número global do relatório IBM 2025; o comunicado não traz o dado brasileiro."
+    }
+  ],
+  "especifico_vertical": [
+    "A VOICE opera dentro da casa do cliente de alto padrão: rede, câmeras e automação revelam a rotina da família. Um incidente ali é incidente de reputação com o arquiteto e potencialmente de dado pessoal; o padrão de entrega precisa ser tão rigoroso quanto o do VEOS interno.",
+    "Checklist de endurecimento obrigatório por obra: senha única por dispositivo, WPS desligado, UPnP desligado, SSID de convidados e de IoT separados, firmware atualizado de forma planejada, acesso remoto por VPN ou serviço seguro e inventário entregue.",
+    "Preferir integração local (Zigbee, KNX, Matter quando maduro) e cloud só como conveniência: a página oficial do KNX descreve operação local sem depender de nuvem; a da CSA descreve Matter como padrão de interoperabilidade com multi-admin, mas não confirma controle local nas páginas que abri.",
+    "Catálogo de produtos com ficha técnica: dependência de nuvem, política de suporte de segurança, homologação de RF para o Brasil, resultado do checklist ISVS e histórico de incidentes de suporte.",
+    "Importados (marcas de nicho e kits de baixo custo) exigem atenção especial a homologação de radiofrequência e a fim de suporte; registrar a verificação e o responsável por ela em vez de supor.",
+    "Entregar ao arquiteto uma documentação técnica simples e com o nome do escritório (diagrama, lista de equipamentos, orientações de uso) para que ele sinta controle e para reduzir chamados.",
+    "Contratos de suporte devem prever acesso remoto com autenticação forte, registro de acessos e janela de manutenção; evitar prometer disponibilidade absoluta.",
+    "Os diretores-agentes do VEOS são parte do ambiente de risco: mantê-los em modo leitura, medir tokens e custo por diretor, registrar o que viram e o que recomendaram.",
+    "E-mails de prospecção a escritórios de arquitetura: respeitar descadastro imediatamente, manter lista limpa e domínio autenticado; reputação do domínio é ativo comercial da VOICE.",
+    "Segurança de dados de cliente e de arquiteto: plantas e projetos de escritórios são ativos sensíveis comercialmente; guardar com acesso restrito e só pelo tempo necessário."
+  ],
+  "repositorios_e_fontes": [
+    {
+      "nome": "PagerDuty incident-response-docs",
+      "url": "https://github.com/PagerDuty/incident-response-docs",
+      "tipo": "github",
+      "licenca": "Apache-2.0 (API do GitHub; README diz Apache 2)",
+      "o_que_aproveitei": "Níveis de severidade com regra de tratar na dúvida como o mais alto, papéis (comandante, vice, comunicação), processo de postmortem sem culpa com prazos. Reescrevi em palavras próprias e adaptei a uma empresa de poucas pessoas.",
+      "observacao": "Li severity_levels, different_roles e post_mortem_process. O conteúdo é de uma empresa de software de grande porte."
+    },
+    {
+      "nome": "dastergon/postmortem-templates",
+      "url": "https://github.com/dastergon/postmortem-templates",
+      "tipo": "github",
+      "licenca": "CC0-1.0 (API do GitHub)",
+      "o_que_aproveitei": "Lista de modelos de postmortem (Google SRE, Azure, Elastic e outros) como referência de campos: linha do tempo, impacto, causa, ações.",
+      "observacao": "Vi a lista de modelos no repositório; não li cada template em detalhe."
+    },
+    {
+      "nome": "SkeltonThatcher/run-book-template",
+      "url": "https://github.com/SkeltonThatcher/run-book-template",
+      "tipo": "github",
+      "licenca": "CC BY-SA 4.0 (declarado no README; a API do GitHub não detecta licença)",
+      "o_que_aproveitei": "Estrutura de runbook (visão geral, SLA, arquitetura, segurança e acesso, backup e restauração, monitoramento, tarefas operacionais e de manutenção) como roteiro de perguntas.",
+      "observacao": "Li o README e os títulos do template. A estrutura foi usada como ideia, com reescrita."
+    },
+    {
+      "nome": "OWASP IoT Security Verification Standard (ISVS)",
+      "url": "https://github.com/OWASP/IoT-Security-Verification-Standard-ISVS",
+      "tipo": "github",
+      "licenca": "CC BY-SA 4.0 (lido no License.md)",
+      "o_que_aproveitei": "Níveis de verificação, requisitos de resposta a incidentes, política de fim de suporte, requisitos de Zigbee e Wi-Fi.",
+      "observacao": "Li V1, V4 e Using_ISVS; não li V2, V3 e V5 completos."
+    },
+    {
+      "nome": "dastergon/awesome-sre",
+      "url": "https://github.com/dastergon/awesome-sre",
+      "tipo": "github",
+      "licenca": "CC0-1.0 (API do GitHub)",
+      "o_que_aproveitei": "Mapa de temas de confiabilidade (monitoramento, plantão, postmortem, SLO, capacidade) para ampliar estudo futuro.",
+      "observacao": "Lista de links; não li os recursos linkados individualmente."
+    },
+    {
+      "nome": "cisagov/cset (Cybersecurity Evaluation Tool)",
+      "url": "https://github.com/cisagov/cset",
+      "tipo": "github",
+      "licenca": "MIT e Apache-2.0 (conforme a página do repositório)",
+      "o_que_aproveitei": "Existência de ferramenta gratuita de autoavaliação de segurança para apoiar a revisão de controles.",
+      "observacao": "Li só a página do repositório; não testei a ferramenta, que é voltada a infraestrutura crítica."
+    },
+    {
+      "nome": "Guia de segurança da informação para agentes de tratamento de pequeno porte (ANPD)",
+      "url": "https://www.gov.br/anpd/pt-br/centrais-de-conteudo/materiais-educativos-e-publicacoes/anonimizado___guia_orientat-_seg_da_inf_p_atpp.pdf",
+      "tipo": "docs",
+      "licenca": "desconhecida (publicação oficial)",
+      "o_que_aproveitei": "Medidas organizacionais e técnicas para pequeno porte: política simplificada, conscientização, controle de acesso e 2FA, minimização, backup fora do dispositivo principal e sem sincronização em tempo real, atualizações, antivírus, TLS, firewall, senhas padrão, nuvem com contrato e 2FA.",
+      "observacao": "O arquivo vem como nota técnica com o guia dentro; li as seções 4.1 a 5. Guia orientativo, sem efeito normativo vinculante."
+    },
+    {
+      "nome": "Comunicação de incidente de segurança (ANPD)",
+      "url": "https://www.gov.br/anpd/pt-br/assuntos/incidente-de-seguranca",
+      "tipo": "norma",
+      "licenca": "desconhecida (publicação oficial)",
+      "o_que_aproveitei": "Prazo de três dias úteis, condições de comunicação, conteúdo mínimo para titulares e comunicação preliminar com complemento em 20 dias úteis (Resolução CD/ANPD 15/2024).",
+      "observacao": "Aberto via leitura automatizada da página; confirmar o texto da resolução no site da ANPD antes de qualquer decisão jurídica."
+    },
+    {
+      "nome": "LGPD - Lei 13.709/2018 (texto compilado, Planalto)",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm",
+      "tipo": "norma",
+      "licenca": "desconhecida (publicação oficial)",
+      "o_que_aproveitei": "Princípios, papéis (controlador, operador, encarregado), direitos dos titulares, segurança e incidente, sanções.",
+      "observacao": "Aberto e resumido; não é aconselhamento jurídico."
+    },
+    {
+      "nome": "CISA - Implementing Phishing-Resistant MFA (fact sheet)",
+      "url": "https://www.cisa.gov/sites/default/files/publications/fact-sheet-implementing-phishing-resistant-mfa-508c.pdf",
+      "tipo": "docs",
+      "licenca": "desconhecida (publicação do governo dos EUA)",
+      "o_que_aproveitei": "Ameaças a MFA (phishing, fadiga de push, SS7, SIM swap) e ordem de força dos métodos.",
+      "observacao": "Baixado e lido o texto do PDF (outubro de 2022)."
+    },
+    {
+      "nome": "NIST AI RMF 1.0 (NIST AI 100-1)",
+      "url": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf",
+      "tipo": "docs",
+      "licenca": "desconhecida (publicação do NIST; aviso de licença não verificado)",
+      "o_que_aproveitei": "Estrutura Govern, Map, Measure, Manage e características de IA confiável (válida e confiável, segura, responsável, transparente, explicável, que protege privacidade, justa).",
+      "observacao": "Baixei o PDF e conferi os títulos das funções e categorias; li só trechos."
+    },
+    {
+      "nome": "Google SRE Book - Monitoring Distributed Systems",
+      "url": "https://sre.google/sre-book/monitoring-distributed-systems/",
+      "tipo": "livro",
+      "licenca": "CC BY-NC-ND 4.0 (declarada na página)",
+      "o_que_aproveitei": "Quatro sinais de ouro e princípios de alerta acionável. Só a ideia, em palavras próprias, por causa da cláusula 'sem derivações'.",
+      "observacao": "Aberto e lido via leitura automatizada."
+    },
+    {
+      "nome": "DORA 2024 Accelerate State of DevOps Report",
+      "url": "https://services.google.com/fh/files/misc/2024_final_dora_report.pdf",
+      "tipo": "artigo",
+      "licenca": "desconhecida",
+      "o_que_aproveitei": "Tabela de clusters de desempenho (lead time, frequência, taxa de falha, recuperação).",
+      "observacao": "Baixado e lido a tabela de clusters."
+    },
+    {
+      "nome": "CIS Controls Implementation Group 1",
+      "url": "https://www.cisecurity.org/controls/implementation-groups/ig1",
+      "tipo": "docs",
+      "licenca": "desconhecida (termos próprios do CIS)",
+      "o_que_aproveitei": "Descrição do IG1: 56 salvaguardas, público de organizações pequenas e médias.",
+      "observacao": "Li só a página de resumo."
+    },
+    {
+      "nome": "Zigbee2MQTT docs: improve network range and stability",
+      "url": "https://github.com/Koenkk/zigbee2mqtt.io",
+      "tipo": "github",
+      "licenca": "GPL-3.0 (API do GitHub)",
+      "o_que_aproveitei": "Interferência de USB 3 e Wi-Fi 2.4 GHz com Zigbee, uso de roteadores; só a ideia geral por causa da licença copyleft.",
+      "observacao": "Li um arquivo da documentação."
+    },
+    {
+      "nome": "Matter (Connectivity Standards Alliance) e KNX",
+      "url": "https://csa-iot.org/all-solutions/matter/",
+      "tipo": "docs",
+      "licenca": "desconhecida",
+      "o_que_aproveitei": "Matter como padrão de interoperabilidade com multi-admin e segurança integrada; KNX como padrão aberto, funcionamento local e ETS (página http://www.knx.org/explore-knx/what-is-knx).",
+      "observacao": "As páginas não detalham transportes do Matter nem normas ISO/EN do KNX; não afirmei esses pontos."
+    }
+  ]
+}

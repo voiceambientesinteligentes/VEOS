@@ -5,31 +5,52 @@
 // Cada execucao grava os tokens em ia_execucoes (origem 'evento') para medir qual diretor gasta mais.
 // deno-lint-ignore-file no-explicit-any
 import { servico } from "../banco.ts";
+import { MANUAIS } from "./manuais.ts";
 import { provedores } from "./motor.ts";
 import { responderComFallback } from "./provedores.ts";
 import { diretorDoSetor, executarFerramenta, ferramentasDoSetor, procedimentosDoSetor, type Contexto } from "./ferramentas.ts";
 import { conferirValores, limparMarkdown, montarSistema, numerosDe, rodapeConferencia } from "./texto.ts";
 
 export type Evento = { id: string; tipo: string; registro_tabela: string; registro_id: string; dados: Record<string, any> };
-type Assinatura = { setor: string; tarefa: (d: Record<string, any>) => string };
+type Assinatura = { setor: string; quando?: (d: Record<string, any>) => boolean; tarefa: (d: Record<string, any>) => string };
 
 const brl = (v: unknown) => `R$ ${Number(v ?? 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const GRANDE = (d: Record<string, any>) => Number(d.valor_total ?? 0) >= 100_000; // ticket-meta da Política (R$ 100 mil)
 
-const FORMATO = `COMO RESPONDER (você foi acionado sozinho, ninguém fez pergunta): escreva em português, até 12 linhas, sem Markdown: (1) o que você conferiu e com quais ferramentas; (2) os achados, um por linha, cada número vindo de ferramenta; (3) na ÚLTIMA linha, exatamente: VEREDITO: OK, ou VEREDITO: ATENCAO, ou VEREDITO: CRITICO, ou VEREDITO: SEM_DADOS. OK = nada fora da Política. ATENCAO = algo a corrigir ou decidir (margem em faixa de atenção, desconto acima da alçada, item sem custo, condição de pagamento fraca). CRITICO = fere a Política (margem não aprovada, abaixo do piso). SEM_DADOS = faltou dado para conferir (diga qual). Você só LÊ e opina: não aprova, não altera, não envia nada.`;
+const FORMATO = `COMO RESPONDER (você foi acionado sozinho, ninguém fez pergunta): escreva em português, até 12 linhas, sem Markdown: (1) o que você conferiu e com quais ferramentas; (2) os achados, um por linha, cada número vindo de ferramenta; (3) na ÚLTIMA linha, exatamente: VEREDITO: OK, ou VEREDITO: ATENCAO, ou VEREDITO: CRITICO, ou VEREDITO: SEM_DADOS. OK = nada fora da Política e do seu manual. ATENCAO = algo a corrigir ou decidir. CRITICO = fere a Política ou traz risco concreto (caixa, prazo, cliente, legal, segurança). SEM_DADOS = faltou dado para conferir (diga qual). REGRAS DE VEREDITO: falta de dado (custo, condição, cadastro) NUNCA é CRITICO: é SEM_DADOS, ou ATENCAO se o dado deveria existir; CRITICO exige um número de ferramenta que viole a Política ou um risco concreto comprovado. NUNCA invente custo, preço, prazo ou quantidade para poder chamar uma ferramenta: se faltar o dado, diga LACUNA. Dado de teste (nome 'TESTE') não é motivo de alarme. Para método e critério de diretor sênior, chame conhecimento_senior com o tema. Você só LÊ e opina: não aprova, não altera, não envia nada. Dado pessoal de cliente não aparece para você: use os códigos.`;
 
-/** Quem acorda com cada acontecimento (um diretor por setor). Novos setores entram aqui, um por vez, com teste. */
+/** Quem acorda com cada acontecimento (todos os diretores). Cada um confere SÓ o que é do seu setor, com as ferramentas dele. */
 export const ASSINATURAS: Record<string, Assinatura[]> = {
   "orcamento.criado": [
-    {
-      setor: "financas",
-      tarefa: (d) => `ACONTECIMENTO: o Comercial criou o orçamento ${d.numero} (versão ${d.versao}, total ${brl(d.valor_total)}). Como CFO, confira pela Política V1: chame orcamento_do_veos com o número; veja a margem de cada item e a faixa, itens sem custo (LACUNA), desconto e a condição de pagamento; se precisar do preço mínimo ou das premissas, use preco_pela_politica e parametros_financeiros; consulte os precedentes da Biblioteca se houver dúvida de alçada.`,
-    },
+    { setor: "financas", tarefa: (d) => `ACONTECIMENTO: o Comercial criou o orçamento ${d.numero} (versão ${d.versao}, total ${brl(d.valor_total)}). Como CFO, confira pela Política V1: chame orcamento_do_veos; veja a margem de cada item e a faixa, itens sem custo (LACUNA), desconto e condição de pagamento; se precisar do preço mínimo ou das premissas, use preco_pela_politica e parametros_financeiros; consulte os precedentes da Biblioteca se houver dúvida de alçada.` },
+    { setor: "vendas", tarefa: (d) => `ACONTECIMENTO: foi criado o orçamento ${d.numero} (versão ${d.versao}, total ${brl(d.valor_total)}). Como CSO, leia com orcamento_do_veos (sem custos) e confira: valor frente ao ticket médio e à meta (base_comercial, metas_comerciais), se há condição/validade e como fica o follow-up (canais_e_cadencias: cadência de proposta enviada), risco de desconto por pressão e se a proposta responde ao que o arquiteto especificou. Diga o próximo toque comercial e quando.` },
+    { setor: "operacoes", tarefa: (d) => `ACONTECIMENTO: foi criado o orçamento ${d.numero} (total ${brl(d.valor_total)}). Como COO, leia com orcamento_do_veos e confira a exequibilidade: mão de obra (serviços) coerente com a quantidade de produtos e as fases (infraestrutura, equipamentos, programação, entrega), itens que podem faltar ou ter prazo longo de importação (estoque_e_compras), e pontos do escopo que costumam virar aditivo.` },
+    { setor: "direcao", quando: GRANDE, tarefa: (d) => `ACONTECIMENTO: o orçamento ${d.numero} (${brl(d.valor_total)}) está na faixa do ticket-meta de R$ 100 mil ou acima. Como CEO, leia com orcamento_do_veos e confira: se cabe na alçada e na Política (politica_financeira), o peso dele na carteira (plano_da_voice), o risco de concentração e se precisa de decisão do fundador. Não decida: diga o que o Fernando precisa decidir.` },
   ],
   "pedido.criado": [
-    {
-      setor: "financas",
-      tarefa: (d) => `ACONTECIMENTO: foi criado o pedido ${d.numero} (valor ${brl(d.valor_total)}). Como CFO, chame pedidos_e_recebiveis com o número do pedido e confira: parcelas (existem? somam o valor?), exposição de caixa pela Política, margem orçada, e se o RT/comissão previstos cabem. Aponte o que falta para o dinheiro entrar no prazo.`,
-    },
+    { setor: "financas", tarefa: (d) => `ACONTECIMENTO: foi criado o pedido ${d.numero} (valor ${brl(d.valor_total)}). Como CFO, chame pedidos_e_recebiveis com o número do pedido e confira: parcelas (existem? somam o valor?), exposição de caixa pela Política, margem orçada, e se o RT/comissão previstos cabem. Aponte o que falta para o dinheiro entrar no prazo.` },
+    { setor: "operacoes", tarefa: (d) => `ACONTECIMENTO: foi criado o pedido ${d.numero} (${brl(d.valor_total)}). Como COO, chame pedido_operacional e estoque_e_compras com o número e confira: itens do pedido x estoque e faltas, compras já abertas e previsão de entrega, se há projeto de obra ligado e horas, e o prazo realista das fases. Aponte compras e agendamentos que precisam acontecer agora.` },
+    { setor: "secretaria", tarefa: (d) => `ACONTECIMENTO: foi criado o pedido ${d.numero}. Como SEC, chame pedido_operacional e confira a documentação: aceite/termo e contrato anexados, anexos esperados (proposta, projeto, aceite), pendências abertas (pendencias_e_agenda) e o cuidado com dados pessoais (LGPD). Liste o que falta formalizar e para quem a pendência vai.` },
+    { setor: "posvenda", tarefa: (d) => `ACONTECIMENTO: foi criado o pedido ${d.numero}. Como CXO, chame pedido_operacional e contratos_de_suporte e confira: se há plano de suporte/garantia previsto para depois da entrega, que expectativa o cliente terá do pós-venda e que ponto de contato com o arquiteto manter. Diga o que preparar antes da entrega.` },
+    { setor: "pessoas", tarefa: (d) => `ACONTECIMENTO: foi criado o pedido ${d.numero} (${brl(d.valor_total)}). Como CHRO, chame equipe_e_horas e confira a capacidade: horas já lançadas nos últimos 30 dias, pessoas por papel e se o pedido exige reforço, treinamento ou segurança do trabalho em obra. Sem dados pessoais.` },
+    { setor: "direcao", quando: GRANDE, tarefa: (d) => `ACONTECIMENTO: foi criado o pedido ${d.numero} (${brl(d.valor_total)}), na faixa do ticket-meta ou acima. Como CEO, use pedidos_e_recebiveis, pedido_operacional e plano_da_voice e diga o que o Fernando precisa decidir ou acompanhar (caixa, capacidade, risco de concentração).` },
+  ],
+  "compra.criada": [
+    { setor: "financas", tarefa: (d) => `ACONTECIMENTO: foi registrada a compra ${d.numero} (valor ${brl(d.valor)}). Como CFO, chame estoque_e_compras com o número e confira: contas a pagar geradas (vencimentos e valores batem?), impacto no caixa (previsao_de_caixa), custo frente ao cadastrado e câmbio se for importação.` },
+    { setor: "operacoes", tarefa: (d) => `ACONTECIMENTO: foi registrada a compra ${d.numero}. Como COO, chame estoque_e_compras com o número e confira: pedido atendido, previsão de entrega x necessidade da obra, faltas que continuam abertas e risco de atraso.` },
+  ],
+  "cliente.criado": [
+    { setor: "vendas", tarefa: (d) => `ACONTECIMENTO: novo cliente/lead ${d.codigo}. Como CSO, chame cliente_novo e canais_e_cadencias e confira: qualificação (fase da obra, tipo de imóvel, parceiro/arquiteto), qual cadência inicial se aplica e o primeiro toque (respeitando se aceita contato). Se veio por arquiteto, a relação dele vem antes.` },
+    { setor: "marketing", tarefa: (d) => `ACONTECIMENTO: novo cliente/lead ${d.codigo}. Como CMO, chame cliente_novo e confira a atribuição: origem preenchida? parceiro/indicação? Qual canal gerou, e o que isso diz sobre a campanha ou relacionamento. Aponte LACUNA de origem se houver.` },
+    { setor: "secretaria", tarefa: (d) => `ACONTECIMENTO: novo cliente/lead ${d.codigo}. Como SEC, chame cliente_novo e confira o cadastro: consentimento de contato (aceita_contato), dados mínimos e o cuidado LGPD antes de qualquer mensagem.` },
+  ],
+  "contrato_suporte.criado": [
+    { setor: "posvenda", tarefa: (d) => `ACONTECIMENTO: foi criado o contrato de suporte ${d.codigo} (mensal ${brl(d.valor_mensal)}). Como CXO, chame contratos_de_suporte com o código e confira: escopo descrito, vigência, dia de cobrança, o que o contrato promete (SLA/visitas) e se o valor sustenta o atendimento.` },
+    { setor: "financas", tarefa: (d) => `ACONTECIMENTO: foi criado o contrato de suporte ${d.codigo} (mensal ${brl(d.valor_mensal)}). Como CFO, chame contratos_de_suporte e previsao_de_caixa e confira: cobranças geradas, efeito no MRR e no caixa, e se o valor cobre custo de atendimento e imposto.` },
+  ],
+  "email.problema": [
+    { setor: "marketing", tarefa: (d) => `ACONTECIMENTO: um e-mail enviado pela VOICE teve problema (${d.tipo}). Como CMO, confira com saude_do_sistema a entregabilidade dos últimos 7 dias (voltou, spam, descadastro) e diga se há padrão (lista ruim, texto, frequência), o que corrigir e se vale pausar envios.` },
+    { setor: "tecnologia", tarefa: (d) => `ACONTECIMENTO: um e-mail enviado pela VOICE teve problema (${d.tipo}). Como CIO, chame saude_do_sistema e confira a reputação do domínio (taxa de voltou/spam), alertas técnicos, e se SPF, DKIM e DMARC continuam suficientes; diga o risco para a entrega dos próximos e-mails.` },
   ],
 };
 
@@ -48,7 +69,9 @@ async function agir(ev: Evento, a: Assinatura, quem: { user_id: string; papel: s
   if (!dir) throw new Error(`setor sem diretor: ${a.setor}`);
   const ctx: Contexto = { usuario: quem.user_id, papel: quem.papel, setor: a.setor, perguntaId: `evento:${ev.id}`, fontes: new Map(), bib: new Map(), procedimentos: new Set(), cache: new Map() };
   const sistema = montarSistema({ diretor: dir.diretor, setorNome: dir.setorNome, hoje: hojeBR(), quem: "gatilho automático do VEOS (você acordou sozinho por um acontecimento)", gratuito: provs.some((p) => p.gratuito), procedimentos: procedimentosDoSetor(a.setor), execucao: false });
-  const pergunta = `${a.tarefa(ev.dados)}\n\n${FORMATO}`;
+  const g = ((MANUAIS[a.setor]?.conhecimento?.gatilhos_do_agente ?? []) as any[]).find((x) => x.evento === ev.tipo);
+  const manual = g ? `\n\nCHECAGENS DO SEU MANUAL SÊNIOR para este acontecimento: ${(g.o_que_conferir ?? []).join(" · ")}. Critério de alerta: ${g.quando_alertar ?? "use seu julgamento"}.`.slice(0, 1800) : "";
+  const pergunta = `${a.tarefa(ev.dados)}${manual}\n\n${FORMATO}`;
   const resultados: unknown[] = [];
   const coletados: { nome: string; args: unknown; texto: string }[] = [];
   const t0 = Date.now();
@@ -107,7 +130,7 @@ export async function processarEvento(ev: Evento) {
     const [quem] = await servico(`/rest/v1/membros?papel=eq.direcao&select=user_id,papel&limit=1`);
     if (!quem) throw new Error("nenhum membro da direção para o contexto do agente");
     const feitos: any[] = await servico(`/rest/v1/pareceres_agentes?evento_id=eq.${ev.id}&select=setor_id`);
-    const pendentes = subs.filter((s) => !feitos.some((f) => f.setor_id === s.setor));
+    const pendentes = subs.filter((s) => (!s.quando || s.quando(ev.dados)) && !feitos.some((f) => f.setor_id === s.setor));
     const saidas = await Promise.allSettled(pendentes.map((s) => agir(ev, s, quem)));
     const falhas = saidas.filter((x) => x.status === "rejected").map((x) => (x as PromiseRejectedResult).reason?.message ?? "falha");
     await concluir(falhas.length ? falhas.join(" | ").slice(0, 480) : null);

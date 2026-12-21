@@ -1,0 +1,852 @@
+{
+  "setor": "posvenda",
+  "atualizado_em": "2026-12-21",
+  "visao_senior": "Um diretor sênior de Pós-venda e Experiência numa integradora premium entende que a venda só termina quando o sistema funciona sem esforço e o arquiteto se sente bem por ter indicado a VOICE. Ele não mede o setor por chamados fechados, e sim por problemas que deixaram de acontecer: reincidência, preventivas que evitam P1, contratos renovados, indicações. Projeta o serviço de trás para frente (entrega técnica documentada, termo de aceite, garantia escrita, base de conhecimento) para que o suporte seja rápido sem depender da memória de uma pessoa. Conhece o Código de Defesa do Consumidor o suficiente para antecipar prazos (30 dias do art. 18 §1º para equipamento importado, 30 e 90 dias do art. 26 para reclamar de vício) e para registrar a data de cada reclamação, mas leva o jurídico ao advogado. Trata contrato de suporte como produto com custo real por cliente, preço fechado com Finanças e escopo e exclusões claros, não como favor pós-obra. Cuida do arquiteto como cliente principal: informa o que aconteceu na casa do cliente dele, devolve o crédito e protege a relação, nunca passando por cima. E fecha o ciclo: todo detrator recebe uma ligação pessoal, toda causa raiz vira mudança de padrão com Operações.",
+  "niveis": {
+    "estrategico": [
+      {
+        "tema": "Pós-venda como motor de receita recorrente e de indicação",
+        "o_que_um_senior_faz": "Posiciona o pós-venda como linha de negócio com meta de receita recorrente, retenção e indicações, e mostra ao Fernando o custo de não ter: retrabalho, garantia sem controle e perda de projetos futuros dos arquitetos.",
+        "como_fazer": [
+          "Calcular o patrimônio instalado: clientes entregues, sistemas em operação, idade dos equipamentos e fim de garantia de cada um.",
+          "Estimar com Finanças o custo real médio por cliente em suporte (horas, deslocamento, peças) para decidir preço e escopo (PROPOSTA; usar dados da VOICE).",
+          "Definir metas trimestrais de contratos ativos, receita recorrente mensal, retenção e indicações repassadas ao Comercial (a definir com o Fernando).",
+          "Apresentar a retenção em termos financeiros: a literatura citada por Bain e HBR aponta que reter custa muito menos que conquistar, mas o número de lucro adicional que circula (25% a 95% com 5% de retenção) é tese sem dados abertos; usar como direção, não como projeção."
+        ],
+        "sinais_de_alerta": [
+          "Garantia vencendo sem proposta de continuidade",
+          "Contratos de suporte sem custo medido",
+          "Pós-venda tratado como 'quem apaga incêndio'"
+        ],
+        "metricas": [
+          "Receita recorrente mensal de suporte",
+          "Retenção de receita (renovação)",
+          "Conversão de garantia em contrato",
+          "Indicações geradas e convertidas"
+        ]
+      },
+      {
+        "tema": "Relacionamento com o arquiteto após a entrega",
+        "o_que_um_senior_faz": "Entende que o arquiteto é quem escolhe o integrador no próximo projeto e quem ouve primeiro as queixas do cliente; mantém um relacionamento ativo e transparente com ele depois da obra.",
+        "como_fazer": [
+          "Registrar no cadastro do cliente o escritório de arquitetura responsável e o contato do arquiteto autorizado a receber informações.",
+          "Combinar com o arquiteto o que ele quer saber: toda ocorrência, só os P1, ou um resumo mensal (a definir caso a caso, respeitando LGPD e o contrato).",
+          "Enviar ao escritório uma devolutiva da entrega com fotos aprovadas pelo cliente e crédito ao projeto (a autorização de imagem passa pelo Marketing).",
+          "Convidar o escritório para a revisão de 90 dias, quando o cliente já usa o sistema e surgem ajustes de cena e acabamento.",
+          "Pedir feedback ao arquiteto sobre a atuação da VOICE em obra e tratar suas observações como indicador de serviço."
+        ],
+        "sinais_de_alerta": [
+          "Arquiteto sabendo de problema pelo cliente antes de saber pela VOICE",
+          "Contato direto do cliente final pedindo alteração de projeto sem o arquiteto",
+          "Escritório que parou de indicar sem explicação"
+        ],
+        "metricas": [
+          "Escritórios com devolutiva pós-entrega",
+          "Indicações por escritório",
+          "Reclamações do arquiteto por trimestre"
+        ]
+      },
+      {
+        "tema": "Gestão de risco de garantia, responsabilidade e reputação",
+        "o_que_um_senior_faz": "Mapeia onde o negócio fica exposto no CDC e na reputação (equipamento importado com reparo demorado, promessa de proposta, serviço sem orçamento aprovado) e desenha controles, pedindo parecer do advogado para os casos que importam.",
+        "como_fazer": [
+          "Fazer uma matriz de risco por tipo de caso: vício aparente, vício oculto, falha de projeto, mau uso, equipamento do fabricante, dano causado em obra.",
+          "Para cada tipo, indicar o artigo do CDC aplicável (ver playbooks) e o fluxo interno de decisão com alçada.",
+          "Padronizar o termo de garantia, o termo de aceite e a ordem de serviço, com revisão do advogado.",
+          "Manter registro datado de toda reclamação (o art. 26 §2º prevê que a reclamação comprovadamente formulada suspende a decadência).",
+          "Distinguir cliente consumidor final (pessoa física) de cliente corporativo: o CDC pode se aplicar de forma diferente (confirmar com advogado)."
+        ],
+        "sinais_de_alerta": [
+          "Garantia dada só por WhatsApp",
+          "Proposta com promessas que o time técnico não reconhece (o art. 30 diz que oferta suficientemente precisa vincula)",
+          "Serviço executado fora do contrato sem aprovação prévia (art. 39, VI veda executar serviço sem orçamento e autorização)"
+        ],
+        "metricas": [
+          "Reclamações formais com prazo controlado",
+          "Casos com parecer jurídico",
+          "Custo de garantia sobre receita (comparar com a provisão de 2% da Política V1)"
+        ]
+      },
+      {
+        "tema": "Portfólio de planos de suporte e política de cortesia",
+        "o_que_um_senior_faz": "Desenha poucos planos claros, com limites e preço coerentes com a margem exigida pela política financeira, e uma política de cortesias que trate exceção como exceção.",
+        "como_fazer": [
+          "Definir de dois a três planos (essencial, premium, corporativo; PROPOSTA) com resposta por prioridade, preventivas, horas incluídas, exclusões e reajuste.",
+          "Calcular preço com Finanças a partir do custo por cliente e da margem mínima.",
+          "Escrever a política de cortesia: o que o atendente pode oferecer sozinho, o que exige aprovação, como registrar o custo.",
+          "Rever os planos a cada seis meses com dados de uso e de rentabilidade por contrato."
+        ],
+        "sinais_de_alerta": [
+          "Contrato com horas ilimitadas",
+          "Cortesias recorrentes para o mesmo cliente",
+          "Desconto de suporte concedido na venda sem custo estimado"
+        ],
+        "metricas": [
+          "Margem por contrato de suporte",
+          "Cortesias concedidas e custo",
+          "Contratos acima do consumo previsto de horas"
+        ]
+      }
+    ],
+    "tatico": [
+      {
+        "tema": "Desenho de SLA com base em capacidade real",
+        "o_que_um_senior_faz": "Define prazos de resposta e de solução por prioridade e por cobertura, só prometendo o que equipe e fornecedores conseguem cumprir, e separa o compromisso com o cliente (SLA) do acordo interno com Operações e Compras (OLA).",
+        "como_fazer": [
+          "Levantar os últimos 6 a 12 meses de chamados (tipo, tempo real de resposta e de solução, tempo de deslocamento).",
+          "Definir P1 a P4 com exemplos concretos de sistemas de casa premium (rede inoperante, segurança parada, sala de cinema, iluminação).",
+          "Propor prazos de resposta primeiro e de solução depois, por cobertura (garantia, contrato, avulso).",
+          "Alinhar com Operações o OLA (agenda de campo) e com Compras o prazo de reposição de peças.",
+          "Medir mensalmente e ajustar a promessa antes de ampliá-la."
+        ],
+        "sinais_de_alerta": [
+          "SLA copiado de manual de mercado",
+          "P1 sem técnico de plantão definido",
+          "Medição só de tempo de resposta, sem tempo de solução"
+        ],
+        "metricas": [
+          "Cumprimento de SLA de resposta e de solução",
+          "Tempo de primeira resposta por prioridade",
+          "Chamados reabertos"
+        ]
+      },
+      {
+        "tema": "Gestão de reclamações e recuperação de serviço",
+        "o_que_um_senior_faz": "Trata reclamação como evento com dono, prazo e registro: acolhe, informa o que será feito e quando, repara proporcionalmente e fecha com o cliente e com o arquiteto.",
+        "como_fazer": [
+          "Registrar a reclamação com data, canal, fatos e o que o cliente pede.",
+          "Responder em até um dia útil (PROPOSTA) com um responsável e um prazo de retorno.",
+          "Investigar a causa com Operações e Tecnologia.",
+          "Propor reparação proporcional (correção, nova execução, abatimento, cortesia) respeitando alçada.",
+          "Ligar ao cliente antes de enviar qualquer texto; depois registrar o resultado e a satisfação.",
+          "Se o caso chegar a Consumidor.gov.br, Procon ou ação judicial, acionar o advogado e a direção."
+        ],
+        "sinais_de_alerta": [
+          "Cliente repetindo a mesma queixa em três canais",
+          "Resposta pública com dados pessoais",
+          "Cortesia sem registro"
+        ],
+        "metricas": [
+          "Reclamações abertas e tempo até a primeira resposta",
+          "Reclamações resolvidas em prazo",
+          "Satisfação pós-reclamação"
+        ]
+      },
+      {
+        "tema": "Programa de manutenção preventiva por sistema",
+        "o_que_um_senior_faz": "Cria calendário anual de visitas e verificações remotas com checklist por sistema e mede a preventiva pela queda de chamados corretivos e P1.",
+        "como_fazer": [
+          "Para cada sistema (rede, Wi-Fi, iluminação, áudio e vídeo, automação, segurança), listar o que verificar: firmware, backup de configuração, atualizações, saúde de baterias, ventilação do rack, certificados e licenças.",
+          "Definir frequência por plano (PROPOSTA: semestral para premium, anual para essencial).",
+          "Usar monitoramento remoto para antecipar o que for possível e deixar a visita presencial para o que exige presença.",
+          "Fechar cada visita com relatório curto ao cliente e recomendações de atualização.",
+          "Comparar chamados antes e depois da preventiva para provar valor na renovação."
+        ],
+        "sinais_de_alerta": [
+          "Preventiva feita sem relatório",
+          "Visita cancelada por falta de agenda de campo",
+          "Atualização aplicada sem plano de retorno"
+        ],
+        "metricas": [
+          "Preventivas no prazo",
+          "Redução de corretivas após preventiva",
+          "Recomendações aceitas"
+        ]
+      },
+      {
+        "tema": "Voz do cliente: NPS, CSAT e esforço",
+        "o_que_um_senior_faz": "Mede satisfação nos momentos certos, lê cada comentário, fecha o ciclo com cada detrator e transforma padrões em mudança, sem decidir por poucas respostas.",
+        "como_fazer": [
+          "Aplicar NPS relacional após a entrega e anual; CSAT e esforço (CES) após chamado fechado.",
+          "Ligar para cada detrator em até 48 horas e registrar o aprendizado.",
+          "Agrupar comentários por tema e levar mensalmente a Operações, Comercial e Marketing.",
+          "Reportar sempre o número de respostas ao lado do score e evitar comparação de variação com poucas respostas.",
+          "Comparar o NPS da VOICE com faixas públicas apenas como contexto, lembrando que as amostras são de empresas de outros setores (ver benchmarks)."
+        ],
+        "sinais_de_alerta": [
+          "Pesquisa enviada a cliente com chamado aberto",
+          "Detrator sem retorno",
+          "Equipe punida ou premiada por variação com 5 respostas"
+        ],
+        "metricas": [
+          "NPS e número de respostas",
+          "CSAT pós-chamado",
+          "CES",
+          "Detratores com retorno em 48 h"
+        ]
+      }
+    ],
+    "operacional": [
+      {
+        "tema": "Triagem do chamado (primeiro contato)",
+        "o_que_um_senior_faz": "Garante que todo chamado entre pelo mesmo caminho, seja classificado em minutos e o cliente receba prazo e responsável no primeiro retorno.",
+        "como_fazer": [
+          "Registrar canal, cliente, sistema afetado, sintoma, quando começou, o que já foi tentado e fotos.",
+          "Verificar cobertura (garantia, contrato, avulso) e se o equipamento é importado ou de marca com RMA.",
+          "Classificar P1 a P4 e informar prazo de resposta e responsável.",
+          "Tentar resolução remota guiada ou por acesso remoto autorizado antes de enviar técnico.",
+          "Se for avulso, informar valor estimado e obter autorização antes de executar (art. 39, VI do CDC; confirmar com advogado)."
+        ],
+        "sinais_de_alerta": [
+          "Chamado sem prioridade definida",
+          "Cliente premium sem retorno em horas",
+          "Visita sem autorização prévia de custo"
+        ],
+        "metricas": [
+          "Tempo de primeira resposta",
+          "Resolução remota",
+          "Chamados sem cobertura definida"
+        ]
+      },
+      {
+        "tema": "Ordem de serviço e fechamento com causa raiz",
+        "o_que_um_senior_faz": "Exige ordem de serviço com diagnóstico, ação, peças, tempo e assinatura do cliente, e causa registrada, para que o conhecimento volte ao sistema.",
+        "como_fazer": [
+          "Gerar OS no VEOS com cliente, endereço, sistema, prioridade, cobertura e prazo.",
+          "No fechamento, registrar causa (projeto, instalação, produto, uso, rede do cliente, atualização, dano externo), solução e tempo gasto.",
+          "Coletar aceite do cliente (assinatura ou confirmação registrada).",
+          "Se a causa for reincidente, abrir ação com Operações."
+        ],
+        "sinais_de_alerta": [
+          "Chamado fechado como 'reiniciado' sem causa",
+          "OS sem tempo registrado",
+          "Mesma causa em três chamados"
+        ],
+        "metricas": [
+          "Completude de causa raiz",
+          "Reincidência",
+          "Tempo médio de solução"
+        ]
+      },
+      {
+        "tema": "Comunicação durante o incidente",
+        "o_que_um_senior_faz": "Mantém o cliente informado em ritmo combinado, sem prometer o que não controla, e usa linguagem simples e respeitosa.",
+        "como_fazer": [
+          "Confirmar recebimento, responsável e próxima atualização.",
+          "Atualizar mesmo sem novidade, no horário combinado.",
+          "Explicar o que foi feito e o que falta, sem jargão.",
+          "Fechar com uma ligação em casos P1 e P2.",
+          "Informar o arquiteto se o caso envolver o projeto ou for grave (conforme acordo)."
+        ],
+        "sinais_de_alerta": [
+          "Silêncio acima de duas horas em P1",
+          "Mensagem em tom defensivo",
+          "Promessa de peça sem confirmar prazo"
+        ],
+        "metricas": [
+          "Atualizações no prazo",
+          "Satisfação em P1 e P2"
+        ]
+      },
+      {
+        "tema": "Entrega técnica e visita de 30 e 90 dias",
+        "o_que_um_senior_faz": "Assegura que a entrega seja um evento organizado com treinamento do cliente e de quem opera a casa, documentação completa e agenda das primeiras revisões.",
+        "como_fazer": [
+          "Entregar inventário de equipamentos com números de série, credenciais em cofre acordado, diagrama de rede, manual de uso e termo de garantia.",
+          "Treinar o cliente e os funcionários (governanta, caseiro, secretária) com roteiro de 45 minutos.",
+          "Coletar o termo de aceite com pendências listadas e prazo para correção.",
+          "Agendar contato de 30 dias e visita de 90 dias.",
+          "Pedir NPS após 30 a 45 dias, quando o cliente já usou o sistema."
+        ],
+        "sinais_de_alerta": [
+          "Cliente sem manual ou credenciais",
+          "Aceite assinado com pendências sem prazo",
+          "Entrega sem treinar a equipe da casa"
+        ],
+        "metricas": [
+          "Entregas com documentação completa",
+          "Pendências de aceite fechadas no prazo",
+          "Chamados de dúvida nos primeiros 30 dias"
+        ]
+      }
+    ],
+    "tecnico": [
+      {
+        "tema": "CDC aplicado a garantia, vício e serviço: o mapa de prazos",
+        "o_que_um_senior_faz": "Usa os artigos como mapa de prazos e riscos, sem interpretar sozinho. Todo caso duvidoso vai ao advogado.",
+        "como_fazer": [
+          "Art. 18: fornecedores respondem solidariamente por vício de qualidade; se o vício não for sanado em 30 dias, o consumidor escolhe entre substituição, devolução do valor ou abatimento (§1º); as partes podem ajustar entre 7 e 180 dias, e em contrato de adesão a cláusula precisa ser separada e expressa (§2º).",
+          "Art. 20: vício de serviço dá direito a nova execução sem custo, devolução ou abatimento.",
+          "Art. 26: reclamar de vício aparente em 30 dias (serviço e não duráveis) ou 90 dias (duráveis), contados da entrega ou do término do serviço; vício oculto conta da evidência; reclamação formal suspende a decadência até resposta negativa.",
+          "Arts. 12 a 14: fabricante, importador e, em certos casos, comerciante respondem por fato do produto; o prestador responde por fato do serviço, sem culpa.",
+          "Art. 50: garantia contratual é complementar, por escrito, padronizada e com manual em linguagem didática.",
+          "Arts. 30, 31 e 35: informação e oferta precisas vinculam; recusa em cumprir dá direito de exigir cumprimento, equivalente ou rescisão.",
+          "Art. 49: desistência em 7 dias em compra fora do estabelecimento (confirmar com advogado se contrato assinado em casa ou obra se enquadra).",
+          "Art. 42: cobrança indevida pode gerar devolução em dobro; cobrar sem constrangimento.",
+          "Art. 6º, VIII: inversão do ônus da prova a favor do consumidor em certos casos; por isso o registro documental é essencial."
+        ],
+        "sinais_de_alerta": [
+          "Prazo contado de data errada",
+          "Garantia comunicada por mensagem informal",
+          "Reparo de equipamento importado sem equipamento reserva e sem prazo pactuado"
+        ],
+        "metricas": [
+          "Reclamações com data de entrada registrada",
+          "Reparos acima de 30 dias",
+          "Casos enviados ao advogado"
+        ]
+      },
+      {
+        "tema": "Base de conhecimento e gestão de erros conhecidos",
+        "o_que_um_senior_faz": "Constrói conhecimento no fluxo do chamado, para que a solução de hoje sirva ao próximo atendimento e à treinamento, usando ideias de KCS sem exigir a certificação.",
+        "como_fazer": [
+          "Criar um artigo por problema recorrente: sintoma, ambiente, causa, solução, quando escalar, link do chamado.",
+          "Escrever o artigo ao resolver, não depois; revisar o que foi pouco usado ou desatualizado.",
+          "Separar artigos internos de artigos para o cliente (com linguagem simples e capturas).",
+          "Marcar erros conhecidos por sistema e versão de firmware e relacioná-los a soluções de contorno.",
+          "Medir uso: artigos que resolvem sem escalar viram padrão de treinamento."
+        ],
+        "sinais_de_alerta": [
+          "Mesma solução redescoberta por pessoas diferentes",
+          "Conhecimento só no WhatsApp de um técnico",
+          "Artigo sem data de revisão"
+        ],
+        "metricas": [
+          "Chamados resolvidos com artigo",
+          "Artigos revisados no prazo",
+          "Resolução no primeiro nível"
+        ]
+      },
+      {
+        "tema": "Gestão de RMA, peças críticas e equipamento reserva",
+        "o_que_um_senior_faz": "Conhece o prazo real de reposição de cada item crítico importado e mantém plano B para não violar o prazo de saneamento do art. 18 nem deixar o cliente sem serviço essencial.",
+        "como_fazer": [
+          "Listar os itens críticos por sistema (switch, access point, roteador, controlador, fonte, gateway) com prazo de reposição do fabricante e do distribuidor.",
+          "Definir equipamento reserva ou empréstimo para os de maior risco.",
+          "Pactuar por escrito, quando for o caso, prazo de saneamento diferenciado dentro dos limites legais (7 a 180 dias; ver art. 18 §2º) com revisão jurídica.",
+          "Registrar data de abertura do RMA, envio, retorno e instalação.",
+          "Alinhar com Compras acordos de troca antecipada."
+        ],
+        "sinais_de_alerta": [
+          "Cliente aguardando peça há mais de 30 dias",
+          "Item crítico sem reserva",
+          "RMA aberto sem rastreio"
+        ],
+        "metricas": [
+          "Tempo médio de reposição de peça",
+          "Itens críticos com reserva",
+          "Reparos acima do prazo"
+        ]
+      },
+      {
+        "tema": "Saúde do cliente e risco de churn de contrato",
+        "o_que_um_senior_faz": "Acompanha sinais antecipados de cancelamento em vez de esperar o aviso, com pontuação simples e ação definida.",
+        "como_fazer": [
+          "Montar pontuação com poucos sinais: chamados abertos e reincidentes, satisfação recente, uso das visitas preventivas, pagamento em dia, mudança de contato (arquiteto, cliente), menções a preço.",
+          "Classificar verde, amarelo e vermelho; para amarelo e vermelho, definir ação (ligação do CXO, visita, ajuste de plano).",
+          "Iniciar a conversa de renovação 90 dias antes do vencimento com relatório de valor entregue.",
+          "Analisar motivos de cancelamento e registrar (preço, mudança, insatisfação, concorrente)."
+        ],
+        "sinais_de_alerta": [
+          "Cliente que deixou de atender visitas preventivas",
+          "Pagamento atrasado associado a reclamação",
+          "Troca de arquiteto ou administrador da casa"
+        ],
+        "metricas": [
+          "Renovação de contratos",
+          "Churn de receita",
+          "Clientes em vermelho e ações realizadas"
+        ]
+      }
+    ]
+  },
+  "playbooks": [
+    {
+      "nome": "Triagem e classificação P1 a P4",
+      "quando_usar": "Entrada de qualquer chamado.",
+      "passos": [
+        "Receber o chamado e criar registro com cliente, endereço, sistema e sintoma.",
+        "Perguntar quando começou, se mudou algo recentemente, o que já foi tentado e se há risco imediato (segurança, rede total).",
+        "Verificar cobertura no VEOS (garantia, contrato de suporte, avulso).",
+        "Classificar: P1 sem rede, sem acesso ou segurança parada; P2 sistema principal degradado; P3 falha pontual com contorno; P4 dúvida ou ajuste.",
+        "Informar ao cliente prazo de resposta, responsável e próximo contato.",
+        "Tentar resolução remota; se não houver, agendar visita com autorização de custo quando avulso."
+      ],
+      "entregavel": "Chamado registrado com prioridade, cobertura, responsável e prazo.",
+      "erros_comuns": [
+        "Classificar pelo humor do cliente em vez do impacto",
+        "Esquecer de checar cobertura",
+        "Não dar prazo"
+      ]
+    },
+    {
+      "nome": "Atendimento de P1 (casa sem rede ou segurança parada)",
+      "quando_usar": "Impacto total ou risco à segurança.",
+      "passos": [
+        "Contato telefônico imediato com o cliente e confirmação do impacto.",
+        "Acionar técnico de plantão (PROPOSTA) e o CXO.",
+        "Tentar contorno remoto em 30 minutos (reinício controlado, rede de contingência, 4G).",
+        "Se necessário, enviar técnico com peça reserva; informar horário previsto.",
+        "Atualizar o cliente a cada 60 minutos até restaurar o serviço.",
+        "Após restaurar, registrar causa provisória, avisar o arquiteto (conforme acordo) e abrir problema para causa raiz.",
+        "Ligar no dia seguinte para confirmar estabilidade."
+      ],
+      "entregavel": "Serviço restaurado, relatório do incidente e plano de causa raiz.",
+      "erros_comuns": [
+        "Silêncio entre atualizações",
+        "Não ter peça reserva",
+        "Fechar sem acompanhar o dia seguinte"
+      ]
+    },
+    {
+      "nome": "Entrega técnica com termo de aceite",
+      "quando_usar": "Final de cada projeto.",
+      "passos": [
+        "Preparar o dossiê: inventário com números de série, diagrama de rede, credenciais acordadas, manuais, termo de garantia e plano de suporte.",
+        "Agendar a entrega com o cliente e, se ele quiser, com o arquiteto.",
+        "Demonstrar cenas e rotinas, treinar usuários e equipe da casa.",
+        "Registrar pendências com responsável e prazo.",
+        "Colher o termo de aceite (assinatura ou confirmação eletrônica) com data.",
+        "Ofertar o plano de suporte antes de a garantia começar a correr, mostrando preço e escopo.",
+        "Agendar contatos de 30 e 90 dias."
+      ],
+      "entregavel": "Dossiê entregue, aceite assinado e agenda de acompanhamento.",
+      "erros_comuns": [
+        "Entregar sem treinar",
+        "Aceite sem listar pendências",
+        "Não apresentar plano de suporte"
+      ]
+    },
+    {
+      "nome": "Termo de garantia conforme art. 50 do CDC",
+      "quando_usar": "Padronização do termo e antes de emitir um novo.",
+      "passos": [
+        "Separar garantia legal (decorre da lei) de garantia contratual (complementar e por escrito).",
+        "Descrever conteúdo, prazo, onde e como exercer, quem arca com custos de deslocamento e exclusões (mau uso, intervenção de terceiros, surtos elétricos sem proteção).",
+        "Anexar manual de uso em linguagem simples.",
+        "Revisar com o advogado antes de publicar.",
+        "Armazenar a versão assinada e a data de entrega, pois dela se contam os prazos do art. 26."
+      ],
+      "entregavel": "Termo padrão revisado e arquivo com a versão assinada de cada cliente.",
+      "erros_comuns": [
+        "Limitar garantia legal por cláusula (art. 51, IV considera nulas cláusulas abusivas)",
+        "Termo genérico que não cita sistemas",
+        "Entregar sem manual"
+      ]
+    },
+    {
+      "nome": "Retorno a detrator de NPS em 48 horas",
+      "quando_usar": "Nota de 0 a 6 recebida.",
+      "passos": [
+        "Ler o comentário e levantar histórico de chamados e obra.",
+        "Ligar pessoalmente (CXO ou líder) em até 48 horas.",
+        "Ouvir sem defender; resumir o que entendeu; pedir desculpa quando houver falha.",
+        "Combinar ação, prazo e responsável.",
+        "Informar o arquiteto se o caso tocar o projeto.",
+        "Registrar causa e aprendizado; voltar ao cliente quando resolvido.",
+        "Reavaliar a satisfação 30 dias depois."
+      ],
+      "entregavel": "Registro do retorno, ação combinada e resultado.",
+      "erros_comuns": [
+        "Responder só por mensagem automática",
+        "Justificar em vez de ouvir",
+        "Não fechar o ciclo"
+      ]
+    },
+    {
+      "nome": "Tratamento de reclamação formal e recuperação de serviço",
+      "quando_usar": "Reclamação escrita, no Consumidor.gov.br, Procon, rede social ou advogado.",
+      "passos": [
+        "Registrar a data de entrada e o canal (relevante para o art. 26 §2º).",
+        "Responder em prazo curto e formal, sem dados pessoais em ambiente público.",
+        "Reunir contrato, termo de garantia, aceite, OS e conversas.",
+        "Avaliar com o advogado se houver pedido de substituição, devolução ou abatimento (art. 18 e 20).",
+        "Propor solução e prazo; registrar custo de cortesia.",
+        "Acompanhar a resposta do cliente e registrar a conclusão.",
+        "Analisar a causa com Operações e atualizar o padrão."
+      ],
+      "entregavel": "Dossiê da reclamação, resposta enviada e lição registrada.",
+      "erros_comuns": [
+        "Responder com agressividade ou exposição",
+        "Perder a data da primeira reclamação",
+        "Não envolver o jurídico quando houver ameaça de ação"
+      ]
+    },
+    {
+      "nome": "Desenho e precificação de plano de suporte recorrente",
+      "quando_usar": "Criação ou revisão de planos.",
+      "passos": [
+        "Levantar custo real de atendimento por perfil de cliente (horas remotas, visitas, deslocamento, peças).",
+        "Definir níveis (essencial, premium, corporativo; PROPOSTA) com resposta por prioridade, horas incluídas, preventivas e exclusões.",
+        "Simular preço com margem mínima da política financeira e reajuste anual.",
+        "Escrever contrato com escopo, SLA, exclusões, forma de acionamento, vigência, reajuste e rescisão; revisar com advogado.",
+        "Testar a oferta com cinco clientes e ajustar.",
+        "Monitorar consumo de horas e rentabilidade por contrato."
+      ],
+      "entregavel": "Catálogo de planos com preço, contrato modelo e planilha de rentabilidade.",
+      "erros_comuns": [
+        "Precificar sem custo real",
+        "SLA ilimitado",
+        "Vender plano sem capacidade de campo"
+      ]
+    },
+    {
+      "nome": "Preventiva semestral com relatório",
+      "quando_usar": "Calendário de contratos e pós-entrega.",
+      "passos": [
+        "Verificar monitoramento remoto antes da visita.",
+        "Aplicar checklist por sistema: firmware, backup de configuração, saúde de rede, rack, baterias, certificados, atualizações pendentes.",
+        "Testar cenários críticos (segurança, acesso, iluminação, áudio e vídeo).",
+        "Registrar achados e riscos com fotos.",
+        "Apresentar ao cliente um relatório de uma página com o que foi feito e recomendações.",
+        "Marcar a próxima preventiva e abrir orçamentos de atualização, se houver."
+      ],
+      "entregavel": "Relatório de preventiva e recomendações.",
+      "erros_comuns": [
+        "Preventiva sem backup",
+        "Alterar configuração sem plano de retorno",
+        "Relatório genérico"
+      ]
+    },
+    {
+      "nome": "Renovação e prevenção de churn de contrato",
+      "quando_usar": "90, 60 e 30 dias antes do vencimento e quando o health score ficar amarelo ou vermelho.",
+      "passos": [
+        "Montar relatório de valor: chamados atendidos, preventivas, tempo de resposta, problemas evitados.",
+        "Ligar ao cliente 90 dias antes para conversar sobre o que ele espera do próximo período.",
+        "Ajustar plano ao uso real, com Finanças validando preço.",
+        "Enviar proposta de renovação com reajuste justificado.",
+        "Em caso de intenção de cancelar, entender motivo e propor alternativas sem pressão.",
+        "Registrar motivo de perda."
+      ],
+      "entregavel": "Proposta de renovação e registro de motivo quando houver perda.",
+      "erros_comuns": [
+        "Falar de renovação só na semana do vencimento",
+        "Ignorar queixa pendente",
+        "Reajuste sem justificativa"
+      ]
+    },
+    {
+      "nome": "Relacionamento pós-entrega com o escritório de arquitetura",
+      "quando_usar": "Trimestralmente e após cada entrega.",
+      "passos": [
+        "Enviar ao escritório a devolutiva da entrega e o resultado da pesquisa de satisfação do cliente (com autorização).",
+        "Perguntar o que o escritório notou e o que gostaria de melhorar.",
+        "Informar problemas relevantes e como foram resolvidos.",
+        "Convidar para café técnico e novidades de produto.",
+        "Registrar indicações e oportunidades de ampliação para o Comercial.",
+        "Reconhecer publicamente o crédito do escritório, com aprovação do Marketing."
+      ],
+      "entregavel": "Relatório trimestral por escritório e lista de ações.",
+      "erros_comuns": [
+        "Só procurar o arquiteto quando há problema",
+        "Compartilhar dados do cliente sem autorização"
+      ]
+    },
+    {
+      "nome": "Base de conhecimento viva",
+      "quando_usar": "Toda vez que um chamado for resolvido.",
+      "passos": [
+        "Ao fechar chamado, buscar se já há artigo; usar e marcar como útil.",
+        "Se não houver, criar com sintoma, causa, solução e quando escalar.",
+        "Aprovar com um segundo técnico quando for artigo ao cliente.",
+        "Revisar mensalmente os mais usados e os sem uso.",
+        "Alimentar treinamento da equipe e do agente com os artigos aprovados."
+      ],
+      "entregavel": "Base com artigos revisados e indicadores de uso.",
+      "erros_comuns": [
+        "Escrever só no fim do mês",
+        "Misturar artigos internos com os do cliente"
+      ]
+    },
+    {
+      "nome": "Reparo de equipamento importado com prazo legal sob controle",
+      "quando_usar": "Defeito em equipamento coberto por garantia que dependa de fabricante ou importador.",
+      "passos": [
+        "Registrar data de entrada do chamado e confirmar o vício (diagnóstico remoto e presencial).",
+        "Abrir RMA com o fabricante ou distribuidor e obter prazo de retorno.",
+        "Se o prazo estimado ultrapassar 30 dias, oferecer equipamento reserva ou solução provisória e informar o cliente por escrito.",
+        "Consultar o advogado sobre acordo de prazo diferente (entre 7 e 180 dias) quando houver necessidade e cuidar da forma exigida em contrato de adesão.",
+        "Instalar, testar e registrar o fechamento com aceite.",
+        "Rever o estoque de itens críticos."
+      ],
+      "entregavel": "Linha do tempo do reparo e solução entregue dentro do prazo.",
+      "erros_comuns": [
+        "Aguardar sem informar o cliente",
+        "Deixar o prazo correr sem solução provisória"
+      ]
+    }
+  ],
+  "gatilhos_do_agente": [
+    {
+      "evento": "contrato_suporte.criado",
+      "o_que_conferir": [
+        "Escopo, exclusões, SLA por prioridade e prazo de vigência registrados",
+        "Valor mensal contra o custo estimado de atendimento do cliente (horas, deslocamento, peças)",
+        "Cobertura de plantão compatível com o SLA e com a capacidade de campo",
+        "Plano de preventivas e primeira data",
+        "Cláusulas de reajuste e rescisão e revisão jurídica do modelo",
+        "Cliente tem arquiteto vinculado e regras de comunicação definidas"
+      ],
+      "ferramentas_sugeridas": ["contratos_de_suporte", "equipe_e_horas", "parametros_financeiros", "margem_de_um_preco", "pendencias_e_agenda"],
+      "quando_alertar": "ATENCAO se o valor mensal não cobrir o custo estimado com a margem mínima da política ou se o SLA prometer resposta que a escala não suporta; CRITICO se faltar escopo ou exclusões ou se o contrato prometer atendimento ilimitado.",
+      "pergunta_ao_dono_se": "O preço ficar abaixo da margem mínima, o SLA exigir plantão que ainda não existe ou o cliente pedir condições fora do modelo."
+    },
+    {
+      "evento": "pedido.criado",
+      "o_que_conferir": [
+        "Se o pedido prevê entrega técnica documentada, termo de aceite e treinamento",
+        "Se há equipamentos importados de reposição longa e se há reserva prevista",
+        "Se o termo de garantia padrão está incluído e o cliente é consumidor final ou corporativo",
+        "Se o plano de suporte foi apresentado ao cliente",
+        "Se o escritório de arquitetura está registrado como responsável do projeto"
+      ],
+      "ferramentas_sugeridas": ["pedidos_e_recebiveis", "contratos_de_suporte", "estoque_e_compras", "base_comercial"],
+      "quando_alertar": "ATENCAO se o pedido tiver itens críticos importados sem plano de reposição ou sem plano de suporte; CRITICO se a proposta tiver promessa de garantia ou prazo fora do termo padrão.",
+      "pergunta_ao_dono_se": "O cliente exigir garantia estendida, SLA especial ou cláusula fora do termo padrão."
+    },
+    {
+      "evento": "orcamento.criado",
+      "o_que_conferir": [
+        "Se o orçamento descreve claramente escopo, garantia e exclusões (arts. 30 e 31 do CDC: oferta precisa vincula)",
+        "Se há linha para treinamento, entrega técnica e documentação",
+        "Se há oferta de plano de suporte ou preventiva e se o valor reconhece custo de pós-venda",
+        "Se o prazo prometido considera reposição de peças importadas"
+      ],
+      "ferramentas_sugeridas": ["orcamento_do_veos", "analisar_orcamento", "parametros_financeiros", "politica_financeira"],
+      "quando_alertar": "ATENCAO se não houver previsão de custo de garantia compatível com a provisão da Política V1 ou se a descrição das garantias estiver vaga; CRITICO se houver promessa de desempenho sem critério mensurável.",
+      "pergunta_ao_dono_se": "A garantia ou SLA proposto ao cliente ultrapassar o padrão ou o orçamento não cobrir o pós-venda."
+    },
+    {
+      "evento": "cliente.criado",
+      "o_que_conferir": [
+        "Se o cliente final está vinculado ao escritório de arquitetura que o indicou",
+        "Se há canal e contato preferido para chamados, responsável pela casa e regras de acesso",
+        "Se o cadastro tem apenas dados necessários (LGPD)",
+        "Se é pessoa física consumidora ou empresa, para o tratamento contratual"
+      ],
+      "ferramentas_sugeridas": ["base_comercial", "contratos_de_suporte", "pendencias_e_agenda"],
+      "quando_alertar": "ATENCAO se o cliente não tiver arquiteto vinculado ou contato de suporte definido quando o projeto estiver em andamento.",
+      "pergunta_ao_dono_se": "Houver pedido de tratamento especial ou de acesso a áreas privadas."
+    },
+    {
+      "evento": "compra.criada",
+      "o_que_conferir": [
+        "Se a compra é de item crítico para reposição ou equipamento reserva",
+        "Prazo de entrega versus compromisso de reparo com cliente",
+        "Se há garantia do fornecedor registrada e canal de RMA"
+      ],
+      "ferramentas_sugeridas": ["estoque_e_compras", "pedidos_e_recebiveis", "pendencias_e_agenda"],
+      "quando_alertar": "ATENCAO se a compra substitui item de reparo e o prazo estimado estourar os 30 dias do art. 18 §1º do CDC sem solução provisória.",
+      "pergunta_ao_dono_se": "For necessário comprar equipamento reserva ou antecipar frete por urgência."
+    },
+    {
+      "evento": "email.problema",
+      "o_que_conferir": [
+        "Se o e-mail com problema era de cliente em chamado aberto, aceite ou renovação",
+        "Se o endereço do cliente está correto e há canal alternativo (telefone, WhatsApp)",
+        "Se há descadastro que afeta aviso de preventiva ou segurança"
+      ],
+      "ferramentas_sugeridas": ["base_comercial", "contratos_de_suporte", "saude_do_sistema"],
+      "quando_alertar": "ATENCAO se o bloqueio atingir cliente com chamado aberto ou contrato em renovação; CRITICO se for aviso de incidente P1 que não chegou.",
+      "pergunta_ao_dono_se": "O cliente pedir cancelamento de comunicações essenciais do contrato."
+    }
+  ],
+  "decisoes_tipicas": [
+    {
+      "situacao": "Cliente pede visita fora do contrato para ajuste de cena.",
+      "criterio": "Cobertura definida; se for avulso, informar valor antes e obter autorização; cortesia só dentro da alçada e registrada; considerar oferecer plano.",
+      "armadilha": "Atender de graça e criar hábito de gratuidade; ou executar sem autorização prévia de custo (art. 39, VI do CDC)."
+    },
+    {
+      "situacao": "Equipamento importado em garantia está com reposição acima de 30 dias.",
+      "criterio": "Antes do prazo, oferecer equipamento reserva, solução provisória ou acordo de prazo por escrito dentro dos limites legais, validado por advogado; registrar tudo.",
+      "armadilha": "Esperar o fabricante sem informar e perder o controle do prazo do art. 18 §1º."
+    },
+    {
+      "situacao": "Cliente reclama de problema que veio do projeto do arquiteto (por exemplo, falta de infraestrutura prevista).",
+      "criterio": "Documentar o histórico de decisões; tratar o fato com o arquiteto de forma reservada e propor solução técnica e comercial; evitar atribuir culpa ao escritório diante do cliente.",
+      "armadilha": "Culpar o arquiteto publicamente e perder o canal."
+    },
+    {
+      "situacao": "Detrator de NPS pede devolução de valor.",
+      "criterio": "Separar emoção, fato e direito; ouvir, verificar contrato e garantia, consultar advogado e direção; propor reparação proporcional.",
+      "armadilha": "Conceder desconto para encerrar a conversa e criar precedente."
+    },
+    {
+      "situacao": "Renovar contrato de suporte com preço antigo de cliente muito relevante.",
+      "criterio": "Comparar custo real, valor percebido e potencial de indicação; ajustar escopo ou limitar horas em vez de ceder preço; aprovar com direção e Finanças.",
+      "armadilha": "Renovar com prejuízo recorrente por medo de perder o cliente."
+    },
+    {
+      "situacao": "Chamado P1 em horário fora do expediente.",
+      "criterio": "Verificar se o contrato prevê cobertura; se sim, acionar plantão; se não, oferecer atendimento avulso com valor informado e registrar a decisão.",
+      "armadilha": "Atender sem regra e sobrecarregar a equipe de forma habitual."
+    },
+    {
+      "situacao": "Cliente exige remover equipamento de outra marca instalado por terceiro e integrá-lo.",
+      "criterio": "Avaliar risco técnico, definir escopo por escrito, deixar claro que a garantia da VOICE não cobre o equipamento de terceiros.",
+      "armadilha": "Assumir responsabilidade implícita."
+    },
+    {
+      "situacao": "Cliente publica reclamação na internet.",
+      "criterio": "Responder com cortesia, sem dados pessoais, convidando ao contato direto; tratar internamente como reclamação formal; envolver direção e Marketing se houver risco reputacional.",
+      "armadilha": "Debater em público ou apagar sem registrar."
+    },
+    {
+      "situacao": "Cliente corporativo (empresa) invoca o CDC.",
+      "criterio": "Verificar com o advogado se a pessoa jurídica é destinatária final do produto ou serviço no caso concreto e quais cláusulas contratuais regem.",
+      "armadilha": "Presumir que o CDC sempre ou nunca se aplica."
+    }
+  ],
+  "perguntas_de_diagnostico": [
+    "Há algum P1 aberto agora? Quem está com ele e quando é a próxima atualização ao cliente?",
+    "Quais reparos de equipamento importado estão há mais de 20 dias sem solução e qual a data de entrada de cada um?",
+    "Qual é o custo real mensal de suporte do nosso cliente com mais chamados e quanto ele paga?",
+    "Quantos clientes entregues no último ano não têm plano de suporte, e por quê?",
+    "Qual é a causa raiz mais frequente nos últimos 90 dias e o que mudamos por causa dela?",
+    "Que detratores ainda não receberam ligação pessoal?",
+    "O que o arquiteto responsável por cada cliente ativo sabe do que aconteceu na casa nos últimos 30 dias?",
+    "Que promessas de garantia e prazo constam das propostas e termos, e todas estão por escrito e compatíveis com o termo padrão?",
+    "Quantos chamados foram resolvidos remotamente e quantos exigiram visita?",
+    "Quais clientes estão em amarelo ou vermelho na saúde e que ação está marcada para cada um?",
+    "Se o técnico que mais atende chamados sair amanhã, o que o time perde e onde está escrito?",
+    "Que contratos de suporte vencem em 90 dias e que valor entregue já foi demonstrado a cada cliente?"
+  ],
+  "benchmarks": [
+    {
+      "indicador": "Índice médio de solução e prazo de resposta das empresas no Consumidor.gov.br",
+      "faixa": "81,43% de solução e 6 dias de prazo médio de resposta em 2025",
+      "fonte_url": "https://www.gov.br/mj/pt-br/assuntos/seus-direitos/consumidor/defesadoconsumidor/Biblioteca/boletins-1/boletim-consumidor-gov-br-2025-vfinal.pdf",
+      "observacao": "Boletim 2025 da Senacon/Ministério da Justiça, cobre todas as empresas cadastradas (maioria grandes setores regulados). Metodologia do índice já foi contestada por Procon-MG (citado em resultado de busca, não lido). Serve como referência de resposta a reclamação, não como meta de integradora."
+    },
+    {
+      "indicador": "Resolução no primeiro nível de suporte (First Level Resolution) com e sem ferramenta de acesso remoto",
+      "faixa": "Cerca de 77,8% com ferramenta de controle remoto e cerca de 61,4% sem",
+      "fonte_url": "https://www.thinkhdi.com/library/supportworld/2017/metric-of-month-first-level-resolution-rate",
+      "observacao": "HDI SupportWorld, 2017, dados de service desk de TI de MetricNet. Contexto de TI corporativa; o gráfico da média global não aparece no texto; é apoio para investir em acesso remoto seguro, não meta da VOICE."
+    },
+    {
+      "indicador": "Custo médio de ticket resolvido no nível 1 e escalado ao nível 2",
+      "faixa": "Cerca de US$ 69 no nível 1 e cerca de US$ 91 quando escalado ao nível 2 (América do Norte, custo total)",
+      "fonte_url": "https://www.thinkhdi.com/library/supportworld/2017/metric-of-month-first-level-resolution-rate",
+      "observacao": "Mesma fonte, 2017, moeda e mercado americanos. Útil para argumentar que resolver no primeiro contato reduz custo; não converter diretamente para reais."
+    },
+    {
+      "indicador": "NPS mediano por setor (empresas clientes de uma plataforma de pesquisas)",
+      "faixa": "Agências e serviços de TI 49 (quartis 34 a 66); serviços profissionais 54; SaaS 33; manufatura e indústria 38; acima de 30 é considerado bom pela fonte",
+      "fonte_url": "https://survicate.com/nps-benchmarks/",
+      "observacao": "Survicate, NPS Benchmarks 2026: 265 empresas e 969 pesquisas de jan a set de 2026, com no mínimo 30 respostas por pesquisa; amostra de clientes da própria plataforma, sem setor de integração residencial; usar como contexto."
+    },
+    {
+      "indicador": "Resolução no primeiro contato, CSAT e tempo de resolução em service desk de TI e de áreas de negócio",
+      "faixa": "FCR de 74,14% em TI e 79,5% em equipes de negócio; CSAT de 97,83%; tempo médio de resolução de 21,96 horas em tickets de TI",
+      "fonte_url": "https://www.freshworks.com/assets/resources/FS-Benchmark-2025.pdf",
+      "observacao": "Relatório Freshservice Benchmark 2025, dados da base de clientes de um fornecedor de software; viés de seleção e de contexto (TI interna); só direção."
+    },
+    {
+      "indicador": "Efeito de retenção sobre o lucro (tese de Bain)",
+      "faixa": "Aumento de retenção de 5% associado a aumento de lucro de 25% a 95% (HBR) e 'até 95%' (Bain, 2006); custo de conquistar entre 5 e 25 vezes o de reter",
+      "fonte_url": "https://hbr.org/2014/10/the-value-of-keeping-the-right-customers",
+      "observacao": "HBR (2014) atribui a Reichheld/Bain; a página da Bain de 2006 (https://www.bain.com/insights/retaining-customers-is-the-real-challenge/) cita só o limite superior e não apresenta dados de base. Tratar como argumento direcional; depende do setor."
+    },
+    {
+      "indicador": "Prazos de reclamação por vício aparente no CDC",
+      "faixa": "30 dias para serviços e produtos não duráveis; 90 dias para produtos duráveis, contados da entrega ou do término do serviço; saneamento de vício em 30 dias (ajustável entre 7 e 180)",
+      "fonte_url": "https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm",
+      "observacao": "Lei 8.078/1990, arts. 18 e 26 (texto compilado). Regra legal, não benchmark de mercado; aplicação ao caso concreto (consumidor final ou empresa; vício oculto) com advogado."
+    }
+  ],
+  "especifico_vertical": [
+    "O arquiteto é cliente principal: o fluxo de pós-venda inclui sempre o escritório vinculado, com acordo prévio sobre o que informar, e o cliente final nunca é induzido a contornar o arquiteto em alterações de projeto.",
+    "Cliente de alto padrão avalia sobretudo discrição e previsibilidade: horário combinado, técnico uniformizado, proteção de piso, retorno por pessoa conhecida, sem mensagens genéricas.",
+    "Casas premium têm equipe doméstica que opera o sistema no dia a dia: treinar governanta, caseiro e motorista na entrega e recomendar reciclagem anual; muitos chamados são dúvida de uso.",
+    "Equipamentos importados e de marcas específicas têm reposição longa: manter lista de itens críticos, equipamento reserva e prazo por escrito, para que o art. 18 §1º do CDC não vire risco.",
+    "Monitoramento remoto de rede e automação (Home Assistant e controladores) permite antecipar falhas e abrir chamado antes do cliente: oferecer como diferencial dos planos premium, com consentimento e política de privacidade.",
+    "O cadastro de cliente deve registrar escritório de arquitetura, construtora, administrador da casa, contatos autorizados e restrições de acesso a áreas íntimas, sempre em conformidade com LGPD.",
+    "Segurança eletrônica, câmeras e acessos exigem cuidado especial: login e senha em cofre, registro de quem acessou, e política para dados de imagem do cliente.",
+    "Contratos de suporte são a alavanca de receita recorrente e a forma mais previsível de manter equipe técnica ocupada fora de picos de obra; precisam casar com a capacidade de campo e a regra trabalhista de plantão.",
+    "Em Balneário Camboriú a sazonalidade (casas de temporada, ausência do proprietário) pede preventivas antes da alta temporada e protocolo de acesso quando o cliente está fora.",
+    "Indicação é a principal entrada de novos clientes e de novos escritórios: transformar a revisão de 90 dias em momento de pedir indicação a quem estiver satisfeito, e nunca a quem tiver chamado aberto."
+  ],
+  "repositorios_e_fontes": [
+    {
+      "nome": "Código de Defesa do Consumidor - Lei 8.078/1990 (texto compilado, Planalto)",
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm",
+      "tipo": "norma",
+      "licenca": "Texto legal oficial (domínio público)",
+      "o_que_aproveitei": "Arts. 6, 12 a 14, 18 a 20, 26, 27, 30, 31, 35, 39, 42, 49, 50, 51 (IV) e 72, parafraseados.",
+      "observacao": "Aplicação a caso concreto e ao cliente pessoa jurídica deve ser validada por advogado."
+    },
+    {
+      "nome": "Consumidor.gov.br - Boletim 2025 (Senacon)",
+      "url": "https://www.gov.br/mj/pt-br/assuntos/seus-direitos/consumidor/defesadoconsumidor/Biblioteca/boletins-1/boletim-consumidor-gov-br-2025-vfinal.pdf",
+      "tipo": "docs",
+      "licenca": "Publicação oficial de governo",
+      "o_que_aproveitei": "Índice médio de solução de 81,43% e prazo médio de resposta de 6 dias em 2025.",
+      "observacao": "Aberto e lido localmente (PDF)."
+    },
+    {
+      "nome": "HDI SupportWorld - Metric of the Month: First Level Resolution Rate (Jeff Rumburg, 2017)",
+      "url": "https://www.thinkhdi.com/library/supportworld/2017/metric-of-month-first-level-resolution-rate",
+      "tipo": "artigo",
+      "licenca": "desconhecida (conteúdo protegido; apenas números e ideias resumidas)",
+      "o_que_aproveitei": "Relação entre acesso remoto, treinamento, gestão de conhecimento e resolução no primeiro nível; custos de nível 1 e 2.",
+      "observacao": "Texto sem o gráfico de benchmark; dados de 2017."
+    },
+    {
+      "nome": "Survicate - NPS Benchmarks 2026",
+      "url": "https://survicate.com/nps-benchmarks/",
+      "tipo": "artigo",
+      "licenca": "desconhecida (conteúdo de empresa; apenas números)",
+      "o_que_aproveitei": "Medianas de NPS por setor e a leitura do que é um bom NPS.",
+      "observacao": "Amostra de clientes da própria plataforma; sem setor equivalente."
+    },
+    {
+      "nome": "Freshworks - Freshservice Benchmark Report 2025",
+      "url": "https://www.freshworks.com/assets/resources/FS-Benchmark-2025.pdf",
+      "tipo": "artigo",
+      "licenca": "desconhecida (relatório de fornecedor)",
+      "o_que_aproveitei": "FCR, CSAT e tempo de resolução como ordem de grandeza de service desks modernos.",
+      "observacao": "PDF aberto e lido localmente; viés de fornecedor."
+    },
+    {
+      "nome": "Bain & Company - Retaining customers is the real challenge (2006) e HBR - The Value of Keeping the Right Customers (2014)",
+      "url": "https://hbr.org/2014/10/the-value-of-keeping-the-right-customers",
+      "tipo": "artigo",
+      "licenca": "desconhecida (conteúdo protegido; só a ideia e os números citados)",
+      "o_que_aproveitei": "Argumento de retenção e a ressalva de que a tese de 5% de retenção não traz dados abertos de base.",
+      "observacao": "Segunda fonte: https://www.bain.com/insights/retaining-customers-is-the-real-challenge/"
+    },
+    {
+      "nome": "Consortium for Service Innovation - KCS (Knowledge-Centered Service)",
+      "url": "https://www.serviceinnovation.org/kcs/",
+      "tipo": "docs",
+      "licenca": "KCS é marca de serviço do Consortium; metodologia mantida por seus membros (termos de uso não lidos em detalhe)",
+      "o_que_aproveitei": "Apenas a ideia geral de capturar conhecimento no fluxo do chamado e reutilizá-lo; a página lida não detalha os loops.",
+      "observacao": "Guia de práticas completo não foi aberto; não copiei material."
+    },
+    {
+      "nome": "keon/awesome-customer-success (GitHub)",
+      "url": "https://github.com/keon/awesome-customer-success",
+      "tipo": "github",
+      "licenca": "CC0-1.0",
+      "o_que_aproveitei": "Mapa de categorias de ferramentas e métricas de customer success (churn, NPS, health score); são produtos comerciais e a página não explica cálculos.",
+      "observacao": "Lista de ferramentas; baixo conteúdo prescritivo."
+    },
+    {
+      "nome": "CharmStack/customer-success-playbooks (GitHub)",
+      "url": "https://github.com/CharmStack/customer-success-playbooks",
+      "tipo": "github",
+      "licenca": "desconhecida (nenhuma licença visível; usei só a ideia geral)",
+      "o_que_aproveitei": "Lista de temas de playbook (onboarding, health scoring, renewal risk, churn intervention) como conferência de cobertura.",
+      "observacao": "Li apenas a página inicial; não copiei conteúdo."
+    },
+    {
+      "nome": "goul4rt/lgpd-skills (GitHub)",
+      "url": "https://github.com/goul4rt/lgpd-skills",
+      "tipo": "github",
+      "licenca": "MIT",
+      "o_que_aproveitei": "Ideia de fluxos de LGPD (direitos do titular, incidentes, fornecedores, retenção) para cuidar de dados de clientes no suporte.",
+      "observacao": "Li o README; o próprio projeto afirma que não é aconselhamento jurídico."
+    },
+    {
+      "nome": "Portal gov.br - Perguntas e Respostas sobre REP (para plantões e jornada, em apoio ao CHRO)",
+      "url": "https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho/fiscalizacao-do-trabalho/Perguntas%20e%20Respostas%20REP",
+      "tipo": "docs",
+      "licenca": "Conteúdo oficial de governo",
+      "o_que_aproveitei": "Só a necessidade de controle de jornada formal ao desenhar plantão e sobreaviso; leitura parcial.",
+      "observacao": "Regras de plantão devem ser validadas por advogado trabalhista."
+    }
+  ]
+}

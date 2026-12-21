@@ -807,6 +807,173 @@ const FERRAMENTAS: Ferramenta[] = [
       };
     },
   },
+  // ---- ferramentas de LEITURA para os agentes de todos os setores (cliente so pelo codigo; sem nome/contato)
+  {
+    nome: "estoque_e_compras",
+    setores: ["operacoes", "financas", "direcao"],
+    descricao: "Estoque e compras: faltas de estoque x pedidos, compras abertas (com atraso de entrega) e, se informar o número, o detalhe de UMA compra (COM-00001: fornecedor, previsão, itens e contas a pagar) ou de um pedido (PED-00001: itens que faltam).",
+    parametros: obj({ numero: str("COM-00001 (compra) ou PED-00001 (pedido); opcional") }),
+    async executar(a, ctx) {
+      const num = String(a.numero ?? "").toUpperCase().replace(/[^A-Z0-9-]/g, "");
+      const hoje = hojeSP();
+      fonte(ctx, "Estoque, faltas e compras do VEOS (fluxo vivo)", "dado");
+      const faltas: any[] = await rpc("fluxo_faltas", {});
+      const abertas: any[] = await servico("/rest/v1/compras?estado=in.(aberta,parcial)&select=numero,estado,fornecedor_nome,previsao_entrega,valor_total,pedido_id&order=previsao_entrega.nullslast&limit=40");
+      const out: Record<string, unknown> = {
+        faltas_de_estoque: faltas.filter((f) => !num.startsWith("PED") || f.numero === num).slice(0, 40).map((f) => ({ pedido: f.numero, item: f.item_id, nome: f.nome, falta: Number(f.falta) })),
+        compras_abertas: abertas.map((c) => ({ numero: c.numero, estado: c.estado, fornecedor: c.fornecedor_nome, previsao_entrega: c.previsao_entrega, atrasada: Boolean(c.previsao_entrega && c.previsao_entrega < hoje), valor_total: Number(c.valor_total) })),
+      };
+      if (num.startsWith("COM")) {
+        const [c] = await servico(`/rest/v1/compras?numero=eq.${num}&select=id,numero,estado,fornecedor_nome,previsao_entrega,valor_total,observacao,pedido:pedidos(numero)`);
+        if (!c) out.compra = { erro: `compra ${num} não existe` };
+        else {
+          const itens = await servico(`/rest/v1/compra_itens?compra_id=eq.${c.id}&select=*&order=ordem`);
+          const contas = await servico(`/rest/v1/contas_pagar?compra_id=eq.${c.id}&select=numero,vencimento,valor,estado&order=vencimento`);
+          out.compra = { numero: c.numero, estado: c.estado, fornecedor: c.fornecedor_nome, previsao_entrega: c.previsao_entrega, valor_total: Number(c.valor_total), pedido: c.pedido?.numero ?? null, itens: itens.map((i: any) => ({ nome: i.nome ?? i.descricao, quantidade: Number(i.quantidade), custo_unit: i.custo_unit === undefined ? null : Number(i.custo_unit) })), contas_a_pagar: contas };
+        }
+      }
+      return out;
+    },
+  },
+  {
+    nome: "pedido_operacional",
+    setores: ["operacoes", "secretaria", "posvenda", "vendas", "direcao"],
+    descricao: "Pedido do VEOS visto pela operação (sem valores de custo e sem nome de cliente): situação, valor, itens (produto/serviço, quantidade), datas, projeto de obra ligado, anexos, horas lançadas e compras ligadas ao pedido.",
+    parametros: obj({ numero: str("número do pedido, ex.: PED-00001") }, ["numero"]),
+    async executar(a, ctx) {
+      const num = String(a.numero ?? "").toUpperCase().replace(/[^A-Z0-9-]/g, "");
+      const [p] = await servico(`/rest/v1/pedidos?numero=eq.${num}&select=id,numero,orcamento_numero,estado,valor_total,criado_em,confirmado_em,entregue_em,faturado_em,projeto_zoho_id`);
+      if (!p) return { erro: `pedido ${num} não existe` };
+      fonte(ctx, `Pedido ${p.numero} (VEOS)`, "dado");
+      const [itens, anexos, horas, compras] = await Promise.all([
+        servico(`/rest/v1/pedido_itens?pedido_id=eq.${p.id}&select=*&limit=200`),
+        servico(`/rest/v1/pedido_anexos?pedido_id=eq.${p.id}&select=id`).catch(() => []),
+        servico(`/rest/v1/pedido_horas?pedido_id=eq.${p.id}&select=horas`).catch(() => []),
+        servico(`/rest/v1/compras?pedido_id=eq.${p.id}&select=numero,estado,previsao_entrega`).catch(() => []),
+      ]);
+      return {
+        pedido: { numero: p.numero, orcamento: p.orcamento_numero, situacao: p.estado, valor_total: Number(p.valor_total), criado_em: p.criado_em, confirmado_em: p.confirmado_em, entregue_em: p.entregue_em, faturado_em: p.faturado_em, tem_projeto_de_obra: Boolean(p.projeto_zoho_id) },
+        itens: itens.map((i: any) => ({ nome: i.nome ?? i.descricao, tipo: i.tipo ?? null, quantidade: Number(i.quantidade), unidade: i.unidade ?? null })),
+        anexos: anexos.length, horas_lancadas: r2(horas.reduce((s: number, h: any) => s + Number(h.horas), 0)), compras_ligadas: compras,
+      };
+    },
+  },
+  {
+    nome: "saude_do_sistema",
+    setores: ["tecnologia", "direcao"],
+    descricao: "Saúde técnica do VEOS agora: alertas SIS_*, uso do banco e arquivos, sincronização do Zoho, agendamentos com falha e entregabilidade dos e-mails dos últimos 7 dias (entregue, aberto, voltou, spam, descadastro).",
+    parametros: obj({}),
+    async executar(_a, ctx) {
+      const s: any = await rpc("sistema_saude", {});
+      const desde = new Date(Date.now() - 7 * 864e5).toISOString();
+      const ev: any[] = await servico(`/rest/v1/email_eventos?select=evento&recebido_em=gte.${encodeURIComponent(desde)}&limit=2000`).catch(() => []);
+      const contagem: Record<string, number> = {};
+      for (const e of ev) contagem[e.evento] = (contagem[e.evento] ?? 0) + 1;
+      fonte(ctx, "Saúde do sistema (varredura do VEOS)", "dado");
+      return {
+        alertas: (s.alertas ?? []).map((x: any) => ({ severidade: x.severidade, titulo: x.titulo, mensagem: x.mensagem })),
+        banco_bytes: s.banco_bytes, limite_banco_bytes: s.limites?.banco_bytes, usuarios: s.usuarios, zoho_conectado: s.zoho_conectado, zoho_24h: s.zoho_24h,
+        agendamentos_com_falha: (s.agendamentos ?? []).filter((j: any) => !j.ativo || j.falhas_24h > 0).map((j: any) => ({ nome: j.nome, ativo: j.ativo, falhas_24h: j.falhas_24h })),
+        http_6h: s.http_6h, emails_ultimos_7_dias: contagem,
+      };
+    },
+  },
+  {
+    nome: "contratos_de_suporte",
+    setores: ["posvenda", "financas", "direcao"],
+    descricao: "Contratos de suporte (receita recorrente): código, valor mensal, situação, vigência, cobranças em aberto/atrasadas e MRR. Cliente só pelo código.",
+    parametros: obj({ codigo: str("código do contrato (opcional)") }),
+    async executar(a, ctx) {
+      const cod = String(a.codigo ?? "").toUpperCase().replace(/[^A-Z0-9-]/g, "");
+      const hoje = hojeSP();
+      const cs: any[] = await servico(`/rest/v1/contratos_suporte?select=id,codigo,descricao,valor_mensal,estado,inicio,fim,dia_vencimento,cliente:clientes(codigo)${cod ? `&codigo=eq.${cod}` : ""}&order=codigo&limit=60`);
+      fonte(ctx, "Contratos de suporte do VEOS", "dado");
+      if (!cs.length) return { aviso: cod ? `contrato ${cod} não existe` : "nenhum contrato de suporte cadastrado" };
+      const ids = cs.map((c) => c.id).join(",");
+      const cobr: any[] = await servico(`/rest/v1/contrato_cobrancas?contrato_id=in.(${ids})&select=contrato_id,competencia,vencimento,valor,estado&estado=eq.aberta&order=vencimento&limit=200`).catch(() => []);
+      const ativos = cs.filter((c) => c.estado === "ativo");
+      return {
+        mrr_ativos: r2(ativos.reduce((s, c) => s + Number(c.valor_mensal), 0)), contratos_ativos: ativos.length,
+        contratos: cs.map((c) => ({ codigo: c.codigo, descricao: c.descricao, cliente: c.cliente?.codigo ?? null, valor_mensal: Number(c.valor_mensal), estado: c.estado, inicio: c.inicio, fim: c.fim, cobrancas_abertas: cobr.filter((x) => x.contrato_id === c.id).map((x) => ({ vencimento: x.vencimento, valor: Number(x.valor), atrasada: x.vencimento < hoje }))})),
+      };
+    },
+  },
+  {
+    nome: "equipe_e_horas",
+    setores: ["pessoas", "operacoes", "direcao"],
+    descricao: "Equipe do VEOS por papel (ativos, sem MFA) e horas lançadas nos pedidos nos últimos 30 dias (total e por pedido). Sem dados pessoais.",
+    parametros: obj({}),
+    async executar(_a, ctx) {
+      const membros: any[] = await servico("/rest/v1/membros?select=papel,ativo");
+      const desde = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+      const horas: any[] = await servico(`/rest/v1/pedido_horas?data=gte.${desde}&select=horas,pedido:pedidos(numero)&limit=2000`).catch(() => []);
+      const porPapel: Record<string, number> = {};
+      for (const m of membros.filter((x) => x.ativo !== false)) porPapel[m.papel] = (porPapel[m.papel] ?? 0) + 1;
+      const porPedido: Record<string, number> = {};
+      for (const h of horas) porPedido[h.pedido?.numero ?? "?"] = r2((porPedido[h.pedido?.numero ?? "?"] ?? 0) + Number(h.horas));
+      fonte(ctx, "Equipe e horas do VEOS", "dado");
+      return { membros_ativos_por_papel: porPapel, horas_30_dias_total: r2(horas.reduce((s, h) => s + Number(h.horas), 0)), horas_30_dias_por_pedido: porPedido };
+    },
+  },
+  {
+    nome: "pendencias_e_agenda",
+    setores: ["secretaria", "direcao", "posvenda", "pessoas"],
+    descricao: "Pendências do VEOS: tarefas abertas e vencidas por setor, alertas ativos por severidade, perguntas aos diretores sem resposta e mensagens preparadas esperando envio.",
+    parametros: obj({}),
+    async executar(_a, ctx) {
+      const hoje = hojeSP();
+      const [tarefas, alertas, perguntas, mensagens] = await Promise.all([
+        servico("/rest/v1/tarefas?estado=eq.aberta&select=setor_id,titulo,prazo&order=prazo.nullslast&limit=300"),
+        servico("/rest/v1/alertas?estado=eq.ativo&select=setor_id,severidade,titulo&limit=300"),
+        servico("/rest/v1/perguntas_diretores?estado=eq.pendente&select=id").catch(() => []),
+        servico("/rest/v1/mensagens_saida?estado=eq.rascunho&select=id").catch(() => []),
+      ]);
+      const por = (xs: any[], k: string) => xs.reduce((m: Record<string, number>, x) => { m[x[k]] = (m[x[k]] ?? 0) + 1; return m; }, {});
+      fonte(ctx, "Tarefas, alertas e mensagens do VEOS", "dado");
+      return {
+        tarefas_abertas: tarefas.length, tarefas_vencidas: tarefas.filter((t: any) => t.prazo && t.prazo < hoje).length, tarefas_por_setor: por(tarefas, "setor_id"),
+        vencidas_mais_antigas: tarefas.filter((t: any) => t.prazo && t.prazo < hoje).slice(0, 8).map((t: any) => ({ setor: t.setor_id, titulo: String(t.titulo).slice(0, 120), prazo: t.prazo })),
+        alertas_ativos: alertas.length, alertas_por_severidade: por(alertas, "severidade"), alertas_por_setor: por(alertas, "setor_id"),
+        perguntas_sem_resposta: perguntas.length, mensagens_preparadas_para_enviar: mensagens.length,
+      };
+    },
+  },
+  {
+    nome: "cliente_novo",
+    setores: ["vendas", "marketing", "secretaria", "posvenda", "direcao"],
+    descricao: "Cadastro de UM cliente/lead novo, só pelo código (CLI-00001): tipo, cidade/UF, tipo de imóvel, fase da obra, origem, parceiro (arquiteto/loja) e se aceita contato. Sem nome, telefone, e-mail ou endereço.",
+    parametros: obj({ codigo: str("código do cliente, ex.: CLI-00012") }, ["codigo"]),
+    async executar(a, ctx) {
+      const cod = String(a.codigo ?? "").toUpperCase().replace(/[^A-Z0-9-]/g, "");
+      const [c] = await servico(`/rest/v1/clientes?codigo=eq.${cod}&select=codigo,tipo,cidade,uf,tipo_imovel,fase_obra,origem,parceiro,aceita_contato,criado_em`);
+      if (!c) return { erro: `cliente ${cod} não existe` };
+      fonte(ctx, `Cliente ${c.codigo} (VEOS)`, "dado");
+      return { cliente: { ...c, parceiro: c.parceiro ? "informado" : "sem parceiro/indicação" }, regra: "contato só se aceita_contato = true (LGPD); origem vazia = LACUNA de atribuição" };
+    },
+  },
+  {
+    nome: "conhecimento_senior",
+    descricao: "Seu conhecimento de diretor sênior do setor (pesquisado em fontes abertas e repositórios do GitHub, adaptado à VOICE): playbooks passo a passo, decisões típicas com critério e armadilha, perguntas de diagnóstico, níveis estratégico/tático/operacional/técnico e adaptações para integradora premium que vende via arquitetos. Informe o tema.",
+    parametros: obj({ tema: str("assunto em poucas palavras, ex.: 'cadência de follow-up', 'desconto acima da alçada', 'fluxo de caixa de obra'") }, ["tema"]),
+    async executar(a, ctx) {
+      const c = MANUAIS[ctx.setor]?.conhecimento;
+      if (!c) return { aviso: "conhecimento sênior ainda não carregado para este setor; use o manual_do_diretor" };
+      fonte(ctx, `Conhecimento sênior do diretor (${ctx.setor})`, "manual do VEOS");
+      const pool: { tipo: string; titulo: string; extra: string; item: any }[] = [
+        ...(c.playbooks ?? []).map((p: any) => ({ tipo: "playbook", titulo: p.nome, extra: [p.quando_usar, ...(p.passos ?? [])].join(" "), item: p })),
+        ...(c.decisoes_tipicas ?? []).map((d: any) => ({ tipo: "decisao", titulo: d.situacao, extra: `${d.criterio} ${d.armadilha}`, item: d })),
+        ...Object.entries(c.niveis ?? {}).flatMap(([nivel, xs]: [string, any]) => (xs ?? []).map((x: any) => ({ tipo: `nivel ${nivel}`, titulo: x.tema, extra: `${x.o_que_um_senior_faz} ${(x.como_fazer ?? []).join(" ")}`, item: x }))),
+      ];
+      const achados = buscarSolto(String(a.tema ?? ""), pool.map((x, i) => ({ titulo: x.titulo, extra: x.extra, i })), 4).map((x: any) => pool[x.i]);
+      return {
+        visao_senior: String(c.visao_senior ?? "").slice(0, 700),
+        encontrado: achados.map((x) => ({ tipo: x.tipo, ...x.item })),
+        perguntas_de_diagnostico: (c.perguntas_de_diagnostico ?? []).slice(0, 6),
+        adaptacoes_para_a_voice: (c.especifico_vertical ?? []).slice(0, 6),
+        aviso: "Conhecimento de referência, não política da VOICE: o que depender do Fernando continua PROPOSTA.",
+      };
+    },
+  },
 ];
 
 const SETORES_FIN = new Set(["financas", "direcao"]);

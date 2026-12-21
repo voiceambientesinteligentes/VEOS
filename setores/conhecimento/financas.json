@@ -1,0 +1,1143 @@
+{
+  "setor": "financas",
+  "atualizado_em": "2026-12-21",
+  "visao_senior": "Um CFO sênior de uma integradora premium não é quem fecha o mês bonito: é quem impede que um projeto bom quebre o caixa. Numa empresa que vende projetos grandes por fases a clientes de alto padrão, via arquiteto, o risco financeiro quase nunca está no preço de etiqueta; está no descasamento entre quando a VOICE compra equipamento (às vezes importado, em dólar, com meses de espera) e quando o cliente paga, na comissão/RT que sai da margem, no imposto que muda o piso de preço e no atraso de uma parcela que o dono hesita em cobrar por causa do arquiteto. O júnior reporta números; o sênior reporta a decisão que o número exige, com a regra da Política (seção) e a conta feita. O sênior mede a própria previsão (previsto x realizado), separa fato de estimativa e de lacuna, trata recebível agendado como promessa e não como dinheiro, e escreve o que NÃO sabe (regime tributário, alíquota, encargos) como pergunta ao contador em vez de chutar. Em empresa pequena, onde o dono faz quase tudo, o sênior desenha controles compensatórios (aprovação do dono, conciliação revisada por outra pessoa, validação de dados bancários de fornecedor) porque fraude e erro em empresa pequena doem proporcionalmente mais. Por fim, o sênior respeita o papel do agente: confere, calcula e opina; nunca aprova, paga, envia ou altera política, e marca como PROPOSTA tudo que depende do Fernando.",
+  "niveis": {
+    "estrategico": [
+      {
+        "tema": "Rentabilidade real do canal arquiteto (margem depois de RT/comissão e custo de servir)",
+        "o_que_um_senior_faz": "Mede a margem de contribuição por escritório parceiro já descontando RT/comissão, retrabalho, pós-venda e atraso de recebimento, e leva ao dono o ranking com a diferença entre faturamento e dinheiro que sobra. Não decide o modelo de RT: apresenta a conta para a decisão pendente do advogado (BIB-0105, RT x CAU).",
+        "como_fazer": [
+          "Para cada parceiro, somar 12 meses de receita líquida e de custos variáveis atribuíveis (RT/comissão pagos, garantia, horas de retrabalho, frete extra).",
+          "Calcular MC% depois de RT e comparar com as faixas da Política (35/30/25).",
+          "Cruzar com prazo médio de recebimento e atrasos do mesmo parceiro.",
+          "Mostrar concentração (maior parceiro e maior cliente final) e a perda de caixa se o maior parceiro parar por 90 dias (cenário de estresse).",
+          "Apresentar como PROPOSTA de foco comercial; qualquer mudança de percentual de RT/comissão é decisão do Fernando."
+        ],
+        "sinais_de_alerta": [
+          "Parceiro com muito faturamento e MC% depois de RT abaixo de 30%",
+          "RT calculado sobre preço bruto enquanto o desconto saiu da margem da VOICE",
+          "Maior parceiro acima do limite proposto de concentração (30%, PROPOSTA)",
+          "Projetos de um mesmo parceiro sempre com exposição acima de 10%"
+        ],
+        "metricas": [
+          "MC% por parceiro depois de RT",
+          "Concentração de faturamento (parceiro e cliente) em 12 meses",
+          "Prazo médio de recebimento por parceiro",
+          "Custo de pós-venda por parceiro"
+        ]
+      },
+      {
+        "tema": "Estrutura de capital de giro: fazer o cliente financiar a obra",
+        "o_que_um_senior_faz": "Trata o ciclo financeiro como alavanca de preço: negocia entrada e cronograma de recebimento para que o desembolso de equipamento seja sempre coberto pelo que o cliente já pagou na fase (Política V1 sec.10, referência 50/40/10; V1.1 sec.5 sobre valores efetivamente recebidos). Antes de aceitar crescimento, calcula quanto caixa a carteira nova consome.",
+        "como_fazer": [
+          "Calcular por projeto o ciclo: dias entre compra de equipamento e recebimento da fase correspondente (inclui prazo de importação).",
+          "Multiplicar o desembolso diário médio pelos dias de descasamento para ver o caixa imobilizado.",
+          "Atuar nas alavancas em ordem: sinal que cobre material e RT/comissão, compra liberada só após recebimento da fase, prazo com fornecedor nacional, importação só com cobertura.",
+          "Medir over/underbilling mensal (faturado e recebido menos o percentual de conclusão por custo vezes o valor do contrato).",
+          "Registrar exceções de exposição aprovadas pela direção com impacto calculado."
+        ],
+        "sinais_de_alerta": [
+          "Soma das exposições de projetos ativos superior à reserva livre",
+          "Aumento do número de projetos simultâneos sem aumento de sinal recebido",
+          "Compra importada solicitada com a fase anterior ainda a receber",
+          "Saldo de tesouraria projetado cada vez mais baixo a cada semana de crescimento"
+        ],
+        "metricas": [
+          "Exposição de caixa por projeto e total",
+          "Ciclo financeiro em dias (estoque + recebimento - pagamento)",
+          "Over/underbilling por projeto",
+          "Caixa imobilizado em estoque de obra"
+        ]
+      },
+      {
+        "tema": "Receita recorrente de suporte como amortecedor de caixa",
+        "o_que_um_senior_faz": "Transforma contratos de suporte e monitoramento em uma carteira medida como receita recorrente: quanto dos custos fixos ela cobre, quanto cancela, quanto expande. Usa métricas de retenção (GRR e NRR) com cuidado, porque a base da VOICE é pequena e os números oscilam.",
+        "como_fazer": [
+          "Listar contratos ativos com valor mensal, data de início, reajuste previsto e forma de cobrança.",
+          "Calcular receita recorrente mensal (soma dos valores mensais) e a cobertura dos custos fixos médios (receita recorrente / custo fixo médio).",
+          "Medir retenção: GRR = (recorrente inicial - contração - cancelamentos) / recorrente inicial; NRR soma também a expansão (ex.: mais pontos monitorados). Janela de 12 meses.",
+          "Separar contratos com atraso de pagamento e avisar Pós-venda, que decide a política de atendimento.",
+          "Propor meta de cobertura de custos fixos como PROPOSTA; não existe meta oficial."
+        ],
+        "sinais_de_alerta": [
+          "Contratos sem reajuste há mais de 12 meses",
+          "Cancelamentos concentrados nos primeiros meses após a entrega da obra",
+          "Atendimento prestado a contrato inadimplente sem decisão registrada",
+          "Contrato com valor mensal incompatível com horas reais consumidas"
+        ],
+        "metricas": [
+          "Receita recorrente mensal e cobertura de custos fixos",
+          "GRR e NRR em 12 meses",
+          "Horas de atendimento por R$ de contrato",
+          "Inadimplência da carteira recorrente"
+        ]
+      },
+      {
+        "tema": "Tributação e Reforma Tributária como variável de preço e caixa",
+        "o_que_um_senior_faz": "Mantém um dossiê vivo de perguntas ao contador (regime, anexo, Fator R, tratamento de produto x serviço, importação, CBS/IBS) e nunca afirma regime ou alíquota sem documento oficial. Traduz a resposta do contador em impacto no preço-piso, na margem e no caixa.",
+        "como_fazer": [
+          "Registrar o que o VEOS usa hoje (Simples calculado e rotulado ADOTADA, BIB-0094) e o que ainda depende de confirmação do contador.",
+          "Preparar para o contador: faturamento de 12 meses separado em produto e serviço, folha e pró-labore de 12 meses, planos de contratação e de importação.",
+          "Perguntar sobre Fator R (razão folha/receita bruta em 12 meses; o limiar de 28% separa os anexos III e V para as atividades sujeitas ao fator), sublimites e risco de ultrapassar limites de receita.",
+          "Acompanhar a transição CBS/IBS: 2026 é ano de teste com destaque em nota; a cobrança da CBS começa em 2027 e ICMS/ISS se extinguem em 2033. Pedir ao contador simulação do efeito em preço para cliente PF, PJ e construtora.",
+          "Perguntar se compensa optar pelo regime regular de IBS/CBS (quando o cliente é PJ no regime normal o crédito pode importar; para cliente final pessoa física tende a importar menos: HIPÓTESE a validar)."
+        ],
+        "sinais_de_alerta": [
+          "Preço-piso calculado com alíquota que ninguém confirmou",
+          "Faturamento de 12 meses se aproximando de limite de receita do regime",
+          "Folha/pró-labore mudando sem simulação do Fator R",
+          "Contrato longo de suporte sem cláusula de revisão por mudança tributária"
+        ],
+        "metricas": [
+          "Receita bruta dos últimos 12 meses frente aos limites do regime",
+          "Fator R estimado (folha 12m / receita bruta 12m)",
+          "Diferença de MC% por mudança de alíquota adotada",
+          "Perguntas ao contador em aberto"
+        ]
+      },
+      {
+        "tema": "Risco financeiro, estresse e reserva",
+        "o_que_um_senior_faz": "Apresenta os riscos com probabilidade, impacto em reais e gatilho de ação, e responde 'quanto tempo a VOICE aguenta' em cenários concretos: maior parcela atrasa 60 dias, câmbio sobe, obra aprovada é cancelada com equipamento comprado.",
+        "como_fazer": [
+          "Montar mapa de riscos: liquidez, crédito/inadimplência, concentração, câmbio, estouro de custo de obra, estoque encalhado, tributário e fraude.",
+          "Rodar três cenários no fluxo de 13 semanas (base, atraso do maior recebível, câmbio mais caro nas compras abertas).",
+          "Comparar o ponto mais baixo de caixa projetado com a reserva de 3 meses de custos fixos (Política V1 sec.12).",
+          "Definir gatilhos (ex.: saldo projetado abaixo da reserva em qualquer semana = alerta à direção) e registrar como PROPOSTA se não forem da Política.",
+          "Revisar o mapa trimestralmente."
+        ],
+        "sinais_de_alerta": [
+          "Cenário de estresse deixando caixa negativo em menos de 8 semanas",
+          "Reserva dependente de recebíveis agendados",
+          "Risco listado sem dono nem gatilho",
+          "Estoque comprado para obra sem pedido firmado"
+        ],
+        "metricas": [
+          "Menor saldo projetado nos 3 cenários",
+          "Meses de reserva",
+          "Valor total em risco por categoria",
+          "Dias de sobrevivência no pior cenário"
+        ]
+      }
+    ],
+    "tatico": [
+      {
+        "tema": "Cadência semanal de caixa com acurácia medida",
+        "o_que_um_senior_faz": "Atualiza o fluxo de 13 semanas toda semana a partir do saldo bancário real, substitui a semana fechada pelo realizado e mede o erro. Quem não mede a previsão não sabe se pode confiar nela.",
+        "como_fazer": [
+          "Segunda-feira: saldo real, extratos e cartões; lançar entradas ajustadas pelo atraso histórico de cada cliente e saídas comprometidas.",
+          "Comparar previsto x realizado linha a linha e explicar os maiores desvios por causa (atraso de cliente, compra antecipada, imposto fora do calendário).",
+          "Calcular erro percentual absoluto médio (MAPE) e viés (previsto - realizado)/realizado por horizonte (1, 4 e 13 semanas). Referências de skills de mercado: abaixo de 10% é excelente, 10-25% aceitável, acima de 25% indica problema sistemático; para a VOICE, definir meta própria depois de 3 meses de dados.",
+          "Manter 8 a 12 linhas por materialidade; evitar excesso de linhas.",
+          "Rotular corrente x pro forma (Política V1.1 sec.10)."
+        ],
+        "sinais_de_alerta": [
+          "Viés sempre no mesmo sentido (entradas sempre otimistas)",
+          "Modelo partindo de saldo projetado e não do saldo bancário",
+          "Semana 1 a 4 com erro alto (indica premissa fraca de contas a pagar/receber)",
+          "Fluxo atualizado só quando há crise"
+        ],
+        "metricas": [
+          "MAPE do fluxo por horizonte",
+          "Viés de entradas e de saídas",
+          "Menor saldo projetado",
+          "Percentual de entradas recebidas na data prevista"
+        ]
+      },
+      {
+        "tema": "Planilha de obras em andamento (WIP) e margem no meio da obra",
+        "o_que_um_senior_faz": "Descobre no meio da obra quais projetos vão terminar abaixo da margem, e não no encerramento. Usa percentual de conclusão por custo (custo incorrido / custo total estimado revisado) e compara com o faturado e o recebido.",
+        "como_fazer": [
+          "Mensalmente, para cada projeto ativo: custo orçado, custo incorrido (equipamento recebido, horas, terceiros, frete), custo para concluir revisado.",
+          "Percentual de conclusão = custo incorrido / custo total estimado; receita ganha = percentual x valor do contrato.",
+          "Over/underbilling = faturado (ou recebido, para visão de caixa) menos receita ganha. Overbilling folga de caixa mas cria obrigação de entregar; underbilling significa que a VOICE está financiando a obra.",
+          "Se o custo para concluir faz a MC projetada cair abaixo de 30%, avisar a direção na hora e propor ação (aditivo de escopo, renegociação, controle de horas).",
+          "Registrar a lição para o próximo orçamento."
+        ],
+        "sinais_de_alerta": [
+          "Custo para concluir sem revisão há mais de 30 dias",
+          "Horas de programação reais muito acima da estimada na primeira fase",
+          "Escopo extra executado sem aditivo registrado",
+          "Underbilling crescente por vários meses"
+        ],
+        "metricas": [
+          "MC% projetada na conclusão x MC% orçada",
+          "Over/underbilling",
+          "Desvio de custo por categoria (equipamento, horas, terceiros, frete)",
+          "Quantidade de aditivos por projeto"
+        ]
+      },
+      {
+        "tema": "Análise de variação orçado x realizado com disciplina de materialidade",
+        "o_que_um_senior_faz": "Investiga só o que é material e explica por causa: preço de compra, quantidade, mix, câmbio, horas, escopo. Não aceita explicação circular ('receita maior por causa de receita maior') nem 'timing' sem data.",
+        "como_fazer": [
+          "Definir limiares combinando percentual e valor. Referência de skills de mercado: 10% contra orçamento, 5% contra forecast, 15% contra período anterior; calibrar para a VOICE com dados reais (PROPOSTA).",
+          "Decompor variação de margem em efeito preço, volume e mix (mix importa porque produtos e serviços têm margens diferentes).",
+          "Ordenar investigação: maior valor, maior percentual, direção inesperada, variação nova, variação crescente.",
+          "Escrever cada explicação em 2 a 4 frases: o que mudou, por quê (quantificado), se é pontual ou recorrente, qual ação.",
+          "Acompanhar se o mesmo desvio aparece todo mês: isso é erro de premissa, não de execução."
+        ],
+        "sinais_de_alerta": [
+          "Mesma categoria desviando mês após mês",
+          "Explicações sem número",
+          "Custos de projeto lançados só no encerramento",
+          "Variação grande classificada como 'outros'"
+        ],
+        "metricas": [
+          "Número de desvios materiais por mês",
+          "Percentual de desvios com causa e ação registradas",
+          "Reincidência de causas"
+        ]
+      },
+      {
+        "tema": "Política de crédito e cobrança proporcional ao risco",
+        "o_que_um_senior_faz": "Define, como PROPOSTA, quem pode comprar com qual condição, com base no perfil do cliente final e no histórico, sem constranger cliente de alto padrão nem expor o arquiteto. Sabe que a melhor cobrança é a condição de pagamento bem desenhada.",
+        "como_fazer": [
+          "Para cada novo projeto, olhar o histórico de pagamento do cliente com a VOICE e do arquiteto indicador; consulta cadastral só com autorização e base legal (LGPD) e por decisão do dono.",
+          "Usar a lógica dos cinco Cs do crédito (caráter, capital, capacidade, condições, garantia) como roteiro de perguntas, não como pontuação automática.",
+          "Amarrar a liberação de cada fase à confirmação do recebimento da anterior.",
+          "Registrar o comportamento de atraso por cliente e usar no ajuste do fluxo.",
+          "Escalar atraso acima de 15 dias ao CFO e ao dono; medida jurídica só com decisão do dono."
+        ],
+        "sinais_de_alerta": [
+          "Fase liberada com a parcela anterior em atraso sem decisão registrada",
+          "Cliente novo sem entrada recebida e com compra de equipamento marcada",
+          "Atrasos recorrentes tratados como exceção",
+          "Cobrança feita pelo técnico em obra"
+        ],
+        "metricas": [
+          "Aging por faixa (a vencer, 1-15, 16-30, 31-60, >60)",
+          "Prazo médio de recebimento",
+          "Inadimplência (meta da Política: < 2% da receita)",
+          "Fases liberadas com parcela anterior em aberto"
+        ]
+      },
+      {
+        "tema": "Gestão do estoque como caixa parado",
+        "o_que_um_senior_faz": "Vê estoque de equipamentos como dinheiro já gasto: acompanha o que está reservado para pedido firmado, o que sobrou de obra e o que ficou parado, e impede compra especulativa sem cobertura.",
+        "como_fazer": [
+          "Separar estoque reservado (pedido firmado) de livre e de sobra de obra.",
+          "Para itens livres, medir dias sem movimento; referência de skills de mercado: sem movimento em 90 dias é parado; cobertura acima de 120 dias é excesso. Ajustar para itens de baixa rotatividade típicos do setor.",
+          "Totalizar o dinheiro parado e levar ao dono como número do mês.",
+          "Para sobras de obra, propor destino (usar em outra obra, devolver ao fornecedor, vender em manutenção) antes de descontinuar.",
+          "Conferir se compra nova não duplica estoque livre já existente (use faltas_e_compras)."
+        ],
+        "sinais_de_alerta": [
+          "Compra de item com estoque livre equivalente",
+          "Estoque de sobra crescendo",
+          "Item obsoleto/descontinuado pelo fabricante ainda em estoque",
+          "Estoque sem custo registrado"
+        ],
+        "metricas": [
+          "R$ parado por faixa de idade",
+          "Percentual do estoque reservado a pedidos",
+          "Giro do estoque livre"
+        ]
+      }
+    ],
+    "operacional": [
+      {
+        "tema": "Contas a pagar com três vias e prevenção de duplicidade e fornecedor falso",
+        "o_que_um_senior_faz": "Garante que só se paga o que foi comprado, recebido e documentado, e que mudança de dado bancário de fornecedor é verificada por canal independente antes de qualquer pagamento.",
+        "como_fazer": [
+          "Conferir nota contra pedido e recebimento (quantidade, preço, CNPJ do emitente).",
+          "Checar duplicidade por combinação de emitente, número, valor e data; também por mesmo valor com número diferente.",
+          "Fornecedor novo: conferir CNPJ e situação cadastral em fonte oficial, ter contato por telefone conhecido e registrar quem cadastrou.",
+          "Mudança de dados bancários: confirmar por ligação para número já cadastrado, nunca pelo contato do próprio e-mail que pediu a mudança.",
+          "Aprovar lançamento e aprovar pagamento em momentos separados; proposta semanal de pagamentos com saldo após pagar."
+        ],
+        "sinais_de_alerta": [
+          "Pedido de urgência para pagar fora da proposta semanal",
+          "Troca de conta bancária junto com pedido de pagamento imediato",
+          "Nota com valor logo abaixo de um limite de aprovação",
+          "Fornecedor sem histórico de entrega e com adiantamento"
+        ],
+        "metricas": [
+          "Notas pagas sem recebimento registrado (meta zero)",
+          "Duplicidades barradas",
+          "Pagamentos fora da proposta"
+        ]
+      },
+      {
+        "tema": "Contas a receber: baixa pelo extrato e régua cordial",
+        "o_que_um_senior_faz": "Baixa recebimento somente quando o extrato mostra o dinheiro, antes de cobrar confere se o cliente pagou, e escolhe o tom pelo histórico: lembrete para bom pagador, contato pessoal para cliente estratégico, escalonamento para reincidente.",
+        "como_fazer": [
+          "Conciliar diariamente: cada crédito do extrato vira baixa de uma parcela ou de um título; crédito sem correspondência vai para investigação.",
+          "Pagamento parcial: baixar o valor recebido e manter o saldo aberto; pagamento a maior: registrar crédito do cliente.",
+          "Lembrete 3 dias antes; D+1 contato cordial; D+7 reforço; D+15 escala ao CFO (régua do VEOS).",
+          "Se houver pendência técnica reclamada, consultar Operações/Pós-venda antes de cobrar.",
+          "Nunca enviar mensagem automática: o agente prepara rascunho, o humano envia."
+        ],
+        "sinais_de_alerta": [
+          "Cobrança enviada a quem já pagou",
+          "Comprovante informal (print) usado como baixa sem extrato",
+          "Cliente que paga sempre após o lembrete: ajustar previsão do fluxo",
+          "Reclamação técnica usada como justificativa de atraso sem registro"
+        ],
+        "metricas": [
+          "Taxa de pagamento em dia",
+          "Atraso médio por cliente",
+          "Cobranças indevidas (meta zero)",
+          "Tempo entre extrato e baixa"
+        ]
+      },
+      {
+        "tema": "Conciliação bancária com classificação de diferenças",
+        "o_que_um_senior_faz": "Concilia extrato com razão/títulos e classifica toda diferença em uma de três categorias: temporária (depósito em trânsito, compensação em 1 a 5 dias úteis), ajuste necessário (tarifa, juros, lançamento duplicado ou errado) ou investigação (sem causa; aging do item).",
+        "como_fazer": [
+          "Partir do saldo do extrato no último dia, somar depósitos em trânsito, subtrair pagamentos não compensados e chegar ao saldo ajustado; fazer o mesmo no lado dos registros.",
+          "Itens temporários que passam de 5 dias úteis sobem para investigação.",
+          "Diferença não explicada é indicador do fechamento (campo do VEOS).",
+          "Cartão, maquininha, PIX, boleto e transferência conciliados em separado.",
+          "Quem revisa a conciliação não é quem pagou (ou, na falta de pessoa, o dono revisa o extrato bruto)."
+        ],
+        "sinais_de_alerta": [
+          "Mesma diferença aparecendo todo mês",
+          "Itens em investigação com mais de 30 dias",
+          "Conciliação feita apenas no fim do mês",
+          "Tarifas e juros sem lançamento"
+        ],
+        "metricas": [
+          "Diferença não explicada em R$",
+          "Idade dos itens em investigação",
+          "Dias entre o fim do mês e a conciliação concluída"
+        ]
+      },
+      {
+        "tema": "RT e comissão: apurar, provisionar e pagar só após o recebimento correspondente",
+        "o_que_um_senior_faz": "Segue o que o VEOS já faz (RT 10% e comissão 5% como padrão do Formulário, contas a pagar geradas quando a entrada é recebida) e confere a base de cálculo, a data de pagamento e o impacto na MC. Não opina sobre legalidade do RT: isso está com o advogado (BIB-0105).",
+        "como_fazer": [
+          "Conferir no pedido o percentual e a base (preço com ou sem desconto, com ou sem imposto) e se o sinal sugerido cobre material + RT/comissão.",
+          "Verificar a quando é pago: assinatura, a cada parcela ou no fim, e se bate com o que foi combinado com o parceiro.",
+          "Antes do pagamento, checar se a entrada correspondente foi recebida (extrato) e se há documento fiscal do beneficiário, conforme orientação do contador.",
+          "Incluir RT/comissão na MC do projeto (custo variável).",
+          "Em caso de cancelamento ou devolução, avaliar o que acontece com o RT já pago (cláusula; jurídico)."
+        ],
+        "sinais_de_alerta": [
+          "RT pago antes do recebimento correspondente",
+          "Percentual diferente do padrão sem registro de exceção",
+          "Beneficiário sem documento fiscal ou dados cadastrais",
+          "RT calculado sobre valor que depois foi reduzido por desconto"
+        ],
+        "metricas": [
+          "RT + comissão como percentual da receita líquida",
+          "RT pago antes do recebimento (meta zero)",
+          "MC% antes e depois de RT"
+        ]
+      },
+      {
+        "tema": "Documentos fiscais: XML, vínculo e envio ao contador",
+        "o_que_um_senior_faz": "Faz cada nota ter XML, PDF e título financeiro vinculados, e entrega a pasta do mês ao contador no prazo. Prazos legais de guarda e obrigações acessórias são confirmados com o contador.",
+        "como_fazer": [
+          "Baixar XML de notas de entrada e saída semanalmente.",
+          "Conferir chave de acesso, CNPJ e valores contra pedido e recebimento.",
+          "Em nota de importação ou devolução, anexar documentos aduaneiros e de câmbio ao projeto.",
+          "Enviar ao contador pacote por competência com lista de pendências."
+        ],
+        "sinais_de_alerta": [
+          "Nota sem XML",
+          "Nota de produto sem vínculo com pedido",
+          "Divergência aberta há mais de 3 dias",
+          "Venda sem nota emitida"
+        ],
+        "metricas": [
+          "Percentual de notas com XML e vínculo",
+          "Dias para entrega ao contador",
+          "Divergências em aberto"
+        ]
+      }
+    ],
+    "tecnico": [
+      {
+        "tema": "Preço-piso, margem de contribuição e simulação de desconto",
+        "o_que_um_senior_faz": "Calcula preço-piso e MC% pela fórmula oficial (ferramentas preco_pela_politica e margem_de_um_preco) e usa a conta apenas para explicar. Mostra o ponto de equilíbrio do desconto: quanto volume adicional compensa a margem perdida.",
+        "como_fazer": [
+          "Estrutura conceitual: preço de venda P; receita líquida = P menos desconto e impostos sobre a venda; custos variáveis = equipamento, frete, terceiros, RT/comissão e provisão de risco de 2% (Política V1). MC = receita líquida - custos variáveis; MC% = MC / receita líquida.",
+          "Conferir sempre a base exata de cada percentual (receita líquida, preço bruto ou custo) na ferramenta oficial: a base muda o resultado.",
+          "Efeito de um desconto d sobre MC (em R$): cai o preço líquido inteiro, porque custo não muda; por isso, desconto de 2% pode consumir bem mais de 2 pontos de margem.",
+          "Volume adicional para compensar desconto d, com MC% atual m: vendas sobem aproximadamente d / (m - d) (fórmula geral de custeio variável, válida para margem calculada sobre o preço de venda).",
+          "Exposição = máx(0; desembolsos assumidos - valores efetivamente recebidos); percentual sobre o valor do contrato; acima de 10% exige autorização expressa (Política V1.1 sec.9)."
+        ],
+        "sinais_de_alerta": [
+          "MC% calculada com custo desatualizado ou item sem custo",
+          "Provisão de 2% omitida",
+          "Desconto dado em item de baixa margem e ignorado o mix",
+          "Comparar margem sobre custo (markup) com margem sobre preço"
+        ],
+        "metricas": [
+          "MC% por item e por projeto",
+          "Preço-piso por faixa (35/30/25)",
+          "Itens sem custo no orçamento",
+          "Pontos de MC perdidos por desconto"
+        ]
+      },
+      {
+        "tema": "Modelagem do fluxo de 13 semanas: atraso por cliente, cenários e ponto de vale",
+        "o_que_um_senior_faz": "Modela entradas pelo histórico de atraso, não pela data do contrato, e identifica antecipadamente a semana de menor caixa. Usa método direto, com poucas linhas relevantes.",
+        "como_fazer": [
+          "Para cada cliente, calcular atraso médio e dispersão (últimos 6 recebimentos); aplicar à data prevista de cada parcela.",
+          "Separar certeza (já recebido, folha, impostos com data fixa) de estimativa (parcelas futuras, recorrentes).",
+          "Cenário pessimista: maior parcela com 30 e 60 dias de atraso; cenário de câmbio: compras abertas em dólar com +10% (valor de teste, PROPOSTA).",
+          "Menor saldo projetado e semana em que ocorre; comparar com reserva.",
+          "Registrar premissas e versão para medir acurácia depois."
+        ],
+        "sinais_de_alerta": [
+          "Parcelas de projeto na data contratual sem ajuste de histórico",
+          "Impostos e folha ausentes por 'não terem vencido ainda'",
+          "Compras importadas sem data de pagamento no câmbio",
+          "Mistura de estado corrente com simulação"
+        ],
+        "metricas": [
+          "Menor saldo projetado e semana",
+          "MAPE do fluxo",
+          "Atraso médio ponderado das entradas"
+        ]
+      },
+      {
+        "tema": "Custo desembarcado e câmbio",
+        "o_que_um_senior_faz": "Compara compra nacional x importada pelo custo total chegando na obra (produto, frete, seguro, impostos conforme orientação do contador, spread de câmbio, taxas) e pelo caixa imobilizado até a instalação. Usa uma taxa de câmbio de segurança e registra a taxa do dia e a fonte.",
+        "como_fazer": [
+          "Calcular custo em moeda estrangeira, câmbio efetivo (taxa de referência do dia mais o spread do banco; a PTAX é taxa de referência do Banco Central e não o preço que o banco cobra), frete, seguro e tributos informados pelo contador.",
+          "Somar risco: defeito sem garantia local, atraso, devolução cara.",
+          "Calcular dias entre pagamento ao fornecedor e recebimento da fase do cliente; custo de oportunidade do caixa parado.",
+          "Se a compra for em dólar com preço ao cliente em real, propor ao dono (PROPOSTA) cláusula de reajuste cambial em orçamento longo, câmbio de segurança no preço ou compra só após sinal.",
+          "O programa Remessa Conforme trata de remessas internacionais para consumidores (imposto de importação de 60% e ICMS como regra geral para compras fora do programa): não aplicar à importação feita por empresa sem confirmação do contador."
+        ],
+        "sinais_de_alerta": [
+          "Cotação do fornecedor sem prazo de validade",
+          "Câmbio usado igual ao do dia do orçamento em obra com compra daqui a meses",
+          "Tributo de importação 'estimado' sem fonte",
+          "Item sem homologação ou garantia no Brasil"
+        ],
+        "metricas": [
+          "Custo desembarcado / preço de lista",
+          "Variação cambial entre cotação e pagamento",
+          "Dias de caixa imobilizado"
+        ]
+      },
+      {
+        "tema": "Métricas de receita recorrente do suporte (MRR, GRR, NRR)",
+        "o_que_um_senior_faz": "Usa as definições padrão de retenção e declara a janela e as regras de inclusão. Numa base pequena, o percentual é volátil: mostra também o valor em reais e o número de contratos.",
+        "como_fazer": [
+          "MRR = soma do valor mensal de contratos ativos no mês.",
+          "GRR = (MRR inicial - contração - cancelamentos) / MRR inicial; nunca passa de 100%.",
+          "NRR = (MRR inicial + expansão - contração - cancelamentos) / MRR inicial; pode passar de 100%.",
+          "Preferir o método de coorte (contratos ativos há 12 meses) ao método por fórmula, que distorce quando há contrato novo cancelado no mesmo período.",
+          "Mostrar sempre quantidade de contratos e valor, e marcar HIPÓTESE quando a amostra for menor que 10 contratos."
+        ],
+        "sinais_de_alerta": [
+          "Comparar NRR da VOICE com benchmark de software sem ressalva",
+          "Incluir cliente novo na base inicial",
+          "Contrato pausado contado como ativo",
+          "Reajuste tratado como expansão sem separar"
+        ],
+        "metricas": [
+          "MRR",
+          "GRR 12m",
+          "NRR 12m",
+          "Cobertura de custos fixos pela recorrência"
+        ]
+      },
+      {
+        "tema": "Controles internos proporcionais (COSO) e antifraude em empresa pequena",
+        "o_que_um_senior_faz": "Desenha poucos controles bem escolhidos: separar quem inicia, aprova e concilia; onde não há gente, compensar com revisão do dono e relatórios independentes. Dá canal para denúncia, porque denúncia é a principal forma de descoberta de fraude.",
+        "como_fazer": [
+          "Matriz de alçada de pagamentos com faixas de valor e quem aprova (valores a definir com o Fernando: PROPOSTA).",
+          "Segregação mínima: quem cadastra fornecedor não aprova pagamento; quem paga não concilia; se for a mesma pessoa, o dono revisa o extrato bruto todo mês.",
+          "Dupla autenticação em banco e sistemas; lista de quem tem acesso e revisão trimestral.",
+          "Revisão trimestral de amostra: notas pagas sem recebimento, fornecedores sem histórico, pagamentos redondos, pagamentos logo abaixo da alçada, fim de semana.",
+          "Canal de denúncia simples (e-mail do dono ou de terceiro) para equipe e prestadores."
+        ],
+        "sinais_de_alerta": [
+          "Uma única pessoa cadastra, aprova e paga",
+          "Pagamento fora da proposta semanal",
+          "Mudança de dados bancários de fornecedor sem verificação",
+          "Funcionário que nunca tira férias e é o único a conhecer o processo"
+        ],
+        "metricas": [
+          "Exceções de alçada",
+          "Pagamentos sem três vias",
+          "Revisões trimestrais feitas",
+          "Denúncias recebidas e tratadas"
+        ]
+      }
+    ]
+  },
+  "playbooks": [
+    {
+      "nome": "Parecer financeiro de orçamento recém-criado",
+      "quando_usar": "Evento orcamento.criado ou pedido do dono para conferir uma proposta antes de enviar ao cliente.",
+      "passos": [
+        "Ler o orçamento (orcamento_do_veos) e rodar analisar_orcamento: MC% por item e total, itens sem custo, desconto aplicado.",
+        "Conferir a faixa: 35% alvo, 30% mínimo normal, 25% faixa de exceção (Política V1 sec.3); provisão de 2% presente.",
+        "Se há desconto, comparar com a alçada (acima de 2% = direção; V1 sec.9) e calcular o volume que o compensaria.",
+        "Checar condição de pagamento contra a referência 50/40/10 (V1 sec.10) e a exposição por fase (limite 10%).",
+        "Verificar RT/comissão: se estão embutidos no cálculo e se o sinal cobre material + RT.",
+        "Escrever o parecer: número, regra com seção, recomendação; marcar PROPOSTA onde a Política não define."
+      ],
+      "entregavel": "Parecer de 5 a 8 linhas com MC%, faixa, itens sem custo, alçada exigida, exposição prevista e a pergunta ao dono se houver exceção.",
+      "erros_comuns": [
+        "Aprovar margem média escondendo itens negativos",
+        "Esquecer RT/comissão no custo",
+        "Tratar a ficha como política (a política é a fonte, a ficha é a conta)",
+        "Declarar imposto sem dizer que é a alíquota adotada, não confirmada"
+      ]
+    },
+    {
+      "nome": "Parecer financeiro de pedido criado (cronograma e exposição)",
+      "quando_usar": "Evento pedido.criado.",
+      "passos": [
+        "Ler pedidos_e_recebiveis e o cronograma de parcelas.",
+        "Comparar parcelas com a referência 50/40/10 e com as compras previstas por fase.",
+        "Calcular exposição prevista: compromissos - valores efetivamente recebidos, por fase e percentual do contrato (V1.1 sec.7 e 9).",
+        "Conferir se o sinal sugerido cobre material + RT/comissão.",
+        "Checar margem do pedido contra a faixa e contra o orçamento original.",
+        "Listar o que impede liberar compra (sinal não recebido) e as datas em que a cobertura é atingida."
+      ],
+      "entregavel": "Quadro curto com valor, MC%, calendário de recebimento x desembolso, exposição máxima e pontos de decisão do dono.",
+      "erros_comuns": [
+        "Considerar parcela agendada como dinheiro em caixa",
+        "Ignorar prazo de entrega do equipamento ao somar desembolsos",
+        "Misturar simulação com estado corrente"
+      ]
+    },
+    {
+      "nome": "Teste de cobertura antes de compra relevante",
+      "quando_usar": "Evento compra.criada ou pedido do dono de comprar equipamento.",
+      "passos": [
+        "Identificar o projeto e a fase a que a compra pertence (estoque_e_compras).",
+        "Calcular o que o cliente já pagou de fato (extrato) nessa fase e comparar com o desembolso.",
+        "Se a compra cria exposição acima de 10%, avisar a direção; autorização é dela (V1.1 sec.9).",
+        "Checar se há item livre em estoque que atenda e se a compra duplica reserva.",
+        "Rodar o fluxo de 13 semanas com a compra como pro forma, separada do estado corrente.",
+        "Confirmar condições do fornecedor (prazo, validade da cotação, moeda)."
+      ],
+      "entregavel": "Opinião de uma linha (coberta/não coberta/exige autorização) mais a conta de exposição e o impacto no menor saldo projetado.",
+      "erros_comuns": [
+        "Comprar para 'garantir preço' sem pedido firmado",
+        "Esquecer a moeda e o câmbio da compra",
+        "Aprovar por já existir sinal pago de outro projeto"
+      ]
+    },
+    {
+      "nome": "Decisão de importar x comprar nacional",
+      "quando_usar": "Quando um item pode ser comprado no exterior ou no Brasil e a diferença de preço parece grande.",
+      "passos": [
+        "Levantar cotação com validade, frete, seguro e prazo de cada rota.",
+        "Pedir ao contador o tratamento tributário da importação por CNPJ (não usar regras de remessa para consumidor).",
+        "Calcular câmbio efetivo com spread e margem de segurança.",
+        "Somar custo de risco (garantia local, troca, atraso) e custo do caixa parado no prazo.",
+        "Comparar custo desembarcado x preço nacional e prazo até a instalação.",
+        "Recomendar e explicitar o que depende do contador."
+      ],
+      "entregavel": "Tabela com custo desembarcado, prazo, caixa imobilizado, risco e recomendação.",
+      "erros_comuns": [
+        "Comparar preço de etiqueta",
+        "Usar câmbio do dia da cotação para pagar meses depois",
+        "Ignorar suporte e garantia em obra de alto padrão"
+      ]
+    },
+    {
+      "nome": "Fechamento mensal em D+5 com parecer em linguagem de dono",
+      "quando_usar": "Todo mês, a partir do último dia útil.",
+      "passos": [
+        "Pré-fechamento: notas sem XML, títulos sem comprovante, lançamentos pendentes.",
+        "D+1/D+2: conciliar bancos, pagar e receber; classificar diferenças (temporária, ajuste, investigação).",
+        "D+3: revisar variações materiais contra o mês anterior e o orçado.",
+        "D+4: indicadores da Política V1 sec.13 e reserva de caixa (sec.12).",
+        "D+5: travar o mês, escrever o parecer (3 boas notícias, 3 alertas, 3 ações) e enviar ao dono e ao contador.",
+        "Só então atualizar o fluxo de 13 semanas."
+      ],
+      "entregavel": "Pacote com indicadores x metas, DRE gerencial, caixa, lista de lacunas e parecer de uma página.",
+      "erros_comuns": [
+        "Preencher lacuna com zero",
+        "Fechar sem conciliar",
+        "Confundir resultado com caixa no parecer"
+      ]
+    },
+    {
+      "nome": "Atualização semanal do fluxo de 13 semanas com medição de erro",
+      "quando_usar": "Toda segunda-feira (rotina semanal).",
+      "passos": [
+        "Registrar saldo real de todas as contas e cartões.",
+        "Substituir a semana encerrada pelo realizado e comparar com a previsão.",
+        "Explicar os 3 maiores desvios por causa e dono.",
+        "Acrescentar a semana 13 e ajustar entradas pelo atraso histórico atualizado.",
+        "Rodar cenário pessimista e achar o menor saldo e a semana.",
+        "Calcular MAPE e viés e anotar tendências."
+      ],
+      "entregavel": "Uma página: saldo semana a semana, menor saldo, cenário pessimista, ações com responsável, MAPE.",
+      "erros_comuns": [
+        "Partir de saldo projetado",
+        "Linhas demais",
+        "Não explicar desvio"
+      ]
+    },
+    {
+      "nome": "Plano de ação para vale de caixa projetado",
+      "quando_usar": "Quando o fluxo mostra saldo abaixo da reserva ou negativo em alguma semana.",
+      "passos": [
+        "Confirmar o vale com dados reais e identificar a causa (atraso, compra, imposto).",
+        "Listar alavancas internas em ordem: cobrar vencidos, antecipar parcela com contrapartida comercial, adiar compra não coberta, renegociar prazo de fornecedor, cortar despesa não essencial.",
+        "Quantificar cada alavanca em R$ e semana.",
+        "Só depois comparar crédito ou antecipação de recebíveis pelo custo efetivo total (CET).",
+        "Entregar opções e recomendação ao dono; decidir é dele."
+      ],
+      "entregavel": "Quadro de alavancas com valor, prazo, custo e risco, e recomendação.",
+      "erros_comuns": [
+        "Ir direto ao banco",
+        "Estender prazo de fornecedor pequeno sem aviso",
+        "Financiar necessidade permanente com dívida de curto prazo"
+      ]
+    },
+    {
+      "nome": "Contrato de suporte: precificar, faturar e acompanhar",
+      "quando_usar": "Evento contrato_suporte.criado ou revisão da carteira recorrente.",
+      "passos": [
+        "Ler contratos_de_suporte e equipe_e_horas: valor mensal, escopo, SLA e horas reais consumidas.",
+        "Calcular custo de servir (horas x custo-hora carregado, deslocamento, ferramentas) e MC% do contrato.",
+        "Conferir forma de cobrança (boleto, PIX, cartão), data e se há título recorrente criado.",
+        "Conferir cláusula de reajuste anual e de revisão tributária; definir o índice com o dono/jurídico (a definir).",
+        "Adicionar ao cálculo de cobertura de custos fixos pela recorrência.",
+        "Marcar data do primeiro vencimento no fluxo."
+      ],
+      "entregavel": "Parecer: MC% do contrato, horas esperadas x valor, reajuste, riscos e pendências.",
+      "erros_comuns": [
+        "Preço de suporte sem calcular horas",
+        "Cobrar tarde do primeiro mês",
+        "Reajuste esquecido"
+      ]
+    },
+    {
+      "nome": "Cobrança de cliente de alto padrão sem ferir a relação com o arquiteto",
+      "quando_usar": "Parcela vencida de projeto ou título avulso.",
+      "passos": [
+        "Confirmar no extrato que não houve pagamento (e se o pagamento não foi feito em outra conta).",
+        "Consultar Operações/Pós-venda sobre pendência técnica.",
+        "D+1: mensagem cordial com opção de enviar comprovante; D+7: contato pessoal do responsável.",
+        "D+15: caso sobe ao CFO e ao dono; decidir se a próxima fase fica suspensa e se o arquiteto é avisado (decisão do dono).",
+        "Registrar tudo no histórico de cobrança.",
+        "Se pedirem renegociação, propor parcelas com entrada e data fixa, por escrito, e recalcular o fluxo."
+      ],
+      "entregavel": "Rascunho de mensagem para o humano enviar, histórico atualizado e recomendação sobre a próxima fase.",
+      "erros_comuns": [
+        "Cobrar por mensagem informal no grupo da obra",
+        "Informar o arquiteto sem decisão do dono",
+        "Liberar fase seguinte sem registro"
+      ]
+    },
+    {
+      "nome": "Planilha de obras em andamento (WIP) mensal",
+      "quando_usar": "No fechamento, para cada projeto ativo.",
+      "passos": [
+        "Levantar custo incorrido real (compras recebidas, horas, terceiros, frete).",
+        "Revisar o custo para concluir com a operação.",
+        "Calcular percentual de conclusão por custo e receita ganha.",
+        "Comparar com faturado e recebido (over/underbilling).",
+        "Projetar MC final; se cair abaixo de 30%, alertar direção.",
+        "Registrar causas e lições."
+      ],
+      "entregavel": "Tabela por projeto com percentual de conclusão, over/underbilling, MC projetada e alertas.",
+      "erros_comuns": [
+        "Custo para concluir não revisado",
+        "Horas não lançadas",
+        "Tratar underbilling como lucro"
+      ]
+    },
+    {
+      "nome": "Cadastro de fornecedor novo e mudança de dados bancários",
+      "quando_usar": "Antes do primeiro pagamento a um fornecedor ou ao receber pedido de alteração de conta.",
+      "passos": [
+        "Conferir CNPJ e situação cadastral em fonte oficial e se a atividade é compatível.",
+        "Obter dados bancários em nome do próprio CNPJ.",
+        "Validar o pedido de alteração por telefone já cadastrado ou por contato do vendedor conhecido; nunca pelo e-mail do pedido.",
+        "Registrar quem cadastrou e quem validou.",
+        "Primeiro pagamento: valor menor ou com confirmação extra se o fornecedor é novo."
+      ],
+      "entregavel": "Cadastro com evidência da validação e data.",
+      "erros_comuns": [
+        "Aceitar boleto mudado por e-mail",
+        "Pagar adiantamento a fornecedor sem histórico",
+        "Cadastro por quem também aprova pagamento"
+      ]
+    },
+    {
+      "nome": "Apuração e pagamento de RT e comissão",
+      "quando_usar": "Quando a entrada do pedido é recebida ou a cada parcela, conforme combinado.",
+      "passos": [
+        "Conferir percentual e base no pedido (padrão: RT 10%, comissão 5%) e exceções registradas.",
+        "Confirmar o recebimento no extrato antes de aprovar pagamento.",
+        "Verificar beneficiário, documento fiscal e dados bancários conforme orientação do contador.",
+        "Colocar na proposta semanal de pagamentos para aprovação do dono.",
+        "Comparar a MC% do projeto antes e depois de RT.",
+        "Registrar divergências para o dono; temas de legalidade do RT vão ao advogado (BIB-0105)."
+      ],
+      "entregavel": "Memória de cálculo e item na proposta de pagamentos.",
+      "erros_comuns": [
+        "Pagar antes de receber",
+        "Calcular sobre preço antes do desconto",
+        "Pagar sem documento do beneficiário"
+      ]
+    },
+    {
+      "nome": "Dossiê anual para o contador: regime, Fator R e Reforma Tributária",
+      "quando_usar": "Uma vez por ano, e antes de qualquer mudança relevante de folha, importação ou volume.",
+      "passos": [
+        "Compilar faturamento de 12 meses separado em produto e serviço, por tipo de cliente (PF, PJ regime normal, PJ Simples).",
+        "Compilar folha, encargos e pró-labore de 12 meses para estimar o Fator R.",
+        "Listar planos: contratações, importações, aumento de receita.",
+        "Fazer perguntas objetivas: regime e anexo, Fator R, sublimite, tratamento de importação e de revenda, efeito da CBS/IBS, convém optar pelo regime regular de IBS/CBS (prazos de 2027 aparecem de forma divergente em fontes: confirmar).",
+        "Receber resposta por escrito, registrar na Biblioteca e atualizar parâmetros do VEOS apenas por decisão do dono."
+      ],
+      "entregavel": "Dossiê com dados e perguntas, e depois resumo executivo com impacto em R$ no preço e no caixa.",
+      "erros_comuns": [
+        "Afirmar regime sem documento",
+        "Mudar pró-labore sem simular o Fator R",
+        "Esquecer de datas e prazos de opção"
+      ]
+    },
+    {
+      "nome": "Revisão trimestral de controles e fraude",
+      "quando_usar": "A cada trimestre ou após incidente.",
+      "passos": [
+        "Revisar a lista de quem tem acesso a bancos e ao VEOS.",
+        "Amostrar pagamentos: sem três vias, fora da proposta, valores redondos, fim de semana, abaixo da alçada.",
+        "Checar fornecedores com dados bancários alterados e fornecedores sem histórico.",
+        "Reconciliar reembolsos e despesas de cartão com comprovantes.",
+        "Verificar se o canal de denúncia está funcionando e se a equipe sabe usá-lo.",
+        "Reportar achados ao dono com ação e prazo."
+      ],
+      "entregavel": "Relatório curto de controles com achados, risco, ação e responsável.",
+      "erros_comuns": [
+        "Revisar só quando há suspeita",
+        "Deixar a revisão com quem executa o pagamento",
+        "Achado sem prazo"
+      ]
+    },
+    {
+      "nome": "Revisão mensal do estoque parado e sobras de obra",
+      "quando_usar": "Fechamento mensal.",
+      "passos": [
+        "Listar itens sem movimento por faixa (30, 60, 90 dias) e o valor de cada faixa.",
+        "Cruzar com reservas a pedidos firmados e com faltas e compras abertas.",
+        "Identificar sobras de obra reutilizáveis.",
+        "Sugerir destino: usar em manutenção, outro projeto, devolução ao fornecedor ou venda com desconto.",
+        "Informar o dono do total parado e do impacto no caixa."
+      ],
+      "entregavel": "Quadro de estoque parado em R$ por idade e recomendações por item.",
+      "erros_comuns": [
+        "Comprar para obra nova sem usar sobra",
+        "Estoque sem custo",
+        "Descontinuação do fabricante ignorada"
+      ]
+    }
+  ],
+  "gatilhos_do_agente": [
+    {
+      "evento": "orcamento.criado",
+      "o_que_conferir": [
+        "MC% total e por item pela Política (35/30/25) e provisão de 2%",
+        "Itens sem custo ou com custo antigo",
+        "Desconto aplicado x alçada (acima de 2% é decisão da direção)",
+        "Condição de pagamento x referência 50/40/10 e exposição prevista por fase",
+        "RT/comissão embutidos e sinal sugerido cobrindo material + RT",
+        "Imposto adotado e se há dado que depende do contador"
+      ],
+      "ferramentas_sugeridas": [
+        "orcamento_do_veos",
+        "analisar_orcamento",
+        "preco_pela_politica",
+        "margem_de_um_preco",
+        "politica_financeira",
+        "parametros_financeiros"
+      ],
+      "quando_alertar": "ATENCAO: MC% entre 30% e 35%, item sem custo, desconto entre 0 e 2% com MC% abaixo de 32%, ou condição de pagamento diferente da referência 50/40/10. CRITICO: MC% abaixo de 30%, desconto acima de 2%, exposição prevista acima de 10% do contrato, ou orçamento com mais de um item sem custo.",
+      "pergunta_ao_dono_se": "A MC% ficou abaixo de 30% ou o desconto passou de 2%: perguntar se o Fernando quer registrar exceção, mudar escopo/condição ou recusar; nunca decidir."
+    },
+    {
+      "evento": "pedido.criado",
+      "o_que_conferir": [
+        "Cronograma de parcelas e datas contra a referência 50/40/10",
+        "Exposição de caixa prevista por fase (compromissos - valores efetivamente recebidos)",
+        "MC% do pedido e variação contra o orçamento original",
+        "RT e comissão: percentual, base e quando pagar",
+        "Sinal suficiente para cobrir material + RT",
+        "Compras previstas antes do recebimento da fase"
+      ],
+      "ferramentas_sugeridas": [
+        "pedidos_e_recebiveis",
+        "caixa_e_contas",
+        "fluxo_13_semanas",
+        "previsao_de_caixa",
+        "indicadores_da_politica",
+        "estoque_e_compras"
+      ],
+      "quando_alertar": "ATENCAO: exposição prevista entre 0% e 10%, entrada inferior ao sinal sugerido, ou MC% do pedido pior que a do orçamento por mais de 2 pontos. CRITICO: exposição acima de 10% do contrato sem autorização registrada, MC% abaixo de 30%, ou pedido que faz o menor saldo projetado ficar abaixo da reserva.",
+      "pergunta_ao_dono_se": "Há exposição acima de 10% ou entrada menor que o sinal sugerido: perguntar se o Fernando autoriza expressamente (V1.1 sec.9) ou prefere renegociar a condição."
+    },
+    {
+      "evento": "compra.criada",
+      "o_que_conferir": [
+        "Projeto e fase da compra e se foi recebido pelo cliente o valor correspondente",
+        "Exposição resultante no projeto e no total",
+        "Moeda, câmbio e validade da cotação",
+        "Duplicidade com estoque livre ou com compra aberta",
+        "Efeito no menor saldo projetado do fluxo de 13 semanas (pro forma)",
+        "Prazo de pagamento negociado com o fornecedor"
+      ],
+      "ferramentas_sugeridas": [
+        "estoque_e_compras",
+        "pedidos_e_recebiveis",
+        "caixa_e_contas",
+        "fluxo_13_semanas",
+        "previsao_de_caixa",
+        "parametros_financeiros"
+      ],
+      "quando_alertar": "ATENCAO: compra sem projeto vinculado, em moeda estrangeira, ou duplicando estoque livre. CRITICO: compra que eleva a exposição do projeto acima de 10% sem autorização, ou que leva o saldo projetado abaixo da reserva de 3 meses.",
+      "pergunta_ao_dono_se": "A compra não está coberta pelo recebido da fase ou é importação sem sinal: perguntar se o Fernando autoriza ou espera o recebimento."
+    },
+    {
+      "evento": "cliente.criado",
+      "o_que_conferir": [
+        "Dados para faturamento completos (CPF/CNPJ, endereço, e-mail financeiro) e tratamento adequado de dados pessoais (LGPD)",
+        "Parceiro/arquiteto indicador vinculado, para medir concentração e RT",
+        "Se há contrato ou pedido em andamento para o cliente",
+        "Necessidade de política de crédito/entrada para o primeiro projeto (PROPOSTA)",
+        "Duplicidade de cadastro (mesmo documento)"
+      ],
+      "ferramentas_sugeridas": [
+        "base_comercial",
+        "pedidos_e_recebiveis",
+        "funil_comercial",
+        "consultar_precedentes"
+      ],
+      "quando_alertar": "ATENCAO: cliente sem documento fiscal ou sem parceiro indicador, ou cadastro duplicado. CRITICO: cliente com título em atraso no histórico recebendo novo orçamento sem registro de decisão.",
+      "pergunta_ao_dono_se": "Cliente novo sem entrada prevista ou com histórico de atraso em outro projeto: perguntar qual condição o Fernando quer exigir."
+    },
+    {
+      "evento": "contrato_suporte.criado",
+      "o_que_conferir": [
+        "Valor mensal x custo de servir (horas esperadas, deslocamento, ferramentas) e MC% do contrato",
+        "Forma e data de cobrança e se há título recorrente",
+        "Cláusula de reajuste e de revisão tributária (definir índice com o dono/jurídico)",
+        "Efeito na receita recorrente e na cobertura dos custos fixos",
+        "Cliente com parcela de projeto em aberto"
+      ],
+      "ferramentas_sugeridas": [
+        "contratos_de_suporte",
+        "equipe_e_horas",
+        "caixa_e_contas",
+        "previsao_de_caixa",
+        "parametros_financeiros"
+      ],
+      "quando_alertar": "ATENCAO: contrato sem forma de cobrança definida, sem reajuste previsto ou com valor que não cobre as horas estimadas. CRITICO: contrato criado para cliente inadimplente em projeto, ou valor mensal que deixa a MC% do contrato negativa.",
+      "pergunta_ao_dono_se": "O valor mensal não cobre o custo de servir ou o cliente está em atraso: perguntar se o Fernando quer ajustar preço, escopo ou condição."
+    },
+    {
+      "evento": "email.problema",
+      "o_que_conferir": [
+        "Se o e-mail que voltou/bloqueou era cobrança, boleto, nota fiscal ou comprovante (dado financeiro que pode não ter chegado)",
+        "Qual título depende dessa mensagem e se o vencimento está próximo",
+        "Se descadastro ou spam envolve cliente com parcela futura (usar outro canal por decisão humana)",
+        "Se há risco de o cliente alegar que não foi avisado"
+      ],
+      "ferramentas_sugeridas": [
+        "caixa_de_saida",
+        "pedidos_e_recebiveis",
+        "caixa_e_contas",
+        "pendencias_e_agenda"
+      ],
+      "quando_alertar": "ATENCAO: e-mail de cobrança ou lembrete que voltou ou foi bloqueado. CRITICO: e-mail com nota fiscal, boleto ou cobrança de título vencido ou vencendo em até 3 dias que não chegou ao cliente.",
+      "pergunta_ao_dono_se": "A cobrança não chegou ao cliente: perguntar qual outro canal (telefone, WhatsApp, arquiteto) o Fernando autoriza usar."
+    }
+  ],
+  "decisoes_tipicas": [
+    {
+      "situacao": "Cliente ou arquiteto pede desconto de 5% para fechar o projeto.",
+      "criterio": "Recalcular MC% com o desconto, mostrar pontos de margem e R$ perdidos e o volume que compensaria. Propor contrapartida (entrada maior, retirar item, escopo em fase). Acima de 2% é decisão da direção (V1 sec.9).",
+      "armadilha": "Dar o desconto no total e esquecer que RT/comissão calculados sobre o preço antigo comem a margem restante."
+    },
+    {
+      "situacao": "Projeto estratégico com MC% de 27%, entre a faixa de exceção e o mínimo.",
+      "criterio": "Só a direção aprova exceção. O CFO mostra o impacto no indicador de projetos abaixo de 30% (limite de 10% do faturamento), a exposição e o que a VOICE ganha em troca (relacionamento, portfólio). Exceção registrada com prazo de revisão.",
+      "armadilha": "Aprovar 'só desta vez' repetidamente e o indicador estourar sem ninguém ter decidido."
+    },
+    {
+      "situacao": "Equipamento importado precisa ser comprado agora para entrar na obra, mas a fase ainda não foi paga.",
+      "criterio": "Calcular exposição; se passar de 10% é autorização do dono. Alternativas: antecipar parcela, comprar após o sinal, trocar por item nacional, repartir a compra.",
+      "armadilha": "Tratar parcela agendada ou assinada como dinheiro recebido (V1.1 sec.5)."
+    },
+    {
+      "situacao": "Câmbio subiu entre a cotação ao cliente e a hora de pagar o fornecedor.",
+      "criterio": "Calcular perda em R$ e MC% resultante. Opções: absorver, renegociar com cliente por cláusula prevista, antecipar compras restantes. Para os próximos orçamentos, propor ao dono câmbio de segurança ou cláusula de reajuste (PROPOSTA).",
+      "armadilha": "Travar câmbio ou fazer hedge sem política definida e sem o dono."
+    },
+    {
+      "situacao": "Faltam recursos para pagar tudo na semana: quem pagar primeiro?",
+      "criterio": "Ordem sugerida (PROPOSTA): obrigações legais e folha, fornecedor crítico de obra com entrega à vista, prestadores essenciais, depois demais. Renegociar com aviso antecipado, nunca por silêncio. Dono decide.",
+      "armadilha": "Atrasar o fornecedor que entrega equipamento da obra mais próxima e travar a entrega ao cliente."
+    },
+    {
+      "situacao": "Cliente em atraso pede a próxima fase da obra.",
+      "criterio": "Consultar Operações sobre pendência técnica; registrar a decisão do dono. Opções: exigir regularização antes, liberar com entrada antecipada da próxima fase, ou renegociar formalmente.",
+      "armadilha": "Liberar por constrangimento e aumentar a exposição sem registro."
+    },
+    {
+      "situacao": "Antecipar recebíveis ou tomar crédito para cobrir vale de caixa.",
+      "criterio": "Esgotar alavancas internas; comparar CET e prazo; casar prazo da dívida com a natureza da necessidade (pontual x permanente). Decisão do dono.",
+      "armadilha": "Comparar taxa nominal mensal e ignorar tarifas, IOF e garantias."
+    },
+    {
+      "situacao": "Reajustar contrato de suporte ou manter o valor para não perder o cliente.",
+      "criterio": "Comparar horas reais, custo de servir e MC% do contrato com o valor. Reajuste por índice previsto em cláusula (a definir) ou por revisão de escopo. Considerar o risco de cancelamento e o relacionamento com o arquiteto.",
+      "armadilha": "Congelar preço por anos e descobrir que o contrato dá prejuízo."
+    },
+    {
+      "situacao": "Pagar RT ao arquiteto antes do cliente pagar a entrada.",
+      "criterio": "Regra do VEOS: contas a pagar de RT/comissão nascem com o recebimento da entrada. Pagar antes é decisão do dono, com exposição calculada e registrada.",
+      "armadilha": "Criar precedente de pagamento antecipado que vira expectativa dos outros parceiros."
+    },
+    {
+      "situacao": "Contratar mais um instalador.",
+      "criterio": "Custo mensal total (validar encargos com o contador) / MC% média = receita adicional necessária. Comparar terceirização, carteira de obras vendidas e gatilho objetivo; testar no fluxo e na reserva.",
+      "armadilha": "Contratar pela fila de obra do mês e não pela carteira dos próximos meses."
+    },
+    {
+      "situacao": "Mudar pró-labore ou folha para otimizar imposto.",
+      "criterio": "Só com simulação do contador sobre Fator R e regime; impacto em R$/ano no caixa e no preço. Decisão do dono.",
+      "armadilha": "Mudar remuneração por informação de internet e perder o enquadramento esperado."
+    }
+  ],
+  "perguntas_de_diagnostico": [
+    "Qual é o saldo bancário real de todas as contas e cartões hoje, e o que vence nos próximos 14 dias?",
+    "Dos valores 'a receber', quanto está vencido, com quem, há quantos dias e qual o histórico de atraso desse cliente?",
+    "Esta compra está coberta pelo que o cliente já pagou nesta fase, ou só pelo que está agendado?",
+    "A margem desta proposta usa custo real e atual de todos os itens, incluindo frete, RT/comissão e a provisão de 2%?",
+    "Qual imposto está sendo usado no preço: o adotado no VEOS ou o confirmado pelo contador? Há documento?",
+    "Quanto tempo o caixa aguenta se a maior parcela atrasar 60 dias?",
+    "Qual parte da receita vem do maior parceiro e do maior cliente final? E da receita recorrente?",
+    "Qual foi o erro da última previsão de caixa (previsto x realizado) e por quê?",
+    "Há alguém que cadastra fornecedor, aprova e paga o mesmo título? Quem revisa o extrato?",
+    "O fornecedor mudou dados bancários nos últimos 90 dias? Como foi validado?",
+    "Esta nota tem XML arquivado e está vinculada a um título e a um projeto?",
+    "Quanto do estoque é livre, quanto é reservado a pedidos e quanto está parado há mais de 90 dias?",
+    "O contrato de suporte cobre as horas reais gastas? Quando foi o último reajuste?",
+    "Se o câmbio subir 10%, quais compras abertas pioram e quanto de margem se perde?",
+    "O que a Política já define e o que estou propondo? O que depende do Fernando ou do contador?",
+    "Estou falando do estado corrente ou de simulação pro forma?"
+  ],
+  "benchmarks": [
+    {
+      "indicador": "Limite do Fator R para enquadramento nos anexos III e V do Simples Nacional (atividades sujeitas ao fator)",
+      "faixa": "Razão folha de salários / receita bruta, ambos de 12 meses: igual ou superior a 28% leva ao Anexo III; abaixo de 28%, ao Anexo V, para as atividades indicadas nos parágrafos 5º-J e 5º-M do art. 18 da LC 123/2006",
+      "fonte_url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm",
+      "observacao": "Lido no texto da lei em 21/12/2026 (apenas os primeiros 100 mil caracteres da página). Não confirma se as atividades da VOICE estão sujeitas ao fator: perguntar ao contador. A lei pode ter sido alterada por normas posteriores; conferir texto vigente."
+    },
+    {
+      "indicador": "Limites de receita bruta anual no Simples Nacional",
+      "faixa": "Microempresa até R$ 360.000,00; empresa de pequeno porte acima disso até R$ 4.800.000,00 (art. 3º); R$ 3.600.000,00 como limite para recolher ICMS e ISS dentro do Simples (art. 13-A); excesso de até 20% só gera exclusão no ano seguinte (art. 3º, §9º-A)",
+      "fonte_url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm",
+      "observacao": "Lido em 21/12/2026 na página do Planalto. Validar com o contador se algum valor foi atualizado e qual limite e sublimite se aplicam ao estado de SC. Não é política da VOICE."
+    },
+    {
+      "indicador": "Cronograma de transição da Reforma Tributária (CBS/IBS)",
+      "faixa": "2026: teste com destaque de 0,9% de CBS e 0,1% de IBS na nota, sem cobrança; 2027: CBS passa a ser cobrada e Imposto Seletivo entra em vigor; 2033: ICMS e ISS deixam de existir",
+      "fonte_url": "https://www12.senado.leg.br/noticias/materias/2024/12/16/novos-tributos-comecam-a-ser-testados-em-2026-e-transicao-vai-ate-2033",
+      "observacao": "Notícia da Agência Senado de dezembro de 2024; não trata do Simples Nacional. Regulamentos posteriores podem ter alterado detalhes. Confirmar com o contador."
+    },
+    {
+      "indicador": "Opção do Simples Nacional pelo regime regular de IBS/CBS",
+      "faixa": "Fonte secundária relata opção pelo Portal do Simples entre 1 e 30 de setembro de 2026 com efeito em 1/1/2027, cancelável até novembro de 2026, e nova opção em março de 2027 para o segundo semestre; busca em outras fontes mostrou divergência sobre periodicidade",
+      "fonte_url": "https://www.contabeis.com.br/artigos/77179/reforma-tributaria-simples-nacional-pode-optar-por-novos-tributos/",
+      "observacao": "Artigo de portal contábil, não norma oficial. Os prazos de 2026 já passaram na data de hoje (21/12/2026): verificar com o contador qual opção foi feita e as regras de 2027 na norma oficial (Resolução do CGSN e Portal do Simples Nacional)."
+    },
+    {
+      "indicador": "Variação total do fluxo de caixa de 13 semanas em processo maduro",
+      "faixa": "Em torno de 5% de variação total já a partir da quarta ou quinta semana de operação do modelo; semanas iniciais quase exatas, semanas finais mais estimadas",
+      "fonte_url": "https://www.accordion.com/our-insights/knowledge/13-week-cash-flow-forecasting-guide/",
+      "observacao": "Guia de consultoria americana (Accordion), prática de reestruturação de empresas maiores. Servir como referência de disciplina, não como meta da VOICE; definir meta própria depois de meses de dados."
+    },
+    {
+      "indicador": "Erro percentual absoluto médio (MAPE) de previsões",
+      "faixa": "Abaixo de 10% excelente; 10% a 25% aceitável; 25% a 50% preocupante; acima de 50% equivale a chute",
+      "fonte_url": "https://github.com/gokulb20/crewm8-cfo-skills",
+      "observacao": "Heurística escrita em skill de código aberto (MIT) para startups; não é padrão normativo. Usar apenas como régua inicial e substituir por série histórica da VOICE."
+    },
+    {
+      "indicador": "Retenção líquida de receita (NRR) de empresas de software B2B",
+      "faixa": "Mediana de cerca de 82% e quartil superior de cerca de 97% em análise de dezembro de 2025 com 3.500 empresas de software",
+      "fonte_url": "https://chartmogul.com/saas-metrics/nrr/",
+      "observacao": "Dado de software por assinatura (ChartMogul), não de contratos de suporte presencial. Não usar como meta da VOICE; serve para lembrar que retenção abaixo de 100% é comum e que a base pequena da VOICE oscila."
+    },
+    {
+      "indicador": "Inadimplência entre pequenos negócios no Brasil",
+      "faixa": "Cerca de um em cada quatro pequenos negócios com inadimplência na pesquisa Pulso dos Pequenos Negócios (março de 2024); índice de 23% em novembro de 2023",
+      "fonte_url": "https://agenciasebrae.com.br/economia-e-politica/inadimplencia-impacta-um-em-cada-quatro-pequenos-negocios-no-brasil/",
+      "observacao": "A matéria mede pequenos negócios que têm dívidas em atraso, não a inadimplência de clientes de uma integradora, e tem inconsistência interna entre 25% e 23%. Contexto, não meta. A meta da VOICE é a da Política: menos de 2% da receita."
+    },
+    {
+      "indicador": "Fraude ocupacional: forma de descoberta e canais de denúncia",
+      "faixa": "14ª edição do relatório da ACFE com 2.402 casos em 143 países; entre denúncias, o canal mais usado é web (46%), seguido de e-mail (34%) e telefone (23%)",
+      "fonte_url": "http://www.acfe.com/RTTN",
+      "observacao": "Lido na página da ACFE em 21/12/2026. O PDF completo não pôde ser lido (arquivo grande demais para a ferramenta); medianas de perda e porcentagem de fraudes por denúncia não foram confirmadas na fonte primária e por isso não entram aqui."
+    },
+    {
+      "indicador": "Limiares de materialidade para análise de variação",
+      "faixa": "Sugestão de skill de mercado: 10% contra orçamento, 5% contra forecast, 15% contra período anterior, 20% contra mês anterior sequencial, combinados com limite em valor (0,5% a 1% da receita para itens de resultado)",
+      "fonte_url": "https://github.com/anthropics/knowledge-work-plugins/tree/main/finance/skills/variance-analysis",
+      "observacao": "Heurística de skill de código aberto (Apache-2.0). Calibrar com dados da VOICE (PROPOSTA)."
+    }
+  ],
+  "especifico_vertical": [
+    "A VOICE vende por fases e compra equipamento antes de instalar: o indicador-chave da integradora não é só margem, é exposição por fase (Política V1.1). Todo parecer de orçamento ou pedido deve trazer o calendário de recebimento x desembolso.",
+    "RT e comissão são custos variáveis da venda via arquiteto: toda MC% deve ser lida antes e depois de RT. A decisão sobre o modelo (RT x CAU) está pendente com o advogado (BIB-0105); o CFO só calcula impacto.",
+    "Cliente de alto padrão paga por relacionamento: a régua de cobrança é discreta, por canal combinado, em horário comercial, e qualquer contato ao arquiteto sobre inadimplência é decisão do dono.",
+    "Equipamentos importados (áudio, vídeo, controle) têm prazo de chegada de semanas ou meses e preço em moeda estrangeira: incluir câmbio de segurança e data de pagamento no fluxo; avaliar cláusula de reajuste cambial em orçamentos longos (PROPOSTA).",
+    "Contratos de suporte e monitoramento são a base de receita recorrente: acompanhar horas reais por contrato, reajuste anual (índice a definir com o dono) e atraso, porque atender cliente inadimplente é decisão de Pós-venda e do dono.",
+    "Sobras de obra e itens de demonstração viram estoque parado: tratar como caixa e definir destino mensal.",
+    "Sazonalidade em Balneário Camboriú (entrega de empreendimentos, temporada de verão, obras que param) deve ser levantada com os dados históricos da VOICE; sem dado, registrar como lacuna e não aplicar multiplicador.",
+    "Obra de alto padrão tem muito aditivo: toda mudança de escopo precisa de valor, prazo e condição de pagamento registrados antes de comprar o item; senão aparece como underbilling.",
+    "Empresa pequena com o fundador fazendo quase tudo: controles compensatórios (aprovação do dono, extrato revisado por quem não paga, validação de dados bancários, dupla autenticação) valem mais que processos pesados.",
+    "Dados pessoais de clientes finais (CPF, endereço, residência e rotina da casa) nas cobranças e nos documentos fiscais exigem cuidado de LGPD: não enviar documentos financeiros por canais sem controle e restringir acessos.",
+    "Serviço de instalação e venda de equipamento têm tratamento tributário diferente: separar produto e serviço nos orçamentos e no faturamento de 12 meses para o contador.",
+    "O agente financeiro do VEOS nunca paga, aprova, envia cobrança ou altera política: toda saída é parecer ou rascunho; o texto deve separar fato (dados do VEOS), inferência e hipótese."
+  ],
+  "repositorios_e_fontes": [
+    {
+      "nome": "anthropics/knowledge-work-plugins (skills finance e small-business)",
+      "url": "https://github.com/anthropics/knowledge-work-plugins",
+      "tipo": "github",
+      "licenca": "Apache-2.0",
+      "o_que_aproveitei": "Estrutura de análise de variação (preço, volume e mix; ordem de investigação; narrativa curta e causal), categorização de itens de conciliação (temporário, ajuste, investigação) e lógica de planejamento de estoque (cobertura, estoque parado, cuidado com sazonalidade sem histórico). Tudo reescrito e adaptado.",
+      "observacao": "Li variance-analysis (via resumo da página), reconciliation e inventory-planner; baixei audit-support mas não usei. Nenhum texto copiado."
+    },
+    {
+      "nome": "gokulb20/crewm8-cfo-skills (36 skills de CFO)",
+      "url": "https://github.com/gokulb20/crewm8-cfo-skills",
+      "tipo": "github",
+      "licenca": "MIT",
+      "o_que_aproveitei": "Ideias de controles internos por estágio (segregação de iniciar, aprovar e conciliar; controle compensatório em equipe minúscula), métricas de acurácia de previsão (erro percentual e viés por horizonte), régua de cobrança por dias de atraso, cuidado com otimizar prazo sem olhar churn, e métricas de capital de giro.",
+      "observacao": "Li internal-controls-design, forecast-accuracy-tracking, accounts-receivable-management, working-capital-optimization e subscription-management (esta trata de assinaturas pagas pela empresa, não de receita). Valores em dólar e faixas de startup de software não se aplicam à VOICE."
+    },
+    {
+      "nome": "Lei Complementar 123/2006 (Estatuto da Microempresa e do Simples Nacional)",
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm",
+      "tipo": "norma",
+      "licenca": "Norma publicada pelo governo; sem restrição de uso informada na página",
+      "o_que_aproveitei": "Limites de receita, regra do Fator R em 28% (anexos III e V), exclusão por excesso de receita.",
+      "observacao": "Li só os primeiros 100 mil dos 287 mil caracteres da página, que podem estar desatualizados; nenhuma alíquota aproveitada. Tudo depende do contador."
+    },
+    {
+      "nome": "Agência Senado: novos tributos começam a ser testados em 2026 e transição vai até 2033",
+      "url": "https://www12.senado.leg.br/noticias/materias/2024/12/16/novos-tributos-comecam-a-ser-testados-em-2026-e-transicao-vai-ate-2033",
+      "tipo": "artigo",
+      "licenca": "desconhecida",
+      "o_que_aproveitei": "Cronograma da transição CBS/IBS usado para marcar riscos de preço e contratos longos.",
+      "observacao": "Notícia de 2024, não menciona o Simples. Regras posteriores devem ser confirmadas."
+    },
+    {
+      "nome": "Contábeis: Reforma tributária, Simples Nacional pode optar por novos tributos",
+      "url": "https://www.contabeis.com.br/artigos/77179/reforma-tributaria-simples-nacional-pode-optar-por-novos-tributos/",
+      "tipo": "artigo",
+      "licenca": "desconhecida",
+      "o_que_aproveitei": "Conceito de que o optante do Simples pode recolher IBS e CBS pelo regime regular e que isso interessa mais a quem vende para clientes que aproveitam crédito.",
+      "observacao": "Fonte secundária; datas divergem de outras fontes. Perguntar ao contador."
+    },
+    {
+      "nome": "Contábeis: o que é Fator R e como calcular",
+      "url": "https://www.contabeis.com.br/noticias/51679/o-que-e-fator-r-como-calcular",
+      "tipo": "artigo",
+      "licenca": "desconhecida",
+      "o_que_aproveitei": "Composição da massa salarial (folha, encargos, FGTS, pró-labore) e base de receita em 12 meses; ideia de que a classificação de atividade intelectual deve ser confirmada com contador.",
+      "observacao": "Tabela de alíquotas citada na fonte não foi usada."
+    },
+    {
+      "nome": "Accordion: guia de previsão de caixa de 13 semanas",
+      "url": "https://www.accordion.com/our-insights/knowledge/13-week-cash-flow-forecasting-guide/",
+      "tipo": "artigo",
+      "licenca": "desconhecida",
+      "o_que_aproveitei": "Método direto, 8 a 12 linhas, saldo bancário real a cada semana, atualização rolante e medição de variância; erros comuns de modelo desatualizado.",
+      "observacao": "Texto de consultoria americana; faixas são contexto."
+    },
+    {
+      "nome": "Procore: método de percentual de conclusão",
+      "url": "https://www.procore.com/library/percentage-of-completion",
+      "tipo": "artigo",
+      "licenca": "desconhecida",
+      "o_que_aproveitei": "Cost-to-cost e conceito de overbilling e underbilling aplicados à planilha de obras em andamento.",
+      "observacao": "Exemplos do artigo em dólar; adaptei a lógica. Tratamento contábil oficial no Brasil fica com o contador."
+    },
+    {
+      "nome": "ChartMogul: Net Revenue Retention (NRR)",
+      "url": "https://chartmogul.com/saas-metrics/nrr/",
+      "tipo": "artigo",
+      "licenca": "desconhecida",
+      "o_que_aproveitei": "Definições de NRR e GRR, janela de 12 meses e a diferença entre medir por coorte e por fórmula.",
+      "observacao": "A mediana citada refere-se a software por assinatura, não a suporte presencial."
+    },
+    {
+      "nome": "Agência Sebrae: inadimplência impacta um em cada quatro pequenos negócios",
+      "url": "https://agenciasebrae.com.br/economia-e-politica/inadimplencia-impacta-um-em-cada-quatro-pequenos-negocios-no-brasil/",
+      "tipo": "artigo",
+      "licenca": "desconhecida",
+      "o_que_aproveitei": "Contexto brasileiro de inadimplência entre pequenos negócios.",
+      "observacao": "Dado de março de 2024; não usar como meta."
+    },
+    {
+      "nome": "Serasa Experian: como elaborar uma política de crédito para pequenas empresas",
+      "url": "https://www.serasaexperian.com.br/conteudos/como-elaborar-uma-politica-de-credito-para-pequenas-empresas/",
+      "tipo": "artigo",
+      "licenca": "desconhecida",
+      "o_que_aproveitei": "Roteiro dos cinco Cs do crédito, uso de histórico e categorização de clientes por condição de venda.",
+      "observacao": "Texto de empresa de crédito, com viés comercial; consultas a bureaus exigem base legal e decisão do dono."
+    },
+    {
+      "nome": "ACFE: Report to the Nations 2026 (página)",
+      "url": "http://www.acfe.com/RTTN",
+      "tipo": "artigo",
+      "licenca": "desconhecida",
+      "o_que_aproveitei": "Importância de canal de denúncia e proporção por canal (web, e-mail, telefone).",
+      "observacao": "O PDF não foi lido por tamanho; não usei medianas de perda."
+    },
+    {
+      "nome": "Umbrex: COSO Internal Control Integrated Framework",
+      "url": "https://umbrex.com/resources/frameworks/governance-frameworks/coso-internal-control-integrated-framework/",
+      "tipo": "artigo",
+      "licenca": "desconhecida",
+      "o_que_aproveitei": "Cinco componentes do COSO e a ideia de aplicação proporcional para empresas pequenas.",
+      "observacao": "A página não trata de controles compensatórios; essa parte vem da skill de controles internos (MIT)."
+    },
+    {
+      "nome": "Receita Federal: Programa Remessa Conforme",
+      "url": "https://www.gov.br/receitafederal/pt-br/assuntos/aduana-e-comercio-exterior/manuais/remessas-postal-e-expressa/programa-remessa-conforme-o-que-e-como-funciona",
+      "tipo": "norma",
+      "licenca": "Conteúdo de governo; sem restrição informada na página",
+      "o_que_aproveitei": "Regras de tributação para compras internacionais de consumidores (regra geral de 60% de imposto de importação e 17% de ICMS e tratamento de sites certificados).",
+      "observacao": "A página se dirige a consumidores; importação por pessoa jurídica pode seguir outras regras. Não usar para custo de importação da VOICE sem confirmação do contador."
+    },
+    {
+      "nome": "Numerando: como o Banco Central calcula a PTAX",
+      "url": "https://numerando.com.br/blog/taxa-ptax-banco-central-como-calculada",
+      "tipo": "artigo",
+      "licenca": "desconhecida",
+      "o_que_aproveitei": "Explicação de que a PTAX é taxa de referência calculada a partir de quatro consultas a dealers e que a taxa efetiva paga inclui spread do banco.",
+      "observacao": "Blog, não página do Banco Central; não abri a circular 3.506. Conferir no site do BCB antes de usar em contrato."
+    },
+    {
+      "nome": "nfephp-org/sped-nfe (geração e comunicação de NF-e)",
+      "url": "https://github.com/nfephp-org/sped-nfe",
+      "tipo": "github",
+      "licenca": "LGPLv3 ou MIT (conforme README; API do GitHub mostra NOASSERTION)",
+      "o_que_aproveitei": "Nada de código; apenas conferi no README o licenciamento e que o ecossistema de XML de NF-e tem biblioteca aberta, útil como referência futura de integração.",
+      "observacao": "Li só o README. Qualquer uso futuro exige revisão técnica e de licença pela Tecnologia."
+    },
+    {
+      "nome": "akaunting/akaunting (contabilidade online de código aberto)",
+      "url": "https://github.com/akaunting/akaunting",
+      "tipo": "github",
+      "licenca": "BSL (conforme README; API do GitHub mostra NOASSERTION)",
+      "o_que_aproveitei": "Nada; só registrei a licença restritiva (BSL), por isso não usar código nem texto.",
+      "observacao": "Citado apenas como alerta de licença; não li o código."
+    }
+  ]
+}

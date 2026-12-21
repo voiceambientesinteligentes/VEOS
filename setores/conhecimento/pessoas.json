@@ -1,0 +1,899 @@
+{
+  "setor": "pessoas",
+  "atualizado_em": "2026-12-21",
+  "visao_senior": "Um diretor sênior de Pessoas e Administrativo numa integradora premium não administra papel: administra capacidade de entregar obra com qualidade e segurança. Ele traduz a carteira de pedidos em horas de campo, em quem está habilitado (NR-10, NR-35, ASO, certificação de fabricante) e em quanto isso custa, antes de qualquer promessa de prazo ao arquiteto. Sabe que o risco real de uma empresa pequena está em pontos únicos de falha (um técnico que sabe programar uma marca, um instalador que é o único com NR-35) e em passivos silenciosos (PJ que na prática é empregado, hora extra sem controle, admissão sem registro). Mede rotatividade e tempo até autonomia, não só folha. Separa com disciplina o que é fato normativo aberto, o que é prática de mercado e o que é PROPOSTA ao Fernando, e leva toda dúvida jurídica ou fiscal ao contador e ao advogado em vez de sentenciar. Cuida da retenção do técnico bom com carreira, variável ligada a qualidade (não só a velocidade) e respeito à agenda, porque o cliente de alto padrão e o arquiteto percebem rotatividade na equipe como risco de serviço. Protege os dados dos colaboradores com a mesma seriedade com que a empresa protege os do cliente.",
+  "niveis": {
+    "estrategico": [
+      {
+        "tema": "Capacidade de campo versus carteira de obras",
+        "o_que_um_senior_faz": "Transforma o pipeline e os pedidos em horas de técnico necessárias por mês e por habilidade, compara com a capacidade real (descontando férias, afastamentos, treinamento, deslocamento) e leva ao dono a decisão de contratar, terceirizar, treinar ou recusar prazo.",
+        "como_fazer": [
+          "Levantar horas previstas de mão de obra por pedido e por fase (infraestrutura, equipamentos, programação, comissionamento) usando os orçamentos e o calendário de obras.",
+          "Montar planilha mensal de capacidade por função e por marca/tecnologia, com 15 a 20% de folga para retrabalho e garantia (PROPOSTA: ajustar com dados reais da VOICE).",
+          "Cruzar com a matriz de habilitação para achar semanas em que só uma pessoa pode executar certa tarefa.",
+          "Apresentar três alternativas (contratar CLT, terceirizar prestador qualificado, treinar alguém interno) com custo total estimado validado pelo contador e prazo até ficar produtivo.",
+          "Registrar a decisão do Fernando e o gatilho que reabre a análise (por exemplo, três semanas seguidas acima de 90% de ocupação)."
+        ],
+        "sinais_de_alerta": [
+          "Horas extras habituais de campo todo mês",
+          "Cronograma prometido ao arquiteto sem conferir quem executa",
+          "Uma pessoa insubstituível em programação de uma marca",
+          "Contratação feita por urgência, sem scorecard"
+        ],
+        "metricas": [
+          "Ocupação de campo (horas alocadas ÷ horas disponíveis)",
+          "Obras atrasadas por falta de pessoa habilitada",
+          "Pontos únicos de falha ativos",
+          "Custo de pessoal sobre receita"
+        ]
+      },
+      {
+        "tema": "Estratégia de vínculos: CLT, PJ/autônomo e terceirizada",
+        "o_que_um_senior_faz": "Define, com contador e advogado, quais funções ficam em CLT, quais podem ser prestação autônoma legítima e como contratar terceiros sem criar vínculo oculto nem responsabilidade subsidiária mal calculada.",
+        "como_fazer": [
+          "Mapear cada pessoa e prestador atual: exclusividade, horário fixo, subordinação, habitualidade, uso de ferramentas da empresa, quem define como o serviço é feito.",
+          "Classificar cada caso como verde (claramente autônomo ou empregado), amarelo (zona cinzenta) ou vermelho (sinais fortes de vínculo) e levar os amarelos e vermelhos ao advogado.",
+          "Para autônomo legítimo, usar contrato escrito de escopo e entrega, com prestador que atende outros clientes e tem CNPJ ou registro próprio (CLT art. 442-B tratado no manual; confirmar redação vigente com advogado).",
+          "Para terceirizada, exigir comprovação de recolhimentos, NR-10/NR-35 e ASO dos funcionários dela antes de entrar em obra, porque a contratante responde subsidiariamente (Lei 6.019/1974, tratado no manual).",
+          "Revisar a classificação a cada semestre e quando a rotina de alguém mudar."
+        ],
+        "sinais_de_alerta": [
+          "PJ que cumpre horário, recebe ordens diárias e trabalha só para a VOICE",
+          "Ex-empregado recontratado como PJ em menos de 18 meses (quarentena citada no manual; confirmar)",
+          "Terceiro em obra sem documentação de segurança",
+          "Pagamento mensal fixo sem escopo definido"
+        ],
+        "metricas": [
+          "Prestadores classificados como amarelo ou vermelho",
+          "Terceiros com documentação de segurança válida antes de entrar em obra (meta 100%)",
+          "Contratos de prestação com escopo, entrega e prazo definidos"
+        ]
+      },
+      {
+        "tema": "Proposta de valor ao colaborador e retenção de técnicos",
+        "o_que_um_senior_faz": "Entende por que técnicos bons saem (agenda imprevisível, falta de carreira, retrabalho causado por terceiros, pagamento percebido como injusto) e desenha o pacote total: salário em faixa, variável ligada a qualidade, trilha de certificação paga pela empresa, previsibilidade de escala e reconhecimento público.",
+        "como_fazer": [
+          "Fazer entrevista de permanência (stay interview) com cada técnico em até 90 dias do início e depois a cada ano: o que mantém, o que faria sair, o que falta aprender.",
+          "Analisar saídas dos últimos 24 meses por motivo, tempo de casa e obra de origem (padrão aparece rápido em equipe pequena).",
+          "Desenhar trilha júnior, pleno e sênior por função com critérios observáveis (obras sozinho, certificações, mentoria, qualidade medida no pós-obra).",
+          "Se houver variável, ligar a indicadores que o técnico controla: retrabalho, pendências no aceite, NPS da obra, cumprimento de checklist; evitar variável só de velocidade, que corrói acabamento.",
+          "Estudar PLR ou bônus por regras escritas e negociadas (Lei 10.101: ver benchmarks e fontes) e só prometer após parecer do contador."
+        ],
+        "sinais_de_alerta": [
+          "Saída de técnico sênior sem entrevista de desligamento",
+          "Promessa verbal de aumento ou bônus",
+          "Técnico treinado em marca cara saindo para concorrente logo após o curso",
+          "Reclamação recorrente de escala mudando de véspera"
+        ],
+        "metricas": [
+          "Rotatividade anual e nos primeiros 90 dias",
+          "Tempo até autonomia em obra",
+          "Entrevistas de permanência feitas no prazo",
+          "Técnicos com plano de carreira escrito"
+        ]
+      },
+      {
+        "tema": "Conformidade preventiva e risco trabalhista como passivo a gerir",
+        "o_que_um_senior_faz": "Trata multas, ações e acidentes como passivo contingente: levanta onde a empresa está exposta (jornada sem controle, vínculo, SST, eSocial, LGPD) e prioriza correções por probabilidade e impacto, com parecer externo.",
+        "como_fazer": [
+          "Fazer um diagnóstico anual de conformidade em cinco frentes: registro e eSocial, jornada e ponto, férias, SST (PGR/PCMSO/NRs de campo) e LGPD de colaboradores.",
+          "Para cada achado, registrar norma de referência aberta, evidência, risco (baixo, médio, alto), responsável e prazo.",
+          "Levar ao Fernando uma lista curta dos três maiores riscos com custo estimado de correção versus exposição, sem dramatizar.",
+          "Marcar sempre 'confirmar com contador/advogado' em tudo que for interpretação."
+        ],
+        "sinais_de_alerta": [
+          "Nenhum documento de SST localizado quando solicitado",
+          "Controle de ponto inexistente para quem não é externo",
+          "Férias vencendo sem agendamento",
+          "Dados pessoais em planilha sem restrição de acesso"
+        ],
+        "metricas": [
+          "Achados de conformidade abertos por criticidade",
+          "Prazos legais de DP cumpridos",
+          "Dias médios para sanar achado alto"
+        ]
+      },
+      {
+        "tema": "Cultura de obra premium e padrão de conduta com cliente e arquiteto",
+        "o_que_um_senior_faz": "Transforma a promessa de marca em comportamentos observáveis do técnico em casa de cliente de alto padrão e perante o arquiteto (pontualidade, sapato limpo, cuidado com acabamentos, comunicação, sigilo) e os incorpora à integração e à avaliação.",
+        "como_fazer": [
+          "Escrever com a equipe um guia de postura em obra de uma página: chegada, proteção de piso, ferramentas, uso de celular, fotos, ruídos, regras com funcionários da casa e com a equipe do arquiteto.",
+          "Incluir o guia na integração e em checklist de saída de obra assinado pelo líder.",
+          "Dar feedback específico depois de cada obra e reconhecer em público o comportamento que se deseja repetir.",
+          "Tratar quebra de conduta (foto de ambiente do cliente em rede social, comentário sobre patrimônio) com regra clara e disciplina progressiva validada pelo advogado."
+        ],
+        "sinais_de_alerta": [
+          "Reclamação do arquiteto sobre postura e não sobre técnica",
+          "Foto de obra publicada sem autorização do cliente",
+          "Técnicos de empresas parceiras sem a mesma regra"
+        ],
+        "metricas": [
+          "Reclamações de conduta por trimestre",
+          "Nota de postura no pós-obra (PROPOSTA)",
+          "Adesão ao checklist de saída"
+        ]
+      }
+    ],
+    "tatico": [
+      {
+        "tema": "Matriz de habilitação semanal (aptidão para escalar)",
+        "o_que_um_senior_faz": "Mantém uma visão única de quem pode fazer o quê: NR-10, NR-35, ASO, CNH, certificações de fabricante, integração em NR-18 para obra civil, e bloqueia escalas sem aptidão válida.",
+        "como_fazer": [
+          "Registrar por pessoa a data de emissão e de vencimento de cada habilitação e o documento de origem.",
+          "Rodar toda segunda-feira o cruzamento escala da semana versus habilitações e emitir lista de pendências.",
+          "Alertar 60 e 30 dias antes dos vencimentos e agendar o curso com antecedência.",
+          "Exigir a mesma conferência dos terceiros antes do primeiro acesso à obra.",
+          "Nunca liberar tarefa de risco por tolerância; escalar para o técnico de segurança quando houver dúvida."
+        ],
+        "sinais_de_alerta": [
+          "Habilitação vencendo na semana da obra",
+          "Escala alterada de véspera sem nova conferência",
+          "Documentos em e-mail pessoal do técnico"
+        ],
+        "metricas": [
+          "Conformidade NR-10, NR-35 e ASO (meta 100%)",
+          "Escalas bloqueadas por falta de aptidão",
+          "Antecedência média do agendamento de reciclagem"
+        ]
+      },
+      {
+        "tema": "Calendário de DP e fechamento mensal com o contador",
+        "o_que_um_senior_faz": "Organiza o fluxo mensal de admissões, afastamentos, férias, variáveis e desligamentos para que o contador receba informação completa e conferida, e para que o registro de cada evento ocorra no prazo.",
+        "como_fazer": [
+          "Definir datas de corte mensais: até o dia X, variáveis e faltas; até o dia Y, conferência do prévia da folha.",
+          "Manter checklist por evento: admissão (documentos, ASO admissional, registro no eSocial antes do início), férias (aviso, pagamento até 2 dias antes, recibo), desligamento (aviso prévio, exames, acessos, homologação de verbas).",
+          "Conferir a prévia da folha contra a lista de eventos do mês e contra o ponto.",
+          "Arquivar os recibos no repositório restrito e registrar no VEOS apenas a referência."
+        ],
+        "sinais_de_alerta": [
+          "Contador recebendo informação fora do prazo de corte",
+          "Pessoa trabalhando antes do registro",
+          "Férias pagas em cima da hora ou atrasadas"
+        ],
+        "metricas": [
+          "Eventos enviados no prazo",
+          "Retificações de folha por mês",
+          "Erros de conferência pós-fechamento"
+        ]
+      },
+      {
+        "tema": "Gestão de férias, jornada e banco de horas de equipe de campo",
+        "o_que_um_senior_faz": "Planeja férias para que nunca vencam, evita pico de afastamentos na alta temporada de obras e acompanha jornada e horas extras com regra clara, ciente de que obra premium tem prazo apertado e tendência a estourar o horário.",
+        "como_fazer": [
+          "Montar em janeiro o plano anual de férias por pessoa respeitando a regra de concessão em até 12 meses após o período aquisitivo (CLT arts. 130 a 137, ver fontes) e a possibilidade de fracionar em até três períodos, um com no mínimo 14 dias, com concordância do empregado (art. 134).",
+          "Avisar o contador e pagar férias e abono até 2 dias antes do início (art. 145).",
+          "Se adotar banco de horas, formalizar por acordo escrito individual com compensação em até 6 meses ou por instrumento coletivo (art. 59; confirmar o caso com advogado e a convenção coletiva aplicável).",
+          "Conferir semanalmente horas extras acumuladas por pessoa e redistribuir antes de virar rotina.",
+          "Para funções externas, confirmar com advogado se a exceção do art. 62, I se aplica de fato, porque a anotação e a real impossibilidade de controle importam."
+        ],
+        "sinais_de_alerta": [
+          "Férias vencidas (risco de pagamento em dobro, art. 137)",
+          "Horas extras habituais sem compensação formalizada",
+          "Técnico externo tratado como sem controle de jornada apenas por conveniência"
+        ],
+        "metricas": [
+          "Férias a vencer em 90 dias",
+          "Horas extras por pessoa por mês",
+          "Saldo de banco de horas acima de 40 h (PROPOSTA de limite)"
+        ]
+      },
+      {
+        "tema": "Ciclo de desempenho e conversas",
+        "o_que_um_senior_faz": "Estrutura uma cadência simples que funcione para equipe pequena: 1:1 quinzenal, feedback após cada obra, revisão formal semestral com critérios por função, calibração entre líderes e plano de desenvolvimento.",
+        "como_fazer": [
+          "Definir de três a cinco indicadores por função, observáveis em campo (retrabalho, checklist, documentação da programação, atendimento ao cliente).",
+          "Registrar em uma ficha de uma página os combinados de cada 1:1.",
+          "No semestre, comparar autoavaliação e avaliação do líder, discutir diferenças com exemplos e fechar um plano de desenvolvimento de três ações.",
+          "Usar a matriz 9-box apenas para decisões de desenvolvimento e sucessão, nunca para punição automática."
+        ],
+        "sinais_de_alerta": [
+          "Avaliação formal com surpresas",
+          "1:1 cancelada por obra três vezes seguidas",
+          "Avaliação que mede velocidade e ignora qualidade percebida pelo cliente"
+        ],
+        "metricas": [
+          "Cadência de 1:1 realizadas",
+          "Planos de desenvolvimento ativos",
+          "Concordância entre autoavaliação e líder"
+        ]
+      },
+      {
+        "tema": "Orçamento de pessoas e treinamento",
+        "o_que_um_senior_faz": "Mantém um orçamento anual de treinamento e certificação priorizado por risco de negócio: o que bloqueia obra (normas) vem primeiro, depois certificação de marca crítica, depois desenvolvimento comportamental.",
+        "como_fazer": [
+          "Listar cursos obrigatórios e opcionais com custo, carga horária e horas de campo perdidas.",
+          "Priorizar por risco: quem fica sem habilitação, qual marca depende de uma pessoa.",
+          "Negociar com fabricantes e distribuidores treinamentos gratuitos ou subsidiados em troca de volume.",
+          "Para curso caro, avaliar com advogado um acordo de permanência proporcional."
+        ],
+        "sinais_de_alerta": [
+          "Treinamento marcado em semana de entrega de obra",
+          "Curso feito sem registro de certificado",
+          "Investimento sem retorno em escala"
+        ],
+        "metricas": [
+          "Horas de treinamento por colaborador",
+          "Cobertura de certificações por marca crítica",
+          "Custo de treinamento por técnico habilitado"
+        ]
+      }
+    ],
+    "operacional": [
+      {
+        "tema": "Admissão sem lacunas",
+        "o_que_um_senior_faz": "Garante que ninguém entre em obra sem contrato, exame admissional, registro, EPI entregue e integração de segurança feita.",
+        "como_fazer": [
+          "Usar checklist pré-início: documentos pessoais mínimos, dados bancários no repositório restrito, ASO admissional, registro de admissão enviado ao eSocial antes do início das atividades, contrato de trabalho e, se aplicável, contrato de experiência.",
+          "Entregar EPI com recibo e instruir sobre uso (NR-06, a validar com o técnico de segurança).",
+          "Agendar integração de segurança e de postura e designar um padrinho.",
+          "Criar acessos no VEOS apenas com o perfil necessário e registrar a data de revisão de acessos."
+        ],
+        "sinais_de_alerta": [
+          "Pessoa que começa sem ASO",
+          "EPI sem recibo",
+          "Acessos de administrador para função operacional"
+        ],
+        "metricas": [
+          "Admissões com checklist completo",
+          "Dias entre aceite da proposta e início",
+          "Integrações concluídas no prazo"
+        ]
+      },
+      {
+        "tema": "Desligamento ordenado",
+        "o_que_um_senior_faz": "Conduz saída com respeito, prazo e cuidado com segurança da informação, sabendo que o cliente de alto padrão tem dados sensíveis acessíveis ao técnico.",
+        "como_fazer": [
+          "Confirmar com contador o tipo de desligamento, o aviso prévio devido (Lei 12.506/2011: 30 dias mais 3 dias por ano completo, até 90 dias; confirmar aplicação) e o prazo de pagamento das verbas (CLT art. 477, tratado no manual).",
+          "No dia da comunicação, revogar acessos a sistemas, aplicativos, contas de clientes, senhas de equipamentos e chaves de obra, e recolher ferramentas e equipamentos.",
+          "Fazer entrevista de desligamento e registrar motivos agregados.",
+          "Passar ao líder lista de obras e clientes em andamento com o responsável substituto."
+        ],
+        "sinais_de_alerta": [
+          "Acesso a câmeras ou sistema de cliente ainda ativo após saída",
+          "Credencial de cliente conhecida por quem saiu",
+          "Cliente não avisado da troca de técnico"
+        ],
+        "metricas": [
+          "Acessos revogados no mesmo dia (meta 100%)",
+          "Prazo de pagamento de verbas cumprido",
+          "Entrevistas de desligamento feitas"
+        ]
+      },
+      {
+        "tema": "Controle de ponto e registro de jornada",
+        "o_que_um_senior_faz": "Escolhe e opera um modelo de registro compatível com equipe mista de escritório e campo, com comprovante ao trabalhador e arquivos legais.",
+        "como_fazer": [
+          "Conferir a obrigação e as exceções da empresa com o contador (a obrigação de anotação da CLT art. 74 vale para estabelecimentos acima de 20 trabalhadores e pode ser dispensada por acordo; confirmar situação da VOICE).",
+          "Se usar software de ponto, verificar se é REP-P com registro no INPI e comprovante disponível ao trabalhador após cada marcação, conforme o Perguntas e Respostas do MTE.",
+          "Para campo, usar registro por aplicativo com geolocalização apenas se houver finalidade e informação clara ao colaborador (LGPD; confirmar).",
+          "Tratar semanalmente marcações ímpares e ausentes.",
+          "Guardar espelho e arquivos conforme orientação do contador."
+        ],
+        "sinais_de_alerta": [
+          "Marcações uniformes (todos 8h00 e 17h00 exatos)",
+          "Aplicativo de ponto sem política escrita de uso",
+          "Geolocalização contínua fora da jornada"
+        ],
+        "metricas": [
+          "Marcações irregulares por semana",
+          "Horas extras apuradas versus pagas",
+          "Reclamações sobre espelho"
+        ]
+      },
+      {
+        "tema": "Rotina de segurança do trabalho para campo e obra",
+        "o_que_um_senior_faz": "Implementa rotina simples de diálogo diário de segurança, permissão de trabalho para tarefa de risco e registro de incidentes, em parceria com o técnico de segurança contratado.",
+        "como_fazer": [
+          "Antes de cada obra, perguntar ao líder quais riscos existem (altura, energia, espaço confinado, acabamentos frágeis) e se há permissão de trabalho adequada.",
+          "Registrar quase-acidentes e incidentes em ficha de uma página e analisar causa em até 5 dias.",
+          "Comunicar acidente conforme orientação do técnico de segurança e do contador (CAT e eventos de SST do eSocial: confirmar prazos com eles).",
+          "Em obra civil de terceiros, confirmar se a NR-18 se aplica à frente da VOICE: o PGR do canteiro precisa contemplar o inventário de riscos das contratadas (NR-18 itens 18.4.1 e 18.4.4, texto atualizado 2026 aberto)."
+        ],
+        "sinais_de_alerta": [
+          "Trabalho em altura improvisado em escada",
+          "Quadro elétrico aberto sem procedimento",
+          "Ausência de registro de incidentes"
+        ],
+        "metricas": [
+          "Quase-acidentes registrados por mês",
+          "Dias sem acidente com afastamento",
+          "Diálogos de segurança realizados"
+        ]
+      }
+    ],
+    "tecnico": [
+      {
+        "tema": "NR-01: GRO e PGR para empresa pequena, e o que a dispensa não dispensa",
+        "o_que_um_senior_faz": "Sabe que a NR-01 prevê tratamento diferenciado para microempresa e empresa de pequeno porte e não confunde dispensa de documento com dispensa de gerir risco.",
+        "como_fazer": [
+          "Conferir com o técnico de segurança o grau de risco da atividade na NR-04 e a classificação da VOICE.",
+          "Considerar o item 1.8 da NR-01 (texto atualizado 2025, aberto): ME e EPP com grau de risco 1 ou 2 que, no levantamento preliminar, não identificarem exposição a agentes físicos, químicos e biológicos e declararem as informações digitais ficam dispensadas de elaborar o PGR; a dispensa não afasta as demais NRs (item 1.8.5), e a dispensa do PCMSO exige também ausência de riscos ergonômicos (item 1.8.6).",
+          "Pedir ao técnico de segurança parecer escrito sobre se a atividade de campo da VOICE (energia, trabalho em altura, forro, telhado) permite usar a dispensa; não presumir.",
+          "Se não houver dispensa, estruturar PGR com inventário de riscos, plano de ação e revisão: a NR-01 prevê reavaliação a cada dois anos ou após mudanças e guarda do histórico de atualizações por 20 anos (itens 1.5.4.4.6 e 1.5.7.3.3.1).",
+          "Incluir fatores de risco psicossociais no levantamento, conforme citado na NR-01 atualizada."
+        ],
+        "sinais_de_alerta": [
+          "Empresa sem PGR e sem declaração, achando que 'pequena não precisa'",
+          "Dispensa usada para obra de terceiros com exigência própria (NR-18)",
+          "Sem avaliação de sobrecarga e plantões"
+        ],
+        "metricas": [
+          "Existência de PGR ou declaração digital vigente",
+          "Revisões de risco no prazo",
+          "Medidas de ação concluídas"
+        ]
+      },
+      {
+        "tema": "NR-10 revisada: o que acompanhar",
+        "o_que_um_senior_faz": "Acompanha a nova redação da NR-10 (Portaria MTE 737 de 29/05/2026, citada em fontes secundárias) e prepara a equipe: integração do risco elétrico ao GRO, arco elétrico, desenergização, bloqueio e etiquetagem (LOTO) e treinamento prático.",
+        "como_fazer": [
+          "Abrir o texto oficial no portal do MTE e confirmar vigência e prazos de transição (a fonte jornalística consultada não informou datas; marcar como a confirmar).",
+          "Comparar a matriz de treinamento atual da VOICE com os requisitos de conteúdo, carga horária, parte prática e avaliação.",
+          "Levantar se os serviços da VOICE envolvem intervenção em circuito energizado (quadros, retrofit) e exigir justificativa técnica e autorização formal quando ocorrer.",
+          "Adotar LOTO simples para quadros em obra: cadeado e etiqueta com nome de quem bloqueou.",
+          "Atualizar a ficha de autorização de cada técnico com data e escopo."
+        ],
+        "sinais_de_alerta": [
+          "Técnico trabalhando em quadro energizado sem justificativa e autorização",
+          "Treinamento só teórico",
+          "Terceiro sem integração ao PGR da obra"
+        ],
+        "metricas": [
+          "Técnicos com treinamento atualizado ao texto vigente",
+          "Intervenções energizadas autorizadas versus ocorridas",
+          "Quadros bloqueados com etiqueta registrada"
+        ]
+      },
+      {
+        "tema": "NR-18 em obra civil: o que muda para quem instala em canteiro",
+        "o_que_um_senior_faz": "Conhece o essencial da norma da construção para saber o que o contratante principal exigirá da VOICE na fase de infraestrutura e acabamento.",
+        "como_fazer": [
+          "Abrir o texto atualizado da NR-18: PGR obrigatório no canteiro, elaborado por profissional legalmente habilitado em segurança (ou qualificado em obras até 7 m de altura e 10 trabalhadores), comunicação prévia da obra pela organização da obra, e inventário de riscos fornecido pelas contratadas (itens 18.3.1, 18.4.1, 18.4.2, 18.4.4).",
+          "Considerar que instalações elétricas e serviços elétricos no canteiro exigem trabalhadores autorizados conforme NR-10 (item 18.6.3).",
+          "Pedir ao construtor ou arquiteto o PGR do canteiro e o treinamento de integração exigido antes do acesso.",
+          "Verificar o Anexo I (capacitação: carga horária, periodicidade e conteúdo) para o que se exige de quem trabalha em altura ou instala sistemas."
+        ],
+        "sinais_de_alerta": [
+          "VOICE entrando em canteiro sem integração",
+          "Equipe sem inventário de riscos próprio",
+          "Falta de comunicação com o responsável pelo canteiro"
+        ],
+        "metricas": [
+          "Obras com documentação de integração completa",
+          "Treinamentos NR-18 válidos",
+          "Pendências de segurança apontadas pelo construtor"
+        ]
+      },
+      {
+        "tema": "LGPD aplicada a dados de colaboradores (agente de pequeno porte)",
+        "o_que_um_senior_faz": "Aplica minimização, controle de acesso e prazos, e usa o regime simplificado da Resolução CD/ANPD 2/2022 sem tratá-lo como isenção.",
+        "como_fazer": [
+          "Verificar se a VOICE se enquadra como agente de pequeno porte (ME, EPP ou startup) e não incorre nas exceções do art. 3º, como tratamento de alto risco ou receita acima do limite (Resolução 2/2022, arts. 2º e 3º).",
+          "Se enquadrada, aproveitar: registro de operações simplificado (art. 9º), política simplificada de segurança (art. 13), prazos em dobro para atender titular (art. 14) e dispensa de indicar encarregado, mantendo canal de comunicação com o titular (art. 11).",
+          "Mapear dados de colaboradores: finalidade, base legal, onde ficam, quem acessa e por quanto tempo; manter dados de saúde e bancários fora do VEOS.",
+          "Tratar atestado e ASO com acesso mínimo e sem CID quando possível.",
+          "Se adotar monitoramento (ponto por aplicativo, localização do veículo, câmeras), avaliar finalidade, transparência e proporcionalidade com o encarregado/advogado."
+        ],
+        "sinais_de_alerta": [
+          "Atestados em pasta compartilhada",
+          "Geolocalização contínua sem aviso",
+          "Fotos e documentos pessoais circulando em WhatsApp"
+        ],
+        "metricas": [
+          "Pessoas com acesso a dados sensíveis de RH",
+          "Pedidos de titular atendidos no prazo",
+          "Incidentes registrados"
+        ]
+      }
+    ]
+  },
+  "playbooks": [
+    {
+      "nome": "Contratação de técnico de campo por scorecard",
+      "quando_usar": "Quando a análise de capacidade mostrar que contratar é a melhor alternativa.",
+      "passos": [
+        "Escrever o scorecard: missão do cargo, três a cinco resultados em 12 meses, competências técnicas e comportamentais, habilitações exigidas (NR-10, NR-35, CNH) e certificações desejáveis.",
+        "Definir a faixa salarial e o custo total estimado com o contador e obter aprovação do Fernando.",
+        "Divulgar em escolas técnicas, indicações, fabricantes e parceiros; evitar anúncio genérico.",
+        "Triar por telefone com as mesmas três perguntas para todos.",
+        "Aplicar entrevista estruturada com a mesma lista de perguntas e escala de nota por critério.",
+        "Aplicar teste prático de bancada (crimpagem, organização de rack, leitura de planta, programação básica) com rubrica.",
+        "Checar duas referências por candidato.",
+        "Decidir contra o scorecard e registrar o motivo; devolver resposta a todos os finalistas."
+      ],
+      "entregavel": "Scorecard, rubrica preenchida por candidato, decisão registrada e proposta aprovada.",
+      "erros_comuns": [
+        "Contratar por simpatia e urgência",
+        "Pular o teste prático",
+        "Prometer salário fora da faixa"
+      ]
+    },
+    {
+      "nome": "Integração de 30/60/90 dias para técnico novo",
+      "quando_usar": "Em toda admissão de campo.",
+      "passos": [
+        "Pré-início: documentos, ASO, registro, EPI, conta nos sistemas e apresentação do padrinho.",
+        "Dia 1: segurança, regras de conduta em casa de cliente, política de dados e apresentação da equipe.",
+        "Semana 1: acompanhar duas obras como observador, com checklist de padrões (organização de rack, etiquetagem de cabos, fotos de entrega).",
+        "Dias 30: executar tarefas supervisionadas; 1:1 de balanço com feedback específico.",
+        "Dias 60: assumir uma frente de obra com revisão do líder; avaliar teste de documentação de programação.",
+        "Dias 90: primeira visita solo (PROPOSTA de critério) e decisão sobre efetivação ou prorrogação do contrato de experiência (prazo máximo e prorrogação: ver manual; confirmar com contador).",
+        "Medir tempo até autonomia e registrar lições da integração."
+      ],
+      "entregavel": "Plano preenchido, três 1:1 registradas e decisão de efetivação.",
+      "erros_comuns": [
+        "Deixar o novo sozinho no primeiro mês",
+        "Sem decisão consciente no fim do experiência",
+        "Integração só de segurança, ignorando padrões VOICE"
+      ]
+    },
+    {
+      "nome": "Bloqueio de escala por falta de aptidão",
+      "quando_usar": "Segunda-feira, ao conferir a agenda de obras.",
+      "passos": [
+        "Extrair a escala da semana (pendencias_e_agenda e equipe_e_horas).",
+        "Cruzar cada pessoa com NR-10, NR-35, ASO, certificação exigida pela tarefa e integração do canteiro.",
+        "Para cada falha, propor substituição interna, remanejar a tarefa ou adiar o item de risco.",
+        "Comunicar o líder de obras e o Fernando com a causa, o impacto no prazo e a data de regularização.",
+        "Registrar o bloqueio e abrir tarefa de reciclagem com data."
+      ],
+      "entregavel": "Lista de pendências com decisão por pessoa e tarefa.",
+      "erros_comuns": [
+        "Liberar 'só desta vez'",
+        "Esquecer terceiros",
+        "Não registrar o bloqueio"
+      ]
+    },
+    {
+      "nome": "Plano anual de férias sem vencer nem travar obra",
+      "quando_usar": "Dezembro para janeiro, e revisão trimestral.",
+      "passos": [
+        "Listar para cada pessoa a data do fim do período aquisitivo e do limite de concessão.",
+        "Cruzar com a carteira de obras e a sazonalidade de entregas.",
+        "Propor fracionamento quando fizer sentido e houver concordância (até três períodos, um de no mínimo 14 dias).",
+        "Montar escala de cobertura por função e marca crítica.",
+        "Informar o contador e agendar o pagamento até 2 dias antes do início.",
+        "Acompanhar a cada mês quem ainda não agendou."
+      ],
+      "entregavel": "Calendário anual de férias e lista de cobertura.",
+      "erros_comuns": [
+        "Deixar para a última hora",
+        "Todos de férias no mesmo mês",
+        "Não ter cobertura da marca crítica"
+      ]
+    },
+    {
+      "nome": "Desligamento com revogação de acessos",
+      "quando_usar": "Em qualquer saída, voluntária ou não.",
+      "passos": [
+        "Alinhar com contador e advogado o tipo de desligamento e as verbas.",
+        "Preparar antecipadamente lista de acessos: VEOS, e-mail, WhatsApp de clientes, nuvem de projetos, contas de fabricantes, chaves e senhas de obra.",
+        "No momento da comunicação, revogar acessos e recolher equipamentos.",
+        "Trocar credenciais compartilhadas e avisar o arquiteto e o cliente se houver troca do responsável.",
+        "Conduzir entrevista de desligamento.",
+        "Registrar motivo agregado e fechar as pendências de obra com o substituto."
+      ],
+      "entregavel": "Checklist de desligamento assinado e passagem de obras.",
+      "erros_comuns": [
+        "Acesso ativo dias depois",
+        "Cliente descobrindo a troca por acaso",
+        "Credencial compartilhada não trocada"
+      ]
+    },
+    {
+      "nome": "Revisão trimestral de vínculos de prestadores",
+      "quando_usar": "A cada trimestre e antes de contratar prestador recorrente.",
+      "passos": [
+        "Listar prestadores com valores pagos e frequência de trabalho.",
+        "Aplicar o questionário de vínculo: exclusividade, horário, ordens, ferramentas, substituição, prazo de relação.",
+        "Classificar verde, amarelo ou vermelho.",
+        "Levar amarelos e vermelhos ao advogado com a descrição dos fatos.",
+        "Ajustar contratos (escopo, entrega, autonomia) ou propor registro.",
+        "Registrar a decisão do Fernando."
+      ],
+      "entregavel": "Matriz de vínculos com classificação e decisão.",
+      "erros_comuns": [
+        "Tratar contrato escrito como suficiente se a prática for outra",
+        "Ignorar ex-empregados"
+      ]
+    },
+    {
+      "nome": "Negociar PLR ou bônus por produtividade",
+      "quando_usar": "Quando o Fernando quiser variável formal.",
+      "passos": [
+        "Definir objetivo e orçamento anual máximo com o CFO.",
+        "Escolher indicadores controláveis pela equipe: retrabalho, cumprimento de checklist, nota de entrega, prazo de obra.",
+        "Consultar contador e advogado sobre formato: a Lei 10.101 exige negociação por comissão paritária com representante do sindicato ou por convenção ou acordo coletivo, regras claras e objetivas, e limita a no máximo dois pagamentos por ano civil com intervalo mínimo de um trimestre (arts. 2º e 3º).",
+        "Redigir regras em linguagem simples com exemplos numéricos.",
+        "Simular três cenários de custo.",
+        "Comunicar por escrito, medir mensalmente e revisar a cada ciclo."
+      ],
+      "entregavel": "Instrumento escrito, simulação de custo e quadro de acompanhamento.",
+      "erros_comuns": [
+        "Pagar bônus habitual sem instrumento (risco de integrar remuneração; confirmar)",
+        "Indicador que estimula pressa e perda de acabamento"
+      ]
+    },
+    {
+      "nome": "Entrevista de permanência e plano de retenção",
+      "quando_usar": "Em 90 dias do início e anualmente; sempre que um técnico-chave mostrar sinais de saída.",
+      "passos": [
+        "Agendar conversa de 40 minutos fora da obra.",
+        "Perguntar o que o faz ficar, o que o cansa, o que quer aprender e o que mudaria se fosse dono.",
+        "Ouvir sem defender e resumir ao final.",
+        "Escolher duas ações possíveis em 30 dias e uma em 90 dias.",
+        "Voltar à conversa em 30 dias para mostrar o que foi feito."
+      ],
+      "entregavel": "Ficha confidencial da conversa e plano de retenção.",
+      "erros_comuns": [
+        "Prometer o que não pode cumprir",
+        "Compartilhar a ficha com quem não precisa"
+      ]
+    },
+    {
+      "nome": "Plano de certificações por marca crítica",
+      "quando_usar": "Revisão semestral da matriz de habilitação.",
+      "passos": [
+        "Listar marcas e tecnologias que sustentam mais de 20% da receita (PROPOSTA de corte).",
+        "Verificar quantas pessoas certificadas existem em cada marca e quando vence.",
+        "Para marca com uma só pessoa, planejar segunda certificação em 90 dias.",
+        "Pesquisar programas do fabricante e do distribuidor, incluindo gratuitos.",
+        "Definir quem faz, quando, custo e substituto durante o curso.",
+        "Arquivar certificados e atualizar a matriz."
+      ],
+      "entregavel": "Matriz atualizada e cronograma de cursos.",
+      "erros_comuns": [
+        "Treinar só quem já é bom",
+        "Esquecer certificados vencendo"
+      ]
+    },
+    {
+      "nome": "Resposta a acidente ou quase-acidente em campo",
+      "quando_usar": "Ocorrência de qualquer incidente.",
+      "passos": [
+        "Garantir socorro e segurança do local.",
+        "Acionar o técnico de segurança e o contador para as comunicações legais (CAT e eventos de SST: prazos a confirmar com eles).",
+        "Registrar fatos, fotos e testemunhas no mesmo dia.",
+        "Fazer análise de causa em até 5 dias com a equipe.",
+        "Definir ação corretiva e responsável; informar o Fernando.",
+        "Comunicar o cliente e o arquiteto de forma discreta e factual quando houver impacto na obra."
+      ],
+      "entregavel": "Relatório de incidente e ação corretiva.",
+      "erros_comuns": [
+        "Atribuir culpa ao trabalhador sem analisar o sistema",
+        "Demorar para registrar"
+      ]
+    },
+    {
+      "nome": "Revisão de acessos e dados pessoais da equipe (LGPD)",
+      "quando_usar": "Semestral e em toda saída.",
+      "passos": [
+        "Listar sistemas e pastas onde há dados de colaboradores.",
+        "Verificar quem acessa e remover acessos desnecessários.",
+        "Conferir se dados sensíveis (saúde, bancários) estão fora do VEOS.",
+        "Atualizar o registro simplificado de operações e a política simplificada de segurança.",
+        "Testar o canal de atendimento ao titular.",
+        "Registrar a revisão."
+      ],
+      "entregavel": "Registro de operações atualizado e relatório de acessos.",
+      "erros_comuns": [
+        "Achar que pequeno porte significa isento",
+        "Guardar tudo 'por garantia'"
+      ]
+    },
+    {
+      "nome": "Avaliação semestral com calibração",
+      "quando_usar": "Junho e dezembro.",
+      "passos": [
+        "Pedir autoavaliação com exemplos de obra.",
+        "Coletar dados objetivos: retrabalho, checklist, pós-obra, treinamento feito.",
+        "Líderes se reúnem para calibrar notas e evitar viés de proximidade.",
+        "Conversa individual de 45 minutos com um ponto forte, um ponto a desenvolver e um plano.",
+        "Registrar combinados e rever na próxima 1:1.",
+        "Levar ao Fernando decisões de carreira ou remuneração como PROPOSTA."
+      ],
+      "entregavel": "Ficha de avaliação e plano de desenvolvimento.",
+      "erros_comuns": [
+        "Primeira vez que o colaborador ouve o problema",
+        "Comparar pessoas de funções diferentes sem critério"
+      ]
+    }
+  ],
+  "gatilhos_do_agente": [
+    {
+      "evento": "pedido.criado",
+      "o_que_conferir": [
+        "Horas de mão de obra do pedido frente à capacidade dos próximos meses",
+        "Se há marca ou tecnologia que só uma pessoa domina",
+        "Se alguém da escala precisará de NR-35 (altura) ou NR-10 (quadros) e se está válido",
+        "Se a obra é em canteiro de construção e exige integração da NR-18",
+        "Se haverá terceiros e se a documentação deles foi pedida"
+      ],
+      "ferramentas_sugeridas": ["equipe_e_horas", "pendencias_e_agenda", "base_comercial", "consultar_precedentes"],
+      "quando_alertar": "ATENCAO se a ocupação projetada passar de 90% em qualquer semana ou houver marca com apenas uma pessoa habilitada; CRITICO se a tarefa de risco estiver na escala com habilitação vencida ou sem registro.",
+      "pergunta_ao_dono_se": "A carteira exigir terceirizar, contratar ou recusar a data prometida ao arquiteto."
+    },
+    {
+      "evento": "orcamento.criado",
+      "o_que_conferir": [
+        "Horas de mão de obra previstas no orçamento versus capacidade e custo real de pessoal",
+        "Se o orçamento prevê treinamento, certificação ou integração de canteiro",
+        "Se há deslocamento ou plantão que afete jornada"
+      ],
+      "ferramentas_sugeridas": ["orcamento_do_veos", "equipe_e_horas", "parametros_financeiros"],
+      "quando_alertar": "ATENCAO se as horas de campo previstas excederem a folga de capacidade do período do cronograma ou se o orçamento omitir item de treinamento exigido pelo escopo.",
+      "pergunta_ao_dono_se": "O prazo sugerido ao arquiteto depender de contratação ou de hora extra recorrente."
+    },
+    {
+      "evento": "contrato_suporte.criado",
+      "o_que_conferir": [
+        "Carga de plantão e de chamados que o contrato gera para a equipe",
+        "Regime de plantão ou sobreaviso e seu tratamento trabalhista (confirmar com advogado)",
+        "Se há técnico habilitado e substituto para o SLA prometido",
+        "Dados pessoais do cliente que a equipe passará a acessar remotamente"
+      ],
+      "ferramentas_sugeridas": ["contratos_de_suporte", "equipe_e_horas", "pendencias_e_agenda"],
+      "quando_alertar": "ATENCAO se o SLA exigir cobertura fora do horário sem regime de plantão definido; CRITICO se houver SLA com resposta em horas e apenas uma pessoa habilitada.",
+      "pergunta_ao_dono_se": "O contrato impuser sobreaviso, plantão ou contratação adicional."
+    },
+    {
+      "evento": "compra.criada",
+      "o_que_conferir": [
+        "Se a compra inclui EPI ou ferramenta ligada a risco, com recibo de entrega prevista",
+        "Se é equipamento novo de marca que exigirá treinamento ou certificação da equipe"
+      ],
+      "ferramentas_sugeridas": ["estoque_e_compras", "equipe_e_horas"],
+      "quando_alertar": "ATENCAO se for marca nova sem pessoa certificada ou com treinamento ainda sem data.",
+      "pergunta_ao_dono_se": "A compra criar necessidade de curso de fabricante de custo relevante."
+    },
+    {
+      "evento": "cliente.criado",
+      "o_que_conferir": [
+        "Se o cadastro contém dado de colaborador ou dado pessoal desnecessário",
+        "Se o cliente exige condomínio, sindicância ou documentos de acesso para a equipe"
+      ],
+      "ferramentas_sugeridas": ["base_comercial", "pendencias_e_agenda"],
+      "quando_alertar": "ATENCAO se o cliente exigir documentação de funcionários que a empresa não tenha organizada.",
+      "pergunta_ao_dono_se": "O cadastro envolver dados pessoais de terceiros fora da finalidade."
+    }
+  ],
+  "decisoes_tipicas": [
+    {
+      "situacao": "Contratar CLT, usar prestador autônomo ou terceirizar uma frente de obra.",
+      "criterio": "Continuidade da demanda, necessidade de subordinação, risco de vínculo, custo total estimado pelo contador e dependência da pessoa; recorrente e subordinado tende a CLT; evento pontual e especializado tende a prestador com escopo.",
+      "armadilha": "Usar PJ para reduzir custo de função permanente e subordinada."
+    },
+    {
+      "situacao": "Técnico quer sair de férias na semana da entrega de uma obra premium.",
+      "criterio": "Verificar prazo de concessão e risco de vencer; oferecer troca de data com compensação; considerar o fracionamento permitido; avaliar cobertura.",
+      "armadilha": "Negar repetidamente até as férias vencerem e gerar pagamento em dobro."
+    },
+    {
+      "situacao": "Cliente ou arquiteto exige técnico específico em obra, mas ele está sem reciclagem.",
+      "criterio": "Habilitação vencida bloqueia a tarefa de risco; propor substituto habilitado, acompanhamento ou adiamento do item.",
+      "armadilha": "Ceder para não irritar o arquiteto."
+    },
+    {
+      "situacao": "Investir em curso de certificação caro para um técnico.",
+      "criterio": "Marca crítica sem segundo certificado, retorno em horas vendáveis, tempo de casa e acordo de permanência proporcional validado por advogado.",
+      "armadilha": "Treinar quem está de saída ou sem contrapartida."
+    },
+    {
+      "situacao": "Técnico com desempenho técnico alto e conduta ruim com clientes.",
+      "criterio": "Feedback específico e documentado, plano de 30 dias, acompanhamento em obra, disciplina progressiva orientada pelo advogado.",
+      "armadilha": "Proteger por ser 'insubstituível' e perder o cliente."
+    },
+    {
+      "situacao": "Pedido de aumento fora da faixa.",
+      "criterio": "Comparar com faixa do cargo e nível, entrega medida, mercado local, custo total e efeito em equidade; responder em prazo definido.",
+      "armadilha": "Conceder em segredo e criar desequilíbrio entre iguais."
+    },
+    {
+      "situacao": "Implantar controle de ponto por aplicativo com geolocalização.",
+      "criterio": "Finalidade clara, mínimo de dados, transparência ao colaborador, software conforme requisitos de REP-P e parecer do contador e do advogado.",
+      "armadilha": "Rastrear fora do horário de trabalho."
+    },
+    {
+      "situacao": "Cliente de alto padrão pede acesso do técnico a cofre ou área íntima sem a presença do proprietário.",
+      "criterio": "Política de acesso escrita, autorização formal do cliente, registro e acompanhamento por segunda pessoa.",
+      "armadilha": "Decidir ad hoc na obra."
+    },
+    {
+      "situacao": "Decidir se vale usar a dispensa de PGR de microempresa.",
+      "criterio": "Parecer do técnico de segurança sobre exposição a agentes e riscos reais da atividade; lembrar que dispensa não afasta outras NRs.",
+      "armadilha": "Usar a declaração como atalho sem ler as condições."
+    }
+  ],
+  "perguntas_de_diagnostico": [
+    "Quantas horas de campo estão vendidas para os próximos 90 dias e quantas a equipe realmente tem disponíveis?",
+    "Qual marca ou tecnologia depende de uma só pessoa hoje?",
+    "Quem na escala da semana está com NR-10, NR-35 e ASO vencendo nos próximos 60 dias?",
+    "Se o melhor técnico pedir demissão amanhã, o que para e em quanto tempo recuperamos?",
+    "Por que as últimas três pessoas que saíram saíram, segundo elas e segundo o líder?",
+    "Alguém hoje trabalha com subordinação e horário fixo sem registro?",
+    "Qual foi a última vez que o contador revisou a classificação de prestadores?",
+    "Quem tem acesso a documentos de saúde e dados bancários da equipe?",
+    "O que o técnico leva consigo quando sai (senhas, contatos de clientes, projetos)?",
+    "Como o cliente ou arquiteto percebe a troca de técnico no meio da obra?",
+    "Qual é o custo total de uma pessoa (salário, encargos, EPI, treinamento, veículo) e quanto ela precisa faturar em horas para pagar-se?",
+    "Que critérios objetivos distinguem um técnico júnior, pleno e sênior na VOICE?"
+  ],
+  "benchmarks": [
+    {
+      "indicador": "Taxa de rotatividade global do mercado formal brasileiro",
+      "faixa": "43,6% (2004) a 53,8% (2010); taxa descontada de 32,9% a 37,5% no mesmo período",
+      "fonte_url": "https://www.dieese.org.br/notaaimprensa/2011/textoRotatividade11.pdf",
+      "observacao": "DIEESE com dados da RAIS/MTE, série 2001-2010 (45,1% em 2001); metodologia: menor valor entre admissões e desligamentos dividido pelo estoque médio. Dado antigo, útil como ordem de grandeza e para a definição do cálculo; não usar como meta."
+    },
+    {
+      "indicador": "Rotatividade na construção civil (comparativo setorial)",
+      "faixa": "104,5% a 118,4% (taxa global) entre 2001 e 2009, contra 43,6% a 52,5% no total",
+      "fonte_url": "https://www.dieese.org.br/notaaimprensa/2011/textoRotatividade11.pdf",
+      "observacao": "Mesma fonte, tabela por setor (construção e agricultura lideram). A VOICE é serviço técnico, mais próximo de Serviços (48,8% a 56,9% no período), mas sua frente de obra interage com um setor de altíssima rotatividade; dado de 2001-2009."
+    },
+    {
+      "indicador": "Engajamento de funcionários no mundo",
+      "faixa": "20% engajados em 2025 (pico de 23% em 2022)",
+      "fonte_url": "https://www.gallup.com/workplace/349484/state-of-the-global-workplace.aspx",
+      "observacao": "Gallup, State of the Global Workplace 2026 (dados coletados em 2025); a página aberta não traz números do Brasil; usar só como referência global."
+    },
+    {
+      "indicador": "Engajamento de gestores",
+      "faixa": "22% em 2025, queda de 9 pontos desde 2022; 79% nas organizações de melhores práticas",
+      "fonte_url": "https://www.gallup.com/workplace/349484/state-of-the-global-workplace.aspx",
+      "observacao": "Mesma fonte; sugere que o gestor direto (líder de obra) é a alavanca principal; amostra global, não específica de PME brasileira."
+    },
+    {
+      "indicador": "Taxa anual de pedidos de demissão (quits) na construção, EUA",
+      "faixa": "1,8% em 2024 e 2025; 2,4% em 2021 e 2022; total do setor privado 2,2% em 2025",
+      "fonte_url": "https://www.bls.gov/news.release/jolts.t22.htm",
+      "observacao": "BLS JOLTS, média anual, sem ajuste sazonal. Mercado e legislação diferentes do Brasil; serve como referência de tendência e para lembrar que a construção costuma ter saídas acima da média."
+    },
+    {
+      "indicador": "Limite legal de pagamentos de PLR no ano",
+      "faixa": "Máximo de duas parcelas por ano civil, com intervalo mínimo de um trimestre civil",
+      "fonte_url": "https://www.planalto.gov.br/ccivil_03/leis/l10101compilado.htm",
+      "observacao": "Lei 10.101/2000, art. 3º, §2º (texto compilado). É regra legal e não benchmark de mercado; confirmar redação vigente e enquadramento com contador e advogado."
+    },
+    {
+      "indicador": "Aviso prévio proporcional",
+      "faixa": "30 dias até 12 meses de vínculo, mais 3 dias por ano completo, até 90 dias no total",
+      "fonte_url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2011/lei/l12506.htm",
+      "observacao": "Lei 12.506/2011, art. 1º; regra legal para planejamento de custo de desligamento; confirmar aplicação ao caso com o contador."
+    }
+  ],
+  "especifico_vertical": [
+    "Em integradora premium o recurso escasso é o técnico que programa e comissiona (Home Assistant, redes, áudio e vídeo, controle de iluminação); o plano de Pessoas deve proteger esse perfil antes do instalador de infraestrutura, que é mais fácil de repor ou terceirizar com padrão.",
+    "O arquiteto vê a equipe da VOICE como extensão do seu projeto: incluir no onboarding o conhecimento do caderno do arquiteto, hierarquia de decisão e regra de nunca discutir preço, prazo ou alteração de escopo com o cliente final sem passar pelo responsável comercial.",
+    "Obra de alto padrão significa acesso a residências, coleções, cofres e rotina familiar: exigir termo de confidencialidade, política de fotos e de redes sociais e processo de acesso a áreas íntimas, com revisão jurídica.",
+    "A sazonalidade de Balneário Camboriú (alta temporada, casas de veraneio, entregas antes do verão) concentra obras entre meses: planejar férias, banco de horas e contratação temporária com antecedência (PROPOSTA; confirmar convenção coletiva aplicável).",
+    "Em obras de construtoras e de arquitetos, a VOICE entra em canteiro: preparar documentação de integração (NR-18), inventário de riscos da contratada e treinamento válido para não perder o acesso na hora.",
+    "Plantão e sobreaviso dos contratos de suporte precisam de regra trabalhista clara antes de prometer SLA em horas; o custo do plantão deve entrar no preço do contrato (alinhar com Finanças e Pós-venda).",
+    "Remuneração variável deve premiar entrega sem retrabalho e aceite na primeira visita: indicadores do pós-obra e do pós-venda são mais justos que horas vendidas.",
+    "Em equipe pequena, a mesma pessoa acumula funções e dados: aplicar o princípio do menor acesso e documentar, para que a saída de uma pessoa não derrube o conhecimento nem exponha o cliente.",
+    "Certificações de fabricantes costumam dar acesso a preços, suporte e projetos: tratar o selo como ativo comercial, comunicá-lo ao Marketing e ao arquiteto e acompanhar a validade como estoque.",
+    "A cultura de qualidade visível (rack organizado, cabos etiquetados, documentação) é o diferencial que o arquiteto repassa aos clientes; tornar esse padrão critério de avaliação e de promoção."
+  ],
+  "repositorios_e_fontes": [
+    {
+      "nome": "NR-01 atualizada 2025 (MTE) - disposições gerais e GRO",
+      "url": "https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-partitaria-permanente/normas-regulamentadora/normas-regulamentadoras-vigentes/nr-01-atualizada-2025-i.pdf",
+      "tipo": "norma",
+      "licenca": "Norma oficial; texto de governo (o próprio documento avisa que não substitui o publicado no DOU)",
+      "o_que_aproveitei": "Tratamento diferenciado para MEI, ME e EPP (item 1.8), revisão do risco a cada dois anos e guarda de histórico por 20 anos.",
+      "observacao": "Aberto e lido localmente (PDF). Aplicação ao caso da VOICE exige técnico de segurança."
+    },
+    {
+      "nome": "NR-18 atualizada 2026 (MTE) - construção civil",
+      "url": "https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-partitaria-permanente/normas-regulamentadora/normas-regulamentadoras-vigentes/nr-18-atualizada-2026.pdf",
+      "tipo": "norma",
+      "licenca": "Norma oficial; texto de governo",
+      "o_que_aproveitei": "PGR obrigatório no canteiro, inventário das contratadas, instalações elétricas conforme NR-10, existência de anexo de capacitação.",
+      "observacao": "Aberto e lido localmente. Confirmar se alterações posteriores (por exemplo, Portaria MTE 836/2026, citada em busca e não lida) já constam."
+    },
+    {
+      "nome": "CLT (Decreto-Lei 5.452/1943) - texto compilado, Planalto",
+      "url": "https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452.htm",
+      "tipo": "norma",
+      "licenca": "Texto legal oficial (domínio público)",
+      "o_que_aproveitei": "Arts. 58, 58-A, 59, 59-B, 62, 71, 74, 129-131, 134, 137, 143 e 145 (jornada, banco de horas, ponto, férias).",
+      "observacao": "Página extensa e com redações antigas misturadas; li até cerca de 300 mil caracteres. Interpretação com contador e advogado."
+    },
+    {
+      "nome": "Lei 10.101/2000 - PLR (texto compilado, Planalto)",
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/l10101compilado.htm",
+      "tipo": "norma",
+      "licenca": "Texto legal oficial (domínio público)",
+      "o_que_aproveitei": "Condições de negociação, critérios, periodicidade e natureza não salarial da PLR.",
+      "observacao": "Conferir alterações e tratamento tributário com o contador."
+    },
+    {
+      "nome": "Lei 12.506/2011 - aviso prévio proporcional",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2011/lei/l12506.htm",
+      "tipo": "norma",
+      "licenca": "Texto legal oficial (domínio público)",
+      "o_que_aproveitei": "Cálculo do aviso prévio proporcional.",
+      "observacao": "Confirmar aplicação com o contador."
+    },
+    {
+      "nome": "Resolução CD/ANPD nº 2/2022 - agentes de tratamento de pequeno porte (cópia normasbrasil)",
+      "url": "https://www.normasbrasil.com.br/norma/resolucao-2-2022_426801.html",
+      "tipo": "norma",
+      "licenca": "Texto normativo oficial reproduzido em site de terceiros",
+      "o_que_aproveitei": "Definição de agente de pequeno porte, exceções, registro simplificado, política simplificada, prazo em dobro, encarregado.",
+      "observacao": "Texto lido via cópia comercial; conferir no DOU. O art. 10 ainda remete a regulamento específico de incidentes."
+    },
+    {
+      "nome": "Portal gov.br - Perguntas e Respostas sobre REP (Portaria MTP 671/2021)",
+      "url": "https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho/fiscalizacao-do-trabalho/Perguntas%20e%20Respostas%20REP",
+      "tipo": "docs",
+      "licenca": "Conteúdo oficial de governo",
+      "o_que_aproveitei": "Tipos REP-C, REP-A e REP-P, comprovante disponível ao trabalhador, exigência de registro no INPI para REP-P.",
+      "observacao": "A leitura cobriu 100 mil dos 111 mil caracteres; não encontrei no trecho regras de obrigatoriedade por porte."
+    },
+    {
+      "nome": "Portal eSocial - documentação técnica (gov.br)",
+      "url": "https://www.gov.br/esocial/pt-br/documentacao-tecnica",
+      "tipo": "docs",
+      "licenca": "Conteúdo oficial de governo",
+      "o_que_aproveitei": "Mapa dos documentos (leiautes, notas técnicas, manual de orientação) para consulta pelo contador.",
+      "observacao": "A página não lista prazos de envio dos eventos; esses prazos ficam no manual de orientação (não lido)."
+    },
+    {
+      "nome": "DIEESE - Rotatividade e flexibilidade no mercado de trabalho (nota à imprensa 2011)",
+      "url": "https://www.dieese.org.br/notaaimprensa/2011/textoRotatividade11.pdf",
+      "tipo": "artigo",
+      "licenca": "desconhecida",
+      "o_que_aproveitei": "Taxas globais e descontadas e por setor, definição do cálculo.",
+      "observacao": "Dados antigos (2001-2010)."
+    },
+    {
+      "nome": "Gallup - State of the Global Workplace 2026",
+      "url": "https://www.gallup.com/workplace/349484/state-of-the-global-workplace.aspx",
+      "tipo": "artigo",
+      "licenca": "desconhecida (conteúdo com direitos reservados; usei apenas números)",
+      "o_que_aproveitei": "Engajamento global e de gestores.",
+      "observacao": "Relatório completo e dados por país não lidos."
+    },
+    {
+      "nome": "BLS JOLTS - tabela 22, taxas anuais de quits por setor",
+      "url": "https://www.bls.gov/news.release/jolts.t22.htm",
+      "tipo": "docs",
+      "licenca": "Dado público do governo dos EUA",
+      "o_que_aproveitei": "Taxas anuais de pedidos de demissão na construção e no total do setor privado.",
+      "observacao": "Mercado americano; usar só como referência de tendência."
+    },
+    {
+      "nome": "goul4rt/lgpd-skills (GitHub)",
+      "url": "https://github.com/goul4rt/lgpd-skills",
+      "tipo": "github",
+      "licenca": "MIT",
+      "o_que_aproveitei": "Estrutura de fluxos LGPD (mapeamento, bases legais, direitos do titular, incidentes, retenção) como inspiração de checklist; nada copiado.",
+      "observacao": "Li o README; o próprio projeto avisa que não é aconselhamento jurídico e que não audita processos humanos internos; não tem skill específica de RH."
+    },
+    {
+      "nome": "mukul975/Privacy-Data-Protection-Skills (GitHub)",
+      "url": "https://github.com/mukul975/Privacy-Data-Protection-Skills",
+      "tipo": "github",
+      "licenca": "Apache-2.0",
+      "o_que_aproveitei": "Ideia de categorias de privacidade de empregados (DPIA de monitoramento, prazos de retenção, resposta a violação).",
+      "observacao": "Li só a página do repositório; foco em GDPR e legislações estrangeiras, usar apenas a ideia geral."
+    },
+    {
+      "nome": "basecamp/handbook (GitHub) - 37signals",
+      "url": "https://github.com/basecamp/handbook",
+      "tipo": "github",
+      "licenca": "desconhecida (sem arquivo de licença detectado; usei só a ideia geral)",
+      "o_que_aproveitei": "Ideia de jornada limitada, comunicação assíncrona e ciclos de trabalho como modelo cultural; não aplicável literalmente a equipe de campo.",
+      "observacao": "Li o índice e o arquivo how-we-work.md."
+    },
+    {
+      "nome": "92bondstreet/awesome-onboarding (GitHub)",
+      "url": "https://github.com/92bondstreet/awesome-onboarding",
+      "tipo": "github",
+      "licenca": "README cita MIT; o GitHub API não mostrou arquivo de licença (tratar como desconhecida)",
+      "o_que_aproveitei": "Lista de artigos de onboarding; não aproveitei conteúdo, apenas confirmei a existência de checklists de onboarding de TI.",
+      "observacao": "Foco em desenvolvedores de software; pouco aplicável a técnico de campo."
+    }
+  ]
+}

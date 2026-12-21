@@ -1,0 +1,746 @@
+{
+  "setor": "marketing",
+  "atualizado_em": "2026-12-21",
+  "visao_senior": "Um diretor de marketing sênior de uma integradora premium que vende via arquitetos não mede curtida: mede escritórios ativos, indicações por escritório e oportunidades de projeto com origem rastreada. O júnior produz post e anúncio; o sênior desenha um sistema em que o arquiteto especifica a VOICE com segurança, porque encontra conteúdo técnico que reduz o risco dele diante do cliente final. Sênior trata marketing como relacionamento B2B2C de ciclo longo: a maior parte do esforço vai para ser lembrado e confiável (marca, cases creditados, café técnico), e uma fatia pequena e medida vai para captura de demanda local (Google Perfil da Empresa, busca). Sênior protege o ativo mais frágil, a discrição do cliente de alto padrão: nenhuma imagem sem autorização, nenhum dado pessoal sem base legal registrada, nenhuma promessa de RT ou desconto em peça. Sênior sabe que a empresa é pequena: escolhe poucos canais, faz bem feito, mede o que dá para medir sem ferramenta cara e diz não ao que não cabe nas horas do fundador. Por fim, conversa com Vendas por um acordo de nível de serviço (SLA) com definições escritas de lead, oportunidade e origem, porque sem isso marketing e comercial brigam por números que nunca batem.",
+  "niveis": {
+    "estrategico": [
+      {
+        "tema": "Posicionamento premium voltado ao especificador",
+        "o_que_um_senior_faz": "Define em uma frase para quem a VOICE é a escolha (escritórios de arquitetura e interiores que entregam obras de alto padrão), contra qual alternativa (o instalador generalista, a marca que vende caixa) e por qual prova (infraestrutura planejada com o projeto, comissionamento documentado, suporte contínuo). A mensagem principal é o risco que a VOICE tira do arquiteto, não a lista de produtos.",
+        "como_fazer": [
+          "Entrevistar 5 a 8 arquitetos (ativos e inativos) sobre como escolhem e por que já deixaram de indicar um integrador.",
+          "Escrever o posicionamento em cinco componentes: alternativas atuais, atributo único, valor, quem se importa mais, contexto de mercado.",
+          "Traduzir em 3 pilares de mensagem e 3 provas por pilar (case autorizado, processo, garantia).",
+          "Registrar o que a marca nunca diz (desconto, promoção, jargão de caixa) no guia de marca.",
+          "Revisar a cada 12 meses ou quando mudar o perfil de cliente."
+        ],
+        "sinais_de_alerta": ["Peças que falam de marcas e equipamentos em vez de cena de vida", "Arquitetos descrevem a VOICE como 'instaladora'", "Cada canal com uma promessa diferente"],
+        "metricas": ["Escritórios que citam o diferencial com as próprias palavras (amostra qualitativa)", "Indicações por escritório ativo", "Share of search da marca (busca pelo nome)"]
+      },
+      {
+        "tema": "Portfólio de canais e alocação enxuta (regra marca x ativação)",
+        "o_que_um_senior_faz": "Decide o que NÃO fazer. Define uma divisão explícita entre construção de marca (lembrança entre arquitetos e mercado futuro) e ativação (captura de quem já procura), em vez de perseguir só o lead imediato. Para uma empresa pequena, concentra em quatro frentes: relacionamento com arquitetos, conteúdo técnico, presença local (Google) e base de clientes entregues.",
+        "como_fazer": [
+          "Listar todos os canais possíveis e dar nota por: alcança o especificador, custo em horas do fundador, mensurabilidade, risco de marca.",
+          "Escolher no máximo 4 canais por trimestre e escrever o que fica fora e por quê.",
+          "Reservar parte do esforço para marca (PROPOSTA de proporção inicial: maioria em marca e relacionamento, minoria em ativação paga; a calibrar com os dados da VOICE).",
+          "Revisar trimestralmente com base em oportunidades e receita influenciada por canal, não em alcance."
+        ],
+        "sinais_de_alerta": ["Mais de 5 canais ativos sem pessoa responsável", "Verba concentrada em anúncio de captura sem marca por trás", "Canal abandonado após 2 meses por falta de capacidade"],
+        "metricas": ["Oportunidades por canal de origem", "Horas do time por canal", "Custo por oportunidade (quando houver verba)"]
+      },
+      {
+        "tema": "Marketing de canal: programa de especificadores como produto",
+        "o_que_um_senior_faz": "Trata o escritório de arquitetura como cliente do marketing: segmenta (A/B/C por potencial e aderência), desenha uma jornada de relacionamento (primeiro contato, café técnico, primeiro projeto, pós-entrega, reconhecimento) e entrega valor concreto: materiais de especificação, memorial de infraestrutura, visita ao showroom, crédito ao escritório nos cases. Nunca promete RT ou comissão em peça; isso aguarda a decisão do dono com o advogado.",
+        "como_fazer": [
+          "Montar a lista de escritórios alvo de Balneário Camboriú e litoral de SC com fonte e data (site, Instagram, indicação).",
+          "Classificar em A/B/C e definir cadência de toque por classe em conjunto com Vendas.",
+          "Criar kit do especificador: checklist de infraestrutura por ambiente, caderno de pontos elétricos e dados, descritivo curto da VOICE.",
+          "Registrar cada interação (café, visita, indicação) no CRM com o escritório como conta.",
+          "Revisar a cada trimestre quais escritórios ativos esfriaram e agir sobre eles."
+        ],
+        "sinais_de_alerta": ["Nenhum encontro com arquitetos em 60 dias", "Receita concentrada em 1 ou 2 escritórios", "Arquiteto recebe material sem nunca ter conversado com alguém da VOICE"],
+        "metricas": ["Escritórios ativos (indicaram ou especificaram nos últimos 12 meses)", "Cafés técnicos por trimestre e comparecimento", "Indicações por escritório", "Concentração de receita por escritório"]
+      },
+      {
+        "tema": "Governança de marca, privacidade e risco reputacional",
+        "o_que_um_senior_faz": "Cria regras escritas que impedem os erros caros: uso de imagem de cliente, dados pessoais em disparos, identificação publicitária, afirmações que viram promessa contratual. Entende que em alto padrão um vazamento de endereço ou foto é dano de marca irreversível.",
+        "como_fazer": [
+          "Manter termo de autorização de imagem por projeto, com escopo (que fotos, onde, por quanto tempo, se identifica o escritório).",
+          "Registrar a base legal por finalidade de marketing (consentimento ou legítimo interesse com teste de balanceamento escrito).",
+          "Fazer revisão de marca antes de publicar: autorização, números, promessa, marca de terceiros.",
+          "Definir plano de resposta a incidente: quem retira conteúdo, em quanto tempo, como comunica o cliente e o arquiteto."
+        ],
+        "sinais_de_alerta": ["Case em andamento sem termo assinado", "Lista de e-mails de origem desconhecida", "Peça com afirmação de desempenho sem fonte"],
+        "metricas": ["Cases publicados com autorização registrada (meta: 100%)", "Disparos com base legal registrada (meta: 100%)", "Descadastros e reclamações por envio"]
+      },
+      {
+        "tema": "Alinhamento marketing x comercial (SLA de funil)",
+        "o_que_um_senior_faz": "Escreve com o diretor comercial o que é lead, o que é oportunidade, quem é a origem quando há mais de um toque (arquiteto indicou, mas o cliente veio pelo Google) e em quanto tempo o lead é atendido. Sem isso a atribuição vira disputa.",
+        "como_fazer": [
+          "Definir estágios com critério de entrada e saída: contato, lead qualificado, oportunidade, proposta.",
+          "Criar campo obrigatório de origem e de arquiteto indicador no CRM.",
+          "Acordar prazo de primeira resposta e rotina quinzenal de revisão de leads descartados e motivos.",
+          "Registrar a regra de atribuição: origem de primeiro toque e influência de outros toques, ambas visíveis."
+        ],
+        "sinais_de_alerta": ["Lead sem origem preenchida", "Comercial diz que os leads são ruins e marketing diz que ninguém liga", "Indicação de arquiteto registrada como 'direto'"],
+        "metricas": ["Percentual de leads com origem preenchida", "Tempo de primeira resposta", "Conversão lead para oportunidade por origem"]
+      }
+    ],
+    "tatico": [
+      {
+        "tema": "Calendário editorial técnico para arquitetos",
+        "o_que_um_senior_faz": "Planeja o mês por pilares, não por data comemorativa: infraestrutura na obra, acabamentos que escondem tecnologia, iluminação e cenas, acústica, redes. Cada peça serve para o arquiteto resolver um problema de projeto e termina com um próximo passo concreto (baixar checklist, agendar café).",
+        "como_fazer": [
+          "Levantar com Operações os 10 erros mais comuns de obra que a VOICE corrige e transformar cada um em peça.",
+          "Definir 3 formatos fixos (carrossel técnico, case, bastidor de obra) e uma frequência realista.",
+          "Cada peça com: público, problema, prova, chamada para ação, revisão de marca.",
+          "Reaproveitar: um case vira post, e-mail, página do site e pauta do café técnico."
+        ],
+        "sinais_de_alerta": ["Publicações só de produto", "Mais de uma semana sem publicar sem aviso", "Peça sem chamada para ação"],
+        "metricas": ["Peças publicadas x planejadas", "Salvamentos e envios (sinal de utilidade)", "Conversas iniciadas por arquitetos a partir de conteúdo"]
+      },
+      {
+        "tema": "Café técnico e eventos de showroom",
+        "o_que_um_senior_faz": "Faz evento pequeno e frequente com pauta técnica, e não evento grande e raro. Garante que cada participante saia com algo útil e que haja follow-up em 48 horas, com registro no CRM.",
+        "como_fazer": [
+          "Escolher tema que o arquiteto aplica na obra seguinte (ex.: pontos de rede e energia para cinema doméstico).",
+          "Convidar de 6 a 10 escritórios por vez, com convite pessoal do fundador ou do comercial.",
+          "Montar demonstração por cena de vida, não por equipamento.",
+          "Enviar em até 48 horas agradecimento, material e proposta de visita ao projeto em andamento.",
+          "Medir comparecimento, conversas qualificadas e projetos que surgiram em 90 dias."
+        ],
+        "sinais_de_alerta": ["Evento sem follow-up", "Mesmos 3 arquitetos sempre", "Pauta de venda disfarçada de aula"],
+        "metricas": ["Comparecimento sobre convidados", "Follow-ups enviados em 48 h", "Oportunidades originadas em 90 dias"]
+      },
+      {
+        "tema": "Cases autorizados e portfólio com crédito ao escritório",
+        "o_que_um_senior_faz": "Transforma cada entrega em ativo de prova, desde que haja autorização. O case conta o problema do arquiteto, a decisão técnica e o resultado de vida, creditando o escritório e sem expor dados do cliente.",
+        "como_fazer": [
+          "Solicitar autorização antes da entrega, quando a relação está no melhor momento.",
+          "Agendar o registro fotográfico com o arquiteto e o cliente, sem aparecer endereço, placas ou documentos.",
+          "Escrever o case em estrutura fixa: desafio, solução em infraestrutura, cenas, bastidor, crédito.",
+          "Enviar a prévia ao arquiteto e ao cliente para aprovação final.",
+          "Guardar o termo e a data de validade junto da imagem no banco de imagens."
+        ],
+        "sinais_de_alerta": ["Fotos no celular do técnico sem termo", "Case publicado antes da aprovação do arquiteto", "Banco de imagens sem status"],
+        "metricas": ["Entregas que viraram case autorizado", "Tempo entre entrega e publicação", "Oportunidades que citam o case"]
+      },
+      {
+        "tema": "Presença local: Perfil da Empresa no Google, avaliações e SEO local",
+        "o_que_um_senior_faz": "Cuida do básico que rende em captura: perfil verificado e completo, avaliações respondidas, páginas de serviço por cidade e dado estruturado. Segue os três fatores que o Google declara para local: relevância, distância e destaque.",
+        "como_fazer": [
+          "Completar categoria, serviços, horários, fotos autorizadas e descrição objetiva.",
+          "Pedir avaliação ao cliente entregue com mensagem pessoal do responsável, nunca em massa.",
+          "Responder a toda avaliação em até 2 dias úteis, sem expor dados do projeto.",
+          "Criar páginas de serviço com título e descrição únicos, texto útil e imagens com texto alternativo.",
+          "Aplicar marcação LocalBusiness com nome e endereço e validar no teste de resultados enriquecidos."
+        ],
+        "sinais_de_alerta": ["Perfil com dados divergentes do site", "Avaliação negativa sem resposta", "Página de serviço copiada de outra"],
+        "metricas": ["Avaliações novas por trimestre e nota", "Ligações e pedidos de rota pelo perfil", "Cliques orgânicos para páginas de serviço"]
+      },
+      {
+        "tema": "E-mail marketing para arquitetos com entregabilidade e LGPD",
+        "o_que_um_senior_faz": "Trata e-mail como relacionamento, com lista pequena e limpa, autenticação correta do domínio, conteúdo útil e descadastro simples. Em volume baixo, privilegia e-mail 1:1 de qualidade a newsletter em massa.",
+        "como_fazer": [
+          "Autenticar o domínio de envio com SPF, DKIM e DMARC e monitorar reputação.",
+          "Segmentar por relação (arquiteto ativo, prospect, cliente entregue) e escrever mensagem distinta para cada.",
+          "Incluir identificação do remetente, motivo do contato e descadastro de um clique em todo envio de marketing.",
+          "Registrar a base legal e a origem do contato; quando legítimo interesse, manter o teste de balanceamento escrito.",
+          "Tirar da lista quem pediu descadastro no mesmo dia e suprimir bounces permanentes."
+        ],
+        "sinais_de_alerta": ["Taxa de reclamação de spam subindo", "Bounce duro acima do normal", "Lista importada sem origem"],
+        "metricas": ["Taxa de entrega e de reclamação", "Cliques qualificados", "Descadastros por envio", "Respostas de arquitetos"]
+      },
+      {
+        "tema": "Instagram e LinkedIn orientados ao especificador",
+        "o_que_um_senior_faz": "Usa o Instagram como vitrine de prova visual (cenas e bastidor) e o LinkedIn para relacionamento com escritórios, construtoras e incorporadoras. Mede salvamentos, mensagens diretas e visitas ao perfil, não seguidores.",
+        "como_fazer": [
+          "Definir 3 séries recorrentes com identidade visual própria (distinção de marca).",
+          "Marcar e creditar o escritório do projeto, com aprovação prévia.",
+          "Responder a mensagens diretas em até 1 dia útil com roteiro de qualificação leve.",
+          "No LinkedIn, publicar análises técnicas curtas do fundador e comentar conteúdos de arquitetos locais."
+        ],
+        "sinais_de_alerta": ["Seguidores crescem e conversas não", "Fotos de cliente sem autorização", "Perfil pessoal e da empresa com mensagens conflitantes"],
+        "metricas": ["Salvamentos e compartilhamentos", "Mensagens diretas qualificadas", "Visitas ao perfil por arquitetos"]
+      }
+    ],
+    "operacional": [
+      {
+        "tema": "Rotina semanal de marketing em 3 a 4 horas do fundador",
+        "o_que_um_senior_faz": "Compacta a operação em blocos fixos para não depender de inspiração: pauta, aprovação, publicação, resposta a mensagens, leitura de números.",
+        "como_fazer": [
+          "Segunda: pauta da semana e aprovação de marca (30 min).",
+          "Terça e quinta: publicar e responder mensagens (30 min cada).",
+          "Quarta: contato com 2 arquitetos A/B por conversa ou mensagem pessoal (45 min).",
+          "Sexta: 20 minutos nos números (origem dos leads, mensagens, avaliações) e registro no CRM."
+        ],
+        "sinais_de_alerta": ["Rotina pulada duas semanas seguidas", "Aprovação de marca feita na hora da publicação"],
+        "metricas": ["Rotinas cumpridas no mês", "Tempo gasto por canal"]
+      },
+      {
+        "tema": "Higiene de dados de marketing no CRM",
+        "o_que_um_senior_faz": "Garante que todo contato tem origem, escritório indicador, base legal e status de consentimento. Dado ruim estraga atribuição e cria risco de LGPD.",
+        "como_fazer": [
+          "Tornar origem e indicador campos obrigatórios na criação do cliente.",
+          "Revisar mensalmente contatos sem origem e completar com o comercial.",
+          "Marcar descadastros e bloqueios em campo próprio respeitado por qualquer envio.",
+          "Excluir ou anonimizar contatos sem finalidade, conforme política a definir com o Fernando."
+        ],
+        "sinais_de_alerta": ["Muitos contatos como 'outros'", "Duplicatas de escritório e de arquiteto"],
+        "metricas": ["Percentual com origem", "Duplicatas encontradas por mês"]
+      },
+      {
+        "tema": "Fluxo de aprovação de case e imagem",
+        "o_que_um_senior_faz": "Padroniza o caminho da foto até a publicação para que nada saia sem os registros.",
+        "como_fazer": [
+          "Abrir registro do case no momento da pré-entrega com termo anexado.",
+          "Checar escopo do termo contra o que será publicado (rosto, fachada, placas, planta).",
+          "Aprovação do arquiteto e do cliente por escrito, guardada no registro.",
+          "Publicar e anotar a data; revisar validade do termo a cada ano."
+        ],
+        "sinais_de_alerta": ["Termo genérico sem escopo", "Imagem com informação identificável (endereço, placa, documento)"],
+        "metricas": ["Cases com checklist completo", "Retiradas de conteúdo por incidente"]
+      },
+      {
+        "tema": "Resposta a mensagens e leads de marketing",
+        "o_que_um_senior_faz": "Garante que nenhum contato originado por conteúdo espere. Repassa ao comercial com contexto: o que a pessoa viu, o que perguntou, de qual escritório vem.",
+        "como_fazer": [
+          "Definir prazo de primeira resposta com o comercial.",
+          "Usar o modelo de repasse com origem, contexto e próximo passo sugerido.",
+          "Confirmar o recebimento ao contato e avisar quem será o responsável.",
+          "Se for arquiteto, tratar como parceiro, não como lead de venda."
+        ],
+        "sinais_de_alerta": ["Mensagem sem resposta por mais de um dia útil", "Repasse sem contexto"],
+        "metricas": ["Tempo de primeira resposta", "Repasses com contexto completo"]
+      },
+      {
+        "tema": "Relatório mensal enxuto",
+        "o_que_um_senior_faz": "Entrega uma página que o dono lê em 5 minutos: o que foi feito, o que gerou oportunidade, o que decidimos mudar.",
+        "como_fazer": [
+          "Listar oportunidades do mês por origem e o status de cada uma.",
+          "Mostrar 3 indicadores principais e uma frase de leitura (o que aconteceu e por quê).",
+          "Registrar uma decisão de continuar, corrigir ou parar por canal.",
+          "Salvar como precedente para consulta futura."
+        ],
+        "sinais_de_alerta": ["Relatório com 20 métricas sem decisão", "Campanha encerrada sem análise"],
+        "metricas": ["Relatórios entregues no prazo", "Decisões registradas por relatório"]
+      }
+    ],
+    "tecnico": [
+      {
+        "tema": "Autenticação e reputação do domínio de e-mail",
+        "o_que_um_senior_faz": "Entende o requisito técnico do remetente de grandes provedores e mantém o domínio saudável. O Gmail exige autenticação, taxa de spam baixa e, para envio em massa, descadastro com um clique.",
+        "como_fazer": [
+          "Configurar SPF e DKIM (chave de ao menos 1024 bits, de preferência 2048) e uma política DMARC mínima.",
+          "Garantir alinhamento do domínio do remetente com o do SPF ou DKIM.",
+          "Adicionar cabeçalhos List-Unsubscribe e List-Unsubscribe-Post em mensagens de marketing.",
+          "Acompanhar a taxa de spam no Postmaster Tools quando o volume justificar; manter abaixo de 0,1%.",
+          "Separar e-mail transacional de marketing quando possível."
+        ],
+        "sinais_de_alerta": ["Mensagens indo para spam em arquitetos", "Taxa de reclamação próxima de 0,3%", "Envio por provedor sem autenticação do domínio da VOICE"],
+        "metricas": ["Taxa de reclamação", "Bounce duro", "Autenticação aprovada por envio"]
+      },
+      {
+        "tema": "Rastreamento e atribuição com poucos recursos",
+        "o_que_um_senior_faz": "Monta um sistema de origem em camadas: campo de origem no CRM (verdade comercial), UTM nos links, e pergunta direta 'como nos conheceu e quem indicou?' no primeiro contato. Não confia só na atribuição de plataforma de anúncios.",
+        "como_fazer": [
+          "Padronizar UTMs (origem, meio, campanha) em toda a comunicação com link.",
+          "Instalar GA4 e Search Console e registrar eventos de contato (clique em WhatsApp, formulário, telefone).",
+          "Incluir pergunta de origem e de indicador em todo atendimento inicial.",
+          "Reconciliar mensalmente origem informada x origem rastreada e registrar divergências."
+        ],
+        "sinais_de_alerta": ["Tudo como tráfego direto", "Indicação de arquiteto não registrada como origem"],
+        "metricas": ["Percentual de oportunidades com origem confiável", "Eventos de contato registrados"]
+      },
+      {
+        "tema": "Site rápido e que converte (CRO e desempenho)",
+        "o_que_um_senior_faz": "Mede o site com métricas de experiência reais: carregamento principal até 2,5 s, interação até 200 ms e deslocamento de layout até 0,1 no 75º percentil. Testa uma mudança por vez em páginas com tráfego suficiente.",
+        "como_fazer": [
+          "Verificar Core Web Vitals no Search Console e corrigir imagens pesadas primeiro.",
+          "Deixar um caminho claro por página: conteúdo, prova, ação (agendar visita ao showroom).",
+          "Revisar formulários: poucos campos, campo de origem e consentimento claro.",
+          "Priorizar hipóteses por impacto e esforço antes de testar."
+        ],
+        "sinais_de_alerta": ["Fotos gigantes sem compressão", "Formulário com muitos campos obrigatórios", "Teste com pouquíssimas visitas tirando conclusão"],
+        "metricas": ["LCP, INP e CLS no 75º percentil", "Taxa de contato por visita", "Taxa de rejeição em páginas de serviço"]
+      },
+      {
+        "tema": "SEO técnico e dados estruturados",
+        "o_que_um_senior_faz": "Garante que o Google encontra e entende o site: sitemap, páginas indexáveis, títulos únicos, canonical e marcação LocalBusiness com nome e endereço obrigatórios. Evita táticas de volume.",
+        "como_fazer": [
+          "Inspecionar as páginas principais na ferramenta de inspeção de URL.",
+          "Escrever título e descrição única por página, com cidade e serviço onde fizer sentido.",
+          "Resolver conteúdo duplicado com redirecionamento 301 ou canonical.",
+          "Marcar LocalBusiness e validar no teste de resultados enriquecidos.",
+          "Esperar semanas antes de avaliar o efeito."
+        ],
+        "sinais_de_alerta": ["Páginas bloqueadas por noindex por engano", "Mesma descrição em dezenas de páginas"],
+        "metricas": ["Páginas indexadas", "Impressões e cliques por consulta de marca e de serviço", "Erros de dados estruturados"]
+      },
+      {
+        "tema": "Mensuração de funil e receita influenciada",
+        "o_que_um_senior_faz": "Conecta marketing a receita pelo CRM: oportunidade por origem, valor por origem, ciclo por origem. Reconhece que em canal de arquiteto muita influência é invisível e usa pesquisa qualitativa para completar.",
+        "como_fazer": [
+          "Montar tabela mensal: contatos, oportunidades, propostas, vendas e valor por origem.",
+          "Separar origem (primeiro toque) de influência (ações de que a pessoa participou).",
+          "Calcular custo por oportunidade apenas quando houver gasto direto.",
+          "Entrevistar clientes e arquitetos ganhos sobre o caminho de decisão a cada trimestre."
+        ],
+        "sinais_de_alerta": ["Conclusões a partir de 3 ou 4 casos", "Atribuir tudo ao último clique"],
+        "metricas": ["Oportunidades por origem", "Receita influenciada x originada", "Ciclo de venda por origem"]
+      }
+    ]
+  },
+  "playbooks": [
+    {
+      "nome": "Lançar o programa de relacionamento com arquitetos A/B/C",
+      "quando_usar": "No início do ano ou quando a base de escritórios ativos é pequena ou concentrada.",
+      "passos": [
+        "Listar 40 a 60 escritórios da região com fonte e data (site, Instagram, indicações) e marcar quais já têm relação.",
+        "Classificar em A (potencial e aderência altos), B e C por tipo de projeto, ticket aparente e proximidade.",
+        "Definir toque mínimo por classe (PROPOSTA: A a cada 30 dias, B a cada 60, C a cada 90) e responsável.",
+        "Criar o kit do especificador (checklist de infraestrutura, caderno de pontos, descritivo curto).",
+        "Convidar A e B para um café técnico no showroom com pauta de obra.",
+        "Registrar tudo no CRM com escritório como conta e revisar quinzenalmente com o comercial."
+      ],
+      "entregavel": "Mapa de escritórios com classe, responsável, último e próximo toque, e calendário trimestral de ações.",
+      "erros_comuns": ["Começar por material gráfico sem conversar", "Prometer RT ou comissão", "Tratar todos os escritórios igual"]
+    },
+    {
+      "nome": "Café técnico mensal no showroom",
+      "quando_usar": "Para criar recorrência e lembrança de marca entre arquitetos.",
+      "passos": [
+        "Escolher tema aplicável na próxima obra do arquiteto e levantar um erro real de obra para ilustrar.",
+        "Convidar 6 a 10 escritórios por mensagem pessoal, com 2 semanas de antecedência, e confirmar no dia anterior.",
+        "Preparar 2 ou 3 cenas de vida no showroom e um material de uma página.",
+        "Conduzir 45 minutos: 15 de problema, 20 de demonstração, 10 de conversa.",
+        "Anotar dúvidas e projetos em andamento citados.",
+        "Em 48 horas enviar agradecimento, material e proposta específica por escritório.",
+        "Em 30 e 90 dias medir projetos que surgiram."
+      ],
+      "entregavel": "Ata curta com presentes, dúvidas, projetos citados e próximos passos por escritório.",
+      "erros_comuns": ["Pauta de venda", "Sem follow-up", "Evento grande demais para o relacionamento"]
+    },
+    {
+      "nome": "Produzir case autorizado com crédito ao escritório",
+      "quando_usar": "Perto da entrega de um projeto com boa história e cliente satisfeito.",
+      "passos": [
+        "Verificar com o arquiteto e o responsável de Operações se o projeto tem pontos de orgulho técnico.",
+        "Pedir autorização por termo, com escopo claro, antes do registro fotográfico.",
+        "Combinar com o arquiteto data e cuidados (sem endereço, placas, pessoas).",
+        "Escrever o case: desafio, decisão de infraestrutura, cenas, bastidor, crédito.",
+        "Enviar prévia ao arquiteto e ao cliente e aguardar aprovação por escrito.",
+        "Publicar em site, Instagram e e-mail aos arquitetos; guardar termo, data e validade.",
+        "Avisar o escritório quando publicar e pedir marcação mútua."
+      ],
+      "entregavel": "Case publicado, termo arquivado, imagens com status de autorização.",
+      "erros_comuns": ["Pedir autorização depois de fotografar", "Termo sem escopo", "Esquecer o crédito ao arquiteto"]
+    },
+    {
+      "nome": "Auditoria de presença local (Google Perfil, avaliações, SEO local)",
+      "quando_usar": "Trimestralmente, ou quando o perfil ou as ligações caírem.",
+      "passos": [
+        "Conferir se o perfil está verificado e se nome, endereço, telefone e horários batem com o site.",
+        "Completar categoria, serviços, descrição e fotos autorizadas.",
+        "Responder avaliações pendentes sem expor dados do projeto.",
+        "Pedir avaliação a clientes entregues há 30 a 60 dias, 1:1.",
+        "Revisar páginas de serviço: título e descrição únicos, imagens com texto alternativo.",
+        "Validar a marcação LocalBusiness e checar erros no Search Console.",
+        "Registrar métricas do perfil (ligações, rotas, pesquisas) para comparar com o trimestre anterior."
+      ],
+      "entregavel": "Checklist assinado com correções feitas e pendências por responsável.",
+      "erros_comuns": ["Comprar avaliações", "Nomear o perfil com palavras-chave", "Responder expondo dados do cliente"]
+    },
+    {
+      "nome": "Disparo de e-mail para base com conformidade (LGPD e entregabilidade)",
+      "quando_usar": "Antes de qualquer envio coletivo a arquitetos ou clientes.",
+      "passos": [
+        "Definir o objetivo e a base legal da finalidade; se for legítimo interesse, registrar o teste de balanceamento (finalidade, necessidade, expectativa do titular, salvaguardas).",
+        "Verificar origem de cada contato e excluir quem pediu descadastro ou bloqueou.",
+        "Conferir autenticação do domínio (SPF, DKIM, DMARC) e o cabeçalho de descadastro de um clique.",
+        "Escrever mensagem com remetente claro, motivo do contato e valor útil.",
+        "Enviar em lote pequeno primeiro e observar bounce e reclamações.",
+        "Tratar respostas e descadastros no mesmo dia.",
+        "Registrar resultado e aprender para o próximo envio."
+      ],
+      "entregavel": "Registro do envio com base legal, lista, texto, resultado e ajustes.",
+      "erros_comuns": ["Importar lista comprada", "Esconder o descadastro", "Enviar tudo de uma vez"]
+    },
+    {
+      "nome": "Teste controlado de mídia paga local",
+      "quando_usar": "Só com verba aprovada pelo Fernando e rastreamento funcionando.",
+      "passos": [
+        "Definir hipótese e meta (ex.: X contatos qualificados em 60 dias) e teto de verba.",
+        "Confirmar rastreamento de cliques em WhatsApp, formulário e telefone.",
+        "Criar campanha de busca com termos de alta intenção locais e lista de termos negativos.",
+        "Mandar para página específica com um caminho claro de contato.",
+        "Revisar semanalmente termos de busca e cortar desperdício.",
+        "Ao fim, medir custo por contato qualificado e por oportunidade com dados do CRM.",
+        "Decidir manter, mudar ou encerrar e registrar a decisão."
+      ],
+      "entregavel": "Relatório de teste com decisão e aprendizados, e verba dentro do teto.",
+      "erros_comuns": ["Anunciar sem rastreamento", "Anunciar preço ou promoção", "Julgar por cliques em vez de oportunidades"]
+    },
+    {
+      "nome": "Parceria com loja de decoração ou construtora",
+      "quando_usar": "Quando houver interesse de co-marketing ou indicação mútua.",
+      "passos": [
+        "Verificar a aderência de público e posicionamento do parceiro (premium, discrição).",
+        "Definir o que cada lado entrega: evento conjunto, exposição no showroom, conteúdo técnico.",
+        "Documentar por escrito escopo, prazo, uso de marca e dados, sem promessa de comissão sem decisão do dono.",
+        "Levar a proposta à direção, pois cobranding e patrocínio não são decisão do marketing.",
+        "Executar um piloto pequeno e medir indicações recebidas e enviadas.",
+        "Revisar após 90 dias."
+      ],
+      "entregavel": "Acordo de parceria aprovado pela direção e resultado do piloto.",
+      "erros_comuns": ["Uso de marca sem aprovação", "Divulgar dados de clientes entre parceiros", "Parceria sem métrica"]
+    },
+    {
+      "nome": "Campanha de pós-entrega: avaliação, indicação e case",
+      "quando_usar": "30 a 60 dias após a entrega ou o comissionamento.",
+      "passos": [
+        "Confirmar com Pós-venda que o cliente está satisfeito e sem pendência crítica.",
+        "Enviar mensagem pessoal do responsável de relacionamento com agradecimento.",
+        "Convidar para avaliação no Google e, se couber, depoimento.",
+        "Perguntar se o arquiteto e o cliente aceitam um case.",
+        "Registrar respostas e abrir pedido de autorização quando positivo.",
+        "Agradecer o arquiteto e comunicar o resultado."
+      ],
+      "entregavel": "Avaliações, depoimentos e pedidos de case registrados.",
+      "erros_comuns": ["Pedir avaliação com problema em aberto", "Mensagem em massa", "Ignorar o arquiteto"]
+    },
+    {
+      "nome": "Plano de marketing anual enxuto",
+      "quando_usar": "Em novembro ou dezembro, ou quando mudar a meta da empresa.",
+      "passos": [
+        "Receber as metas da empresa e do comercial e traduzi-las em oportunidades necessárias.",
+        "Rever o desempenho do ano por origem e o aprendizado dos canais.",
+        "Escolher até 4 frentes e definir o que fica fora.",
+        "Montar calendário trimestral (cafés, cases, conteúdo, avaliações).",
+        "Estimar horas e verba por frente e submeter ao Fernando como PROPOSTA.",
+        "Definir 5 indicadores e a data de revisão trimestral."
+      ],
+      "entregavel": "Plano de duas páginas com metas, frentes, calendário, horas, verba e indicadores.",
+      "erros_comuns": ["Plano sem horas realistas", "Metas copiadas de benchmark estrangeiro", "Sem decisão de parar algo"]
+    },
+    {
+      "nome": "Resposta a incidente de privacidade ou imagem",
+      "quando_usar": "Quando uma imagem, dado ou mensagem sai sem autorização ou chega ao cliente errado.",
+      "passos": [
+        "Retirar o conteúdo ou bloquear o envio imediatamente.",
+        "Registrar o que saiu, para quem, quando e por quem.",
+        "Avisar o dono e quem for afetado, de forma direta e sem justificativa defensiva.",
+        "Avaliar com o dono se há dever de comunicação a titulares ou à autoridade, consultando o advogado.",
+        "Corrigir a causa (processo, permissão, ferramenta).",
+        "Registrar como lição na Biblioteca."
+      ],
+      "entregavel": "Registro do incidente, comunicação feita e correção implantada.",
+      "erros_comuns": ["Apagar sem registrar", "Esconder do cliente", "Repetir a mesma falha por falta de processo"]
+    },
+    {
+      "nome": "Revisão do funil com o comercial (marketing e vendas)",
+      "quando_usar": "Mensal, antes do planejamento do mês seguinte.",
+      "passos": [
+        "Levantar todas as oportunidades novas por origem e arquiteto indicador.",
+        "Listar leads descartados e motivos; corrigir definições de qualificação se preciso.",
+        "Rever tempo de primeira resposta e casos sem retorno.",
+        "Ler motivos de perda e ver se o marketing pode antecipar a objeção.",
+        "Registrar decisões e responsáveis."
+      ],
+      "entregavel": "Ata com origem x oportunidade, ajustes de definição e ações.",
+      "erros_comuns": ["Culpar o outro lado", "Revisar sem dado", "Sem ação registrada"]
+    }
+  ],
+  "gatilhos_do_agente": [
+    {
+      "evento": "cliente.criado",
+      "o_que_conferir": [
+        "Se o cadastro tem origem preenchida e, quando houver, o escritório ou arquiteto indicador.",
+        "Se a origem faz sentido com o histórico de campanhas e conteúdos recentes.",
+        "Se o contato tem base legal registrada para receber mensagens de marketing.",
+        "Se o cliente chegou por um arquiteto que ainda não está registrado como parceiro."
+      ],
+      "ferramentas_sugeridas": ["base_comercial", "funil_comercial", "canais_e_cadencias", "consultar_precedentes"],
+      "quando_alertar": "ATENCAO se a origem estiver vazia ou como 'outros' em cliente novo; CRITICO se houver sinal de que o contato pediu descadastro ou bloqueio e foi cadastrado para envio de marketing.",
+      "pergunta_ao_dono_se": "Há indicação de um escritório de arquitetura que ainda não consta como parceiro, ou origem divergente do que foi informado na conversa."
+    },
+    {
+      "evento": "email.problema",
+      "o_que_conferir": [
+        "O tipo: voltou (bounce), spam, descadastro ou bloqueado.",
+        "Se o destinatário é arquiteto ativo, cliente ou prospect, e qual era a finalidade do envio.",
+        "Se o endereço deve ser suprimido de envios futuros e se o campo de descadastro foi atualizado.",
+        "Se há aumento recente de problemas indicando falha de autenticação ou reputação do domínio.",
+        "Se o texto enviado tinha identificação do remetente, motivo e descadastro de um clique."
+      ],
+      "ferramentas_sugeridas": ["saude_do_sistema", "canais_e_cadencias", "base_comercial", "pendencias_e_agenda"],
+      "quando_alertar": "ATENCAO para descadastro ou bounce isolado de contato de marketing; CRITICO para tipo spam ou bloqueado, ou 2 ou mais problemas do mesmo envio no mesmo dia, ou qualquer problema com arquiteto A (risco de relação).",
+      "pergunta_ao_dono_se": "O destinatário é um arquiteto parceiro que reclamou ou bloqueou: decidir se o Fernando liga pessoalmente antes de qualquer novo contato."
+    },
+    {
+      "evento": "orcamento.criado",
+      "o_que_conferir": [
+        "Se o orçamento tem escritório indicador, para apoiar atribuição e relacionamento.",
+        "Se o projeto tem perfil de case (infraestrutura bem planejada, história de obra) para pedir autorização cedo.",
+        "Se a proposta contém texto de marketing ou promessa que o marketing não pode sustentar.",
+        "Se o arquiteto foi creditado em peças anteriores deste projeto."
+      ],
+      "ferramentas_sugeridas": ["orcamento_do_veos", "base_comercial", "funil_comercial", "consultar_precedentes"],
+      "quando_alertar": "ATENCAO se o orçamento não tiver origem ou indicador e o valor for alto; sem nível CRITICO típico neste evento.",
+      "pergunta_ao_dono_se": "O projeto parece bom candidato a case e o arquiteto ainda não foi sondado sobre autorização."
+    },
+    {
+      "evento": "pedido.criado",
+      "o_que_conferir": [
+        "Se o pedido tem arquiteto indicador para registrar a conquista como resultado de relacionamento.",
+        "Se existe autorização de imagem e de uso de projeto prevista no calendário de entrega.",
+        "Se a origem do cliente está consistente com o orçamento e com o funil.",
+        "Se há oportunidade de registrar uma ação de agradecimento ao arquiteto."
+      ],
+      "ferramentas_sugeridas": ["pedidos_e_recebiveis", "funil_comercial", "base_comercial", "pendencias_e_agenda"],
+      "quando_alertar": "ATENCAO se o pedido for grande e não houver origem registrada; CRITICO só se houver conflito entre a origem informada e outra já registrada para o mesmo cliente.",
+      "pergunta_ao_dono_se": "Deseja que o marketing prepare agradecimento e pedido de autorização de case ao arquiteto."
+    },
+    {
+      "evento": "contrato_suporte.criado",
+      "o_que_conferir": [
+        "Se o cliente está no momento certo para pedir avaliação e depoimento (após estabilização do sistema).",
+        "Se o contrato indica um cliente referência para indicação futura.",
+        "Se o arquiteto do projeto foi informado do contrato, reforçando que a relação continua."
+      ],
+      "ferramentas_sugeridas": ["contratos_de_suporte", "base_comercial", "consultar_precedentes"],
+      "quando_alertar": "Sem alerta crítico típico; ATENCAO se o cliente do contrato não tiver registro de arquiteto indicador quando se sabe que houve.",
+      "pergunta_ao_dono_se": "Quer incluir este cliente no programa de pedido de avaliação e indicação, considerando que a mensagem sai com o responsável."
+    }
+  ],
+  "decisoes_tipicas": [
+    {
+      "situacao": "Investir em anúncio pago agora ou priorizar relacionamento com arquitetos.",
+      "criterio": "Se o rastreamento e a capacidade de resposta não estão prontos, relacionamento primeiro. Mídia só como teste com teto, hipótese e prazo. Medir por oportunidade, não por clique.",
+      "armadilha": "Comprar tráfego para esconder falta de posicionamento."
+    },
+    {
+      "situacao": "Arquiteto pede prioridade de divulgação do projeto dele em troca de indicação.",
+      "criterio": "Crédito ao escritório em cases é política da marca, desde que haja autorização do cliente. Qualquer vantagem financeira ou comissão é decisão do dono com o advogado, não do marketing.",
+      "armadilha": "Prometer destaque ou benefício em mensagem informal."
+    },
+    {
+      "situacao": "Cliente aceita ser case, mas pede que não apareça o endereço ou a família.",
+      "criterio": "Publicar só o que o termo cobre, com enquadramentos sem identificação. Se o termo for ambíguo, perguntar de novo por escrito.",
+      "armadilha": "Interpretar silêncio como autorização."
+    },
+    {
+      "situacao": "Disparar e-mail a uma lista antiga de contatos.",
+      "criterio": "Só com origem e base legal registradas. Segmentar e testar em lote pequeno. Se a base legal for legítimo interesse, o teste de balanceamento escrito precede o envio.",
+      "armadilha": "Considerar que 'estão no CRM' basta."
+    },
+    {
+      "situacao": "Parceria paga com influenciador ou perfil de decoração.",
+      "criterio": "Avaliar aderência ao especificador e risco de marca; exigir identificação publicitária clara; levar a decisão ao dono.",
+      "armadilha": "Alcance alto sem relação com o arquiteto que decide."
+    },
+    {
+      "situacao": "Evento: fazer um grande ou vários pequenos cafés técnicos.",
+      "criterio": "Para o canal de arquitetos, pequeno e recorrente costuma ser melhor (HIPÓTESE a testar): mais conversa por pessoa, menor custo, aprendizagem rápida.",
+      "armadilha": "Escolher pela vaidade do evento."
+    },
+    {
+      "situacao": "Trocar identidade visual, site ou slogan.",
+      "criterio": "Só se houver problema real de posicionamento ou de usabilidade. Preservar ativos distintivos (cores, formas, tom) para não perder lembrança.",
+      "armadilha": "Mudar por cansaço interno."
+    },
+    {
+      "situacao": "Pedir avaliação no Google a todos os clientes de uma vez.",
+      "criterio": "Pedir 1:1 após estabilização do sistema e sem pendência, por mensagem do responsável; nunca incentivar com benefício que fira regras da plataforma.",
+      "armadilha": "Disparo em massa que gera avaliação ruim por tema não resolvido."
+    },
+    {
+      "situacao": "Uma campanha gerou poucos leads, mas vários eram arquitetos.",
+      "criterio": "Avaliar pela qualidade e pelo potencial dos escritórios (A/B), não pelo volume. Registrar cada um como conta de canal.",
+      "armadilha": "Cortar a ação por baixo volume e perder o público certo."
+    }
+  ],
+  "perguntas_de_diagnostico": [
+    "Quantos escritórios de arquitetura indicaram ou especificaram a VOICE nos últimos 12 meses e quantos esfriaram?",
+    "Qual a origem de cada oportunidade ganha neste ano e quanto da origem está registrada no CRM?",
+    "O que um arquiteto diria, com as próprias palavras, que nos diferencia de outro integrador?",
+    "Que projetos entregues têm autorização escrita de uso de imagem e quais ainda faltam?",
+    "Quanto tempo o fundador tem por semana para marketing, de forma realista?",
+    "Qual canal é mais barato em horas e traz mais conversas com arquitetos A/B?",
+    "Temos base legal registrada para cada lista que usamos em envio?",
+    "O domínio de e-mail está autenticado e qual a taxa de reclamação e bounce nos últimos envios?",
+    "O que o comercial reclama dos leads e o que marketing reclama do retorno do comercial?",
+    "Quais motivos de perda dos últimos 6 meses um conteúdo ou ação poderia ter evitado?",
+    "O perfil do Google está completo e quando foi a última avaliação respondida?",
+    "Que evidência temos de que um evento ou conteúdo gerou projeto, e não só presença?",
+    "Há alguma promessa em peça pública que Vendas ou Operações não possa cumprir?"
+  ],
+  "benchmarks": [
+    {
+      "indicador": "Taxa de spam reportada pelos usuários em envio para Gmail",
+      "faixa": "Manter abaixo de 0,1% e nunca chegar a 0,3% ou mais",
+      "fonte_url": "https://support.google.com/a/answer/14229414",
+      "observacao": "FAQ de requisitos de remetente do Google Workspace; acompanhada no Postmaster Tools. Remetentes em massa acima de 0,3% perdem elegibilidade a mitigação. Não é meta da VOICE, é limite do provedor."
+    },
+    {
+      "indicador": "Volume que aciona requisitos adicionais de remetente (SPF, DKIM, DMARC, descadastro de um clique)",
+      "faixa": "Mais de 5.000 mensagens por dia para contas Gmail; autenticação e TLS valem para todos",
+      "fonte_url": "https://support.google.com/a/answer/81126",
+      "observacao": "A VOICE tende a ficar abaixo desse volume, mas autenticar o domínio e oferecer descadastro simples é boa prática e evita problemas de entrega."
+    },
+    {
+      "indicador": "Taxas médias de e-mail marketing (média geral de usuários Mailchimp)",
+      "faixa": "Abertura 35,63%, cliques 2,62%, descadastro 0,22% (média geral); Business + Finance: 31,35% / 2,78% / 0,15%",
+      "fonte_url": "https://mailchimp.com/resources/email-marketing-benchmarks/",
+      "observacao": "Dados da página indicam atualização em dezembro de 2023 e a abertura sofre distorção da proteção de privacidade da Apple. Não há recorte para construção ou serviços profissionais; uso apenas como ordem de grandeza, não como meta."
+    },
+    {
+      "indicador": "Core Web Vitals: limiares considerados bons",
+      "faixa": "LCP até 2,5 s; INP até 200 ms; CLS até 0,1, no 75º percentil de carregamentos",
+      "fonte_url": "https://web.dev/articles/vitals",
+      "observacao": "Padrão do Google para experiência de página; aplicar ao site da VOICE em móvel e desktop."
+    },
+    {
+      "indicador": "Tempo médio de primeira resposta a leads web e efeito da rapidez",
+      "faixa": "Média de 42 horas no estudo da HBR (2011, 1,25 milhão de leads, 42 empresas); chance de qualificar cerca de 7 vezes maior com resposta em até 1 hora",
+      "fonte_url": "https://www.expertise.ai/stats/speed-to-lead-statistics",
+      "observacao": "Fonte secundária (página de fornecedor) que reúne e checa os números originais; o artigo da HBR abriu apenas na introdução, sem os números. Dados de e-commerce e B2B de outros mercados, não de projetos residenciais de ticket alto; usar como direção."
+    },
+    {
+      "indicador": "Taxa de ganho por origem do lead (marketing: valor de indicação x conteúdo)",
+      "faixa": "Indicação de parceiro 35% a 55%; pedido de demonstração 30% a 45%; download de conteúdo 15% a 25%; outbound frio 8% a 15%",
+      "fonte_url": "https://www.landbase.com/blog/win-rate-benchmarks-industry-deal-size-2026",
+      "observacao": "Página não cita fonte para esses números por origem; é HIPÓTESE direcional, vinda de software B2B (SaaS). Útil só para argumentar prioridade de relacionamento sobre captura; medir a taxa real da VOICE."
+    },
+    {
+      "indicador": "Prazo recomendado para processar descadastro de marketing",
+      "faixa": "Até 48 horas (recomendação do Gmail)",
+      "fonte_url": "https://support.google.com/a/answer/14229414",
+      "observacao": "Recomendação do provedor; a VOICE deve adotar prazo ainda menor (PROPOSTA: mesmo dia) por ser lista pequena e relacional."
+    }
+  ],
+  "especifico_vertical": [
+    "Segmentar a base por escritório, não só por pessoa: um escritório tem sócios, projetistas e arquitetos de obra, cada um com papel diferente na especificação.",
+    "Conteúdo técnico para especificador deve entregar o que o arquiteto usa no projeto: pontos de rede, energia e automação por ambiente, shafts, forros com folga, cabos e quadros, com a mensagem de que a infraestrutura precisa entrar antes da alvenaria.",
+    "Mostrar cena de vida (acordar, receber, assistir, dormir) em vez de lista de equipamentos; o arquiteto vende experiência e estética ao cliente final.",
+    "Todo case credita o escritório; o arquiteto precisa aprovar prévia, pois a imagem dele também está em jogo.",
+    "Nenhuma peça mostra endereço, fachada identificável, placas, plantas ou rostos sem termo; clientes de alto padrão valorizam discrição.",
+    "RT ou comissão a arquitetos: a regra ética do CAU orienta o profissional a recusar valores de fornecedores por especificação (fonte CAU/RS). Qualquer programa de incentivo fica como PROPOSTA a decidir com o advogado (BIB-0105); não aparecer em peça nem mensagem de marketing.",
+    "Sazonalidade de Balneário Camboriú: alta temporada de verão e entregas de empreendimentos concentram demanda e agenda do arquiteto; planejar cafés técnicos fora de janeiro e carnaval e preparar conteúdos de obra com antecedência.",
+    "Parcerias com lojas de decoração e construtoras locais são canais de lembrança: oferecer palestra técnica ou exposição de cenas no showroom deles, mediante acordo escrito aprovado pela direção.",
+    "O showroom é a principal mídia da VOICE: toda visita de arquiteto termina com registro no CRM e uma ação de 48 horas.",
+    "Com a empresa pequena, preferir ferramentas gratuitas (Search Console, Perfil da Empresa, planilha e CRM) antes de pagar plataforma, e escolher poucos canais bem cuidados.",
+    "Associações e referências setoriais (por exemplo, a CEDIA, que criou um departamento de aproximação com arquitetos, designers e construtoras em 2026) apoiam a tese de entrar cedo no projeto; usar como referência e não como dado de mercado brasileiro."
+  ],
+  "repositorios_e_fontes": [
+    {
+      "nome": "coreyhaines31/marketingskills",
+      "url": "https://github.com/coreyhaines31/marketingskills",
+      "tipo": "github",
+      "licenca": "MIT",
+      "o_que_aproveitei": "Mapa de temas de marketing (CRO, SEO, e-mail, social, atribuição, indicação, co-marketing, eventos) para checar cobertura; estrutura de skill com contexto de produto como base.",
+      "observacao": "Li a página principal do repositório, não cada skill. Voltado a produtos digitais e SaaS; ideias reescritas e adaptadas, nada copiado."
+    },
+    {
+      "nome": "anthropics/knowledge-work-plugins (plugin marketing)",
+      "url": "https://github.com/anthropics/knowledge-work-plugins/tree/main/marketing",
+      "tipo": "github",
+      "licenca": "Apache-2.0",
+      "o_que_aproveitei": "Divisão de trabalho de marketing em planejamento de campanha, voz de marca, análise competitiva, relatório de performance e sequência de e-mail; usada para conferir lacunas.",
+      "observacao": "Li a lista de comandos e skills, não o conteúdo interno. Licença lida na página do repositório principal."
+    },
+    {
+      "nome": "gtm-skills/gtm",
+      "url": "https://github.com/gtm-skills/gtm",
+      "tipo": "github",
+      "licenca": "MIT",
+      "o_que_aproveitei": "Organização de prompts por função, fluxo, metodologia e sinais; ideia de playbooks por papel.",
+      "observacao": "Li a página inicial; a contagem de prompts anunciada pelo projeto não foi verificada. Existe oferta paga à parte."
+    },
+    {
+      "nome": "Google Workspace: requisitos de remetente (visão geral)",
+      "url": "https://support.google.com/a/answer/81126",
+      "tipo": "docs",
+      "licenca": "desconhecida (documentação oficial; apenas referenciada)",
+      "o_que_aproveitei": "Requisitos de autenticação, taxa de spam e descadastro de um clique.",
+      "observacao": "Texto reescrito. Aplica-se a envio para contas Gmail desde fevereiro de 2024."
+    },
+    {
+      "nome": "Google Workspace: perguntas frequentes sobre requisitos de remetente",
+      "url": "https://support.google.com/a/answer/14229414",
+      "tipo": "docs",
+      "licenca": "desconhecida (documentação oficial; apenas referenciada)",
+      "o_que_aproveitei": "Limites de 0,1% e 0,3% de spam, regra do descadastro com cabeçalhos e prazo de 48 horas, alinhamento DMARC.",
+      "observacao": "Texto reescrito."
+    },
+    {
+      "nome": "Google Search Central: guia inicial de SEO",
+      "url": "https://developers.google.com/search/docs/fundamentals/seo-starter-guide",
+      "tipo": "docs",
+      "licenca": "desconhecida (documentação oficial; apenas referenciada)",
+      "o_que_aproveitei": "Boas práticas de título, descrição, conteúdo útil, imagens, links e duplicidade.",
+      "observacao": "Texto reescrito."
+    },
+    {
+      "nome": "Google Search Central: dados estruturados de negócio local",
+      "url": "https://developers.google.com/search/docs/appearance/structured-data/local-business",
+      "tipo": "docs",
+      "licenca": "desconhecida (documentação oficial; apenas referenciada)",
+      "o_que_aproveitei": "Propriedades obrigatórias (nome e endereço) e recomendadas, e caminho de validação.",
+      "observacao": "Texto reescrito. O Google não garante exibição de resultados enriquecidos."
+    },
+    {
+      "nome": "Ajuda do Perfil da Empresa no Google: classificação local",
+      "url": "https://support.google.com/business/answer/7091?hl=en",
+      "tipo": "docs",
+      "licenca": "desconhecida (documentação oficial; apenas referenciada)",
+      "o_que_aproveitei": "Fatores de relevância, distância e destaque e práticas de perfil.",
+      "observacao": "Texto reescrito. O Google afirma que não se pode pagar por posição local."
+    },
+    {
+      "nome": "web.dev: Core Web Vitals",
+      "url": "https://web.dev/articles/vitals",
+      "tipo": "docs",
+      "licenca": "desconhecida (documentação oficial; apenas referenciada)",
+      "o_que_aproveitei": "Limiares de LCP, INP e CLS e percentil de avaliação.",
+      "observacao": "Números conferidos na página aberta."
+    },
+    {
+      "nome": "Lei Geral de Proteção de Dados (Lei 13.709/2018) no Planalto",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm",
+      "tipo": "norma",
+      "licenca": "domínio público (texto legal)",
+      "o_que_aproveitei": "Bases legais do art. 7 (incluindo legítimo interesse), direitos do titular do art. 18, transparência do art. 9 e sanções do art. 52.",
+      "observacao": "Li os primeiros 100 mil caracteres de 125 mil; resumo não substitui orientação do advogado."
+    },
+    {
+      "nome": "Meta: opt-in para mensagens no WhatsApp Business",
+      "url": "https://developers.facebook.com/documentation/business-messaging/whatsapp/getting-opt-in",
+      "tipo": "docs",
+      "licenca": "desconhecida (documentação oficial; apenas referenciada)",
+      "o_que_aproveitei": "Requisitos de opt-in explícito, identificação da empresa e consentimento por categoria de mensagem.",
+      "observacao": "Texto reescrito."
+    },
+    {
+      "nome": "CAU/RS: o que fazer se oferecerem reserva técnica",
+      "url": "https://www.caurs.gov.br/perguntas-e-resposta/o-que-devo-fazer-se-me-oferecerem-reserva-tecnica/",
+      "tipo": "artigo",
+      "licenca": "desconhecida (conteúdo institucional; apenas referenciado)",
+      "o_que_aproveitei": "Orientação de que o código de ética do arquiteto veda receber valores de fornecedores por especificação.",
+      "observacao": "Não é parecer jurídico; a decisão da VOICE sobre RT segue com o advogado (BIB-0105)."
+    },
+    {
+      "nome": "CEDIA: departamento de aproximação com design e construção",
+      "url": "https://cedia.org/en-us/smart-home-professionals/news/cedia-creates-design-build-outreach-department-to-connect-members-to-architects-designers-and-builders/",
+      "tipo": "artigo",
+      "licenca": "desconhecida (comunicado institucional; apenas referenciado)",
+      "o_que_aproveitei": "Evidência de que a indústria de integração prioriza parceria com arquitetos, designers e construtoras.",
+      "observacao": "Sem dados quantitativos de mercado; não aplicar como meta brasileira."
+    },
+    {
+      "nome": "Mailchimp: benchmarks de e-mail marketing",
+      "url": "https://mailchimp.com/resources/email-marketing-benchmarks/",
+      "tipo": "artigo",
+      "licenca": "desconhecida (conteúdo comercial; apenas referenciado)",
+      "o_que_aproveitei": "Ordem de grandeza de abertura, clique e descadastro.",
+      "observacao": "Data inconsistente na página (dados de dezembro de 2023); sem setor próximo da VOICE."
+    },
+    {
+      "nome": "Panorama RD Station 2026 (marketing e vendas no Brasil)",
+      "url": "https://www.rdstation.com/pesquisas/panoramas-rdstation-2025/inicio/",
+      "tipo": "artigo",
+      "licenca": "desconhecida (conteúdo comercial; apenas referenciado)",
+      "o_que_aproveitei": "Apenas conferi o recorte e a amostra (cerca de 2.790 profissionais, confiança de 95%, margem de 2,5%).",
+      "observacao": "A página aberta não trouxe taxas por canal; as análises completas estão em capítulos que não li. Não usei números dela como benchmark."
+    },
+    {
+      "nome": "ANPD: guia orientativo de legítimo interesse",
+      "url": "https://www.gov.br/anpd/pt-br/centrais-de-conteudo/materiais-educativos-e-publicacoes/guia_orientativo_hipoteses_legais_tratamento_de_dados_pessoais_legitimo_interesse",
+      "tipo": "norma",
+      "licenca": "desconhecida (publicação oficial; apenas referenciada)",
+      "o_que_aproveitei": "Apenas a existência e a data do guia (publicado em 22/11/2024, alterado em 23/01/2025).",
+      "observacao": "A página trouxe só links para o PDF; o conteúdo do guia NÃO foi lido. O teste de balanceamento citado nos playbooks é de conhecimento geral e deve ser validado contra o guia e com o advogado."
+    }
+  ]
+}

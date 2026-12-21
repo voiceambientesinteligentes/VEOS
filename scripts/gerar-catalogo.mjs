@@ -32,6 +32,34 @@ function validarManual(m, id) {
   return e;
 }
 const manuais = existsSync("setores/manuais") ? readdirSync("setores/manuais").filter((f) => f.endsWith(".json")).sort().map((f) => [f.replace(".json", ""), JSON.parse(readFileSync(`setores/manuais/${f}`, "utf8"))]) : [];
+// Conhecimento sênior (setores/conhecimento/<id>.json): playbooks, níveis, gatilhos dos agentes etc. Só vai para o servidor
+// (os agentes de IA); o portal não carrega (arquivo grande).
+const MIN_CONH = { playbooks: 8, decisoes_tipicas: 6, perguntas_de_diagnostico: 8, benchmarks: 4, especifico_vertical: 6, repositorios_e_fontes: 6, gatilhos_do_agente: 3 };
+function validarConhecimento(c, id) {
+  const e = [];
+  if (c.setor !== id) e.push(`conhecimento ${id}: campo setor diferente do arquivo`);
+  if (typeof c.visao_senior !== "string" || c.visao_senior.length < 200) e.push(`conhecimento ${id}: visao_senior ausente/curta`);
+  for (const nivel of ["estrategico", "tatico", "operacional", "tecnico"]) if (!Array.isArray(c.niveis?.[nivel]) || c.niveis[nivel].length < 3) e.push(`conhecimento ${id}: niveis.${nivel} precisa de pelo menos 3 itens`);
+  for (const [k, n] of Object.entries(MIN_CONH)) if (!Array.isArray(c[k]) || c[k].length < n) e.push(`conhecimento ${id}: ${k} precisa de pelo menos ${n} itens (tem ${c[k]?.length ?? 0})`);
+  for (const [i, b] of (c.benchmarks ?? []).entries()) if (!/^https?:\/\//.test(b.fonte_url ?? "")) e.push(`conhecimento ${id}: benchmark ${i + 1} sem fonte_url`);
+  for (const [i, f] of (c.repositorios_e_fontes ?? []).entries()) if (!/^https?:\/\//.test(f.url ?? "")) e.push(`conhecimento ${id}: fonte ${i + 1} sem URL`);
+  return e;
+}
+const errosConh = [];
+if (existsSync("setores/conhecimento")) {
+  for (const f of readdirSync("setores/conhecimento").filter((x) => x.endsWith(".json")).sort()) {
+    const id = f.replace(".json", "");
+    const c = JSON.parse(readFileSync(`setores/conhecimento/${f}`, "utf8"));
+    const m = manuais.find(([mid]) => mid === id);
+    if (!m) { errosConh.push(`conhecimento de setor sem manual: ${id}`); continue; }
+    errosConh.push(...validarConhecimento(c, id));
+    m[1].conhecimento = c;
+  }
+}
+if (errosConh.length) {
+  console.error(`Conhecimento inválido (${errosConh.length}):\n- ${errosConh.join("\n- ")}`);
+  process.exit(1);
+}
 const errosManuais = manuais.flatMap(([id, m]) => (ORDEM.includes(id) ? validarManual(m, id) : [`manual de setor inexistente: ${id}`]));
 if (errosManuais.length) {
   console.error(`Manual inválido (${errosManuais.length}):\n- ${errosManuais.join("\n- ")}`);
@@ -45,7 +73,10 @@ const saidas = {
   "apps/web/js/data/catalogo.js": `${cabecalho}export const CATALOGO = ${json};\n`,
   "apps/web/js/data/manuais/indice.js": `${cabecalho}export const MANUAIS = ${JSON.stringify(manuais.map(([id]) => id).sort())};\n`,
 };
-for (const [id, m] of manuais) saidas[`apps/web/js/data/manuais/${id}.js`] = `${cabecalho}export default ${JSON.stringify(m, null, 1)};\n`;
+for (const [id, m] of manuais) {
+  const { conhecimento: _conhecimento, ...paraPortal } = m; // o conhecimento sênior só vai para o servidor (agentes)
+  saidas[`apps/web/js/data/manuais/${id}.js`] = `${cabecalho}export default ${JSON.stringify(paraPortal, null, 1)};\n`;
+}
 // Motor de IA no servidor: os manuais e os MESMOS modulos de calculo do portal (sem DOM), para o diretor
 // usar as contas das telas em vez de calcular de cabeca.
 saidas["supabase/functions/_shared/ia/manuais.ts"] = `${cabecalho}// deno-lint-ignore no-explicit-any\nexport const MANUAIS: Record<string, any> = ${JSON.stringify(Object.fromEntries(manuais))};\n`;
