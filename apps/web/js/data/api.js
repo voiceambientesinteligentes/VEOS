@@ -199,6 +199,7 @@ export const api = {
   bibResponderParecer: (pid, dados) => request("POST", `biblioteca/pareceres/${encodeURIComponent(pid)}/responder`, dados, { "Idempotency-Key": crypto.randomUUID() }),
   // Sistema: saude, usuarios e exportacao (direcao)
   sistemaSaude: () => request("GET", "sistema/saude"),
+  sistemaAgentes: () => request("GET", "sistema/agentes"),
   sistemaMembros: () => request("GET", "sistema/membros"),
   sistemaAcessos: (usuario = "") => request("GET", `sistema/acessos${usuario ? `?usuario=${encodeURIComponent(usuario)}` : ""}`),
   sistemaExportar: (conjunto = "") => request("GET", `sistema/exportar${conjunto ? `/${encodeURIComponent(conjunto)}` : ""}`),

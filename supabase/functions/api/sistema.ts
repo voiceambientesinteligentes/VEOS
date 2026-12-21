@@ -64,6 +64,18 @@ export async function rotearSistema(req: Request, partes: string[], eu: Membro) 
     if (!["direcao", "tecnologia"].includes(eu.papel)) throw new HttpError(403, "somente direção e tecnologia");
     return await rpc("sistema_saude", {});
   }
+  if (req.method === "GET" && a === "agentes") {
+    // diretores-agentes de IA: tokens por diretor (30 dias) e os ultimos pareceres que deram sozinhos
+    if (!["direcao", "tecnologia"].includes(eu.papel)) throw new HttpError(403, "somente direção e tecnologia");
+    const [uso, pareceres, fila] = await Promise.all([
+      servico("/rest/v1/ia_uso_por_diretor?select=*&order=tokens_total.desc"),
+      servico("/rest/v1/pareceres_agentes?select=id,setor_id,veredito,texto,motor,uso,criado_em,evento:eventos_negocio(tipo,dados)&order=criado_em.desc&limit=15"),
+      servico("/rest/v1/eventos_negocio?select=estado&criado_em=gte." + encodeURIComponent(new Date(Date.now() - 7 * 864e5).toISOString())),
+    ]);
+    const eventos = { pendente: 0, processando: 0, feito: 0, falhou: 0 } as Record<string, number>;
+    for (const e of fila) eventos[e.estado] = (eventos[e.estado] ?? 0) + 1;
+    return { uso, pareceres, eventos_7d: eventos };
+  }
   if (eu.papel !== "direcao") throw new HttpError(403, "somente a direção");
   const post = req.method === "POST";
   const corpo = post ? ((await lerCorpo(req)) ?? {}) : {};

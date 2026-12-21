@@ -777,6 +777,36 @@ const FERRAMENTAS: Ferramenta[] = [
       return { meta_mes: meta, ticket: r2(ticket), origem_ticket: origemTicket, taxas: t, por_mes: f?.mes, por_semana: f?.semana, aviso: "Atividade é PROPOSTA até o fundador aprovar a meta (BIB-0106)." };
     },
   },
+  {
+    nome: "orcamento_do_veos",
+    setores: ["financas", "direcao", "operacoes", "vendas"],
+    descricao: "Lê UM orçamento comercial criado no VEOS (número ORV-00001): total, desconto, condição, itens (produto/serviço, quantidade, preço e custo unitário) e, para financeiro e direção, a margem de cada item pela Política (faixa VERDE, ACEITÁVEL, ATENÇÃO, NÃO APROVADO). Cliente só pelo código; sem nome nem contato.",
+    parametros: obj({ numero: str("número do orçamento do VEOS, ex.: ORV-00012") }, ["numero"]),
+    async executar(a, ctx) {
+      const numero = String(a.numero ?? "").toUpperCase().replace(/[^A-Z0-9-]/g, "");
+      const [o] = await servico(`/rest/v1/comercial_orcamentos?numero=eq.${numero}&select=id,numero,versao,estado,valor_total,desconto,condicao,observacao,resumo,cliente_zoho_id,criado_em`);
+      if (!o) return { erro: `orçamento ${numero} não existe no VEOS` };
+      const itens = await servico(`/rest/v1/comercial_orcamento_itens?orcamento_id=eq.${o.id}&select=ordem,nome,tipo,quantidade,unidade,preco_unit,custo_unit&order=ordem`);
+      fonte(ctx, `Orçamento ${o.numero} (VEOS, versão ${o.versao})`, "dado");
+      const veFin = FIN.includes(ctx.papel);
+      let par: any = null, canal: any = null;
+      if (veFin) { par = await carregarParametros(ctx); canal = canalDe(par.p, undefined); }
+      const linhas = itens.map((i: any) => {
+        const base: Record<string, unknown> = { linha: i.ordem, nome: i.nome, tipo: i.tipo, qtd: Number(i.quantidade), unidade: i.unidade, preco_unit: Number(i.preco_unit), total: r2(Number(i.quantidade) * Number(i.preco_unit)) };
+        if (!veFin) return base;
+        const custo = i.custo_unit === null ? null : Number(i.custo_unit);
+        if (!(custo && custo > 1)) return { ...base, custo_unit: custo, margem: "LACUNA: sem custo real cadastrado" };
+        const t = i.tipo === "servico" ? par.params.tServico : par.params.tProduto;
+        const m = t === null ? null : margem(Number(i.preco_unit), custo, { t, v: canal.v });
+        return { ...base, custo_unit: custo, margem_pct: m?.pct ?? null, faixa: m ? faixa(m.pct) : "NAO RESOLVIDO" };
+      });
+      return {
+        orcamento: { numero: o.numero, versao: o.versao, estado: o.estado, valor_total: Number(o.valor_total), desconto: o.desconto === null ? null : Number(o.desconto), condicao: o.condicao, cliente: o.cliente_zoho_id ? "cliente já cadastrado no Zoho" : "cliente novo", observacao: o.observacao },
+        ...(veFin ? { conferencia_na_criacao: o.resumo, premissas: premissas(par, canal) } : {}),
+        itens: linhas,
+      };
+    },
+  },
 ];
 
 const SETORES_FIN = new Set(["financas", "direcao"]);

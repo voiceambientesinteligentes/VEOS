@@ -10,6 +10,33 @@ import { SEV_ROTULO, SEV_TOM } from "../componentes.js";
 const ESTADO_SYNC = { ok: ["Em dia", "ok"], pendente: ["Pendente", "neutral"], listando: ["Lendo lista", "live"], detalhando: ["Lendo detalhes", "live"], erro: ["Erro", "risk"] };
 const STATUS_CRON = { succeeded: ["Ok", "ok"], failed: ["Falhou", "risk"], running: ["Rodando", "live"], starting: ["Iniciando", "live"] };
 
+const DIRETOR = { direcao: "CEO", financas: "CFO", operacoes: "COO", tecnologia: "CIO", marketing: "CMO", vendas: "CSO", secretaria: "SEC", pessoas: "CHRO", pos_venda: "CXO" };
+const VEREDITO_TOM = { OK: ["Conforme", "ok"], ATENCAO: ["Atenção", "warn"], CRITICO: ["Crítico", "risk"], SEM_DADOS: ["Sem dados", "neutral"] };
+const nTokens = (v) => Number(v ?? 0).toLocaleString("pt-BR");
+
+/** Diretores-agentes de IA: quanto cada um gastou de tokens (30 dias) e o que opinaram sozinhos. */
+function painelAgentes(ag) {
+  if (!ag) return panel({ title: "Diretores-agentes (IA)" }, h("p", { class: "result-empty" }, "Não foi possível ler os dados dos agentes."));
+  const ev = ag.eventos_7d ?? {};
+  return panel({ title: "Diretores-agentes (IA)", subtitle: `Acordam sozinhos quando algo acontece (orçamento novo, pedido novo) e opinam; não decidem. Eventos nos últimos 7 dias: ${ev.feito ?? 0} atendidos, ${ev.pendente ?? 0} na fila, ${ev.falhou ?? 0} com falha.` },
+    ag.uso.length
+      ? table({
+        caption: "Tokens por diretor nos últimos 30 dias",
+        head: ["Diretor", "Origem", "Execuções", "Tokens de entrada", "Tokens de saída", "Total"], align: ["", "", "r", "r", "r", "r"],
+        rows: ag.uso.map((u) => [DIRETOR[u.setor_id] ?? u.setor_id ?? "—", u.origem === "evento" ? "sozinho (evento)" : "pergunta no site", `${u.execucoes_ok}/${u.execucoes}`, nTokens(u.tokens_entrada), nTokens(u.tokens_saida), h("strong", null, nTokens(u.tokens_total))]),
+      })
+      : h("p", { class: "result-empty" }, "Nenhuma execução de IA nos últimos 30 dias."),
+    ag.pareceres.length
+      ? h("div", { class: "stack-s" }, h("h3", null, "Últimos pareceres dados sozinhos"), ...ag.pareceres.map((p) => {
+        const [rot, tom] = VEREDITO_TOM[p.veredito] ?? [p.veredito, "neutral"];
+        return h("details", { class: "method" },
+          h("summary", null, `${formatDateTime(p.criado_em)} · ${DIRETOR[p.setor_id] ?? p.setor_id} · ${p.evento?.tipo ?? ""} ${p.evento?.dados?.numero ?? ""} · `, stamp(rot, tom)),
+          h("p", { class: "field-hint" }, `${p.motor ?? ""} · ${nTokens((p.uso?.entrada ?? 0) + (p.uso?.saida ?? 0))} tokens · opinião de IA, não decisão`),
+          h("pre", { class: "texto-pre" }, p.texto));
+      }))
+      : h("p", { class: "result-empty" }, "Nenhum parecer ainda: o próximo orçamento ou pedido novo acorda os diretores."));
+}
+
 export async function telaSaude(root) {
   const conteudo = h("div", { class: "stack" });
   const atualizar = h("button", { class: "btn btn-ghost", type: "button" }, "Atualizar");
@@ -26,6 +53,7 @@ export async function telaSaude(root) {
     } finally {
       atualizar.disabled = false;
     }
+    const ag = await api.sistemaAgentes().catch(() => null);
     const agora = Date.parse(s.agora) || Date.now();
     const banco = usoLimite(s.banco_bytes, s.limites.banco_bytes);
     const armBytes = s.armazenamento.reduce((t, b) => t + Number(b.bytes), 0);
@@ -45,6 +73,7 @@ export async function telaSaude(root) {
         stat("Arquivos (anexos)", formatBytes(armBytes), h("span", null, stamp(`${arm.pct}% de ${formatBytes(s.limites.armazenamento_bytes)}`, arm.tom))),
         stat("Zoho", s.zoho_conectado ? haQuanto(ultSync, agora) : "desconectado", s.zoho_conectado ? `última sincronização · ${z.chamadas ?? 0} chamadas em 24 h` : "conecte em Integrações"),
         stat("Usuários", String(s.usuarios.membros_ativos), `membros ativos · ${s.usuarios.contas} contas de login`)),
+      painelAgentes(ag),
       panel({ title: "Sincronização do Zoho", subtitle: `Últimas 24 h: ${z.rodadas ?? 0} rodadas, ${z.chamadas ?? 0} chamadas à API, ${z.gravados ?? 0} registros gravados, ${z.rodadas_com_erro ?? 0} rodadas com erro.` },
         table({
           caption: "Estado por módulo",
