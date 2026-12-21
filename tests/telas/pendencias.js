@@ -18,5 +18,5 @@ rodar(async (v) => {
   f.value = "todos"; f.dispatchEvent(new Event("change"));
   if (v.querySelectorAll(".pj-topico").length !== DIRETORES.at(-1).topicos.length) throw new Error("filtro todos");
   v.querySelector('[data-aba="quem"]').click();
-  if (!t().includes("Fernando") || !t().includes("Contador")) throw new Error("quem precisa agir");
+  if (!t().includes("Claude")) throw new Error("quem precisa agir");
 });

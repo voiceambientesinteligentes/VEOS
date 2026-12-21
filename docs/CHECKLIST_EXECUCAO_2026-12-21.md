@@ -71,3 +71,12 @@ Estado: **tudo abaixo está só no ramo local. Nada foi enviado ao GitHub (que d
 
 ## 5. ADIADO-SEÇÃO-5 e dependências reservadas
 Ver `docs/especificacoes/fila_de_retomada_secao5.md` (24 eventos reservados e 5 riscos). O adiamento não valida esses fluxos para uso real.
+
+## Atualização de 21/12/2026 (tarde): empresa começa zerada, tour guiado e cadastros
+
+- Dados históricos arquivados no schema `arquivo_pre_zero_20261221` (restauráveis) e as tabelas operacionais zeradas. **Ficam só produtos e orçamentos do Zoho** (`books/items`, `books/estimates`); o espelho do Zoho foi reduzido a esses dois módulos.
+- **Tour guiado** (`#/tour`, Hoje → Tour guiado): 84 passos com andamento "feitos/total"; perguntas gravam na Entrevista, ações são percebidas pelo sistema, "+ adicionar" é opcional. A direção cai nele no primeiro acesso até concluir ou dispensar por um dia.
+- **Cadastros internos** (`#/cadastros`, 20 tipos: equipe, treinamentos, equipamentos, reuniões, etc.), começam vazios.
+- **Projetos e registros reais**: fim da trava TESTE para quem usa de verdade (robôs de teste seguem separados). Projeto com código opcional (PRJ-001...). Telas financeiras vazias mostram "+ Adicionar".
+- **Painel de Pendências** só guarda construção de software; o que dependia de dado/decisão do Fernando virou passo do tour.
+- Pendente de construção (Claude): CFO-13, CSO-05/06/08/17, CMO-04/06, COO-04/07, CIO-05/06/08/12, CXO-05/06, SEC-05.
