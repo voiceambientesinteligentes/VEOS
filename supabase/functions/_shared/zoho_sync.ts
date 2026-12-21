@@ -12,7 +12,7 @@ type Obj = Record<string, unknown>;
 // ---------------------------------------------------------------- definicao dos modulos
 type ModBooks = { modulo: string; rota: string; chave: string; id: string; nome: (r: Obj) => string; detalhe?: string; params?: Record<string, string>; intervaloMin: number };
 const tx = (...v: unknown[]) => v.filter((x) => x !== undefined && x !== null && x !== "").join(" · ");
-export const BOOKS: ModBooks[] = [
+const BOOKS_TODOS: ModBooks[] = [
   { modulo: "contacts", rota: "/books/v3/contacts", chave: "contacts", id: "contact_id", nome: (r) => tx(r.contact_name, r.company_name !== r.contact_name ? r.company_name : null), detalhe: "contact", params: { filter_by: "Status.All" }, intervaloMin: 15 },
   { modulo: "items", rota: "/books/v3/items", chave: "items", id: "item_id", nome: (r) => tx(r.name, r.sku), detalhe: "item", params: { filter_by: "Status.All" }, intervaloMin: 15 },
   { modulo: "estimates", rota: "/books/v3/estimates", chave: "estimates", id: "estimate_id", nome: (r) => tx(r.estimate_number, r.customer_name), detalhe: "estimate", intervaloMin: 15 },
@@ -28,8 +28,15 @@ export const BOOKS: ModBooks[] = [
   { modulo: "chartofaccounts", rota: "/books/v3/chartofaccounts", chave: "chartofaccounts", id: "account_id", nome: (r) => tx(r.account_name, r.account_type), params: { filter_by: "AccountType.All" }, intervaloMin: 360 },
   { modulo: "taxes", rota: "/books/v3/settings/taxes", chave: "taxes", id: "tax_id", nome: (r) => tx(r.tax_name, `${r.tax_percentage}%`), intervaloMin: 360 },
 ];
+// DECISÃO DO FUNDADOR (21/12/2026): do Zoho ficam no VEOS SÓ os produtos (items) e os orçamentos (estimates). Todo o resto
+// (contatos, faturas, pagamentos, contas, CRM, projetos...) é histórico antigo: o VEOS começa como empresa nova e preenche pelo uso.
+// Os módulos abaixo deixam de ser sincronizados; os dados antigos estão arquivados no schema arquivo_pre_zero_20261221.
+export const MODULOS_DO_ESPELHO = ["items", "estimates"];
+export const BOOKS: ModBooks[] = BOOKS_TODOS.filter((m) => MODULOS_DO_ESPELHO.includes(m.modulo));
 // Espelhos do Books dentro do CRM (CustomModule500x) ficam de fora: seriam dados duplicados.
-export const CRM = ["Leads", "Contacts", "Accounts", "Deals", "Tasks", "Events", "Calls", "Products", "Vendors", "Campaigns", "Quotes", "Sales_Orders", "Purchase_Orders", "Invoices", "Price_Books", "Cases", "Solutions", "Notes"];
+const CRM_TODOS = ["Leads", "Contacts", "Accounts", "Deals", "Tasks", "Events", "Calls", "Products", "Vendors", "Campaigns", "Quotes", "Sales_Orders", "Purchase_Orders", "Invoices", "Price_Books", "Cases", "Solutions", "Notes"];
+export const CRM: string[] = []; // CRM fora do espelho (ver MODULOS_DO_ESPELHO); CRM_TODOS fica só como referência
+void CRM_TODOS;
 const CRM_INTERVALO_MIN = 30;
 const PROJECTS_INTERVALO_MIN = 60;
 
@@ -261,7 +268,7 @@ export async function sincronizar(origem: string, { limiteMs = 120_000, forcar =
   // listagens primeiro (baratas), detalhes do Books com o tempo que sobrar
   for (const m of BOOKS) await passo(`books/${m.modulo}`, () => listarBooks(m, o, forcar));
   for (const m of CRM) await passo(`crm/${m}`, () => listarCrm(m, o, forcar));
-  await passo("projects/projects", () => listarProjects(o, forcar));
+  // Zoho Projects fora do espelho (decisão de 21/12/2026): listarProjects deixa de ser chamado
   await passo("books/detalhes", () => detalharBooks(o));
   await servico("/rest/v1/zoho_sync_log", { method: "POST", body: JSON.stringify({ origem, chamadas: o.chamadas, gravados: o.gravados, detalhes: o.detalhes, erros: o.erros.slice(0, 50), ms: o.ms }) }).catch(() => {});
   return { chamadas: o.chamadas, gravados: o.gravados, detalhes: o.detalhes, erros: o.erros, ms: o.ms };

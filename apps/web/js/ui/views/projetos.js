@@ -71,11 +71,11 @@ export async function telaProjetos(root) {
     situacao(p.situacao),
   ]);
   const novo = formulario(
-    [field("np-codigo", "Código", inp("np-codigo", { value: "PRJ-TESTE-" }), "Deve conter TESTE."),
+    [field("np-codigo", "Código (opcional)", inp("np-codigo", { value: "" }), "Deixe vazio e o VEOS numera (PRJ-001, PRJ-002...)."),
      field("np-nome", "Nome do projeto", inp("np-nome")),
      field("np-cliente", "Cliente", inp("np-cliente")),
      field("np-contrato", "Valor do Contrato (R$)", dinheiro("np-contrato"), "Vazio = ainda não definido (percentual fica não resolvido).")],
-    "Criar projeto TESTE",
+    "Adicionar projeto",
     {
       coletar: (pr) => ({ codigo: document.getElementById("np-codigo").value.trim(), nome: document.getElementById("np-nome").value.trim(),
         cliente: document.getElementById("np-cliente").value.trim(), valor_contrato: valor("np-contrato", "Valor do Contrato", pr, false) }),
@@ -84,11 +84,11 @@ export async function telaProjetos(root) {
     (r) => { location.hash = `#/projetos/${r.id}`; },
   );
   root.append(
-    panel({ title: "Projetos e caixa", subtitle: "Posição e exposição de caixa por projeto (Política V1.1) e cobertura por fase (V1 sec.10).", actions: testTag() },
+    panel({ title: "Projetos e caixa", subtitle: "Posição e exposição de caixa por projeto (Política V1.1) e cobertura por fase (V1 sec.10)." },
       linhas.length
-        ? table({ caption: "Projetos TESTE", head: ["Código", "Projeto", "Contrato", "Recebido", "Compromissos", "Exposição", "Situação"], rows: linhas, align: ["", "", "r", "r", "r", "r", ""] })
-        : h("p", { class: "result-empty" }, "Nenhum projeto ainda. Crie o primeiro abaixo.")),
-    panel({ title: "Novo projeto TESTE" }, novo),
+        ? table({ caption: "Projetos", head: ["Código", "Projeto", "Contrato", "Recebido", "Compromissos", "Exposição", "Situação"], rows: linhas, align: ["", "", "r", "r", "r", "r", ""] })
+        : h("p", { class: "result-empty" }, "Nenhum projeto ainda. A empresa começa zerada: use \"+ Adicionar projeto\" aqui embaixo quando tiver um projeto para acompanhar.")),
+    panel({ title: "+ Adicionar projeto", subtitle: "Projeto em andamento ou que vai gerar entrada de dinheiro. Só preencha quando existir: o VEOS começa zerado." }, novo),
   );
 }
 

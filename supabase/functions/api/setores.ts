@@ -81,7 +81,7 @@ export async function rotearSetores(req: Request, partes: string[], eu: Membro) 
       const termo = sem(q.get("busca")).trim().slice(0, 80);
       const limite = Math.max(1, Math.min(500, Number(q.get("limite")) || 500));
       const [todos, tarefas, alertas] = await Promise.all([
-        servico(`/rest/v1/registros?setor_id=eq.${s.id}&ambiente=eq.TESTE${autor}${tipoF}${estadoF}&select=id,tipo,titulo,estado,responsavel,prazo,valor::text,dados,criado_em,atualizado_em&order=atualizado_em.desc&limit=500`),
+        servico(`/rest/v1/registros?setor_id=eq.${s.id}${autor}${tipoF}${estadoF}&select=id,tipo,titulo,estado,responsavel,prazo,valor::text,dados,criado_em,atualizado_em&order=atualizado_em.desc&limit=500`),
         servico(`/rest/v1/tarefas?setor_id=eq.${s.id}&estado=eq.aberta&select=id,titulo,papel,prazo,origem,responsavel,registro_id,criado_em&order=prazo.asc.nullslast&limit=300`),
         servico(`/rest/v1/alertas?setor_id=eq.${s.id}&estado=eq.ativo&select=id,sentinela,severidade,titulo,mensagem,fonte,registro_id,rascunhos,notificar,atualizado_em&order=atualizado_em.desc&limit=300`),
       ]);

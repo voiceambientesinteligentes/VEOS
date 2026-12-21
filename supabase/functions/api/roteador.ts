@@ -12,6 +12,8 @@ import { rotearNotificacoes } from "./notificacoes.ts";
 import { rotearConta } from "./conta.ts";
 import { rotearEntrevista } from "./entrevista.ts";
 import { rotearGestao } from "./gestao.ts";
+import { rotearTour } from "./tour.ts";
+import { rotearCadastros } from "./cadastros.ts";
 import { rotearProdutos } from "./produtos.ts";
 import { rotearDiretores } from "./diretores.ts";
 import { rotearCfo } from "./cfo.ts";
@@ -32,6 +34,8 @@ export async function rotearComMembro(req: Request, rota: string, eu: Membro) {
   if (partes[0] === "conta") return await rotearConta(req, partes, eu);
   if (partes[0] === "entrevista") return await rotearEntrevista(req, partes, eu);
   if (partes[0] === "gestao") return await rotearGestao(req, partes, eu);
+  if (partes[0] === "tour") return await rotearTour(req, partes, eu);
+  if (partes[0] === "cadastros") return await rotearCadastros(req, partes, eu);
   if (partes[0] === "mcp-remoto") return await rotearMcpRemoto(req, partes, eu);
   if (partes[0] === "produtos") return await rotearProdutos(req, partes, eu);
   if (partes[0] === "diretores") return await rotearDiretores(req, partes, eu);
