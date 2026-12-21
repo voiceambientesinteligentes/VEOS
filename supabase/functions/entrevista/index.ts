@@ -101,7 +101,7 @@ async function chamarFerramenta(nome: string, args: Record<string, unknown>, lin
   if (nome === "iniciar_entrevista") {
     const rs = await respostasAtuais();
     const p = progresso(rs);
-    const proximas = proximasPerguntas(rs, { quantidade: 2 });
+    const proximas = proximasPerguntas(rs, { quantidade: 2, plano: true });
     return texto(JSON.stringify({
       regras: REGRAS_ENTREVISTA,
       andamento: `${p.respondidas} de ${p.total} perguntas (${p.porcentagem}%)`,
@@ -117,7 +117,7 @@ async function chamarFerramenta(nome: string, args: Record<string, unknown>, lin
   if (nome === "proxima_pergunta") {
     const secao = typeof args.secao === "string" && ROTEIRO.some((s: { id: string }) => s.id === args.secao) ? args.secao : null;
     const rs = await respostasAtuais();
-    const proximas = proximasPerguntas(rs, { secao, quantidade: Number(args.quantidade) || 2 });
+    const proximas = proximasPerguntas(rs, { secao, quantidade: Number(args.quantidade) || 2, plano: true });
     const p = progresso(rs);
     const intro = secao ? ROTEIRO.find((s: { id: string }) => s.id === secao)?.intro : null;
     const blocos = andamentoDosBlocos(rs);

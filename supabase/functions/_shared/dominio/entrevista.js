@@ -277,12 +277,12 @@ export function progresso(respostas = []) {
 }
 
 /** Proximas perguntas ainda sem resposta, na ordem do roteiro (opcionalmente de uma secao). */
-export function proximasPerguntas(respostas = [], { secao = null, quantidade = 2 } = {}) {
+export function proximasPerguntas(respostas = [], { secao = null, quantidade = 2, plano = false } = {}) {
   const feitas = new Set(respostas.map((r) => r.pergunta_id));
   const n = Math.max(1, Math.min(5, Number(quantidade) || 2));
   const ordem = new Map(PLANO_DE_HOJE.flatMap((b, bi) => b.ids.map((id, i) => [id, bi * 1000 + i])));
   const lista = TODAS.filter((p) => !feitas.has(p.id) && (!secao || p.secao === secao))
-    .sort((a, b) => (ordem.get(a.id) ?? 99999) - (ordem.get(b.id) ?? 99999));
+    .sort((a, b) => (plano ? (ordem.get(a.id) ?? 99999) - (ordem.get(b.id) ?? 99999) : 0)); // ordem do PLANO DE HOJE só quando pedido (MCP); senão, ordem do roteiro
   return lista.slice(0, n).map((p) => ({ id: p.id, bloco: PLANO_DE_HOJE.find((b) => b.ids.includes(p.id))?.titulo ?? null, secao: p.secao, secao_titulo: ROTEIRO.find((s) => s.id === p.secao).titulo, pergunta: p.pergunta, por_que: p.por_que, obrigatoria: p.obrigatoria }));
 }
 
