@@ -10,6 +10,7 @@
 // deno-lint-ignore-file no-explicit-any
 import { servico } from "../banco.ts";
 import { licoesDoSetor } from "./licoes.ts";
+import { minimizar, minimizarTexto } from "./minimizar.ts";
 import { apenasGratuitos, type Provedor, responderComFallback } from "./provedores.ts";
 import { conferirValores, limparMarkdown, montarSistema, numerosDe, rodapeConferencia, termosDaPergunta } from "./texto.ts";
 import { levantamentoPrevio, perguntaDeDados, REFAZER_COM_FERRAMENTA, REFAZER_EXECUTANDO } from "./texto.ts";
@@ -131,7 +132,7 @@ export async function responderPergunta(perguntaId: string) {
         const turnos = await servico(`/rest/v1/perguntas_diretores?or=(id.eq.${eu0.conversa_id},conversa_id.eq.${eu0.conversa_id})&criada_em=lt.${encodeURIComponent(eu0.criada_em)}&estado=eq.respondida&select=pergunta,criada_em,respostas:respostas_diretores(resposta,id)&order=criada_em.desc&limit=6`);
         historico = turnos.reverse().map((x: any) => {
           const resp = (x.respostas ?? []).sort((a: any, b: any) => b.id - a.id)[0]?.resposta ?? "(sem resposta)";
-          return `${autor?.nome ?? "Pessoa"}: ${x.pergunta}\nVocê (${dir.diretor.nome}): ${String(resp).replace(/\n\nConferência automática do VEOS:[\s\S]*$/, "").slice(0, 1800)}`;
+          return `${gratuito ? "Pessoa" : autor?.nome ?? "Pessoa"}: ${minimizarTexto(String(x.pergunta))}\nVocê (${dir.diretor.nome}): ${String(resp).replace(/\n\nConferência automática do VEOS:[\s\S]*$/, "").slice(0, 1800)}`;
         }).join("\n\n");
       }
     } catch (e) {
@@ -141,7 +142,7 @@ export async function responderPergunta(perguntaId: string) {
     const curta = reservada.pergunta.trim().split(/\s+/).length <= 10;
     const execucao = pedidoDeAcao(reservada.pergunta) || (curta && /\b(FEITO|PARA CONFIRMAR)\b/.test(historico.slice(-2500)) && /\b(sim|pode|faça|faca|isso|ok|segue|continue|manda|cadastra|prepara)\b/i.test(reservada.pergunta));
     const membro = await membroDoPedido(reservada.autor).catch(() => null);
-    const sistema = montarSistema({ diretor: dir.diretor, setorNome: dir.setorNome, hoje: hojeBR(), quem: `${autor?.nome ?? "membro"} (papel: ${ctx.papel})`, gratuito, procedimentos: procedimentosDoSetor(ctx.setor), execucao }) + (await licoesDoSetor(ctx.setor));
+    const sistema = montarSistema({ diretor: dir.diretor, setorNome: dir.setorNome, hoje: hojeBR(), quem: gratuito ? `membro (papel: ${ctx.papel})` : `${autor?.nome ?? "membro"} (papel: ${ctx.papel})`, gratuito, procedimentos: procedimentosDoSetor(ctx.setor), execucao }) + (await licoesDoSetor(ctx.setor));
     const pergunta = `${historico ? `CONVERSA ATÉ AQUI (continue a mesma conversa: responda à mensagem nova considerando o que já foi dito; não repita o que já explicou; se a mensagem for curta, como "e isso?" ou "detalhe o item 2", ela se refere ao que veio antes):\n${historico}\n\n` : ""}${historico ? "MENSAGEM NOVA" : execucao ? "PEDIDO" : "PERGUNTA"} (feita no VEOS em ${new Date(reservada.criada_em).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}${reservada.contexto ? `; referência: ${reservada.contexto}` : ""}):\n${reservada.pergunta}\n\nPRECEDENTES JÁ CONSULTADOS (termos: ${termos}):\n${resumoPrec}\n\n${execucao
       ? "LEMBRE: EXECUTE o pedido com as ferramentas de ação (procure antes de criar; e-mail = preparar_email, a pessoa confirma o envio). Nada de inventar contato ou número. No fim: FEITO / PARA CONFIRMAR / LACUNAS."
       : "LEMBRE: número (percentual, valor, quantidade) só se vier de uma ferramenta chamada nesta resposta ou do histórico acima; para falar de vendas, funil, clientes ou caixa, CHAME a ferramenta antes. Sem dado, escreva LACUNA."}`;
@@ -157,7 +158,7 @@ export async function responderPergunta(perguntaId: string) {
       sistema, pergunta: perg, ferramentas,
       maxPassos: execucao ? 10 : 8, prazo, limite,
       executar: async (c) => {
-        const out = ehAcao(c.nome) ? await executarAcao(c.nome, c.args, { membro, perguntaId }) : await executarFerramenta(c.nome, c.args, ctx);
+        const out = minimizar(ehAcao(c.nome) ? await executarAcao(c.nome, c.args, { membro, perguntaId }) : await executarFerramenta(c.nome, c.args, ctx)) as any;
         if (ehAcao(c.nome)) fonteDaAcao(ctx, c.nome, c.args, out);
         resultados.push(out);
         coletados.push({ nome: c.nome, args: c.args, texto: JSON.stringify(out).slice(0, 6000) });

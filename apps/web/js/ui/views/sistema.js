@@ -12,7 +12,26 @@ const STATUS_CRON = { succeeded: ["Ok", "ok"], failed: ["Falhou", "risk"], runni
 
 const DIRETOR = { direcao: "CEO", financas: "CFO", operacoes: "COO", tecnologia: "CIO", marketing: "CMO", vendas: "CSO", secretaria: "SEC", pessoas: "CHRO", posvenda: "CXO" };
 const VEREDITO_TOM = { OK: ["Conforme", "ok"], ATENCAO: ["Atenção", "warn"], CRITICO: ["Crítico", "risk"], SEM_DADOS: ["Sem dados", "neutral"] };
+const RADAR_DO_PARECER = { OK: "nenhum alerta", SEM_DADOS: "nenhum alerta (vira pedido de complementação)", ATENCAO: "alerta MÉDIO", CRITICO: "alerta ALTO" };
 const nTokens = (v) => Number(v ?? 0).toLocaleString("pt-BR");
+
+const EVENTOS_AGENTES = ["*", "orcamento.criado", "pedido.criado", "compra.criada", "cliente.criado", "contrato_suporte.criado", "email.problema"];
+const MODO_ROTULO = { ativo: "Ativo (opina e gera alerta)", observacao: "Só observação (opina, sem alerta)", pausado: "Pausado (não acorda)" };
+
+/** Controle por setor e evento: pausar, reativar ou deixar só em observação. Tudo fica na trilha. */
+function controleDosAgentes(ag, agir, saida) {
+  if (!ag.controle && ag.controle !== null) return null;
+  if (ag.controle === null) return h("p", { class: "field-hint" }, "Controle por setor e evento: disponível depois que a migração dos agentes (20261222100000) for aplicada. Hoje todos os diretores estão ativos.");
+  const setor = h("select", { class: "select" }, ...Object.entries(DIRETOR).map(([id, sigla]) => h("option", { value: id }, `${sigla} (${id})`)));
+  const evento = h("select", { class: "select" }, ...EVENTOS_AGENTES.map((e) => h("option", { value: e }, e === "*" ? "todos os eventos" : e)));
+  const modo = h("select", { class: "select" }, ...Object.entries(MODO_ROTULO).map(([v, t]) => h("option", { value: v }, t)));
+  const motivo = h("input", { class: "input", type: "text", maxlength: "300", autocomplete: "off", placeholder: "Motivo (opcional)" });
+  const aplicar = h("button", { class: "btn btn-ghost", type: "button" }, "Aplicar");
+  agir(aplicar, async () => { await api.sistemaAgenteControle({ setor_id: setor.value, evento_tipo: evento.value, modo: modo.value, motivo: motivo.value }); });
+  return h("div", { class: "stack-s" }, h("h3", null, `Controle dos agentes (${ag.controle.filter((c) => c.modo !== "ativo").length} fora do modo ativo)`),
+    ag.controle.length ? h("ul", { class: "list-plain" }, ag.controle.map((c) => h("li", null, `${DIRETOR[c.setor_id] ?? c.setor_id} · ${c.evento_tipo === "*" ? "todos os eventos" : c.evento_tipo}: ${MODO_ROTULO[c.modo] ?? c.modo}${c.motivo ? ` — ${c.motivo}` : ""}`))) : h("p", { class: "result-empty" }, "Todos os diretores estão ativos."),
+    h("div", { class: "row" }, setor, evento, modo), motivo, aplicar);
+}
 
 /** Diretores-agentes de IA: tokens por diretor, pareceres com retorno (útil / errado / alarme falso) e lições. */
 function painelAgentes(ag, recarregar) {
@@ -55,10 +74,21 @@ function painelAgentes(ag, recarregar) {
         const [r, tom] = VEREDITO_TOM[p.veredito] ?? [p.veredito, "neutral"];
         return h("details", { class: "method" },
           h("summary", null, `${formatDateTime(p.criado_em)} · ${DIRETOR[p.setor_id] ?? p.setor_id} · ${p.evento?.tipo ?? ""} ${p.evento?.dados?.numero ?? p.evento?.dados?.codigo ?? ""} · `, stamp(r, tom), p.retornos?.length ? ` · ${rot[p.retornos[0].avaliacao]}` : ""),
-          h("p", { class: "field-hint" }, `${p.motor ?? ""} · ${nTokens((p.uso?.entrada ?? 0) + (p.uso?.saida ?? 0))} tokens · opinião de IA, não decisão`),
+          h("p", { class: "field-hint" }, `${p.motor ?? ""} · ${nTokens((p.uso?.entrada ?? 0) + (p.uso?.saida ?? 0))} tokens · opinião de IA, não decisão${p.ambiente && p.ambiente !== "producao" ? ` · ambiente: ${p.ambiente}` : ""}${p.modo === "observacao" ? " · só observação (sem alerta)" : ""}`),
+          h("p", { class: "field-hint" }, `Gravidade do parecer: ${r}. No Radar vira: ${RADAR_DO_PARECER[p.veredito] ?? "nenhum alerta"} (são escalas diferentes: o parecer é a opinião do diretor; o Radar é a fila de atenção do setor).`),
+          p.evidencia?.requer_revisao ? h("p", { class: "notice notice-warn" }, `Conclusão bloqueada para revisão: ${(p.evidencia.motivos_de_ajuste ?? []).join("; ")}`) : null,
+          p.evidencia ? h("details", { class: "method" }, h("summary", null, "Evidência (como chegou a este parecer)"),
+            h("ul", { class: "list-plain stack-s" },
+              h("li", null, `Regra: ${p.evidencia.regra_versao} · diretor: ${DIRETOR[p.evidencia.diretor] ?? p.evidencia.diretor}`),
+              h("li", null, `Consultou: ${(p.evidencia.campos_utilizados ?? []).join(", ") || "nada"}`),
+              h("li", null, `Cálculo reproduzível com: ${(p.evidencia.calculo_reproduzivel ?? []).join(", ") || "nada"}`),
+              p.evidencia.lacunas?.length ? h("li", null, `Lacunas: ${p.evidencia.lacunas.join(" · ")}`) : null,
+              p.evidencia.risco || p.evidencia.acao_sugerida ? h("li", null, `Risco: ${p.evidencia.risco ?? "—"} · ação sugerida: ${p.evidencia.acao_sugerida ?? "—"} · responsável: ${p.evidencia.responsavel_sugerido ?? "—"} · prazo: ${p.evidencia.prazo_sugerido ?? "—"}`) : null,
+              h("li", null, `Decisão humana: ${p.evidencia.separacao?.decisao_humana ?? "—"}`))) : null,
           h("pre", { class: "texto-pre" }, p.texto), retornoDe(p));
       }))
       : h("p", { class: "result-empty" }, "Nenhum parecer ainda: o próximo orçamento ou pedido novo acorda os diretores."),
+    controleDosAgentes(ag, agir, saida),
     h("div", { class: "stack-s" }, h("h3", null, `Lições para os diretores (${propostas.length} esperando sua decisão, ${aprovadas.length} valendo)`),
       propostas.length
         ? h("ul", { class: "list-plain stack-s" }, propostas.map((l) => {

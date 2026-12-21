@@ -37,7 +37,9 @@ jobs:
         run: node scripts/testar-telas.mjs
 
   online:
-    if: (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    # workflow_run so vale se a publicacao terminou com SUCESSO (o job "conferir" de publicar-site reprova a execucao
+    # quando a validacao ou a implantacao foi cancelada, pulada ou falhou) e foi na main. Ver docs/PUBLICACAO_E_VERIFICACOES.md.
+    if: (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main') || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     # fixo em 24.04: o runner ubuntu-latest migrou para 26.04 em 19/10/2026 e o Playwright 1.55
     # ainda nao instala o Chromium nela (04/11, achado ao rodar o CI deste commit)
     runs-on: ubuntu-24.04
@@ -45,10 +47,23 @@ jobs:
     env:
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
     steps:
+      # Testa exatamente o commit que foi publicado (e nao o que for o HEAD da main quando o job comecar).
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Conferir que o site no ar e a versao deste commit
+        if: github.event_name == 'workflow_run'
+        run: |
+          ESPERADO=$(git rev-parse HEAD)
+          VISTO=$(curl -fsS --max-time 30 "https://voiceambientesinteligentes.github.io/VEOS/versao.txt?c=$ESPERADO" | tr -d '[:space:]' || true)
+          echo "publicado='$VISTO' esperado='$ESPERADO'"
+          if [ "$VISTO" != "$ESPERADO" ]; then
+            echo "::error::O site no ar nao e a versao $ESPERADO (outra publicacao pode ter entrado). Teste online nao vale como prova desta versao."
+            exit 1
+          fi
       - name: Conferir segredo
         id: seg
         run: |

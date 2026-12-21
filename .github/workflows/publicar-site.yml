@@ -1,5 +1,14 @@
 # Publica o portal (dist/) no GitHub Pages a cada push em main (Pages ativado em 30/09). Gratuito e sem limite de
 # creditos (a Netlify pausou as publicacoes do plano gratuito). Build sem dependencias.
+#
+# Desenho em tres etapas, todas amarradas ao MESMO commit (github.sha). Ver docs/PUBLICACAO_E_VERIFICACOES.md.
+#  1) validar   : verificacoes OFFLINE (catalogo + suites locais, as mesmas do job "local" de testes.yml).
+#  2) implantar : so roda se "validar" terminou com SUCESSO para este mesmo SHA (cancelado/pulado/falho nao vale).
+#  3) conferir  : confirma que o site publicado serve este SHA (dist/versao.txt) e age como portao final: se a
+#                 implantacao foi pulada ou falhou, este job falha e a execucao NAO fica "success" (assim os
+#                 testes online de testes.yml, disparados por workflow_run, nao rodam contra um site velho).
+# Os testes ONLINE (precisam do site no ar) continuam em testes.yml, depois desta execucao: nao ha dependencia circular.
+# ATENCAO: os passos de "validar" duplicam o job "local" de testes.yml. Se um mudar, mude o outro.
 name: publicar-site
 on:
   push:
@@ -8,27 +17,88 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
-  publicar:
+  validar:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      sha: ${{ steps.versao.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - id: versao
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: node scripts/gerar-catalogo.mjs --verificar
+      - run: npm test
+      - name: Telas simuladas (computador e celular)
+        run: node scripts/testar-telas.mjs
+
+  implantar:
+    needs: validar
+    # Sem always(): se "validar" nao terminou com sucesso, este job e pulado. A condicao abaixo ainda exige
+    # ramo main e que a validacao tenha sido feita exatamente no commit que esta sendo publicado.
+    if: needs.validar.result == 'success' && github.ref == 'refs/heads/main' && needs.validar.outputs.sha == github.sha
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 24
       - run: node scripts/build-web.mjs
       - run: node scripts/gerar-catalogo.mjs --verificar
+      - name: Marcar a versao publicada
+        run: printf '%s\n' "${{ github.sha }}" > dist/versao.txt
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
       - id: deploy
         uses: actions/deploy-pages@v4
+
+  conferir:
+    needs: [validar, implantar]
+    # always(): precisa rodar mesmo quando as anteriores falham ou sao puladas, para reprovar a execucao.
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Exigir validacao e implantacao com sucesso neste commit
+        env:
+          VALIDAR: ${{ needs.validar.result }}
+          IMPLANTAR: ${{ needs.implantar.result }}
+        run: |
+          echo "validar=$VALIDAR implantar=$IMPLANTAR"
+          if [ "$VALIDAR" != "success" ] || [ "$IMPLANTAR" != "success" ]; then
+            echo "::error::Publicacao sem prova: validar=$VALIDAR implantar=$IMPLANTAR (cancelado, pulado ou falho nao conta)."
+            exit 1
+          fi
+      - name: Conferir que o site no ar serve este commit
+        run: |
+          URL="https://voiceambientesinteligentes.github.io/VEOS/versao.txt"
+          for tentativa in 1 2 3 4 5 6; do
+            VISTO=$(curl -fsS --max-time 30 "$URL?c=$GITHUB_SHA-$tentativa" | tr -d '[:space:]' || true)
+            echo "tentativa $tentativa: publicado='$VISTO' esperado='$GITHUB_SHA'"
+            if [ "$VISTO" = "$GITHUB_SHA" ]; then exit 0; fi
+            sleep 20
+          done
+          echo "::error::O site publicado nao serve o commit $GITHUB_SHA."
+          exit 1

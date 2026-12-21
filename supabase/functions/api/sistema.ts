@@ -67,9 +67,12 @@ export async function rotearSistema(req: Request, partes: string[], eu: Membro) 
   if (req.method === "GET" && a === "agentes") {
     // diretores-agentes de IA: tokens por diretor (30 dias) e os ultimos pareceres que deram sozinhos
     if (!["direcao", "tecnologia"].includes(eu.papel)) throw new HttpError(403, "somente direção e tecnologia");
+    const controle = await servico("/rest/v1/agentes_controle?select=setor_id,evento_tipo,modo,motivo,alterado_em&order=setor_id").catch(() => null); // null = migração ainda não aplicada
     const [uso, pareceres, fila, licoes, retornos] = await Promise.all([
       servico("/rest/v1/ia_uso_por_diretor?select=*&order=tokens_total.desc"),
-      servico("/rest/v1/pareceres_agentes?select=id,setor_id,veredito,texto,motor,uso,criado_em,evento:eventos_negocio(tipo,dados),retornos:pareceres_feedback(avaliacao,motivo)&order=criado_em.desc&limit=15"),
+      // colunas novas (evidencia, modo, ambiente) só existem depois da migração 20261222100000: sem ela, volta ao select antigo
+      servico("/rest/v1/pareceres_agentes?select=id,setor_id,veredito,texto,motor,uso,criado_em,modo,ambiente,evidencia,evento:eventos_negocio(tipo,dados),retornos:pareceres_feedback(avaliacao,motivo)&order=criado_em.desc&limit=15")
+        .catch(() => servico("/rest/v1/pareceres_agentes?select=id,setor_id,veredito,texto,motor,uso,criado_em,evento:eventos_negocio(tipo,dados),retornos:pareceres_feedback(avaliacao,motivo)&order=criado_em.desc&limit=15")),
       servico("/rest/v1/eventos_negocio?select=estado&criado_em=gte." + encodeURIComponent(new Date(Date.now() - 7 * 864e5).toISOString())),
       servico("/rest/v1/licoes_agentes?select=id,setor_id,texto,origem,estado,criado_em&estado=in.(proposta,aprovada)&order=criado_em.desc&limit=40"),
       servico("/rest/v1/pareceres_feedback?select=avaliacao,parecer:pareceres_agentes(setor_id)&limit=2000"),
@@ -78,7 +81,7 @@ export async function rotearSistema(req: Request, partes: string[], eu: Membro) 
     for (const r of retornos) { const st = r.parecer?.setor_id ?? "?"; (retorno_por_setor[st] ??= {})[r.avaliacao] = (retorno_por_setor[st][r.avaliacao] ?? 0) + 1; }
     const eventos = { pendente: 0, processando: 0, feito: 0, falhou: 0 } as Record<string, number>;
     for (const e of fila) eventos[e.estado] = (eventos[e.estado] ?? 0) + 1;
-    return { uso, pareceres, eventos_7d: eventos, licoes, retorno_por_setor };
+    return { uso, pareceres, eventos_7d: eventos, licoes, retorno_por_setor, controle };
   }
   if (eu.papel !== "direcao") throw new HttpError(403, "somente a direção");
   const post = req.method === "POST";
@@ -101,6 +104,19 @@ export async function rotearSistema(req: Request, partes: string[], eu: Membro) 
         licao = true;
       }
       return { ok: true, licao_proposta: licao };
+    }
+    if (b === "controle" && !c) {
+      // pausar, reativar ou deixar em observação (parecer sem alerta) por setor e evento; fica na trilha
+      const setor = String(corpo.setor_id ?? ""), evento = String(corpo.evento_tipo ?? "*"), modo = String(corpo.modo ?? "");
+      if (!(CATALOGO as { id: string }[]).some((x) => x.id === setor)) throw new HttpError(400, "setor inválido");
+      if (!/^([a-z_]+\.[a-z_]+|\*)$/.test(evento)) throw new HttpError(400, "evento inválido");
+      if (!["ativo", "observacao", "pausado"].includes(modo)) throw new HttpError(400, "modo inválido (ativo, observacao ou pausado)");
+      const motivo = txt(corpo.motivo, 300);
+      let antes: { modo: string }[] = [];
+      try { antes = await servico(`/rest/v1/agentes_controle?setor_id=eq.${setor}&evento_tipo=eq.${encodeURIComponent(evento)}&select=modo`); } catch { throw new HttpError(409, "migração dos agentes ainda não aplicada neste ambiente (20261222100000)"); }
+      await servico("/rest/v1/agentes_controle?on_conflict=setor_id,evento_tipo", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ setor_id: setor, evento_tipo: evento, modo, motivo, alterado_por: eu.user_id, alterado_em: new Date().toISOString() }) });
+      await servico("/rest/v1/agentes_controle_historico", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ setor_id: setor, evento_tipo: evento, de_modo: antes[0]?.modo ?? "ativo", para_modo: modo, motivo, por: eu.user_id }) });
+      return { ok: true };
     }
     if (b === "licoes" && !c) {
       const setor = String(corpo.setor_id ?? "");

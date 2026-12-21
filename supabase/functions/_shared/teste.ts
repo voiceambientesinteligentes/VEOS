@@ -23,3 +23,21 @@ export async function filtroAutor(eu: Pick<Membro, "email">, coluna = "criado_po
   if (!ids.length) return ehTeste(eu) ? `&${coluna}=is.null` : "";
   return `&${coluna}=${ehTeste(eu) ? "in" : "not.in"}.(${ids.join(",")})`;
 }
+
+// ---- Variante ESTRITA (22/12/2026): se o classificador falhar, sinaliza indisponibilidade em vez de misturar bases.
+// `idsTeste()` acima engole a falha e devolve lista vazia (o usuario real passaria a ver dados de teste). Os fluxos novos e os
+// relatorios devem usar a variante estrita; trocar o padrao dos fluxos existentes faz parte da retomada da secao 5 (ADIADO-SECAO-5).
+export class ClassificadorIndisponivel extends Error {
+  constructor() {
+    super("classificador de dados de teste indisponivel: nao e seguro separar dados reais de simulacao agora");
+  }
+}
+let cacheEstrito: { em: number; ids: string[] } | null = null;
+export async function idsTesteEstrito(): Promise<string[]> {
+  if (cacheEstrito && Date.now() - cacheEstrito.em < 300_000) return cacheEstrito.ids;
+  const r = await servico("/rest/v1/rpc/usuarios_teste", { method: "POST", body: "{}" }).catch(() => undefined);
+  if (!Array.isArray(r)) throw new ClassificadorIndisponivel();
+  const ids = r.map((x: unknown) => (typeof x === "string" ? x : (x as Record<string, string>)?.usuarios_teste)).filter(Boolean) as string[];
+  cacheEstrito = { em: Date.now(), ids };
+  return ids;
+}

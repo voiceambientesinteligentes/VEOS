@@ -34,6 +34,7 @@ export type Fonte = { titulo: string; natureza: string; url?: string | null };
 export type Contexto = {
   usuario: string;
   papel: string;
+  agente?: boolean; // execução automática (parecer por evento): filtra o que é reservado a outros setores
   setor: string;
   perguntaId: string;
   fontes: Map<string, Fonte>;
@@ -207,6 +208,20 @@ async function custosDoCatalogo(ctx: Contexto, itemIds: string[], par: any) {
   return porItem;
 }
 
+// Agente automático (parecer por evento) usa a identidade técnica da direção só para a consulta registrada; o que a
+// regra da Biblioteca reserva a outros setores NÃO chega ao diretor: mesma regra de bib_pode_ver, aplicada pelo SETOR do agente.
+async function registrosPermitidosAoSetor(ctx: Contexto, codigos: string[]): Promise<Set<string>> {
+  if (!codigos.length) return new Set();
+  if (!ctx.agente || ctx.setor === "direcao") return new Set(codigos);
+  const rs: any[] = await servico(`/rest/v1/biblioteca_registros?codigo=in.(${codigos.map((c) => encodeURIComponent(c)).join(",")})&select=codigo,restrito,setores`);
+  const ok = new Set<string>();
+  for (const r of rs) {
+    const setores: string[] = r.setores ?? [];
+    if (setores.includes(ctx.setor) || (!r.restrito && !setores.some((x) => x === "financas" || x === "pessoas"))) ok.add(r.codigo);
+  }
+  return ok;
+}
+
 // ---------------------------------------------------------------- ferramentas
 const FERRAMENTAS: Ferramenta[] = [
   {
@@ -244,6 +259,8 @@ const FERRAMENTAS: Ferramenta[] = [
     parametros: obj({ termos: str("palavras-chave") }, ["termos"]),
     async executar(a, ctx) {
       const r = await rpc("bib_consultar", { p: { usuario: ctx.usuario, termos: String(a.termos ?? "").slice(0, 200), setor: ctx.setor, contexto: "ia:diretor", referencia: `pergunta:${ctx.perguntaId}` } });
+      const liberados = await registrosPermitidosAoSetor(ctx, (r.considerados ?? []).map((c: any) => String(c.codigo)));
+      r.considerados = (r.considerados ?? []).filter((c: any) => liberados.has(String(c.codigo)));
       for (const c of r.considerados ?? []) ctx.bib.set(c.codigo, { titulo: c.titulo, tipo: c.tipo, estado: c.estado });
       return { considerados: (r.considerados ?? []).map((c: any) => ({ codigo: c.codigo, tipo: c.tipo, estado: c.estado, titulo: c.titulo, vale_como_regra: c.aplicavel, motivo: c.motivo })), conflitos: r.conflitos, faltantes: r.faltantes };
     },
@@ -258,7 +275,7 @@ const FERRAMENTAS: Ferramenta[] = [
       const r = await servico(`/rest/v1/biblioteca_registros?codigo=eq.${cod}&select=id,codigo,tipo,estado,titulo,conteudo,versao,autoridade,vigente_desde,valido_ate`);
       if (!r?.length) return { erro: `${cod} não existe` };
       const ok = await rpc("bib_pode_ver", { p_usuario: ctx.usuario, p_registro: r[0].id });
-      if (!ok) return { erro: `${cod} é restrito para quem perguntou` };
+      if (!ok || !(await registrosPermitidosAoSetor(ctx, [cod])).has(cod)) return { erro: `sem acesso: ${cod} é restrito para quem perguntou` };
       const { id: _id, ...reg } = r[0];
       ctx.bib.set(cod, { titulo: reg.titulo, tipo: reg.tipo, estado: reg.estado });
       return { ...reg, conteudo: String(reg.conteudo ?? "").slice(0, 6000) };
@@ -877,6 +894,22 @@ const FERRAMENTAS: Ferramenta[] = [
         agendamentos_com_falha: (s.agendamentos ?? []).filter((j: any) => !j.ativo || j.falhas_24h > 0).map((j: any) => ({ nome: j.nome, ativo: j.ativo, falhas_24h: j.falhas_24h })),
         http_6h: s.http_6h, emails_ultimos_7_dias: contagem,
       };
+    },
+  },
+  {
+    nome: "entregabilidade_de_email",
+    setores: ["marketing", "tecnologia", "direcao"],
+    descricao: "Entregabilidade dos e-mails enviados pela VOICE nos últimos 7 dias: quantos foram entregues, abertos, clicados, voltaram, foram para spam ou pediram descadastro, e as taxas. Só estes indicadores de comunicação (não traz a saúde técnica do sistema nem nomes ou endereços).",
+    parametros: obj({}),
+    async executar(_a, ctx) {
+      const desde = new Date(Date.now() - 7 * 864e5).toISOString();
+      const ev: any[] = await servico(`/rest/v1/email_eventos?select=evento&recebido_em=gte.${encodeURIComponent(desde)}&limit=5000`);
+      const n: Record<string, number> = {};
+      for (const e of ev) n[e.evento] = (n[e.evento] ?? 0) + 1;
+      const entregues = n.entregue ?? 0;
+      const taxa = (x: number) => (entregues > 0 ? r2((x / entregues) * 100) : null);
+      fonte(ctx, "Avisos de entrega de e-mail da Brevo (últimos 7 dias)", "dado");
+      return { periodo: "últimos 7 dias", eventos: n, total_de_avisos: ev.length, taxa_voltou_pct: taxa((n.voltou ?? 0) + (n.bloqueado ?? 0)), taxa_spam_pct: taxa(n.spam ?? 0), taxa_descadastro_pct: taxa(n.descadastro ?? 0), parcial: ev.length >= 5000 ? true : undefined, referencia: "Gmail/Yahoo pedem spam abaixo de 0,3% (ideal abaixo de 0,1%)" };
     },
   },
   {

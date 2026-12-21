@@ -65,3 +65,43 @@ test("as ferramentas citadas nos manuais existem no motor do setor", () => {
   const cfo = procedimentosDoSetor("financas");
   assert.ok(cfo.some((p) => p.startsWith("Quanto devo cobrar por este projeto?") && p.includes("simular_correcao_orcamento")));
 });
+
+// ---- Cobertura ampliada (22/12/2026): a UNIÃO dos nove conjuntos de ferramentas, não só Finanças.
+const SETORES = ["direcao", "financas", "vendas", "marketing", "operacoes", "tecnologia", "posvenda", "pessoas", "secretaria"];
+
+test("a união das ferramentas dos nove setores tem nome único, descrição, esquema válido e nome amigável", () => {
+  const uniao = new Map<string, ReturnType<typeof ferramentasDoSetor>[number]>();
+  for (const s of SETORES) for (const f of ferramentasDoSetor(s)) uniao.set(f.nome, f);
+  assert.ok(uniao.size >= 35, `esperava ao menos 35 ferramentas na união, achei ${uniao.size}`);
+  for (const f of uniao.values()) {
+    assert.match(f.nome, /^[a-z][a-z0-9_]{2,40}$/);
+    assert.ok(f.descricao.length > 20, f.nome);
+    validarEsquema(f.parametros as unknown as Record<string, unknown>, f.nome);
+    assert.ok(FERRAMENTA[f.nome], `sem nome amigável: ${f.nome}`);
+  }
+  // o mapa da tela não guarda nomes de ferramentas que não existem mais
+  for (const nome of Object.keys(FERRAMENTA)) assert.ok(uniao.has(nome), `nome amigável órfão: ${nome}`);
+});
+
+test("permissões por setor: cada ferramenta de leitura nova só chega a quem deve", () => {
+  const tem = (setor: string, nome: string) => ferramentasDoSetor(setor).some((f) => f.nome === nome);
+  // todos recebem o manual, os precedentes, o conhecimento sênior e a entrevista da empresa
+  for (const s of SETORES) for (const n of ["manual_do_diretor", "consultar_precedentes", "conhecimento_senior", "entrevista_da_empresa"]) assert.ok(tem(s, n), `${s} sem ${n}`);
+  // saúde técnica do sistema: só Tecnologia e Direção (o CMO usa a leitura limitada de entregabilidade)
+  for (const s of SETORES) assert.equal(tem(s, "saude_do_sistema"), ["tecnologia", "direcao"].includes(s), `saude_do_sistema em ${s}`);
+  for (const s of SETORES) assert.equal(tem(s, "entregabilidade_de_email"), ["marketing", "tecnologia", "direcao"].includes(s), `entregabilidade_de_email em ${s}`);
+  // orçamento do VEOS: Finanças, Direção, Operações e Comercial; Marketing não
+  for (const s of SETORES) assert.equal(tem(s, "orcamento_do_veos"), ["financas", "direcao", "operacoes", "vendas"].includes(s), `orcamento_do_veos em ${s}`);
+  // ferramentas financeiras seguem restritas a Finanças e Direção
+  for (const s of SETORES) assert.equal(tem(s, "analisar_orcamento"), ["financas", "direcao"].includes(s), `analisar_orcamento em ${s}`);
+});
+
+test("manuais de todos os nove setores só citam ferramentas que o setor realmente recebe", () => {
+  for (const setor of SETORES) {
+    const m = JSON.parse(readFileSync(`setores/manuais/${setor}.json`, "utf8"));
+    const existem = new Set(ferramentasDoSetor(setor).map((f) => f.nome));
+    for (const p of m.procedimentos) for (const f of p.ferramentas_veos ?? []) assert.ok(existem.has(f), `${setor}: "${p.pedido}" cita ${f}`);
+    // gatilhos do conhecimento sênior: ferramentas sugeridas que não existem para o setor são lacuna de documentação
+    for (const g of m.conhecimento?.gatilhos_do_agente ?? []) for (const f of g.ferramentas_sugeridas ?? []) if (!existem.has(f)) console.warn(`AVISO ${setor}/${g.evento}: ferramenta sugerida sem acesso: ${f}`);
+  }
+});

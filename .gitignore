@@ -19,3 +19,7 @@ node_modules/
 04 - PADROES/
 *Politica de Saude Financeira*.md
 dist/
+
+# conteudo sensivel (Biblioteca, decisoes): nunca no repositorio publico
+docs/privado/
+backup/
