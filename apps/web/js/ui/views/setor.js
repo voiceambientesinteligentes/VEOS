@@ -4,12 +4,14 @@
 import { api } from "../../data/api.js";
 import { formatBRL, formatDate } from "../../domain/format.js";
 import { cartaoAlerta, descreverSentinela, formularioRegistro, linhaTarefa, nomePapel, setorPorId, SEV_ROTULO, SEV_TOM } from "../componentes.js";
-import { clear, errorNotice, h, panel, stamp, table, testTag } from "../dom.js";
+import { clear, errorNotice, h, panel, stamp, table } from "../dom.js";
 import { painelEquipeSetor } from "./estrutura.js";
 import { calcularIndicadoresSetor } from "../../domain/indicadores_setor.js";
 import { linhaHistorico } from "../../domain/historico.js";
 import { carregarManual, painelManual } from "./manual.js";
 
+// A empresa usa dados reais: o selo TESTE so existe para os robos de teste (nao aparece na tela do dia a dia).
+const testTag = () => null;
 const ABAS = [["painel", "Painel"], ["registros", "Registros"], ["processos", "Processos"], ["equipe", "Equipe"], ["rotinas", "Rotinas"], ["regras", "Regras vivas"], ["diretor", "Diretor"], ["manual", "Manual"], ["modelos", "Modelos"]];
 const statusTag = (s) => stamp(s === "POLITICA" ? "Política oficial" : "Proposta", s === "POLITICA" ? "live" : "neutral");
 

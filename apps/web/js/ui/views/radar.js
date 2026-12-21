@@ -4,9 +4,11 @@ import { api } from "../../data/api.js";
 import { CATALOGO } from "../../data/catalogo.js";
 import { formatDateTime } from "../../domain/format.js";
 import { cartaoAlerta, linhaTarefa, SEV_ROTULO, SEV_TOM } from "../componentes.js";
-import { clear, errorNotice, h, panel, stamp, testTag } from "../dom.js";
+import { clear, errorNotice, h, panel, stamp } from "../dom.js";
 import { painelResumoDia } from "./mensagens.js";
 
+// A empresa usa dados reais: o selo TESTE so existe para os robos de teste (nao aparece na tela do dia a dia).
+const testTag = () => null;
 const ORDEM_SEV = ["CRITICO", "ALTO", "MEDIO", "INFO"];
 
 export async function telaRadar(root, signal) {

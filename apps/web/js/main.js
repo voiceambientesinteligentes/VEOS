@@ -3,7 +3,7 @@
 import { api, ApiError } from "./data/api.js";
 import { capturarRetornoDoLink, enviarLink, sair, token } from "./auth.js";
 import { formatBRL, formatDateTime } from "./domain/format.js";
-import { clear, errorNotice, field, h, panel, stamp, table, testTag } from "./ui/dom.js";
+import { clear, errorNotice, field, h, panel, stamp, table } from "./ui/dom.js";
 import { enableMotion } from "./ui/motion.js";
 import { setupDrawer } from "./ui/shell.js";
 import { renderVigia } from "./ui/views/cfo_vigia.js";
@@ -54,6 +54,8 @@ import { icone } from "./ui/icones.js";
 import { telaHoje } from "./ui/views/hoje.js";
 import { iniciarAssistente, pararAssistente } from "./ui/assistente.js";
 
+// A empresa usa dados reais: o selo TESTE so existe para os robos de teste (nao aparece na tela do dia a dia).
+const testTag = () => null;
 const el = {
   view: document.getElementById("view"),
   nav: document.getElementById("nav"),
@@ -86,7 +88,7 @@ async function telaVisao(root) {
   const porSetor = Object.fromEntries(diretores.map((d) => [d.setor_id, d]));
   root.append(
     panel(
-      { title: `Olá, ${eu.nome}`, subtitle: `Acesso: ${eu.papel} · ${eu.email}. Ambiente online em construção: somente dados TESTE.`, actions: testTag() },
+      { title: `Olá, ${eu.nome}`, subtitle: `Acesso: ${eu.papel} · ${eu.email}. Tudo começa vazio: preencha pelo Tour guiado e pelos botões "+ Adicionar".`, actions: testTag() },
       h("p", null, "Disponível online agora: avisos do CFO sobre orçamentos (sistema vivo) e o histórico gravado. As conversas com os diretores dependem de IA no servidor (decisão de orçamento pendente)."),
     ),
     panel(

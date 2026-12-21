@@ -4,8 +4,10 @@
 import { api } from "../../data/api.js";
 import { parseMoneyInput } from "../../domain/controls.js";
 import { formatBRL, formatDate, formatPct } from "../../domain/format.js";
-import { clear, errorNotice, field, h, panel, stamp, stat, table, testTag } from "../dom.js";
+import { clear, errorNotice, field, h, panel, stamp, stat, table } from "../dom.js";
 
+// A empresa usa dados reais: o selo TESTE so existe para os robos de teste (nao aparece na tela do dia a dia).
+const testTag = () => null;
 const SITUACAO = { OK: ["Dentro das regras", "ok"], REVISAR: ["Revisar", "warn"], BLOQUEAR: ["Bloquear compra", "risk"] };
 const SEV = { INFO: "ok", MEDIO: "neutral", ALTO: "warn", CRITICO: "risk" };
 const hoje = () => new Date().toISOString().slice(0, 10);
