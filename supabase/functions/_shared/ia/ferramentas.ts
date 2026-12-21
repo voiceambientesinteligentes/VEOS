@@ -28,6 +28,7 @@ import { contasComSaldo, dadosFechamento, dadosIndicadores, dadosSemanas, hojeSP
 import { caixaPedido } from "../../api/compras.ts";
 import { baseComercial, CADENCIAS, cadenciaDoRegistro, CANAIS, DONOS_METAS, IMPLANTACAO } from "../dominio/comercial.js";
 import { funilNecessario } from "../dominio/equilibrio.js";
+import { perguntaPorId } from "../dominio/entrevista.js";
 
 export type Fonte = { titulo: string; natureza: string; url?: string | null };
 export type Contexto = {
@@ -972,6 +973,20 @@ const FERRAMENTAS: Ferramenta[] = [
         adaptacoes_para_a_voice: (c.especifico_vertical ?? []).slice(0, 6),
         aviso: "Conhecimento de referência, não política da VOICE: o que depender do Fernando continua PROPOSTA.",
       };
+    },
+  },
+  {
+    nome: "entrevista_da_empresa",
+    descricao: "O que o Fernando JÁ DISSE sobre a empresa na entrevista guiada (modelo de negócio, parceiros, obra, pós-venda, ferramentas, decisões, preferências). Declaração dele: trate como PROPOSTA até ele aprovar; 'estimado' é palpite. Não traz impostos, custos fixos, dívidas, retirada nem dados pessoais (ficam fora de propósito). Informe um tema para filtrar.",
+    parametros: obj({ tema: str("assunto em poucas palavras (opcional), ex.: 'RT', 'garantia', 'etapas da obra'") }),
+    async executar(a, ctx) {
+      const FORA = /^(voc-|fix-|imp-|eqp-01|emp-05|dec-03|cpl-(voc|eqp|imp))/; // sensível: não vai para o modelo (faixa grátis pode ser usada pelo provedor)
+      const rs: any[] = await servico("/rest/v1/entrevista_respostas?select=pergunta_id,resposta,certeza,observacao&order=pergunta_id&limit=300");
+      fonte(ctx, "Entrevista guiada da empresa (declaração do Fernando)", "declaração do dono");
+      const lista = rs.filter((r) => !FORA.test(r.pergunta_id)).map((r) => ({ id: r.pergunta_id, pergunta: perguntaPorId(r.pergunta_id)?.pergunta?.slice(0, 110) ?? null, resposta: String(r.resposta ?? "").slice(0, 700), certeza: r.certeza, falta: r.observacao && /^[^.]*(não|nao)/i.test(r.observacao) ? String(r.observacao).split("Recuperado")[0].trim() || null : null }));
+      const t = sem(a.tema);
+      const achados = t ? lista.filter((x) => sem(`${x.pergunta} ${x.resposta}`).includes(t) || t.split(/\s+/).some((w) => w.length > 3 && sem(`${x.pergunta} ${x.resposta}`).includes(w))) : lista;
+      return { total_gravadas: lista.length, mostrando: achados.length, respostas: achados.slice(0, 25), aviso: "Declaração do Fernando (PROPOSTA até aprovar). Itens 'estimado' ou com 'falta' estão incompletos: diga LACUNA no que não foi dito." };
     },
   },
 ];

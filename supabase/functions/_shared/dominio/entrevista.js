@@ -18,6 +18,9 @@ export const REGRAS_ENTREVISTA = [
   "Se ele disser 'não sei', 'depois' ou 'pular', grave como nao_sei e siga em frente: o VEOS marca como lacuna. Se ele quiser parar, tudo que foi gravado fica salvo e a entrevista continua depois do ponto onde parou.",
   "NUNCA peça nem grave senhas, chaves de API, tokens, números de cartão, senhas de banco ou documentos pessoais de terceiros. Se ele escrever algo assim sem querer, não grave e avise.",
   "Valores em reais, percentuais e datas: aceite como ele falar e grave em texto claro (ex.: 'R$ 12.500 por mês', '35%', '15/12/2026').",
+  "MEMÓRIA: você NÃO guarda o que ele já respondeu; o VEOS guarda. Antes de perguntar qualquer coisa, e sempre que ele disser 'já respondi', chame ver_respostas e use o que está gravado. NUNCA repita uma pergunta já respondida e NUNCA invente perguntas fora do roteiro: use só as perguntas devolvidas por proxima_pergunta, com o pergunta_id exato.",
+  "META DE HOJE: o Fernando quer terminar o roteiro de hoje, em blocos (veja plano_de_hoje). Ao FECHAR cada bloco, diga quanto falta e pergunte UMA vez: 'seguimos para o próximo bloco ou deixamos para amanhã?'. Se ele escolher amanhã, grave o que tiver e despeça-se: amanhã ele chama iniciar_entrevista e você retoma do ponto exato (o VEOS sabe onde parou). Se a conexão cair, avise e peça para reconectar; não responda 'registrado' sem a ferramenta confirmar a gravação.",
+  "Perguntas com id começando por 'cpl-' são COMPLEMENTOS: o Fernando já respondeu em parte (em conversa anterior). Diga isso, use ver_respostas para lembrar o que já foi dito, e pergunte só o que falta, sem pedir de novo o que já está gravado. Responder o complemento grava no id cpl-.",
   "Quando acabar (ou quando ele pedir para encerrar), chame finalizar_entrevista e entregue o arquivo retornado ao Fernando para ele enviar ao Claude Code. Não prometa que algo já está no VEOS: o preenchimento é feito depois, por ele, com o Claude Code.",
 ].join("\n");
 
@@ -200,6 +203,42 @@ export const ROTEIRO = [
       q("dec-03", "Existe alguma informação que o VEOS deveria saber e que eu não perguntei?", "Lacunas do roteiro.", "Entrevista → Observações", { obrigatoria: false }),
     ],
   },
+  {
+    id: "complementos", titulo: "Complementos (o que ficou incompleto)",
+    intro: "Respostas dadas em conversas anteriores que ficaram pela metade: só falta o detalhe pedido em cada pergunta.",
+    perguntas: [
+      q("cpl-mod-01", "Complemento dos canais de venda: de todos os clientes, que percentual aproximado vem de arquiteto, que percentual de indicação de cliente e que percentual de outras origens?", "Mede onde investir esforço de captação.", "Comercial → Canais", { obrigatoria: false }),
+      q("cpl-mod-02", "Complemento dos parceiros: quantos escritórios de arquitetura/design vocês já atenderam no total (aproximado)?", "Dimensiona a base de parceiros.", "Comercial → Parceiros", { obrigatoria: false }),
+      q("cpl-mod-04", "Complemento do tipo de obra: qual a divisão aproximada, em %, entre apartamento, casa e comercial no que vocês vendem?", "Ajusta ofertas e campanhas.", "Comercial → Perfil", { obrigatoria: false }),
+      q("cpl-met-04", "Complemento da meta de parcerias: quantas visitas ou cafés técnicos com escritórios por mês você quer fazer, e quantos escritórios novos por trimestre?", "Vira meta de atividade comercial.", "Plano → Metas", { obrigatoria: false }),
+      q("cpl-imp-02", "Complemento do regime tributário: o que o contador disse que acontece com a VOICE a partir de 2027 (continua no Simples, muda de regime, ainda não sabe)?", "Define imposto no preço e no caixa de 2027.", "CFO → Impostos"),
+      q("cpl-cmp-01", "Complemento das compras: as compras no AliExpress e de outros fornecedores são feitas no CPF ou no CNPJ? O cartão usado é da empresa ou pessoal?", "Define imposto, nota e controle de caixa.", "CFO → Compras"),
+      q("cpl-cmp-02", "Complemento do custo de importação: em média, quanto a mais (em %) o produto custa até chegar aqui, somando frete, taxa de importação e câmbio? Pode dar um chute.", "Entra no custo real e na margem.", "CFO → Preço"),
+      q("cpl-cmp-05", "Complemento do momento da compra: você compra o material antes do sinal do cliente, depois do sinal ou quando a obra vai começar? Como paga (cartão parcelado, Pix, misto) e quanto de juros por mês, se houver?", "Calcula a necessidade de caixa de cada obra.", "CFO → Caixa"),
+      q("cpl-cmp-06", "Complemento dos fornecedores: quais são os 5 principais (nome, o que vendem e o prazo de pagamento que dão)?", "Cadastro de fornecedores e contas a pagar.", "Operação → Fornecedores"),
+      q("cpl-cmp-07", "Complemento das compras: até quanto (em R$) cada pessoa pode comprar sem falar com você? Ou só você compra?", "Alçada de compra no VEOS.", "Operação → Alçadas", { obrigatoria: false }),
+      q("cpl-eqp-01", "Complemento da equipe: para cada pessoa que executa obra (e terceiros), qual o vínculo (CLT, PJ, diarista, sócio, familiar) e quanto custa por mês ou por dia? Pode ser sem o nome da pessoa.", "Base do custo da hora de mão de obra.", "CFO → Custo da hora"),
+      q("cpl-voc-02", "Complemento do seu tempo: em horas por semana, quanto você faz de técnico em obra e quanto de gestão (vendas, compras, financeiro)?", "Mede o gargalo do dono.", "Direção → Capacidade", { obrigatoria: false }),
+      q("cpl-ven-01", "Complemento das condições de pagamento: qual a entrada (%), o máximo de parcelas, o desconto à vista no Pix e a validade da proposta em dias? E a regra do contrato sobre a data limite de entrega e o saldo?", "Condições padrão de proposta e contrato.", "Comercial → Condições"),
+      q("cpl-ven-04", "Complemento da RT: que percentual de RT você paga ao arquiteto, em que momento (assinatura, a cada parcela ou no fim) e você já conversou com o advogado sobre a regra do CAU?", "Regra de RT no preço e no caixa (decisão pendente com o advogado).", "CFO/CSO → RT"),
+      q("cpl-ven-05", "Complemento da garantia: por quantos meses vocês dão garantia (de produto e de mão de obra) e quantas visitas de suporte por obra costumam fazer?", "Termo de garantia e custo de pós-venda.", "Pós-venda → Garantia"),
+      q("cpl-pos-02", "Complemento do atendimento: em quanto tempo vocês prometem responder e atender um chamado do cliente depois da entrega?", "Prazo de atendimento (SLA).", "Pós-venda → Atendimento", { obrigatoria: false }),
+      q("cpl-pos-03", "Complemento do suporte recorrente: se oferecesse um plano de suporte mensal, que serviços entrariam e quanto cobraria por mês?", "Produto de receita recorrente.", "Pós-venda → Planos", { obrigatoria: false }),
+      q("cpl-tec-01", "Complemento das ferramentas: o que você pretende deixar de usar quando o VEOS estiver funcionando (planilhas, grupos de WhatsApp, Zoho em algum módulo)?", "Roteiro de independência dos sistemas atuais.", "Tecnologia → Migração", { obrigatoria: false }),
+    ],
+  },
+];
+
+/** PLANO DE HOJE: a ordem em que as perguntas pendentes são feitas, em blocos (o chat pergunta ao fim de cada bloco se segue ou deixa para amanhã). */
+export const PLANO_DE_HOJE = [
+  { id: "b1", titulo: "Bloco 1 · Dinheiro que entra: metas, ticket e motivos de perda", ids: ["met-01", "met-02", "met-03", "met-05", "mod-03", "mod-06", "mod-07", "mod-05", "cpl-mod-01", "cpl-mod-02", "cpl-mod-04", "cpl-met-04"] },
+  { id: "b2", titulo: "Bloco 2 · Preço, desconto, RT e condições", ids: ["ven-02", "ven-03", "ven-06", "cpl-ven-01", "cpl-ven-04", "cpl-ven-05"] },
+  { id: "b3", titulo: "Bloco 3 · Impostos e contador", ids: ["imp-01", "imp-03", "imp-04", "imp-05", "imp-06", "imp-07", "cpl-imp-02"] },
+  { id: "b4", titulo: "Bloco 4 · Custos fixos, dívidas e caixa", ids: ["fix-01", "fix-02", "fix-03", "fix-04", "fix-05"] },
+  { id: "b5", titulo: "Bloco 5 · Equipe, custo da hora e o seu tempo", ids: ["eqp-02", "eqp-03", "eqp-04", "eqp-05", "eqp-06", "eqp-07", "cpl-eqp-01", "voc-01", "voc-03", "voc-04", "cpl-voc-02"] },
+  { id: "b6", titulo: "Bloco 6 · Compras e importação", ids: ["cmp-03", "cmp-04", "cpl-cmp-01", "cpl-cmp-02", "cpl-cmp-05", "cpl-cmp-06", "cpl-cmp-07"] },
+  { id: "b7", titulo: "Bloco 7 · Comercial e marketing", ids: ["com-02", "com-03", "com-03b", "mkt-01", "mkt-02", "mkt-03", "mkt-04", "mkt-05"] },
+  { id: "b8", titulo: "Bloco 8 · Obra, pós-venda, pessoas e tecnologia", ids: ["ope-02", "ope-05", "cpl-pos-02", "cpl-pos-03", "pes-01", "pes-02", "pes-03", "tec-02", "tec-03", "cpl-tec-01"] },
 ];
 
 export const TODAS = ROTEIRO.flatMap((s) => s.perguntas.map((p) => ({ ...p, secao: s.id })));
@@ -241,8 +280,10 @@ export function progresso(respostas = []) {
 export function proximasPerguntas(respostas = [], { secao = null, quantidade = 2 } = {}) {
   const feitas = new Set(respostas.map((r) => r.pergunta_id));
   const n = Math.max(1, Math.min(5, Number(quantidade) || 2));
-  const lista = TODAS.filter((p) => !feitas.has(p.id) && (!secao || p.secao === secao));
-  return lista.slice(0, n).map((p) => ({ id: p.id, secao: p.secao, secao_titulo: ROTEIRO.find((s) => s.id === p.secao).titulo, pergunta: p.pergunta, por_que: p.por_que, obrigatoria: p.obrigatoria }));
+  const ordem = new Map(PLANO_DE_HOJE.flatMap((b, bi) => b.ids.map((id, i) => [id, bi * 1000 + i])));
+  const lista = TODAS.filter((p) => !feitas.has(p.id) && (!secao || p.secao === secao))
+    .sort((a, b) => (ordem.get(a.id) ?? 99999) - (ordem.get(b.id) ?? 99999));
+  return lista.slice(0, n).map((p) => ({ id: p.id, bloco: PLANO_DE_HOJE.find((b) => b.ids.includes(p.id))?.titulo ?? null, secao: p.secao, secao_titulo: ROTEIRO.find((s) => s.id === p.secao).titulo, pergunta: p.pergunta, por_que: p.por_que, obrigatoria: p.obrigatoria }));
 }
 
 const ROTULO_CERTEZA = { confirmado: "CONFIRMADO", estimado: "ESTIMADO", nao_sei: "NÃO SEI (lacuna)" };
@@ -277,4 +318,17 @@ export function montarArquivo(respostas = [], { geradoEm = new Date().toISOStrin
   }
   if (p.faltam_obrigatorias.length) linhas.push("## Perguntas obrigatórias sem resposta", "", p.faltam_obrigatorias.join(", "), "");
   return { markdown: linhas.join("\n"), json, progresso: p };
+}
+
+
+/** Andamento por bloco do plano de hoje: quantas perguntas já foram respondidas e qual é o próximo bloco aberto. */
+export function andamentoDosBlocos(respostas = []) {
+  const feitas = new Set(respostas.map((r) => r.pergunta_id));
+  const blocos = PLANO_DE_HOJE.map((b) => {
+    const ids = b.ids.filter((id) => perguntaPorId(id));
+    const pendentes = ids.filter((id) => !feitas.has(id));
+    return { id: b.id, titulo: b.titulo, total: ids.length, respondidas: ids.length - pendentes.length, pendentes: pendentes.length };
+  });
+  const proximo = blocos.find((b) => b.pendentes > 0) ?? null;
+  return { blocos, proximo_bloco: proximo?.titulo ?? null, total_pendentes: blocos.reduce((a, b) => a + b.pendentes, 0) };
 }

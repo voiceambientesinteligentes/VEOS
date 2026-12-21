@@ -6,7 +6,7 @@
 // Sem JWT do Supabase (o ChatGPT nao envia): a autenticacao e o segredo da URL (deploy com --no-verify-jwt).
 import { HttpError, servico } from "../_shared/banco.ts";
 import {
-  CERTEZAS, montarArquivo, perguntaPorId, progresso, proximasPerguntas, REGRAS_ENTREVISTA, ROTEIRO, TODAS, validarResposta,
+  andamentoDosBlocos, CERTEZAS, montarArquivo, perguntaPorId, progresso, proximasPerguntas, REGRAS_ENTREVISTA, ROTEIRO, TODAS, validarResposta,
 } from "../_shared/dominio/entrevista.js";
 
 const VERSAO = "2025-03-26";
@@ -75,6 +75,11 @@ const FERRAMENTAS = [
     },
   },
   {
+    name: "ver_respostas",
+    description: "MEMÓRIA DA ENTREVISTA: devolve tudo o que o Fernando JÁ respondeu (id, pergunta, resposta, certeza). Chame antes de perguntar algo, sempre que ele disser 'já respondi' e ao retomar. Nunca repita uma pergunta que apareça aqui.",
+    inputSchema: { type: "object", properties: { secao: { type: "string", enum: ROTEIRO.map((s: { id: string }) => s.id), description: "só desta seção (opcional)" } }, additionalProperties: false },
+  },
+  {
     name: "ver_progresso",
     description: "Mostra quantas perguntas foram respondidas, por seção, e quais perguntas obrigatórias faltam.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
@@ -90,7 +95,7 @@ const PROMPTS = [{
   name: "entrevista-veos",
   description: "Inicia a entrevista guiada da VOICE no VEOS (uma pergunta por vez; no fim gera o arquivo de respostas).",
 }];
-const TEXTO_PROMPT = "Vamos fazer a entrevista guiada da VOICE no VEOS. Chame a ferramenta iniciar_entrevista e siga as regras que ela devolver: uma pergunta por vez, em português simples, gravando cada resposta com registrar_resposta e, no fim, entregue o arquivo gerado por finalizar_entrevista.";
+const TEXTO_PROMPT = "Vamos continuar a entrevista guiada da VOICE no VEOS (a meta é terminar hoje, em blocos; ao fim de cada bloco eu escolho seguir ou deixar para amanhã). Chame ver_respostas para lembrar o que já respondi e NÃO repita nada. Depois chame a ferramenta iniciar_entrevista e siga as regras que ela devolver: uma pergunta por vez, em português simples, gravando cada resposta com registrar_resposta e, no fim, entregue o arquivo gerado por finalizar_entrevista.";
 
 async function chamarFerramenta(nome: string, args: Record<string, unknown>, linkId: string) {
   if (nome === "iniciar_entrevista") {
@@ -102,8 +107,11 @@ async function chamarFerramenta(nome: string, args: Record<string, unknown>, lin
       andamento: `${p.respondidas} de ${p.total} perguntas (${p.porcentagem}%)`,
       retomando: p.respondidas > 0,
       secoes: ROTEIRO.map((s: { id: string; titulo: string; intro: string }) => ({ id: s.id, titulo: s.titulo, intro: s.intro })),
+      plano_de_hoje: andamentoDosBlocos(rs),
+      ja_respondidas: rs.length,
+      aviso_memoria: "O Fernando já respondeu " + rs.length + " perguntas em conversas anteriores. Elas estão gravadas: chame ver_respostas para lembrar e NÃO repita nenhuma. Hoje só faltam as perguntas do plano_de_hoje.",
       proximas_perguntas: proximas,
-      proximo_passo: "Cumprimente o Fernando em uma frase, explique que são cerca de " + TODAS.length + " perguntas, que ele pode dizer 'não sei' ou parar quando quiser, e faça a primeira pergunta.",
+      proximo_passo: "Cumprimente o Fernando em uma frase e diga que já há " + rs.length + " respostas gravadas e que hoje faltam " + andamentoDosBlocos(rs).total_pendentes + " perguntas, em blocos. A meta é terminar hoje; ao fim de cada bloco ele escolhe seguir ou deixar para amanhã. Ele pode dizer 'não sei' ou parar quando quiser. Faça a primeira pergunta de proximas_perguntas.",
     }, null, 2));
   }
   if (nome === "proxima_pergunta") {
@@ -112,7 +120,9 @@ async function chamarFerramenta(nome: string, args: Record<string, unknown>, lin
     const proximas = proximasPerguntas(rs, { secao, quantidade: Number(args.quantidade) || 2 });
     const p = progresso(rs);
     const intro = secao ? ROTEIRO.find((s: { id: string }) => s.id === secao)?.intro : null;
-    return texto(JSON.stringify({ andamento: `${p.respondidas} de ${p.total}`, secao_intro: intro, perguntas: proximas, fim: proximas.length === 0 ? "Não há mais perguntas pendentes: chame finalizar_entrevista." : undefined }, null, 2));
+    const blocos = andamentoDosBlocos(rs);
+    const atual = blocos.blocos.find((b: { titulo: string }) => b.titulo === proximas[0]?.bloco);
+    return texto(JSON.stringify({ andamento: `${p.respondidas} de ${p.total}`, bloco_atual: atual ? `${atual.titulo}: faltam ${atual.pendentes} de ${atual.total}` : null, ultima_do_bloco: Boolean(atual && atual.pendentes <= proximas.length), faltam_hoje: blocos.total_pendentes, secao_intro: intro, perguntas: proximas, fim: proximas.length === 0 ? "Não há mais perguntas pendentes: chame finalizar_entrevista." : undefined, se_fechar_o_bloco: "Pergunte UMA vez se seguem para o próximo bloco ou deixam para amanhã; amanhã o VEOS retoma do ponto exato." }, null, 2));
   }
   if (nome === "registrar_resposta") {
     const v = validarResposta(args);
@@ -126,7 +136,17 @@ async function chamarFerramenta(nome: string, args: Record<string, unknown>, lin
     });
     const p = progresso(await respostasAtuais());
     const pergunta = perguntaPorId(d.pergunta_id);
-    return texto(JSON.stringify({ gravado: d.pergunta_id, certeza: d.certeza, assunto: pergunta?.destino, andamento: `${p.respondidas} de ${p.total} (${p.porcentagem}%)`, restam_obrigatorias: p.faltam_obrigatorias.length }));
+    const bl = andamentoDosBlocos(await respostasAtuais());
+    return texto(JSON.stringify({ gravado: d.pergunta_id, certeza: d.certeza, assunto: pergunta?.destino, andamento: `${p.respondidas} de ${p.total} (${p.porcentagem}%)`, restam_obrigatorias: p.faltam_obrigatorias.length, faltam_hoje: bl.total_pendentes, proximo_bloco: bl.proximo_bloco }));
+  }
+  if (nome === "ver_respostas") {
+    const rs = await respostasAtuais();
+    const secao = typeof args.secao === "string" ? args.secao : null;
+    const lista = rs.map((r: { pergunta_id: string; resposta: string; certeza: string; observacao?: string }) => {
+      const q = perguntaPorId(r.pergunta_id);
+      return { id: r.pergunta_id, secao: q?.secao ?? null, pergunta: q?.pergunta?.slice(0, 120) ?? null, resposta: String(r.resposta ?? "").slice(0, 500), certeza: r.certeza };
+    }).filter((x: { secao: string | null }) => !secao || x.secao === secao);
+    return texto(JSON.stringify({ total_gravadas: rs.length, mostrando: lista.length, respostas: lista, lembrete: "Estas perguntas já foram respondidas: não pergunte de novo." }, null, 2));
   }
   if (nome === "ver_progresso") {
     return texto(JSON.stringify(progresso(await respostasAtuais()), null, 2));
