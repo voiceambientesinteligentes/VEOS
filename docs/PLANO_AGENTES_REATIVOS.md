@@ -60,3 +60,20 @@ envolve 3 setores acorda os 3 diretores.
 2. Pedido aceito → CFO, COO, SEC (caso de 3 setores).
 3. Demais eventos da tabela, um por vez, cada um com teste.
 4. Painel "o que os diretores fizeram sozinhos" (por evento, custo e resultado) e ajuste fino.
+
+## Correção de rumo (21/12/2026, mesma tarde): os diretores têm de ser agentes de IA de verdade
+Fernando: o objetivo é um organismo vivo, com IA em cada diretor; as regras fixas sozinhas não bastam.
+Treinar um modelo do zero é inviável (custo de centenas de milhões). O caminho é **usar um modelo de ponta já pronto como
+cérebro** e construir o "organismo" em volta: memória, gatilhos, ferramentas e travas.
+
+**Melhor caminho: Claude (Anthropic) com Managed Agents** — agentes persistentes e versionados, hospedados pela Anthropic
+(beta; conferir no momento da construção): 
+- 1 agente por diretor (CFO, COO, CSO, CMO, CXO, CHRO, CIO, SEC, CEO), com o manual do setor como instrução.
+- **Ferramentas**: o MCP do VEOS que já existe (leitura e criação), com permissões por setor; ações irreversíveis exigem confirmação do dono.
+- **Memória própria** por diretor (aprende com o que acontece e com as decisões do Fernando).
+- **Gatilho por evento**: o banco grava o evento, uma Edge Function abre uma sessão de cada agente interessado; também rotinas agendadas (cron).
+- **Vários agentes juntos** quando a atividade envolve 3 setores; um "resultado com critérios" (rubrica) confere a qualidade do parecer.
+- Cálculo continua em **ferramentas determinísticas** (margem, alçada, impostos): a IA decide o que conferir e interpreta; não faz conta de cabeça.
+- Modelos: Haiku 5.5 nas conferências de rotina, Sonnet 5.5 no julgamento, Opus 5.5 no CEO e em casos de 3+ setores
+  (preços de tabela em 03/11/2026; reconfirmar). Exige conta da API da Anthropic com cobrança (separada da assinatura do Claude).
+- Alternativa mais simples para a 1ª fase: a API Messages com ferramentas dentro das Edge Functions (sem memória gerenciada).
