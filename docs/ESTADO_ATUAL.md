@@ -1,5 +1,18 @@
 # Estado atual — 22/12/2026 (as seções do topo são as mais recentes)
 
+## 22/12/2026 (tarde) — Catálogo único executado, escritórios pelo CNPJ, manuais e piloto de campanha
+
+Pedido do Fernando: "da minha parte você pode fazer tudo … os produtos não podem duplicar com o que puxamos do AliExpress e precisam ser completos com ficha técnica e tudo"; tirar da lista "orçamentos novos"; entregar até as 20h.
+
+- **Catálogo único executado nos dados reais** (migração `20261222220000_catalogo_unico_completo.sql`, `domain/catalogo_unico.js`): 534 itens do Zoho → 517 produtos novos completos (ficha técnica numa fonte `ZB-<item>`: marca, SKU, NCM, comunicação, canais, corrente, potência, tensão, tamanho, cor, "chave: valor" da descrição, fornecedor e link do anúncio do AliExpress quando o Zoho guarda; categoria; descrição sem NCM nem links; custo e preço reais do Zoho com histórico — R$ 1 ou menos é marcador e vira lacuna), 13 ligados a produtos do AliExpress (os dois dimmers AVATTO 1 canal → PRD-0110 e o extensor IR → PRD-0024 confirmados; os outros 35 "possíveis duplicados" descartados: outra marca, função, canais ou anúncio — o link do anúncio guardado no Zoho foi a prova), 4 repetidos dentro do Zoho no mesmo produto (mesmo nome com SKU compatível). Decisões registradas com o Fernando como decisor (ordem dele) e o motivo no vínculo.
+- **Fotos do Zoho**: `_shared/fotos_zoho_vigia.ts` (varredura, 20 por vez; `saude?fotos=1` com a chave de serviço) baixou 321 fotos (todas as que o Zoho tinha) para o bucket `produtos` como `PRD-xxxx.jpg`.
+- **Cadastro pendente zerado**: 66 resolvidos pela mesclagem e 7 títulos de obra/cliente dispensados com motivo.
+- **Cópia do Zoho exportada** (produtos, orçamentos e itens dos orçamentos) pelo Chrome do Fernando, em 22/12 às 14h54.
+- **Independência do Zoho**: a verificação "orçamentos novos no VEOS" saiu (decisão do Fernando); ficam 7.
+- **CSO-17 escritórios pelo CNPJ**: `scripts/cnpj-escritorios.mjs` + `.github/workflows/escritorios-cnpj.yml` (dia 15 e manual; endereço novo da Receita no compartilhamento do SERPRO), tabelas `escritorios_cnpj`/`escritorios_cnpj_rodadas` (`20261222210000`), rota `api/prospeccao.ts`, aba "Escritórios pelo CNPJ" na Prospecção com "Virar lead".
+- **Manuais**: CSO-08 (funil), COO-07 (obra nova), CIO-12 (Wi-Fi lento); **CMO-04** piloto de campanha com revisão do Fernando e trava contra custo/margem (`domain/campanha.js`, servidor recusa no e-mail de prospecção).
+- Cache do app `veos-v25`.
+
 ## 22/12/2026 — Estrutura do projeto terminada (itens 1 a 9 do prompt de 22/12)
 - **Funil comercial próprio** (`#/funil`, Vender → Funil): quadro de negócios e leads por etapa (no celular, uma etapa por vez), + Adicionar negócio/lead, mover de etapa (pede o motivo ao perder/descartar; lead convertido abre o negócio), ficha com atividades e histórico, **agenda de atividades** com lembrete (tabela `atividades_comerciais`, migração `20261222180000`). O lembrete vira tarefa (Hoje/Radar) e Web Push pela função `saude` (`_shared/atividades_vigia.ts`, roda em toda chamada; robôs não geram tarefa). Leads e negócios continuam sendo registros `lead`/`oportunidade` do Comercial.
 - **Cliente com ficha única**: orçamentos, pedidos, contas a receber (só direção/financeiro), contratos de suporte, negócios e atividades.

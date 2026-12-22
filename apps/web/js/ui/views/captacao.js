@@ -4,6 +4,7 @@
 //                       e o rascunho da mensagem. Daqui vira cliente + orcamento.
 //   #/prospeccao        Prospeccao ativa: publico + cidade -> onde achar, como abordar, mensagem 1:1;
 //                       o alvo vira parceiro "prospectado" (cadencia de parceiro).
+//   #/prospeccao?aba=cnpj  Escritorios de arquitetura/interiores de SC pelos dados abertos do CNPJ (virar lead).
 //   #/conteudo          Calendario do Instagram: pautas com legenda, roteiro e hashtags; cada post
 //                       vira registro de conteudo no Marketing (ideia -> publicado).
 // O VEOS prepara; uma pessoa envia e publica.
@@ -14,7 +15,9 @@ import { gerarCalendario, registroConteudo, ROTINA_INSTAGRAM, rotuloFormato, rot
 import { MODELOS_ARQUITETO, modeloPreenchido } from "../../domain/modelos_arquitetos.js";
 import { montarEmail } from "../../domain/email_visual.js";
 import { linkWhatsapp, MODELOS_WHATSAPP, whatsPreenchido } from "../../domain/modelos_whatsapp.js";
+import { avisoVazamento, vazamentosDeCusto } from "../../domain/campanha.js";
 import { CUIDADOS, mensagemPara, ondeEncontrar, PUBLICOS, registroParceiro } from "../../domain/prospeccao.js";
+import { telaEscritoriosCnpj } from "./escritorios_cnpj.js";
 import { clear, errorNotice, field, h, method, panel, stamp, table } from "../dom.js";
 
 const opc = (lista, atual, vazio) => [vazio ? h("option", { value: "" }, vazio) : null, ...lista.map(([v, t]) => h("option", { value: v, selected: v === atual }, t))];
@@ -24,6 +27,8 @@ const copiar = (texto, rotulo = "Copiar") => {
   return b;
 };
 const hoje = () => new Date().toISOString().slice(0, 10);
+// CMO-04: texto preenchido que fala de custo, margem ou preco de compra ganha um aviso antes de ser copiado.
+const avisoCusto = (texto) => { const v = vazamentosDeCusto(texto); return v.length ? h("p", { class: "notice notice-warn", role: "alert" }, avisoVazamento(v)) : null; };
 
 // ---------------------------------------------------------------- contato rapido
 export async function telaContatoRapido(root) {
@@ -84,7 +89,26 @@ export async function telaContatoRapido(root) {
 }
 
 // ---------------------------------------------------------------- prospeccao
+// Duas abas: o guia de prospeccao ativa (padrao) e os escritorios pelo CNPJ (#/prospeccao?aba=cnpj, CSO-17).
 export async function telaProspeccao(root) {
+  const inicial = new URLSearchParams(location.hash.split("?")[1] ?? "").get("aba") === "cnpj" ? "cnpj" : "guia";
+  const corpo = h("div", { class: "stack" });
+  const abas = h("div", { class: "tabs", role: "tablist", "aria-label": "Prospecção" });
+  const mostrar = async (k) => {
+    for (const b of abas.children) b.setAttribute("aria-selected", String(b.dataset.aba === k));
+    clear(corpo);
+    await (k === "cnpj" ? telaEscritoriosCnpj(corpo) : guiaProspeccao(corpo));
+  };
+  for (const [k, t] of [["guia", "Prospecção ativa"], ["cnpj", "Escritórios pelo CNPJ"]]) {
+    const b = h("button", { class: "tab", type: "button", role: "tab", "aria-selected": String(k === inicial), dataset: { aba: k } }, t);
+    b.addEventListener("click", () => { history.replaceState(null, "", k === "cnpj" ? "#/prospeccao?aba=cnpj" : "#/prospeccao"); mostrar(k); });
+    abas.append(b);
+  }
+  root.append(abas, corpo);
+  await mostrar(inicial);
+}
+
+async function guiaProspeccao(root) {
   const publico = h("select", { class: "select", id: "pp-publico" }, PUBLICOS.map((p) => h("option", { value: p.id }, p.nome)));
   const cidade = h("input", { class: "input", id: "pp-cidade", value: "Balneário Camboriú", autocomplete: "off" });
   const remetente = h("input", { class: "input", id: "pp-remetente", placeholder: "Seu nome", autocomplete: "off" });
@@ -231,6 +255,7 @@ export async function telaModelos(root) {
       const t = modeloPreenchido(m, v);
       const mail = montarEmail({ texto: t.corpo, assunto: t.assunto, titulo: m.titulo, chamada: m.chamada });
       return panel({ title: `${i + 1}. ${m.rotulo}`, subtitle: `Responde à dúvida: ${m.duvida}` },
+        avisoCusto(`${t.assunto}\n${t.corpo}`),
         h("p", null, h("strong", null, "Assunto: "), t.assunto),
         h("p", { class: "field-hint" }, `Título do e-mail: ${m.titulo} · Botão: ${m.chamada.rotulo}`),
         h("div", { class: "row" },
@@ -262,6 +287,7 @@ export async function telaModelosWhatsapp(root) {
     clear(lista).append(...MODELOS_WHATSAPP.map((m, i) => {
       const t = whatsPreenchido(m, v);
       return panel({ title: `${i + 1}. ${m.rotulo}`, subtitle: m.quando },
+        avisoCusto(t),
         h("pre", { class: "rascunho-corpo" }, t),
         h("div", { class: "row" }, copiar(t, "Copiar mensagem"), h("a", { class: "btn btn-primary btn-mini", href: linkWhatsapp(campos.telefone.value, t), target: "_blank", rel: "noopener noreferrer" }, "Abrir no WhatsApp")));
     }));

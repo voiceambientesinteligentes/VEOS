@@ -519,27 +519,45 @@ export default {
   },
   {
    "pedido": "O Wi-Fi da casa do cliente está lento ou cai. Como diagnostico?",
+   "sinonimos": [
+    "diagnóstico de Wi-Fi lento",
+    "internet lenta na casa do cliente",
+    "chamado de rede Wi-Fi",
+    "Wi-Fi caindo",
+    "sinal fraco em um cômodo"
+   ],
    "perguntas_antes": [
-    "Desde quando, em que cômodos e em quais aparelhos (celular, TV, câmeras, automação)?",
-    "Mudou algo recente: roteador, provedor, obra, aparelhos novos?",
-    "Temos o as-built da rede e o acesso remoto autorizado pelo cliente?"
+    "O que exatamente está ruim: velocidade baixa, vídeo travando, quedas, demora no app da automação? Em quais cômodos e em quais aparelhos?",
+    "Desde quando e em que horário? Mudou algo: roteador ou plano da operadora, aparelho novo, reforma, móvel, espelho ou divisória?",
+    "Um aparelho ligado por cabo também fica lento? (separa internet de rede interna)",
+    "Temos o as-built da rede e autorização do cliente para acesso remoto registrada no chamado?",
+    "A rede atende fechadura, alarme ou câmeras? (define a prioridade do chamado)"
    ],
    "passos": [
-    "Separar se é lentidão da internet (provedor) ou da rede interna: testar com cabo direto no roteador principal",
-    "Conferir no as-built a posição dos pontos de acesso, o canal e a largura de cada um e se há sobreposição com vizinhos",
-    "Verificar alimentação (PoE/nobreak), cabeamento e firmware dos pontos de acesso e do roteador",
-    "Checar se muitos aparelhos IoT estão na mesma rede da família e se a segmentação (VLAN IoT/câmeras/convidados) está como o padrão da VOICE",
-    "Corrigir uma coisa por vez (canal, potência, posição, firmware) com plano de reversão, e medir antes e depois",
-    "Monitorar 48–72 h, atualizar o as-built e avisar o cliente"
+    "Abrir o chamado no Pós-venda com sistema \"rede_wifi\", prioridade, canal de abertura e cobertura (garantia da instalação, garantia do fabricante, contrato de suporte, avulso ou cortesia) e registrar a primeira resposta dentro do prazo.",
+    "Separar internet de rede interna: pelo acesso remoto, medir a velocidade no roteador principal (ou com um aparelho no cabo) e comparar com o plano contratado. Se já chega lenta ali, a causa é a operadora: orientar o cliente com a medição em mãos e registrar a causa \"provedor_internet\".",
+    "Conferir se existe dupla rede: roteador da operadora ainda roteando ou com Wi-Fi ligado, repetidor comprado pelo cliente ou segunda rede no mesmo canal. Isso gera lentidão, quedas e aparelhos que não se acham.",
+    "No controlador dos pontos de acesso (AP), olhar por AP: aparelhos conectados, sinal de cada aparelho, uso do canal, reinícios recentes e velocidade da porta de rede. Aparelho com sinal fraco preso a um AP distante, AP reiniciando ou porta negociando 100 Mbps em vez de 1 Gbps apontam o caminho.",
+    "Interferência e canais: em 2,4 GHz usar só os canais 1, 6 ou 11 com largura de 20 MHz e não repetir canal em APs vizinhos; lembrar que o Zigbee da automação também usa 2,4 GHz (conferir o canal no as-built). Em 5 GHz, largura menor (40 MHz) costuma ser mais estável em casa com muitos aparelhos; canais DFS podem mudar sozinhos ao detectar radar e derrubar quem está conectado.",
+    "Mesh e AP: AP ligado por cabo rende mais que mesh sem fio (o retorno sem fio divide a banda). Potência alta demais faz o aparelho não trocar de AP; conferir se a cobertura do cômodo reclamado está no projeto ou se é área nova.",
+    "Cabeamento e PoE: porta que cai para 100 Mbps ou com erros indica cabo, conector ou tomada com defeito (comparar com o relatório de certificação do as-built). AP que reinicia pode ser falta de potência no switch PoE, injetor com defeito ou queda de energia sem nobreak.",
+    "Firmware: comparar as versões do roteador, do controlador e dos APs com o padrão da VOICE; antes de atualizar, salvar a configuração; atualizar um equipamento por vez e não no horário de uso da família.",
+    "Rede da automação: conferir se os aparelhos IoT estão na rede separada (2,4 GHz) e se a rede da família, das câmeras e de convidados segue o padrão de segmentação. Muitos aparelhos na mesma rede também esgotam endereços (DHCP).",
+    "Corrigir uma coisa por vez (canal, largura, potência, posição, firmware), registrando antes como mudança com plano de reversão e autorização do cliente, e medir antes e depois. Monitorar 48–72 h.",
+    "Agendar visita (estado visita_agendada) quando: o problema é físico (cabo, conector, AP com defeito), falta cobertura em área nova, não há acesso remoto, a correção remota não resolveu depois do monitoramento ou o problema afeta fechadura, alarme ou câmeras.",
+    "Fechar o chamado com causa raiz da lista (infraestrutura de rede, provedor de internet, energia elétrica, configuração, defeito de equipamento, uso do cliente, intervenção de terceiros, falha de instalação, atualização do fabricante), solução com a medição antes e depois, atendimento remoto ou com visita e se é reincidente. Atualizar o as-built e avisar o cliente."
    ],
-   "entregavel": "Causa registrada com evidência (medição antes e depois), correção aplicada, as-built atualizado e retorno ao cliente.",
+   "entregavel": "Chamado fechado com causa raiz e evidência (medição antes e depois), correção aplicada e registrada como mudança, as-built atualizado e retorno ao cliente.",
    "criterios_de_qualidade": [
-    "Causa baseada em medição, não em tentativa",
-    "Uma mudança por vez e com reversão possível",
-    "As-built atualizado"
+    "Causa baseada em medição, não em tentativa.",
+    "Uma mudança por vez, com plano de reversão e autorização do cliente.",
+    "Prazos de resposta e de solução do chamado respeitados.",
+    "As-built atualizado; se reincidente, marcado como reincidente."
    ],
-   "quando_escalar": "Se a rede carrega fechadura, alarme ou câmeras (segurança física e dados pessoais), se exigir trocar equipamento fora da garantia ou se o problema se repetir em várias obras (revisar o padrão de rede).",
-   "ferramentas_veos": []
+   "quando_escalar": "Rede que atende fechadura, alarme ou câmeras (segurança física e dados pessoais); troca de equipamento fora da garantia ou visita fora da cobertura (combinar custo com o cliente antes); o mesmo problema em várias obras (revisar o padrão de rede da VOICE).",
+   "ferramentas_veos": [
+    "consultar_precedentes"
+   ]
   }
  ],
  "indicadores": [

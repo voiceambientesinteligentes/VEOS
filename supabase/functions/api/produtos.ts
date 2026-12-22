@@ -66,7 +66,7 @@ export async function rotearProdutos(req: Request, partes: string[], eu: Membro)
 
   // ---------------------------------------------------------------- catalogo unico (COO-04): previa e mesclagem dos itens do Zoho
   //   GET  /produtos/mesclagem     o que ja esta ligado, o que vira produto novo, o que precisa de revisao (todos que veem o catalogo)
-  //   POST /produtos/mesclagem     grava a mesclagem (so a direcao; custo e preco nao sao copiados)
+  //   POST /produtos/mesclagem     grava a mesclagem (so a direcao): produto completo com ficha, categoria, custo e preco do Zoho
   if (a === "mesclagem" && !b) {
     const [itens, produtos, vinculos] = await Promise.all([
       servico("/rest/v1/zoho_registros?produto=eq.books&modulo=eq.items&select=zoho_id,nome,excluido,dados&limit=10000"),

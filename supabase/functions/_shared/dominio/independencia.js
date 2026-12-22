@@ -69,8 +69,7 @@ export function verificacoesIndependencia(d = {}) {
   const sync = (d.sync ?? []).filter((s) => s.produto === "books" && ["items", "estimates"].includes(s.modulo));
   const comErro = sync.filter((s) => s.erro || s.estado === "erro");
   v.push({ id: "sync", titulo: "Espelho do Zoho em dia (produtos e orçamentos)", ok: sync.length === 2 && !comErro.length, detalhe: !sync.length ? "sincronização sem registro." : comErro.length ? `com erro: ${comErro.map((s) => s.modulo).join(", ")}.` : `última leitura: ${sync.map((s) => `${s.modulo === "items" ? "produtos" : "orçamentos"} ${data(s.ultima_execucao_em) ?? "—"}`).join(" · ")}.` });
-  const novosZoho = Number(d.orcamentos_zoho_30d ?? 0);
-  v.push({ id: "uso", titulo: "Orçamentos novos sendo feitos no VEOS (não no Zoho)", ok: novosZoho === 0, detalhe: novosZoho ? `${novosZoho} orçamento(s) criado(s) no Zoho nos últimos 30 dias: a equipe ainda usa o Zoho.` : `nenhum orçamento novo no Zoho em 30 dias${d.orcamentos_veos_30d != null ? `; ${d.orcamentos_veos_30d} no VEOS` : ""}.` });
+  // "Orcamentos novos no VEOS" saiu da lista por decisao do Fernando (22/12/2026): nao e condicao para a independencia.
   const escritas = Number(d.escritas_zoho_30d ?? 0);
   v.push({ id: "escrita", titulo: "VEOS sem gravar no Zoho", ok: escritas === 0, detalhe: escritas ? `${escritas} gravação(ões) no Zoho pelo VEOS em 30 dias.` : "nenhuma gravação no Zoho em 30 dias." });
   return v;

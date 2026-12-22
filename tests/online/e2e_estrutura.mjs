@@ -42,7 +42,7 @@ try {
   const itens = exige(await api("GET", "sistema/exportar/zoho_orcamento_itens"), "itens dos orcamentos");
   assert.ok(itens.linhas.length > 0 && "numero" in itens.linhas[0] && "preco_unit" in itens.linhas[0]); ok(`exportação: itens dos orçamentos do Zoho (${itens.linhas.length} linhas)`);
   const ind2 = exige(await api("GET", "sistema/independencia"), "independencia 2");
-  assert.equal(ind2.exportacoes.zoho_orcamento_itens, undefined); ok("exportação feita por robô não conta como cópia da VOICE");
+  assert.equal(ind2.exportacoes.zoho_orcamento_itens, ind.exportacoes.zoho_orcamento_itens); ok("exportação feita por robô não conta como cópia da VOICE (a data da última cópia real não muda)");
   const f = exige(await api("GET", "funil"), "funil");
   assert.ok(Array.isArray(f.registros) && Array.isArray(f.atividades)); ok("funil responde para a direção");
   assert.equal((await api("GET", "cadastros/00000000-0000-0000-0000-000000000000/historico")).status, 404); ok("histórico de cadastro inexistente -> 404");

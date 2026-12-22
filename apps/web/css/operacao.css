@@ -56,3 +56,15 @@
   .funil-quadro { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: minmax(0, 1fr); overflow-x: visible; }
   .funil-coluna:not(.ativa) { display: none; }
 }
+
+/* Prospeccao > Escritorios pelo CNPJ (CSO-17) */
+.esc-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: var(--s3, 12px); margin-top: var(--s2, 8px); }
+.esc-cartao { border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.esc-cartao p { margin: 0; overflow-wrap: anywhere; }
+.esc-topo { flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; }
+.esc-nome { overflow-wrap: anywhere; min-width: 0; }
+.esc-acao { margin-top: 6px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.esc-lead, .esc-paginas { flex-wrap: wrap; gap: 6px; align-items: center; }
+.esc-paginas { justify-content: center; margin-top: var(--s3, 12px); }
+.esc-resumo { margin: var(--s2, 8px) 0 0; }
+.esc-vazio p { margin: 6px 0 0; }

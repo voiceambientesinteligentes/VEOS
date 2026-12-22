@@ -16,6 +16,7 @@ import { avisarAlertasPorPush } from "../_shared/push.ts";
 import { vigiarEmails } from "../_shared/email_vigia.ts";
 import { manterChaveViva } from "../_shared/brevo.ts";
 import { vigiarLembretes } from "../_shared/atividades_vigia.ts";
+import { baixarFotosZoho } from "../_shared/fotos_zoho_vigia.ts";
 
 const INTERVALO_MS = 10 * 60 * 1000;
 
@@ -40,7 +41,8 @@ Deno.serve(async (req) => {
       const pu = await avisarAlertasPorPush().catch((e) => { console.error("aviso por push", e); return null; });
       const em = await vigiarEmails().catch((e) => { console.error("respostas de e-mail", e); return { erro: (e as Error).message?.slice(0, 120) }; });
       const bv = await manterChaveViva().catch((e) => { console.error("chave da Brevo", e); return { erro: (e as Error).message?.slice(0, 120) }; });
-      varredura = { push: pu, novos: r.novos, resolvidos: r.resolvidos, ativos: r.ativos, fluxo: f, biblioteca: bib, caixa: cx, cadencias: cad, saude: sd, agenda: ag, emails: em, brevo: bv };
+      const fz = await baixarFotosZoho(20).catch((e) => { console.error("fotos do zoho", e); return null; });
+      varredura = { fotos: fz, push: pu, novos: r.novos, resolvidos: r.resolvidos, ativos: r.ativos, fluxo: f, biblioteca: bib, caixa: cx, cadencias: cad, saude: sd, agenda: ag, emails: em, brevo: bv };
     } else {
       varredura = "recente (pulada)";
     }
@@ -50,12 +52,20 @@ Deno.serve(async (req) => {
     console.error("saude:", e);
     if (banco === "ok") varredura = "falhou";
   }
+  // ?fotos=1 (so com a chave de servico): baixa mais fotos do Zoho para o catalogo unico de uma vez
+  let fotos: unknown;
+  if (banco === "ok" && new URL(req.url).searchParams.get("fotos") === "1") {
+    // vale so para a chave de servico: ela (e so ela) enxerga a tabela de integracoes (RLS sem politica para anon/authenticated)
+    const chave = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+    const prova = chave ? await fetch(`${URL_BASE}/rest/v1/integracoes?select=id&limit=1`, { headers: { apikey: chave, Authorization: `Bearer ${chave}` } }).then((r) => (r.ok ? r.json() : [])).catch(() => []) : [];
+    fotos = Array.isArray(prova) && prova.length ? await baixarFotosZoho(25).catch((e) => ({ erro: e instanceof Error ? e.message : "falha" })) : { erro: "só com a chave de serviço" };
+  }
   // ?zoho=1: testa a leitura de cada produto do Zoho (so ok/erro e contagens; renova o token)
   let zoho: unknown;
   if (banco === "ok" && new URL(req.url).searchParams.get("zoho") === "1") {
     try { zoho = await diagnostico(); } catch (e) { zoho = { erro: e instanceof Error ? e.message : "falha" }; }
   }
-  return new Response(JSON.stringify({ servico: "veos", banco, varredura, lembretes, zoho, ms: Date.now() - inicio, em: new Date().toISOString() }), {
+  return new Response(JSON.stringify({ servico: "veos", banco, varredura, lembretes, fotos, zoho, ms: Date.now() - inicio, em: new Date().toISOString() }), {
     status: banco === "ok" ? 200 : 503,
     headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
   });

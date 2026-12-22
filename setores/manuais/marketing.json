@@ -545,6 +545,47 @@
     "canais_e_cadencias",
     "implantacao_comercial"
    ]
+  },
+  {
+   "pedido": "Monte uma campanha piloto para escritórios de arquitetura, revisada pelo Fernando e sem expor custos.",
+   "sinonimos": [
+    "campanha piloto",
+    "piloto de campanha para arquitetos",
+    "revisar a campanha antes de enviar",
+    "material de campanha sem custo nem margem"
+   ],
+   "perguntas_antes": [
+    "Qual o único objetivo do piloto (ex.: conversas com escritórios novos ou indicações de obras em andamento) e qual meta o Fernando aceita registrar? Sem meta definida, registrar LACUNA, não inventar.",
+    "Quais escritórios entram? (lista curta, segmentada A/B/C com o Comercial, só com contato público ou relação anterior e respeitando quem pediu para não receber)",
+    "Qual verba e quantas horas da equipe o Fernando libera? Existe política de RT aprovada? (sem ela, não prometer comissão)",
+    "Em que data o Fernando revisa o material antes de qualquer envio?"
+   ],
+   "passos": [
+    "Consultar precedentes na Biblioteca e o que já existe em Modelos de e-mail, Modelos de WhatsApp e Calendário do Instagram, para reaproveitar em vez de recriar.",
+    "Registrar a campanha no Marketing (estado planejada) com objetivo, público \"arquitetos_designers\", mensagem central, canais, orçamento, período e meta de leads, e preencher o brief (modelo brief_campanha).",
+    "Escolher uma única chamada útil para o arquiteto: caderno técnico do que prever na planta, café técnico no showroom ou conversa de 20 minutos. Nunca lista de preços.",
+    "Produzir as peças a partir dos modelos (e-mail 1:1, WhatsApp 1:1, post para arquitetos) e deixar a origem rastreável: código da campanha no convite e campanha de origem preenchida nos leads.",
+    "Checagem de custos antes da revisão: nenhuma peça cita custo, preço de compra, margem, markup, lucro, custo de importação (FOB/CIF) ou desconto de fornecedor. O VEOS recusa e-mail de prospecção com esses termos e mostra aviso nas telas de modelos; se aparecer, reescrever falando de benefício, prazo e processo.",
+    "Revisão do Fernando: mover a campanha para em_producao, mandar as peças finais para ele e só depois da aprovação preencher \"Material revisado por\" e \"Data da revisão do material\". Se ele pedir ajuste, voltar ao passo 4 e revisar de novo.",
+    "Veicular: mover para ativa e enviar 1 a 1, poucos por dia, por uma pessoa (o VEOS prepara, nada sai sozinho), respeitando a lista de bloqueio e o limite diário de prospecção. A regra \"Campanha ativa sem revisão do material\" avisa se algo for para a rua sem revisão registrada.",
+    "Repassar cada resposta ao Comercial no mesmo dia como lead com origem e campanha preenchidas (modelo repasse_lead_comercial) e acompanhar no funil.",
+    "Encerrar na data combinada e registrar leads gerados, oportunidades, escritórios que retornaram, investimento realizado e aprendizados; mover para analisada em até 7 dias. Ampliar para mais escritórios só com aprovação do Fernando olhando o resultado registrado."
+   ],
+   "entregavel": "Campanha piloto registrada no VEOS com brief, lista curta de escritórios, peças aprovadas pelo Fernando (nome e data da revisão), nenhum custo, margem ou preço de compra no material e relatório de resultado com números do VEOS (ou LACUNA).",
+   "criterios_de_qualidade": [
+    "Nenhuma peça sai antes da revisão registrada do Fernando.",
+    "Zero menção a custo, preço de compra, margem, markup, lucro, custo de importação ou desconto de fornecedor.",
+    "Nenhum número de resultado, cliente ou prazo inventado; case só com autorização registrada.",
+    "Nenhuma promessa de RT ou comissão sem política aprovada.",
+    "Leads do piloto com a campanha de origem preenchida."
+   ],
+   "quando_escalar": "Peça que precise citar preço de venda ou condição comercial, verba acima do aprovado, proposta de RT ou comissão, uso de imagem de cliente ou de obra, ou parceria e marca conjunta com escritório: decisão do Fernando antes de produzir.",
+   "ferramentas_veos": [
+    "canais_e_cadencias",
+    "consultar_precedentes",
+    "funil_comercial",
+    "base_comercial"
+   ]
   }
  ],
  "indicadores": [

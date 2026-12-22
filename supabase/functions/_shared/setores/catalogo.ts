@@ -4666,7 +4666,7 @@ export const CATALOGO = [
       "id": "producao",
       "nome": "Produção",
       "responsavel": "produtor_conteudo",
-      "criterio_saida": "Peças prontas, revisadas quanto à marca e com autorização de imagem conferida."
+      "criterio_saida": "Peças prontas, revisadas quanto à marca, com autorização de imagem conferida, sem custo, margem ou preço de compra no material e com a revisão do Fernando registrada (quem revisou e data)."
      },
      {
       "id": "veiculacao",
@@ -4833,6 +4833,18 @@ export const CATALOGO = [
       "rotulo": "Término",
       "tipo": "data",
       "obrigatorio": true
+     },
+     {
+      "id": "material_revisado_por",
+      "rotulo": "Material revisado por (Fernando ou quem ele indicar)",
+      "tipo": "texto",
+      "obrigatorio": false
+     },
+     {
+      "id": "data_revisao_material",
+      "rotulo": "Data da revisão do material (sem custo, margem ou preço de compra)",
+      "tipo": "data",
+      "obrigatorio": false
      },
      {
       "id": "meta_leads",
@@ -5476,6 +5488,37 @@ export const CATALOGO = [
     "fonte": "PROPOSTA — padrão de mercado (acordo de nível de serviço marketing–vendas)"
    },
    {
+    "id": "MKT_CAMPANHA_SEM_REVISAO",
+    "titulo": "Campanha ativa sem revisão do material",
+    "severidade": "ALTO",
+    "status": "PROPOSTA",
+    "gatilho": {
+     "tipo": "faltando",
+     "registro": "campanha",
+     "campo": "data_revisao_material",
+     "filtros": [
+      {
+       "campo": "estado",
+       "igual": "ativa"
+      }
+     ]
+    },
+    "mensagem": "A campanha {{titulo}} está ativa sem a revisão do material registrada. Nenhuma peça sai sem a revisão do Fernando e sem conferir que não há custo, margem ou preço de compra.",
+    "acoes": [
+     {
+      "tipo": "tarefa",
+      "titulo": "Pausar o envio e levar as peças para a revisão do Fernando (sem custo, margem ou preço de compra)",
+      "papel": "coord_marketing",
+      "prazo_dias": 0
+     },
+     {
+      "tipo": "notificar",
+      "para": "CMO"
+     }
+    ],
+    "fonte": "PROPOSTA — piloto de campanha revisável sem vazar custos (CMO-04), pedido pelo Fernando"
+   },
+   {
     "id": "MKT_CAMPANHA_SEM_ANALISE",
     "titulo": "Campanha encerrada sem análise",
     "severidade": "MEDIO",
@@ -5639,7 +5682,7 @@ export const CATALOGO = [
     "id": "brief_campanha",
     "tipo": "documento",
     "assunto": "Brief de campanha — {{titulo}}",
-    "corpo": "Objetivo mensurável: {{objetivo}} — meta de leads: {{meta_leads}}\nPúblico: {{publico}}\nMensagem central (SB7 — herói, problema, guia, plano, chamada, fracasso evitado, sucesso): {{mensagem_central}}\nCanais: {{canais}}\nPeríodo: {{data_inicio}} a {{data_fim}}\nOrçamento: {{orcamento}}\nPeças necessárias:\nComo o Comercial recebe os leads:\nRiscos e cuidados de marca/autorização:\nData da análise:"
+    "corpo": "Objetivo mensurável: {{objetivo}} — meta de leads: {{meta_leads}}\nPúblico: {{publico}}\nMensagem central (SB7 — herói, problema, guia, plano, chamada, fracasso evitado, sucesso): {{mensagem_central}}\nCanais: {{canais}}\nPeríodo: {{data_inicio}} a {{data_fim}}\nOrçamento: {{orcamento}}\nPeças necessárias:\nComo o Comercial recebe os leads:\nRiscos e cuidados de marca/autorização:\nRevisão do Fernando (data; material sem custo, margem ou preço de compra):\nData da análise:"
    },
    {
     "id": "repasse_lead_comercial",

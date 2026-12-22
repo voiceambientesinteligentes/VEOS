@@ -70,14 +70,14 @@ export function painelCatalogoUnico(aoMesclar = () => {}) {
       clear(area).append(
         h("div", { class: "cfo-stats" },
           stat("Itens no Zoho", String(r.itens_zoho), "espelho do Zoho Books (continua igual)"), stat("Já no catálogo", String(r.ja_ligados), "ligados a um produto"),
-          stat("Para trazer", String(r.novos + r.a_ligar), r.repetidos_no_zoho ? `${r.repetidos_no_zoho} repetido(s) no Zoho viram revisão` : "viram produto do VEOS"),
+          stat("Para trazer", String(r.novos + r.a_ligar), r.repetidos_no_zoho ? `${r.repetidos_no_zoho} repetido(s) no Zoho entram no mesmo produto` : "viram produto do VEOS"),
           stat("Para revisar", String(r.a_revisar + r.parecidos), "mesmo nome/modelo: decida em Revisar duplicados")),
         r.pronto ? h("p", { class: "notice notice-ok" }, "Catálogo único: todos os itens do Zoho já estão no catálogo do VEOS.")
           : d.pode_mesclar ? h("div", { class: "row" }, botao, h("a", { class: "btn btn-ghost", href: "#/produtos/revisao" }, "Revisar duplicados"))
             : h("p", { class: "field-hint" }, "Só a direção traz os itens do Zoho para o catálogo."),
         d.novos.length ? method(`Ver os itens que viram produto (${r.novos})`, ...d.novos.map((n) => `${n.nome}${n.tipo === "servico" ? " (serviço)" : ""}${n.situacao === "inativo" ? " (inativo no Zoho)" : ""}${n.repetidos ? ` · +${n.repetidos} repetido(s)` : ""}`)) : null,
         d.parecidos.length ? method(`Ver os parecidos com produtos do VEOS (${r.parecidos})`, ...d.parecidos.map((x) => `${x.nome} ↔ ${x.codigo} (${x.evidencia})`)) : null,
-        h("p", { class: "field-hint" }, "Custo e preço de venda não são copiados do Zoho: ficam anotados no produto e seguem a alçada (custo: direção, financeiro e operações; preço: direção)."));
+        h("p", { class: "field-hint" }, "Cada produto novo vem completo: ficha técnica, categoria, marca, descrição, foto, custo e preço de venda que estão no Zoho (com histórico). Item que já existe no catálogo do AliExpress não é duplicado: fica ligado ao produto que já existe."));
     } catch (e) { clear(area).append(e.status === 403 ? h("p", { class: "field-hint" }, "Sem acesso.") : errorNotice(e.message)); }
   }
   carregar();
@@ -183,7 +183,7 @@ export async function telaProduto(root, id) {
             h("p", { class: "field-hint" }, [f.fornecedor, f.ultimo_preco ? `último ${brl(f.ultimo_preco)} em ${f.ultima_compra ? formatDate(f.ultima_compra) : "—"}` : null, f.qtd_total ? `${f.qtd_total} comprado(s) em ${f.n_pedidos ?? "?"} pedido(s)` : null].filter(Boolean).join(" · ")),
             h("div", { class: "row" }, f.link ? h("a", { href: f.link, target: "_blank", rel: "noopener noreferrer" }, "Anúncio") : null, f.link_alternativo ? h("a", { href: f.link_alternativo, target: "_blank", rel: "noopener noreferrer" }, "Anúncio alternativo") : null),
             f.descricao ? h("details", { class: "method" }, h("summary", null, "Descrição do fornecedor"), h("div", { class: "zoho-texto" }, f.descricao)) : null))))),
-      panel({ title: `Ficha técnica (${fichaUnica.length})`, subtitle: "Da página do anúncio (ou do retrato do pedido quando o anúncio foi removido)." },
+      panel({ title: `Ficha técnica (${fichaUnica.length})`, subtitle: "Do anúncio de origem (AliExpress) ou do cadastro do item no Zoho Books." },
         fichaUnica.length ? table({ caption: "Ficha técnica", head: ["Atributo", "Valor"], rows: fichaUnica.map((a) => [a.atributo, a.valor ?? "—"]) }) : h("p", { class: "result-empty" }, "Sem ficha técnica.")),
       painelDuplicados(d, recarregar),
       panel({ title: `Compras de origem (${d.compras.length})` },

@@ -133,6 +133,26 @@ export async function zohoEnviar(metodo: "POST" | "PUT" | "PATCH", caminho: stri
   return d as Record<string, any>;
 }
 
+/** GET de arquivo (foto do item etc.): devolve os bytes e o tipo, ou null quando o Zoho nao tem o arquivo (404/204). */
+export async function zohoArquivo(caminho: string, params: Record<string, string> = {}) {
+  const c = await conexao();
+  let token = c.access_token && c.expira_em && Date.parse(c.expira_em) > Date.now() ? c.access_token : await renovar(c);
+  const q = new URLSearchParams(params);
+  for (let tentativa = 0; tentativa < 2; tentativa++) {
+    const r = await fetch(`${c.api_domain}${caminho}${q.size ? `?${q}` : ""}`, { headers: { Authorization: `Zoho-oauthtoken ${token}` }, signal: AbortSignal.timeout(25_000) });
+    if (r.status === 401 && tentativa === 0 && Date.now() - ultimaRenovacao > 120_000) { token = await renovar(c); continue; }
+    if (r.status === 404 || r.status === 204 || r.status === 400) return null; // 400: o Zoho nao tem o arquivo deste item
+    const tipo = (r.headers.get("content-type") ?? "").split(";")[0].trim();
+    if (!r.ok || !tipo.startsWith("image/")) {
+      console.error("zoho arquivo", caminho, r.status, tipo);
+      if (r.ok) return null; // o Zoho respondeu JSON (ex.: item sem imagem)
+      throw new HttpError(502, `Zoho respondeu ${r.status}`);
+    }
+    return { bytes: new Uint8Array(await r.arrayBuffer()), tipo };
+  }
+  throw new HttpError(502, "Zoho recusou o acesso");
+}
+
 export async function zohoGet(caminho: string, params: Record<string, string | number | undefined> = {}, produto: "api" | "projects" = "api") {
   return (await zohoGetBruto(caminho, params, {}, produto)).dados;
 }

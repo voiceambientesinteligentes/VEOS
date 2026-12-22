@@ -191,6 +191,9 @@ export const api = {
   funilAtividade: (id) => request("GET", `funil/atividades/${encodeURIComponent(id)}`),
   funilCriarAtividade: (d) => request("POST", "funil/atividades", d, { "Idempotency-Key": crypto.randomUUID() }),
   funilAlterarAtividade: (id, d) => request("POST", `funil/atividades/${encodeURIComponent(id)}`, d, { "Idempotency-Key": crypto.randomUUID() }),
+  // Prospeccao: escritorios de arquitetura/interiores pelos dados abertos do CNPJ (CSO-17)
+  prospeccaoEscritorios: (f = {}) => request("GET", `prospeccao/escritorios?${new URLSearchParams(Object.entries(f).filter(([, v]) => v !== "" && v !== null && v !== undefined).map(([k, v]) => [k, String(v)]))}`),
+  escritorioVirarLead: (cnpj) => request("POST", `prospeccao/escritorios/${encodeURIComponent(cnpj)}/lead`, {}, { "Idempotency-Key": crypto.randomUUID() }),
   tourEstado: () => request("GET", "tour"),
   cadastrosTipos: () => request("GET", "cadastros/tipos"),
   cadastrosLista: (tipo, estado = "ativo") => request("GET", `cadastros/lista?tipo=${encodeURIComponent(tipo)}&estado=${encodeURIComponent(estado)}`),

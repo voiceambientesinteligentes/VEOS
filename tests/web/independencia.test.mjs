@@ -13,7 +13,7 @@ test("mapa de independencia: modulos unicos, situacoes validas; so produtos e or
   assert.ok(DEPENDENCIAS.every((d) => d.length === 3));
 });
 
-test("verificacoes: falta o que nao esta pronto; tudo ok quando catalogo, duplicados, pendencias, estoque, copia, espelho e uso estao em dia", () => {
+test("verificacoes: falta o que nao esta pronto; tudo ok quando catalogo, duplicados, pendencias, estoque, copia e espelho estao em dia (sem a verificacao de orcamentos novos)", () => {
   const falta = verificacoesIndependencia({ catalogo: { pronto: false, itens_zoho: 534, novos: 470, a_ligar: 3, parecidos: 5 }, duplicados_a_revisar: 37, cadastro_pendente: 2, produtos_sem_item: 4,
     exportacoes: { zoho_produtos: "2026-12-22T10:00:00Z" }, sync: [{ produto: "books", modulo: "items", erro: "falha" }], orcamentos_zoho_30d: 3, escritas_zoho_30d: 1 });
   assert.equal(falta.filter((x) => x.ok).length, 0);

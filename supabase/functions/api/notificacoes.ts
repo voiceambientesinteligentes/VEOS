@@ -26,6 +26,7 @@ import { registrarAcao } from "../_shared/integracoes.ts";
 import { comRodapeSaida, dominioDe, emailValido, limparTextoEmail, preencherModelo, primeiroNome, prometeAnexo, telefoneBR } from "../_shared/dominio/web_contatos.js";
 import { escolherViaEmail, VIAS_EMAIL } from "../_shared/dominio/brevo.js";
 import { montarEmail } from "../_shared/dominio/email_visual.js";
+import { avisoVazamento, vazamentosDeCusto } from "../_shared/dominio/campanha.js";
 import { enviarPelaBrevo, NOME_REMETENTE } from "../_shared/brevo.ts";
 import { conferirProdutosDoEmail, produtosParaEmail } from "../_shared/vitrine.ts";
 import { caminhosDeEnvio, enviadosHoje, LIMITE_BREVO_DIA, LIMITE_GMAIL_DIA, LIMITE_PROSPECCAO_DIA, limiteDoDia, viaDeEnvio } from "../_shared/envio_email.ts";
@@ -118,6 +119,13 @@ export async function rotearNotificacoes(req: Request, partes: string[], eu: Mem
     const tipo = TIPOS.includes(String(corpo.tipo ?? "")) ? String(corpo.tipo) : "avulsa";
     let texto = txt(corpo.corpo, canal === "email" ? 4700 : 5000);
     if (!texto) throw new HttpError(400, "escreva a mensagem");
+    // CMO-04: prospeccao (material de campanha para arquiteto) nunca leva custo, margem ou preco de compra.
+    // Conferido antes de qualquer cadastro (parceiro prospectado), para nada ficar pela metade.
+    if (tipo === "prospeccao") {
+      const destaques = Array.isArray(corpo.produtos) ? corpo.produtos.map((p: any) => String(p?.destaque ?? "")).join("\n") : "";
+      const vazou = vazamentosDeCusto(`${String(corpo.assunto ?? "")}\n${texto}\n${destaques}`);
+      if (vazou.length) throw new HttpError(400, avisoVazamento(vazou));
+    }
     const setor = txt(corpo.setor_id, 20);
     if (setor && !podeVer(eu, setor)) throw new HttpError(403, "setor fora do seu acesso");
     const origem = txt(corpo.origem, 120) ?? "manual";

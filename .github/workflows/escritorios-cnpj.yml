@@ -1,0 +1,66 @@
+# ESCRITORIOS PELO CNPJ (CSO-17): todo mes baixa os dados abertos do CNPJ da Receita Federal e atualiza a lista de
+# escritorios de arquitetura (7111-1/00) e design de interiores (7410-2/02), ATIVOS, da regiao (padrao: SC inteiro),
+# na tabela public.escritorios_cnpj (upsert por CNPJ; rodar de novo nao duplica). A tela fica em Prospeccao > Escritorios pelo CNPJ.
+# Gratuito: runner do GitHub. Um .zip por vez no disco; o CSV vai direto do `unzip -p` para o filtro (sem extrair).
+# Segredo necessario (Settings > Secrets and variables > Actions): SUPABASE_SERVICE_ROLE_KEY (o mesmo do backup).
+# A Receita publica a pasta do mes ao longo do mes; o job roda no dia 15 e pega a pasta mais recente.
+name: escritorios-cnpj
+on:
+  schedule:
+    - cron: "0 7 15 * *" # dia 15 de cada mes, 04:00 (Brasilia)
+  workflow_dispatch:
+    inputs:
+      competencia:
+        description: "Pasta da Receita (AAAA-MM). Vazio = a mais recente"
+        required: false
+        default: ""
+      uf:
+        description: "UF(s), separadas por vírgula"
+        required: false
+        default: "SC"
+      municipios:
+        description: "Só estes municípios (por nome, separados por vírgula). Vazio = UF inteira"
+        required: false
+        default: ""
+      arquivos:
+        description: "Só estes arquivos (0..9), para teste. Vazio = todos"
+        required: false
+        default: ""
+      limite_linhas:
+        description: "Ler só as N primeiras linhas de cada arquivo (teste). Vazio = tudo"
+        required: false
+        default: ""
+permissions:
+  contents: read
+concurrency:
+  group: escritorios-cnpj
+  cancel-in-progress: false
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Conferir segredo
+        env:
+          SR: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ -z "$SR" ]; then
+            echo "::error::Cadastre o segredo SUPABASE_SERVICE_ROLE_KEY (Settings > Secrets and variables > Actions)"; exit 1
+          fi
+          command -v unzip && command -v curl && df -h "$RUNNER_TEMP"
+      - name: Baixar, filtrar e gravar
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          COMPETENCIA: ${{ github.event.inputs.competencia }}
+          REGIAO_UF: ${{ github.event.inputs.uf || 'SC' }}
+          REGIAO_MUNICIPIOS: ${{ github.event.inputs.municipios }}
+          ARQUIVOS: ${{ github.event.inputs.arquivos }}
+          LIMITE_LINHAS: ${{ github.event.inputs.limite_linhas }}
+        run: |
+          export SUPABASE_URL=$(grep -o 'https://[a-z0-9]*\.supabase\.co' apps/web/js/config.js)
+          export PASTA_TRABALHO="$RUNNER_TEMP/cnpj"
+          node scripts/cnpj-escritorios.mjs

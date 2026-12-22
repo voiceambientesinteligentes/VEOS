@@ -14,6 +14,7 @@
 //   /api/plano/...       -> Plano da VOICE: metas, acoes e rotinas (ver plano.ts)
 //   /api/caixa/...       -> caixa real: extrato, conciliacao, recorrentes, 13 semanas, DRE e indicadores (ver caixa.ts)
 //   /api/radar, /setor, /registros, /tarefas, /alertas -> setores vivos (ver setores.ts)
+//   /api/prospeccao/... -> escritorios de arquitetura/interiores pelos dados abertos do CNPJ (ver prospeccao.ts)
 // Escritas exigem header Idempotency-Key (repetir nao duplica).
 // Identidade: token do Supabase Auth validado no servidor + cadastro ativo em `membros`.
 // Nunca confia em papel/setor enviado pelo cliente.

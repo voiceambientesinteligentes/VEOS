@@ -63,7 +63,8 @@ const urlDoWebhook = (segredo: string) => `${BASE_WEBHOOK}${segredo}`;
 export async function enviarPelaBrevo(b: Brevo, e: { id: string; para: string; assunto: string; texto: string; html?: string; responderPara?: string | null; nome?: string; tipo?: string }) {
   if (!b.remetente?.email || !b.remetente.ativo) throw new HttpError(409, "o remetente da Brevo ainda não foi confirmado: em Integrações → Brevo, digite o código que a Brevo mandou para o seu e-mail");
   const nome = (e.nome ?? NOME_REMETENTE).slice(0, 70);
-  const visual = e.html ? { html: e.html, texto: e.texto } : montarEmail({ texto: e.texto, assunto: e.assunto, tipo: e.tipo ?? "avulsa" });
+  const conteudo = { texto: e.texto, assunto: e.assunto, tipo: e.tipo ?? "avulsa" };
+  const visual = e.html ? { html: e.html, texto: e.texto } : montarEmail(conteudo);
   const r = await chamarBrevo(b.chave, "POST", "/smtp/email", {
     sender: { email: b.remetente.email, name: nome },
     to: [{ email: e.para }],

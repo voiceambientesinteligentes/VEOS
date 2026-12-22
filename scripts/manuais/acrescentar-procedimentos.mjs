@@ -83,7 +83,7 @@ for (const [id, procs] of Object.entries(NOVOS)) {
   const manual = JSON.parse(readFileSync(caminho, "utf8"));
   let novos = 0;
   for (const p of procs) {
-    if (manual.procedimentos.some((x) => x.pedido === p.pedido)) continue;
+    if (manual.procedimentos.some((x) => x.pedido === p.pedido || x.sinonimos?.includes(p.pedido))) continue; // ja existe (ou foi reescrito com outro titulo)
     manual.procedimentos.push(p);
     novos++;
   }

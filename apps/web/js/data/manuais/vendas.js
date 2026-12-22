@@ -590,6 +590,49 @@ export default {
     "canais_e_cadencias",
     "metas_comerciais"
    ]
+  },
+  {
+   "pedido": "Como trabalhar o funil comercial no VEOS, do lead ao negócio ganho?",
+   "sinonimos": [
+    "procedimento do funil comercial",
+    "chegou um lead novo, o que eu faço",
+    "quando mover o negócio de etapa",
+    "motivo de perda",
+    "próximo passo agendado e follow-up",
+    "agenda de atividades do funil"
+   ],
+   "perguntas_antes": [
+    "Quem é o dono de cada lead (SDR) e de cada negócio (consultor), e quem acumula enquanto o cargo não tem pessoa?",
+    "O contato veio de arquiteto ou designer? Qual escritório? (vai no campo do parceiro: a relação com o arquiteto vem primeiro)",
+    "Essa pessoa já é cliente ou já tem orçamento no VEOS? (procurar em Clientes antes de cadastrar de novo)"
+   ],
+   "passos": [
+    "Entrada: todo contato novo vira lead no mesmo dia em Funil → \"+ Adicionar lead\" (ou Contato rápido), com nome, telefone, origem e tipo de imóvel. Se veio de arquiteto, preencher o parceiro indicador; se veio de campanha, a campanha de origem. O lead nasce em Novo e a cadência cria a tarefa de responder.",
+    "Primeiro contato no mesmo dia útil: responder e mover o lead para Em contato. A regra \"Lead novo sem resposta\" avisa quando o lead passa de 1 dia em Novo.",
+    "Qualificar com critério objetivo: é projeto (não produto avulso), está na região atendida, qual a fase da obra, quem decide e se há arquiteto. Se sim, mover para Qualificado e agendar a visita ou o briefing. Se não, mover para Descartado: a tela só confirma com o motivo escolhido (fora do perfil, fora da região, sem orçamento, só produto avulso, sem resposta, outro).",
+    "Converter: com visita ou briefing marcado, mover o lead para \"Virou negócio\". O VEOS abre o cadastro do negócio com nome, tipo de imóvel e parceiro já preenchidos. Completar fase da obra, valor estimado (o que foi conversado, não um preço), próximo passo e data, escolher o cliente da lista (liga à ficha do cliente) e deixar marcado \"Colocar o próximo passo na agenda\".",
+    "Mover o negócio só quando a etapa estiver cumprida: Qualificação → Visita (visita ou briefing marcado com quem decide); Visita → Projeto (briefing registrado, plantas recebidas, expectativa de investimento conversada); Projeto → Proposta (orçamento feito no VEOS com margem e alçada conferidas e proposta enviada); Proposta → Negociação (o cliente respondeu com objeção ou pedido de ajuste); Negociação → Ganho (aceite do cliente, contrato e entrada combinados com Finanças).",
+    "Próximo passo sempre agendado: todo lead e negócio aberto tem uma atividade futura (ligação, WhatsApp, e-mail, reunião, visita técnica ou follow-up) com dia, hora, quem faz e lembrete (o padrão é 30 minutos antes; vira tarefa em Hoje e aviso no navegador). Ao terminar, marcar \"Feita\" com o resultado e já agendar a próxima. O número \"Sem próxima atividade\" no topo do funil deve ficar em zero.",
+    "Follow-up de proposta: ao enviar, agendar o follow-up para até 3 dias e, se possível, a apresentação com cliente e arquiteto juntos. A regra \"Proposta enviada sem follow-up\" avisa depois de 3 dias sem movimento e \"Oportunidade parada\" depois de 14 dias sem atualização. Reagendar a mesma atividade várias vezes não é avanço: atualizar o próximo passo ou encerrar.",
+    "Perda: mover para Perdido escolhendo o motivo (preço, concorrente, escopo reduzido pelo cliente, obra adiada, arquiteto indicou outro, sem retorno, margem inviável, outro); a tela não confirma sem motivo. Escrever na ficha o que aprendeu. Se foi obra adiada, agendar uma atividade de retomada na data provável.",
+    "Ganho: mover para Ganho (o VEOS grava a data do ganho), conferir que o orçamento está aceito e criar o pedido em Pedidos. A regra \"Venda ganha sem passagem\" cobra a passagem para Operações e Financeiro: fazer a reunião com o dossiê e registrar a data da passagem no negócio.",
+    "Ligação com cliente e orçamento: o negócio aponta para o cliente (código CLI-); o orçamento é feito em Orçamentos para esse mesmo cliente; desconto e margem seguem a Política (fora da autonomia comercial, aprovação da direção antes de enviar). Quando a proposta sai, atualizar o valor do negócio com o valor da proposta.",
+    "Higiene semanal: na revisão do funil, abrir cada cartão sem próxima atividade ou com atividade atrasada e resolver na hora: agendar, avançar de etapa ou encerrar com motivo."
+   ],
+   "entregavel": "Funil do VEOS fiel à realidade: cada lead e negócio aberto na etapa certa e com próximo passo agendado (dia, hora, quem faz e lembrete), perdas e descartes com motivo, e ganhos com pedido criado e passagem registrada.",
+   "criterios_de_qualidade": [
+    "\"Sem próxima atividade\" em zero e nenhuma atividade atrasada há mais de 1 dia útil.",
+    "Nenhum lead parado em Novo por mais de 1 dia útil.",
+    "Toda perda e todo descarte com motivo; quando o motivo é \"outro\", a explicação está na ficha.",
+    "Negócio ganho com orçamento aceito, pedido criado e data de passagem registrada.",
+    "Lead e negócio vindos de arquiteto com o parceiro preenchido (a indicação conta para o programa de parceiros)."
+   ],
+   "quando_escalar": "Desconto ou margem fora da autonomia comercial (direção antes de enviar a proposta); lead de arquiteto parceiro sem resposta há mais de 1 dia útil; perdas por \"arquiteto indicou outro\" ou \"margem inviável\" (levar à direção na semana, porque mexem em parceria e preço).",
+   "ferramentas_veos": [
+    "funil_comercial",
+    "canais_e_cadencias",
+    "base_comercial"
+   ]
   }
  ],
  "indicadores": [

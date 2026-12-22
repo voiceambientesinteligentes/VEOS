@@ -511,28 +511,47 @@
    "quando_escalar": "Troca de fornecedor estratégico ou de produto homologado (envolver Tecnologia e direção)."
   },
   {
-   "pedido": "Vou abrir uma obra nova: o que registro no VEOS e confiro na primeira semana?",
+   "pedido": "Planeje a obra nova: do pedido aceito ao início da obra.",
+   "sinonimos": [
+    "Vou abrir uma obra nova: o que registro no VEOS e confiro na primeira semana?",
+    "planejamento de obra nova",
+    "cronograma da obra",
+    "kickoff da obra",
+    "reserva de estoque e compras da obra",
+    "o que conferir antes de começar a obra"
+   ],
    "perguntas_antes": [
-    "O pedido já foi gerado a partir do orçamento aceito e a entrada está registrada?",
-    "Há itens de prazo longo ou importados que ainda não têm compra aberta?",
-    "Quem é o responsável da obra e quem acumula enquanto o cargo não tem pessoa?"
+    "O orçamento está aceito pelo cliente e a entrada combinada com Finanças? (sem isso, não há obra para planejar)",
+    "Existe projeto executivo (Tecnologia) ou só a proposta comercial? Quais disciplinas: rede, automação, áudio e vídeo, CFTV, acesso?",
+    "Em que fase está a obra civil, quem é o arquiteto e quem é a construtora? Há data de entrega do imóvel?",
+    "Quem é o responsável da obra pela VOICE e quem acumula enquanto o cargo não tem pessoa?"
    ],
    "passos": [
-    "Conferir no VEOS (Operação → Pedidos) o pedido da obra: itens, parcelas, valor e o estoque reservado",
-    "Ver as faltas de estoque do pedido e abrir as compras necessárias, começando pelos itens de prazo longo",
-    "Conferir o caixa do pedido (recebido x compromissos) antes de comprar: exposição acima de 10% do contrato exige autorização da direção",
-    "Registrar o responsável, o cronograma por fases e as restrições conhecidas (acesso, obra civil, prazo do arquiteto)",
-    "Marcar o kickoff com cliente e arquiteto e registrar a data",
-    "Na semana 1, revisar o que ficou pendente: compras sem previsão de entrega, restrição sem dono, parcela de entrada não recebida"
+    "Receber a passagem do Comercial: escopo vendido, plantas, contatos do arquiteto e da obra, condição de pagamento por fase. Conferir o escopo contra o orçamento aceito; dúvida de escopo volta ao Comercial antes de qualquer compra.",
+    "Criar o pedido em Pedidos a partir do orçamento aceito, conferir itens, quantidades e valor, lançar as parcelas (a soma tem que bater com o total) e clicar em \"Confirmar pedido\": o VEOS reserva no estoque o que já existe de cada produto.",
+    "Registrar a obra no setor Operações (estado kickoff) com cliente, referência do contrato, endereço, arquiteto/construtora, escopo, valor do contrato e entrega técnica prevista. A regra \"Contrato recebido sem kickoff\" avisa depois de 7 dias.",
+    "Visita técnica de levantamento: conferir a obra contra o projeto (pontos, eletrodutos, quadro, local do rack, energia, ventilação, sinal da operadora) e anotar o que falta. Pedir à Tecnologia o projeto técnico (levantamento → projeto executivo → liberado para obra).",
+    "Infraestrutura: com o projeto liberado, enviar ao arquiteto e à construtora a lista do que precisa ficar pronto antes do acabamento (eletrodutos, caixas, neutro nos pontos de comando, rack, pontos de rede) e combinar as datas de liberação de área; registrar a próxima liberação na obra.",
+    "Compras: em Compras → Faltas, ver o que o pedido confirmado não tem em estoque e comprar começando pelos itens importados ou de prazo longo. Cada compra fica ligada ao pedido, com fornecedor, previsão de entrega e parcelas a pagar; quando a mercadoria chega e é recebida, o VEOS completa sozinho a reserva do pedido.",
+    "Caixa antes de comprar: abrir o Caixa do pedido (Política V1.1) e conferir recebido x comprometido. Exposição negativa acima de 10% do contrato só com autorização da direção por escrito; registrar a faixa de exposição na obra.",
+    "Cronograma: montar as fases puxadas da data de entrega (infraestrutura → equipamentos → instalação → programação e comissionamento → entrega e aceite), com responsável e data por fase. Se houver projeto no Zoho Projects, ligar ao pedido: as tarefas viram o checklist da obra.",
+    "Kickoff com cliente e arquiteto (modelo convite_kickoff): apresentar fases, datas, o que depende da construtora e quem é o contato de cada lado. Registrar a data do kickoff e mover a obra para infraestrutura quando começar.",
+    "Comunicação: combinar o status semanal (modelo status_semanal_cliente) com o cliente e o arquiteto; nada vai para o cliente final passando por cima do arquiteto. Restrição nova (área não liberada, material atrasado) vai no campo restrição atual com dono e data.",
+    "Checklist da primeira semana: pedido confirmado e reserva conferida; compras de prazo longo emitidas; caixa do pedido sem exposição acima de 10% não autorizada; projeto técnico pedido; kickoff marcado ou feito; cronograma por fases registrado; toda restrição com dono e data."
    ],
-   "entregavel": "Obra aberta no VEOS com pedido conferido, compras iniciadas, responsável, cronograma por fases, restrições e data de kickoff registrados.",
+   "entregavel": "Obra planejada no VEOS: pedido confirmado com estoque reservado, compras dos itens que faltam emitidas, caixa do pedido conferido, obra registrada com cronograma por fases, restrições e data de kickoff, e cliente e arquiteto informados.",
    "criterios_de_qualidade": [
-    "Itens de prazo longo identificados no primeiro dia",
-    "Nenhuma compra emitida sem olhar o caixa do pedido",
-    "Toda restrição tem dono e data"
+    "Itens importados ou de prazo longo identificados e comprados na primeira semana.",
+    "Nenhuma compra sem olhar o caixa do pedido.",
+    "Lista de infraestrutura entregue ao arquiteto e à construtora antes do acabamento.",
+    "Toda restrição tem dono e data; nenhuma data inventada (o que não se sabe fica como LACUNA)."
    ],
-   "quando_escalar": "Entrada não recebida, exposição de caixa acima de 10% do contrato ou prazo do cliente incompatível com o prazo de importação: avisar a direção e o Financeiro antes de comprometer a equipe.",
-   "ferramentas_veos": []
+   "quando_escalar": "Entrada não recebida, exposição de caixa acima de 10% do contrato, escopo ambíguo ou prazo do cliente menor que o prazo de importação: avisar a direção e o Financeiro antes de comprometer equipe ou comprar.",
+   "ferramentas_veos": [
+    "pedido_operacional",
+    "estoque_e_compras",
+    "consultar_precedentes"
+   ]
   }
  ],
  "indicadores": [
