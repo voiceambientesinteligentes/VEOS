@@ -3,8 +3,9 @@
 //     diretor certo (CFO, CSO, CMO...) pelo MOTOR DE IA do servidor, na mesma conversa por diretor
 //     (o motor le as trocas anteriores). Resposta = opiniao do diretor, rotulada; nunca decisao.
 //   - Avisos: alertas ALTO/CRITICO novos do Radar entram no chat como mensagem do VEOS (selo no botao).
-//   - Voz: fala a resposta com a voz masculina pt-BR mais natural do navegador, grave, tom de
-//     assistente formal (estilo "Jarvis"; a voz do filme e do ator e nao pode ser copiada).
+//   - Voz: fala a resposta com a voz pt-BR mais humana do aparelho (no Edge: Thalita, Francisca, Antonio "Natural"),
+//     no tom natural dela, frase por frase. A escolha antiga (chave "nomevoz") foi trocada por "nomevoz2" em 22/12/2026
+//     para que todos passem a ouvir a voz natural; quem quiser outra escolhe de novo na tela IA VEOS.
 //   - Pedido para FAZER ("ache 3 arquitetos e mande nossa apresentacao", "abra um chamado", "cadastre o lead"): o
 //     diretor executa com as ferramentas do VEOS (cadastra, cria tarefa, pesquisa, prepara e-mails). Os e-mails
 //     preparados aparecem como cartoes com "Enviar": quem envia e a pessoa (clique ou "confirmo"/"pode enviar").
@@ -14,10 +15,11 @@ import { CATALOGO } from "../data/catalogo.js";
 import { confirmacaoDeEnvio, interpretar } from "../domain/comandos.js";
 import { blocosDaResposta } from "../domain/conversa.js";
 import { avisosNovos } from "../domain/avisos.js";
+import { ajusteDaVoz, dividirEmFrases, melhorVoz, ordenarVozes, textoParaFala } from "../domain/voz.js";
 import { clear, h } from "./dom.js";
 import { icone } from "./icones.js";
 
-const K = { msgs: "veos.assistente.msgs", conversas: "veos.assistente.conversas", vistos: "veos.assistente.vistos", voz: "veos.assistente.voz", nomeVoz: "veos.assistente.nomevoz", naoLidas: "veos.assistente.naolidas" };
+const K = { msgs: "veos.assistente.msgs", conversas: "veos.assistente.conversas", vistos: "veos.assistente.vistos", voz: "veos.assistente.voz", nomeVoz: "veos.assistente.nomevoz2", naoLidas: "veos.assistente.naolidas" };
 const ler = (k, p) => { try { return JSON.parse(localStorage.getItem(k) ?? "null") ?? p; } catch { return p; } };
 const gravar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sem armazenamento */ } };
 const SETOR_DA_SIGLA = Object.fromEntries(CATALOGO.map((s) => [s.sigla, s.id]));
@@ -37,21 +39,17 @@ export function marcarLidas() { if (naoLidas) { naoLidas = 0; avisar(); } }
 export function limparConversa() { msgs = []; gravar(K.conversas, {}); avisar(); }
 function adicionar(m, contaNaoLida = false) { msgs.push({ id: crypto.randomUUID(), em: new Date().toISOString(), ...m }); if (contaNaoLida) naoLidas += 1; avisar(); }
 
-// ---------------------------------------------------------------- voz (estilo assistente formal)
+// ---------------------------------------------------------------- voz (a mais humana do aparelho; regras em domain/voz.js)
 export const vozLigada = () => ler(K.voz, true);
 export function ligarVoz(v) { gravar(K.voz, Boolean(v)); if (!v && "speechSynthesis" in window) speechSynthesis.cancel(); avisar(); }
-const MASCULINAS = /antonio|francisco|donato|fabio|julio|nicolau|valerio|humberto|leandro|daniel|ricardo|male|masculin/i;
+/** Vozes em português do aparelho, da mais humana para a menos. */
 export function vozesDisponiveis() {
   if (!("speechSynthesis" in window)) return [];
-  return speechSynthesis.getVoices().filter((v) => /^pt(-|_)?BR/i.test(v.lang) || /portugu/i.test(v.name));
+  return ordenarVozes(speechSynthesis.getVoices());
 }
-/** Melhor voz para o tom "Jarvis": escolhida pela pessoa > masculina natural pt-BR > natural pt-BR > qualquer pt-BR. */
+/** Voz escolhida pela pessoa (se ainda existir no aparelho) ou a mais humana. */
 export function escolherVoz(lista = vozesDisponiveis(), preferida = ler(K.nomeVoz, null)) {
-  return lista.find((v) => v.name === preferida)
-    ?? lista.find((v) => MASCULINAS.test(v.name) && /natural|online|neural/i.test(v.name))
-    ?? lista.find((v) => MASCULINAS.test(v.name))
-    ?? lista.find((v) => /natural|online|neural/i.test(v.name))
-    ?? lista[0] ?? null;
+  return melhorVoz(lista, preferida);
 }
 export function definirVoz(nome) { gravar(K.nomeVoz, nome); }
 let aoFalar = null;
@@ -64,19 +62,25 @@ export function trechoParaFalar(texto) {
   const corte = t.slice(0, 420);
   return `${corte.slice(0, Math.max(corte.lastIndexOf(". "), 200) + 1)} O restante está na tela.`;
 }
-export function falar(texto) {
-  if (!vozLigada() || !("speechSynthesis" in window) || !texto) return;
+/** Fala frase por frase (soa mais natural e a voz online do Chrome nao para no meio). `forcar` = amostra, mesmo com a voz desligada. */
+export function falar(texto, { forcar = false, voz: nomeVoz = null } = {}) {
+  if ((!forcar && !vozLigada()) || !("speechSynthesis" in window) || !texto) return;
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(texto);
-  const voz = escolherVoz();
-  if (voz) u.voice = voz;
-  u.lang = voz?.lang ?? "pt-BR";
-  u.pitch = MASCULINAS.test(voz?.name ?? "") ? 0.9 : 0.8; // mais grave, tom de assistente
-  u.rate = 1.04;
-  u.onstart = () => aoFalar?.(true);
-  u.onend = () => aoFalar?.(false);
-  u.onerror = () => aoFalar?.(false);
-  speechSynthesis.speak(u);
+  const lista = vozesDisponiveis();
+  const voz = nomeVoz ? melhorVoz(lista, nomeVoz) : escolherVoz(lista);
+  const { rate, pitch } = ajusteDaVoz(voz);
+  const frases = dividirEmFrases(textoParaFala(texto));
+  frases.forEach((f, i) => {
+    const u = new SpeechSynthesisUtterance(f);
+    if (voz) u.voice = voz;
+    u.lang = voz?.lang ?? "pt-BR";
+    u.rate = rate;
+    u.pitch = pitch;
+    if (i === 0) u.onstart = () => aoFalar?.(true);
+    if (i === frases.length - 1) u.onend = () => aoFalar?.(false);
+    u.onerror = () => aoFalar?.(false);
+    speechSynthesis.speak(u);
+  });
 }
 if ("speechSynthesis" in window) speechSynthesis.addEventListener?.("voiceschanged", () => avisar());
 

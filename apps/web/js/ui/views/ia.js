@@ -2,7 +2,8 @@
 // vazia, caixa de texto arredondada com microfone e enviar, sugestoes, respostas em texto corrido.
 // O orbe (onda WebGL) reage quando o VEOS escuta ou fala. Mesmo cerebro do chat flutuante
 // (ui/assistente.js): telas abrem na hora; perguntas vao ao diretor certo pelo motor de IA do servidor.
-import { assinar, caixaDeEntrada, definirVoz, desenharMensagens, enviar, escolherVoz, estado, ligarVoz, limparConversa, quandoFalar, vozesDisponiveis, vozLigada } from "../assistente.js";
+import { assinar, caixaDeEntrada, definirVoz, desenharMensagens, enviar, escolherVoz, estado, falar, ligarVoz, limparConversa, quandoFalar, vozesDisponiveis, vozLigada } from "../assistente.js";
+import { AMOSTRA_VOZ, dicaVoz, rotuloVoz } from "../../domain/voz.js";
 import { h } from "../dom.js";
 import { montarOnda } from "../onda.js";
 import { CAPACIDADES } from "../../domain/capacidades.js";
@@ -45,12 +46,19 @@ export function renderIA(root, signal, eu = {}, { embutida = false } = {}) {
   const seletor = h("select", { class: "select ia2-voz", "aria-label": "Voz do VEOS" });
   const vozBox = h("label", { class: "ia2-opcao" }, h("input", { type: "checkbox", checked: vozLigada() }), "Responder em voz");
   vozBox.firstChild.addEventListener("change", (e) => ligarVoz(e.target.checked));
-  seletor.addEventListener("change", () => definirVoz(seletor.value));
+  const ouvir = h("button", { class: "btn btn-ghost btn-mini", type: "button", title: "Ouvir uma amostra da voz escolhida" }, "Ouvir");
+  ouvir.addEventListener("click", () => falar(AMOSTRA_VOZ, { forcar: true, voz: seletor.value || null }));
+  const dica = h("p", { class: "ia2-nota ia2-dica-voz", hidden: true });
+  seletor.addEventListener("change", () => { definirVoz(seletor.value); falar(AMOSTRA_VOZ, { forcar: true, voz: seletor.value || null }); });
   const preencherVozes = () => {
     const vs = vozesDisponiveis();
     const atual = escolherVoz(vs);
-    seletor.replaceChildren(...(vs.length ? vs : [{ name: "", lang: "" }]).map((v) => h("option", { value: v.name, selected: v.name === atual?.name }, v.name ? v.name.replace(/^Microsoft\s+/, "").replace(/ - Portuguese \(Brazil\)| \(Portuguese.*\)$/, "") : "Voz do sistema")));
+    seletor.replaceChildren(...(vs.length ? vs : [{ name: "", lang: "" }]).map((v) => h("option", { value: v.name, selected: v.name === atual?.name }, rotuloVoz(v))));
     seletor.disabled = !vs.length;
+    ouvir.disabled = !vs.length;
+    const d = vs.length ? dicaVoz(vs) : null;
+    dica.textContent = d ?? "";
+    dica.hidden = !d;
   };
   const novo = h("button", { class: "btn btn-ghost btn-mini", type: "button" }, "Nova conversa");
   novo.addEventListener("click", () => { if (confirm("Começar uma conversa nova? As anteriores continuam em Perguntar aos diretores.")) limparConversa(); });
@@ -63,7 +71,8 @@ export function renderIA(root, signal, eu = {}, { embutida = false } = {}) {
   const rodape = h("div", { class: "ia2-rodape" });
   const coluna = h("div", { class: "ia2-coluna" }, lista, rodape);
   root.append(h("section", { class: `ia2${embutida ? " ia2-embutida" : ""}`, "aria-label": "IA VEOS" },
-    h("div", { class: "ia2-topo" }, orbe, h("div", { class: "ia2-topo-texto" }, h("strong", null, "VEOS"), h("small", null, "Assistente da VOICE")), h("div", { class: "ia2-topo-acoes" }, seletor, vozBox, novo)),
+    h("div", { class: "ia2-topo" }, orbe, h("div", { class: "ia2-topo-texto" }, h("strong", null, "VEOS"), h("small", null, "Assistente da VOICE")), h("div", { class: "ia2-topo-acoes" }, seletor, ouvir, vozBox, novo)),
+    dica,
     coluna,
     h("p", { class: "ia2-privacidade" }, "Privacidade: o reconhecimento e a voz são do próprio navegador (o áudio pode ir ao Google no Chrome ou à Microsoft no Edge). O VEOS não grava áudio. Não fale dados pessoais de clientes.")));
 

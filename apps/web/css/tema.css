@@ -340,8 +340,9 @@
 .ia2-embutida .ia2-rodape { position: static; background: none; }
 @media (max-width: 640px) {
   .ia2-sugestoes { grid-template-columns: minmax(0, 1fr); }
-  .ia2-topo-acoes .ia2-voz { display: none; }
+  .ia2-topo-acoes .ia2-voz { max-width: 150px; }
 }
+.ia2-dica-voz { max-width: 780px; margin: 0 auto 6px; }
 .ia2-avisos { display: grid; gap: 6px; }
 .ia2-avisos > small { color: var(--text-2); font-size: var(--fs-xs); letter-spacing: 0.08em; text-transform: uppercase; }
 .ia2-aviso { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px; color: var(--text-0); text-decoration: none; font-size: 0.9rem; }
