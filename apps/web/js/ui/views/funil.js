@@ -251,7 +251,7 @@ export async function telaFunil(root, eu = null) {
     } catch (e) { clear(lista).append(h("li", null, errorNotice(e.message))); }
     try {
       const x = await api.registroHistorico(r.id);
-      clear(hist).append(x.historico.length ? h("ul", { class: "list-plain stack-s" }, x.historico.map((y) => h("li", { class: "field-hint" }, linhaHistorico(y)))) : h("p", { class: "result-empty" }, "Sem histórico."));
+      clear(hist).append(x.historico.length ? h("ul", { class: "list-plain stack-s" }, x.historico.map((y) => h("li", { class: "field-hint" }, linhaHistorico(y, Object.fromEntries(tipoDef.campos.map((c) => [c.id, c.rotulo])))))) : h("p", { class: "result-empty" }, "Sem histórico."));
     } catch (e) { clear(hist).append(errorNotice(e.message)); }
   }
 

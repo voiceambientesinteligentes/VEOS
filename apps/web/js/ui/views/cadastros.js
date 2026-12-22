@@ -4,6 +4,7 @@
 import { api } from "../../data/api.js";
 import { agruparPorDiretoria, ROTULO_SITUACAO, TIPOS_POR_ID, validarCadastro, valorLegivel } from "../../domain/cadastros.js";
 import { formatDate } from "../../domain/format.js";
+import { linhaHistoricoCadastro } from "../../domain/historico.js";
 import { clear, errorNotice, h, panel, stamp, table } from "../dom.js";
 
 const botao = (t, tom = "ghost") => h("button", { class: `btn btn-${tom}`, type: "button" }, t);
@@ -96,8 +97,21 @@ export async function telaCadastros(root, eu) {
       const sv = c.validade_situacao;
       const [rotulo, tom] = ROTULO_SITUACAO[sv.situacao];
       const dias = sv.dias === null ? "" : sv.dias < 0 ? ` (há ${-sv.dias} dia(s))` : sv.dias === 0 ? " (hoje)" : ` (em ${sv.dias} dia(s))`;
+      // historico (quem mudou o que e quando): carregado so quando a pessoa abre
+      const hist = h("details", { class: "method" }, h("summary", null, "Histórico"), h("p", { class: "muted" }, "Carregando…"));
+      const rotulos = Object.fromEntries(tipo.campos.map((f) => [f.id, f.rotulo]));
+      hist.addEventListener("toggle", async () => {
+        if (!hist.open || hist.dataset.carregado) return;
+        hist.dataset.carregado = "1";
+        const lista = h("ul", { class: "list-plain stack-s" });
+        try {
+          const d = await api.cadastrosHistorico(c.id);
+          lista.append(...(d.historico.length ? d.historico.map((x) => h("li", { class: "field-hint" }, linhaHistoricoCadastro(x, rotulos))) : [h("li", { class: "result-empty" }, "Sem histórico.")]));
+        } catch (e) { lista.append(h("li", null, errorNotice(e.message))); }
+        hist.lastChild.replaceWith(lista);
+      });
       const ver = h("details", { class: "method" }, h("summary", null, c.titulo),
-        h("ul", { class: "list-plain" }, tipo.campos.filter((f) => c.dados?.[f.id] !== undefined).map((f) => h("li", null, h("strong", null, `${f.rotulo}: `), valorLegivel(f, c.dados[f.id])))));
+        h("ul", { class: "list-plain" }, tipo.campos.filter((f) => c.dados?.[f.id] !== undefined).map((f) => h("li", null, h("strong", null, `${f.rotulo}: `), valorLegivel(f, c.dados[f.id])))), hist);
       const acoes = h("div", { class: "row" });
       if (c.estado === "ativo") {
         const ed = botao("Editar");

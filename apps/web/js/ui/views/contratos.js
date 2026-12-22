@@ -123,5 +123,5 @@ export async function telaContrato(root, id) {
       c.observacao ? h("p", { class: "zoho-texto" }, c.observacao) : null, c.cliente_id ? h("p", null, h("a", { href: `#/clientes/${c.cliente_id}` }, "Abrir a ficha do cliente")) : null),
     area,
     panel({ title: "Cobranças mensais", subtitle: "As abertas aparecem na previsão de caixa de 13 semanas." }, d.cobrancas.length ? table({ head: ["Mês", "Vencimento", "Valor", "Situação", ""], align: ["", "", "r", "", ""], rows: linhas }) : h("p", { class: "result-empty" }, "Sem cobranças geradas.")),
-    panel({ title: "Histórico do contrato" }, h("ul", { class: "list-plain stack-s" }, d.historico.map((x) => h("li", { class: "field-hint" }, `${formatDateTime(x.em)} · ${x.acao}${x.detalhe?.campos ? `: ${x.detalhe.campos.join(", ")}` : ""}${x.detalhe?.competencia ? ` · ${String(x.detalhe.competencia).slice(0, 7)}` : ""}`)))));
+    panel({ title: "Histórico do contrato" }, h("ul", { class: "list-plain stack-s" }, d.historico.map((x) => h("li", { class: "field-hint" }, `${formatDateTime(x.em)}${x.quem ? ` · ${x.quem}` : ""} · ${x.acao}${x.detalhe?.campos ? `: ${x.detalhe.campos.join(", ")}` : ""}${x.detalhe?.competencia ? ` · ${String(x.detalhe.competencia).slice(0, 7)}` : ""}`)))));
 }

@@ -4,7 +4,7 @@
 //   POST /fluxo/contratos-suporte                                      {cliente_id?, cliente_nome, descricao, valor_mensal, dia_vencimento?, inicio, fim?, observacao?}
 //   POST /fluxo/contratos-suporte/:id                                  {descricao?, valor_mensal?, dia_vencimento?, fim?, observacao?, estado?, motivo?}
 //   POST /fluxo/contratos-suporte/:id/cobrancas/:cid/receber           {data, valor}
-import { HttpError, type Membro, servico } from "../_shared/banco.ts";
+import { comQuem, HttpError, type Membro, servico } from "../_shared/banco.ts";
 import { indicadoresRecorrencia, normalizarContrato } from "../_shared/dominio/contratos.js";
 import { ehTeste, filtroAutor, idsTeste } from "../_shared/teste.ts";
 
@@ -46,7 +46,7 @@ export async function rotearContratos(req: Request, partes: string[], eu: Membro
     const ct = await contratoVisivel(eu, b);
     const [cobrancas, historico] = await Promise.all([
       servico(`/rest/v1/contrato_cobrancas?contrato_id=eq.${b}&select=id,competencia,vencimento,valor,estado,recebido_em,valor_recebido&order=competencia&limit=200`),
-      servico(`/rest/v1/contratos_suporte_historico?contrato_id=eq.${b}&select=acao,detalhe,em&order=id.desc&limit=50`),
+      servico(`/rest/v1/contratos_suporte_historico?contrato_id=eq.${b}&select=acao,detalhe,usuario,em&order=id.desc&limit=50`).then(comQuem),
     ]);
     const { criado_por: _c, ...contrato } = ct;
     return { contrato, cobrancas, historico };

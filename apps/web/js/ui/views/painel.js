@@ -27,11 +27,11 @@ export async function telaPainel(root) {
 
   root.append(
     h("div", { class: "grid-4" },
-      stat("Vendas aceitas (12 meses)", brl(r.vendas12), `orçamentos aceitos no Zoho Books · últimos 3 meses: ${brl(r.vendas3)}`),
+      stat("Vendas aceitas (12 meses)", brl(r.vendas12), `orçamentos aceitos (Zoho Books e VEOS) · últimos 3 meses: ${brl(r.vendas3)}`),
       stat("Faturado (12 meses)", r.faturado12 === null ? "sem dados" : brl(r.faturado12), p.tem_nf || p.tem_faturas_zoho ? "notas registradas no VEOS + faturas do Zoho" : "nenhuma NF registrada e o Books não tem faturas"),
       stat("A receber", brl(p.a_receber?.aberto), p.a_receber?.vencido ? `vencido: ${brl(p.a_receber.vencido)}` : p.tem_parcelas ? "nada vencido" : "sem parcelas de pedidos"),
       stat("Conversão de orçamentos", r.conversao === null ? "—" : `${r.conversao}%`, r.totalFechados ? `aceitos ÷ (aceitos + recusados + expirados), ${r.totalFechados} decididos em 12 meses` : "sem orçamentos decididos")),
-    panel({ title: "Vendas aceitas por mês", subtitle: "Soma dos orçamentos aceitos no Zoho Books (data do orçamento)." },
+    panel({ title: "Vendas aceitas por mês", subtitle: "Orçamentos aceitos: os antigos do Zoho Books (data do orçamento) e os do VEOS (data do aceite)." },
       barrasMensais({ titulo: "Vendas aceitas por mês", meses, series: [{ nome: "Vendas aceitas", valores: p.meses.map((m) => m.vendas_total) }], formatar: brl, compacto: mil })),
     panel({ title: "Caixa: previsto × recebido", subtitle: "Parcelas dos pedidos do VEOS: previsto pelo vencimento, recebido pela data do recebimento." },
       p.tem_parcelas
@@ -58,7 +58,7 @@ export async function telaPainel(root) {
             : h("p", { class: "result-empty" }, "Nenhum negócio no funil ainda. Use Vender → Funil → + Adicionar negócio."))),
     contratos ? painelReceitaRecorrente(contratos, { link: true }) : null,
     h("div", { class: "grid-2" },
-      panel({ title: "Orçamentos por situação (12 meses)", subtitle: "Zoho Books." },
+      panel({ title: "Orçamentos por situação (12 meses)", subtitle: "Zoho Books e VEOS." },
         table({ caption: "Orçamentos", head: ["Situação", "Qtd.", "Total"], align: ["", "r", "r"], rows: p.orcamentos.map((o) => [SIT[o.status] ?? o.status, String(o.qtd), brl(o.total)]) })),
       panel({ title: "Alertas ativos por setor", subtitle: "Regras vivas, fluxo, Biblioteca e saúde do sistema." },
         alertasPorSetor.length
@@ -67,7 +67,7 @@ export async function telaPainel(root) {
             ["CRITICO", "ALTO", "MEDIO", "INFO"].filter((k) => sev[k]).map((k) => stamp(`${sev[k]} ${SEV_ROTULO[k]}`, SEV_TOM[k])))))
           : h("p", { class: "notice notice-ok" }, "Nenhum alerta ativo."))),
     method("Fontes e limites", `Período: ${p.de.split("-").reverse().join("/")} a ${p.ate.split("-").reverse().join("/")}.`,
-      "Vendas e orçamentos: espelho do Zoho Books (sincronização automática). Funil e receita recorrente: VEOS (negócios e contratos de suporte). Pedidos, parcelas e NF: fluxo do VEOS.",
+      "Vendas e orçamentos: orçamentos do VEOS + espelho do Zoho Books (sincronização automática). Funil e receita recorrente: VEOS (negócios e contratos de suporte). Pedidos, parcelas e NF: fluxo do VEOS.",
       "Valores sem dado aparecem como “—” ou como lacuna explicada; nada é estimado."),
   );
 }

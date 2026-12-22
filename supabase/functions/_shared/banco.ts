@@ -53,3 +53,11 @@ export async function registrarAcesso(usuario: string, recurso: string, acao: "l
     console.error("registro de acesso (LGPD)", e);
   }
 }
+
+/** Historico com o nome de quem fez (coluna usuario -> quem). Sem usuario = "sistema". */
+export async function comQuem<T extends { usuario?: string | null }>(linhas: T[]): Promise<(T & { quem: string })[]> {
+  const ids = [...new Set(linhas.map((l) => l.usuario).filter(Boolean))] as string[];
+  const membros: { user_id: string; nome: string }[] = ids.length ? await servico(`/rest/v1/membros?user_id=in.(${ids.join(",")})&select=user_id,nome`).catch(() => []) : [];
+  const nome = new Map(membros.map((m) => [m.user_id, m.nome]));
+  return linhas.map((l) => ({ ...l, quem: l.usuario ? nome.get(l.usuario) ?? "—" : "sistema" }));
+}

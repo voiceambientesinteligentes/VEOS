@@ -4,6 +4,7 @@
 //   POST /cadastros {tipo, dados}                 cria
 //   PUT|POST /cadastros/:id {dados}               atualiza (grava historico antes/depois)
 //   POST /cadastros/:id/arquivar {nota?}          arquiva (nunca apaga)
+//   GET  /cadastros/:id/historico                 quem criou/alterou/arquivou, com o antes e o depois
 //   GET  /cadastros/a-vencer                      vencidos e a vencer (so direcao e secretaria; secretaria nao ve o conteudo de itens sensiveis)
 // Privacidade: direcao ve tudo; cada diretoria so os tipos do proprio setor; sensiveis (LGPD) so direcao e setor dono.
 // deno-lint-ignore-file no-explicit-any
@@ -100,6 +101,19 @@ export async function rotearCadastros(req: Request, partes: string[], eu: Membro
     const [novo] = await servico("/rest/v1/cadastros", { method: "POST", headers: completo, body: JSON.stringify({ tipo: tipo.id, setor_id: tipo.setor_id, titulo: v.titulo, dados: v.dados, responsavel, validade: v.validade, ambiente, criado_por: eu.user_id }) });
     await servico("/rest/v1/cadastros_historico", { method: "POST", headers: minimo, body: JSON.stringify({ cadastro_id: novo.id, acao: "criado", dados_antes: null, dados_depois: v.dados, usuario: eu.user_id }) });
     return novo;
+  }
+
+  // ------------------------------------------------------------ historico de um cadastro (quem mudou o que e quando)
+  if (a && UUID_RE.test(a) && b === "historico" && !escrita) {
+    const [atual] = await servico(`/rest/v1/cadastros?id=eq.${a}&select=id,tipo,titulo`);
+    const tipo = atual ? (TIPOS_POR_ID[atual.tipo] as any) : null;
+    if (!atual || !tipo || !podeAcessarTipo(tipo, eu)) throw new HttpError(404, "cadastro inexistente");
+    const [hist, membros] = await Promise.all([
+      servico(`/rest/v1/cadastros_historico?cadastro_id=eq.${a}&select=acao,dados_antes,dados_depois,usuario,nota,em&order=id.desc&limit=100`),
+      servico("/rest/v1/membros?select=user_id,nome&limit=500"),
+    ]);
+    const nome = new Map((membros as any[]).map((m) => [m.user_id, m.nome]));
+    return { cadastro: atual.titulo, historico: (hist as any[]).map((x) => ({ ...x, usuario: x.usuario ? nome.get(x.usuario) ?? "—" : "sistema" })) };
   }
 
   // ------------------------------------------------------------ atualizar e arquivar

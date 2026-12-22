@@ -20,6 +20,13 @@ const REG_COLS = "id,tipo,titulo,estado,responsavel,prazo,valor::text,dados,cria
 const completo = { Prefer: "return=representation" };
 const minimo = { Prefer: "return=minimal" };
 
+/** Filtro por autor em que o autor SEMPRE enxerga o que criou (robo recem-criado ainda nao esta no cache de 5 min da lista de robos). */
+async function filtroMeu(eu: Membro) {
+  if (!ehTeste(eu)) return await filtroAutor(eu);
+  const ids = await idsTeste();
+  return `&or=(criado_por.eq.${eu.user_id}${ids.length ? `,criado_por.in.(${ids.join(",")})` : ""})`;
+}
+
 function exigir(eu: Membro) {
   if (!PODE_FUNIL.includes(eu.papel)) throw new HttpError(403, "o funil é da direção e das equipes de vendas, marketing, pós-venda e financeiro");
 }
@@ -27,19 +34,19 @@ function exigir(eu: Membro) {
 /** Pessoas ativas que podem ser responsaveis (robos so enxergam robos e vice-versa). */
 async function pessoas(eu: Membro) {
   const [membros, testes] = await Promise.all([servico("/rest/v1/membros?ativo=is.true&select=user_id,nome,papel&order=nome&limit=300"), idsTeste()]);
-  return (membros as any[]).filter((m) => testes.includes(m.user_id) === ehTeste(eu)).map((m) => ({ user_id: m.user_id, nome: m.nome, papel: m.papel }));
+  return (membros as any[]).filter((m) => m.user_id === eu.user_id || testes.includes(m.user_id) === ehTeste(eu)).map((m) => ({ user_id: m.user_id, nome: m.nome, papel: m.papel }));
 }
 
 async function atividadeVisivel(eu: Membro, id: string) {
   if (!UUID_RE.test(id)) throw new HttpError(404, "atividade inexistente");
-  const [a] = await servico(`/rest/v1/atividades_comerciais?id=eq.${id}${await filtroAutor(eu)}&select=${COLS}`);
+  const [a] = await servico(`/rest/v1/atividades_comerciais?id=eq.${id}${await filtroMeu(eu)}&select=${COLS}`);
   if (!a) throw new HttpError(404, "atividade inexistente");
   return a;
 }
 
 /** Confere que o lead/negocio, o cliente e o responsavel existem e sao do mesmo "mundo" (real ou robo). */
 async function conferirVinculos(eu: Membro, d: any) {
-  const autor = await filtroAutor(eu);
+  const autor = await filtroMeu(eu);
   if (d.registro_id) {
     const [r] = await servico(`/rest/v1/registros?id=eq.${d.registro_id}&setor_id=eq.vendas${autor}&select=id`);
     if (!r) throw new HttpError(400, "lead ou negócio não encontrado");
@@ -68,7 +75,7 @@ export async function rotearFunil(req: Request, partes: string[], eu: Membro) {
   const chave = req.headers.get("Idempotency-Key") ?? "";
   if (post && !CHAVE_RE.test(chave)) throw new HttpError(400, "Idempotency-Key obrigatorio");
   exigir(eu);
-  const autor = await filtroAutor(eu);
+  const autor = await filtroMeu(eu);
 
   // ------------------------------------------------------------ quadro
   if (!post && !a) {

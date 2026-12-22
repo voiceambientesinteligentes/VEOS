@@ -106,5 +106,5 @@ export async function telaFornecedor(root, id) {
       : h("p", { class: "result-empty" }, "Nenhuma compra com este fornecedor.")),
     panel({ title: "Contas a pagar" }, d.contas.length ? table({ head: ["Descrição", "Vencimento", "Valor", "Situação"], align: ["", "", "r", ""],
       rows: d.contas.map((k) => [k.descricao, formatDate(k.vencimento), brl(k.valor), k.estado]) }) : h("p", { class: "result-empty" }, "Nenhuma conta a pagar.")),
-    panel({ title: "Histórico do cadastro" }, h("ul", { class: "list-plain stack-s" }, d.historico.map((x) => h("li", { class: "field-hint" }, `${formatDateTime(x.em)} · ${x.acao}${x.detalhe?.campos ? `: ${x.detalhe.campos.join(", ")}` : ""}`)))));
+    panel({ title: "Histórico do cadastro" }, h("ul", { class: "list-plain stack-s" }, d.historico.map((x) => h("li", { class: "field-hint" }, `${formatDateTime(x.em)}${x.quem ? ` · ${x.quem}` : ""} · ${x.acao}${x.detalhe?.campos ? `: ${x.detalhe.campos.join(", ")}` : ""}`)))));
 }

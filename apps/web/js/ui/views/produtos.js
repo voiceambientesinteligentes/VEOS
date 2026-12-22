@@ -40,10 +40,48 @@ export async function telaProdutos(root) {
   root.append(panel({ title: "Catálogo de produtos", subtitle: "Catálogo próprio do VEOS. Preço de compra = último preço pago (sem frete e impostos de importação).",
     actions: h("div", { class: "row" }, h("a", { class: "btn btn-ghost", href: "#/produtos/pendentes" }, "Cadastro pendente"), h("a", { class: "btn btn-ghost", href: "#/produtos/revisao" }, "Revisar duplicados"), busca, sit) }, conteudo));
   await desenhar();
+  root.append(painelCatalogoUnico(desenhar));
   // aviso dos produtos que entraram em orcamentos sem cadastro (nao trava a tela se falhar)
   api.produtosPendentes().then((d) => {
     if (d.totais.pendente) root.prepend(h("p", { class: "notice notice-warn", role: "status" }, `${d.totais.pendente} produto(s) entraram em orçamentos sem cadastro. `, h("a", { href: "#/produtos/pendentes" }, "Resolver")));
   }).catch(() => {});
+}
+
+/**
+ * CATALOGO UNICO (COO-04): mostra quanto do Zoho ja esta no catalogo do VEOS e traz o resto (so a direcao), sem duplicar.
+ * Custo e preco de venda nao sao copiados: ficam anotados no produto e seguem a alcada propria.
+ */
+export function painelCatalogoUnico(aoMesclar = () => {}) {
+  const area = h("div", { class: "stack-s", "aria-live": "polite" }, h("p", { class: "muted" }, "Conferindo os itens do Zoho…"));
+  async function carregar() {
+    try {
+      const d = await api.catalogoMesclagem();
+      const r = d.resumo;
+      const botao = h("button", { class: "btn btn-primary", type: "button" }, `Trazer para o catálogo (${r.novos + r.a_ligar + r.parecidos})`);
+      botao.addEventListener("click", async () => {
+        botao.disabled = true;
+        try {
+          const f = await api.catalogoMesclar();
+          clear(area).append(h("p", { class: "notice notice-ok", role: "status" }, f.mensagem ?? `Pronto: ${f.criados} produto(s) novo(s), ${f.ligados} ligado(s) ao item do Zoho e ${f.vinculos_a_revisar} para revisar em Revisar duplicados.`));
+          aoMesclar();
+          setTimeout(carregar, 1500);
+        } catch (e) { area.append(errorNotice(e.message)); botao.disabled = false; }
+      });
+      clear(area).append(
+        h("div", { class: "cfo-stats" },
+          stat("Itens no Zoho", String(r.itens_zoho), "espelho do Zoho Books (continua igual)"), stat("Já no catálogo", String(r.ja_ligados), "ligados a um produto"),
+          stat("Para trazer", String(r.novos + r.a_ligar), r.repetidos_no_zoho ? `${r.repetidos_no_zoho} repetido(s) no Zoho viram revisão` : "viram produto do VEOS"),
+          stat("Para revisar", String(r.a_revisar + r.parecidos), "mesmo nome/modelo: decida em Revisar duplicados")),
+        r.pronto ? h("p", { class: "notice notice-ok" }, "Catálogo único: todos os itens do Zoho já estão no catálogo do VEOS.")
+          : d.pode_mesclar ? h("div", { class: "row" }, botao, h("a", { class: "btn btn-ghost", href: "#/produtos/revisao" }, "Revisar duplicados"))
+            : h("p", { class: "field-hint" }, "Só a direção traz os itens do Zoho para o catálogo."),
+        d.novos.length ? method(`Ver os itens que viram produto (${r.novos})`, ...d.novos.map((n) => `${n.nome}${n.tipo === "servico" ? " (serviço)" : ""}${n.situacao === "inativo" ? " (inativo no Zoho)" : ""}${n.repetidos ? ` · +${n.repetidos} repetido(s)` : ""}`)) : null,
+        d.parecidos.length ? method(`Ver os parecidos com produtos do VEOS (${r.parecidos})`, ...d.parecidos.map((x) => `${x.nome} ↔ ${x.codigo} (${x.evidencia})`)) : null,
+        h("p", { class: "field-hint" }, "Custo e preço de venda não são copiados do Zoho: ficam anotados no produto e seguem a alçada (custo: direção, financeiro e operações; preço: direção)."));
+    } catch (e) { clear(area).append(e.status === 403 ? h("p", { class: "field-hint" }, "Sem acesso.") : errorNotice(e.message)); }
+  }
+  carregar();
+  return panel({ title: "Catálogo único com o Zoho", subtitle: "Um catálogo só: cada item do Zoho Books ligado a um produto do VEOS, sem duplicar." }, area);
 }
 
 function painelPreco(d, recarregar) {

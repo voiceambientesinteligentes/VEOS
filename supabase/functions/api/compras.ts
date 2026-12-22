@@ -10,7 +10,7 @@
 //   GET  /fluxo/contas-pagar[?estado=]       POST /fluxo/contas-pagar {descricao, fornecedor, categoria, vencimento, valor, pedido_id?}
 //   POST /fluxo/contas-pagar/:id/(pagar|cancelar)   {data, valor} | {motivo}
 //   GET  /fluxo/caixa                        previsao: 2 meses atras ate 6 a frente
-import { HttpError, type Membro, servico } from "../_shared/banco.ts";
+import { comQuem, HttpError, type Membro, servico } from "../_shared/banco.ts";
 import { exposicao } from "../_shared/regras/caixa.ts";
 import { fornecedorDoZoho, normalizarFornecedor } from "../_shared/dominio/fornecedores.js";
 import { ehTeste, filtroAutor, idsTeste } from "../_shared/teste.ts";
@@ -100,7 +100,7 @@ export async function rotearCompras(req: Request, partes: string[], eu: Membro, 
       const [compras, contas, historico] = await Promise.all([
         servico(`/rest/v1/compras?or=(fornecedor_id.eq.${b},fornecedor_nome.eq.${encodeURIComponent(`"${String(f.nome).replace(/"/g, "")}"`)})&select=id,numero,estado,valor_total,previsao_entrega,criado_em&order=criado_em.desc&limit=100`),
         servico(`/rest/v1/contas_pagar?or=(fornecedor_id.eq.${b},fornecedor.eq.${encodeURIComponent(`"${String(f.nome).replace(/"/g, "")}"`)})&select=id,numero,descricao,vencimento,valor,estado&order=vencimento.desc&limit=100`),
-        servico(`/rest/v1/fornecedores_historico?fornecedor_id=eq.${b}&select=acao,detalhe,em&order=id.desc&limit=50`),
+        servico(`/rest/v1/fornecedores_historico?fornecedor_id=eq.${b}&select=acao,detalhe,usuario,em&order=id.desc&limit=50`).then(comQuem),
       ]);
       const { criado_por: _c, ...fornecedor } = f;
       return { fornecedor, compras, contas, historico };

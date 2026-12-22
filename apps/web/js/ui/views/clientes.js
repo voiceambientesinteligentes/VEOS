@@ -159,6 +159,6 @@ export async function telaCliente(root, id) {
     d.contratos ? panel({ title: "Contratos de suporte", actions: h("a", { class: "btn btn-ghost", href: "#/contratos?novo=1" }, "+ Contrato") }, d.contratos.length
       ? table({ head: ["Contrato", "Cobre", "Valor mensal", "Situação"], align: ["", "", "r", ""], rows: d.contratos.map((x) => [h("a", { href: `#/contratos/${x.id}` }, x.codigo), x.descricao, brl(x.valor_mensal), x.estado]) })
       : h("p", { class: "result-empty" }, "Nenhum contrato de suporte com este cliente.")) : null,
-    panel({ title: "Histórico do cadastro" }, h("ul", { class: "list-plain stack-s" }, d.historico.map((x) => h("li", { class: "field-hint" }, `${formatDateTime(x.em)} · ${x.acao}${x.detalhe?.campos ? `: ${x.detalhe.campos.join(", ")}` : ""}`)))),
+    panel({ title: "Histórico do cadastro" }, h("ul", { class: "list-plain stack-s" }, d.historico.map((x) => h("li", { class: "field-hint" }, `${formatDateTime(x.em)}${x.quem ? ` · ${x.quem}` : ""} · ${x.acao}${x.detalhe?.campos ? `: ${x.detalhe.campos.join(", ")}` : ""}`)))),
   ].filter(Boolean));
 }

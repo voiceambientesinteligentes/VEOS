@@ -27,6 +27,9 @@ Object.assign(api, {
       { id: 31, chave: "zoho:TESTE1", zoho_item_id: "TESTE1", nome: "Sensor de presença TESTE", unidade: "un", motivo: "sem_produto_veos", primeiro_orcamento: "EST-T001", primeiro_em: "2026-10-06", orcamentos: ["EST-T001", "EST-T002"], ocorrencias: 2, ultimo_preco_venda: 120, situacao: "pendente", produto: null },
       { id: 32, chave: "texto:kit teste", zoho_item_id: null, nome: "Kit de componentes TESTE", unidade: null, motivo: "sem_item_zoho", primeiro_orcamento: "EST-T002", primeiro_em: "2026-10-07", orcamentos: ["EST-T002"], ocorrencias: 1, ultimo_preco_venda: 450, situacao: "pendente", produto: null }] }),
   produtoPendenteResolver: async (id, d) => { enviados.push(["pendente", id, d]); return { ok: true }; },
+  catalogoMesclagem: async () => ({ pode_mesclar: true, resumo: { itens_zoho: 534, produtos_veos: 139, ja_ligados: 19, a_ligar: 3, a_revisar: 37, parecidos: 5, novos: 470, repetidos_no_zoho: 2, pronto: false },
+    novos: [{ nome: "Cabo HDMI TESTE", tipo: "produto", situacao: "ativo", repetidos: 1 }, { nome: "Instalação TESTE", tipo: "servico", situacao: "inativo", repetidos: 0 }], parecidos: [{ nome: "PROJETOR TESTE", codigo: "PRD-0003", evidencia: "mesmo nome no Zoho e no VEOS" }], ligar: [] }),
+  catalogoMesclar: async () => { enviados.push(["mesclar"]); return { criados: 470, ligados: 3, vinculos_a_revisar: 7, pulados: 0 }; },
 });
 window.prompt = (m, padrao) => padrao ?? "TESTE";
 const espera = (ms = 120) => new Promise((r) => setTimeout(r, ms));
@@ -38,6 +41,10 @@ rodar(async (v) => {
     if (!v.textContent.includes("1 duplicado(s) a revisar") || !v.textContent.includes("Venda: não definido") || !v.querySelector(".produto-sem-foto")) throw new Error("lista incompleta");
     await espera();
     if (!v.textContent.includes("2 produto(s) entraram em orçamentos sem cadastro") || !v.querySelector('a[href="#/produtos/pendentes"]')) throw new Error("aviso de cadastro pendente ausente");
+    for (const x of ["Catálogo único com o Zoho", "Itens no Zoho", "534", "Para trazer", "473", "Para revisar", "42", "Cabo HDMI TESTE · +1 repetido(s)", "Instalação TESTE (serviço) (inativo no Zoho)", "PROJETOR TESTE ↔ PRD-0003"]) if (!v.textContent.includes(x)) throw new Error(`catálogo único: faltou ${x}`);
+    [...v.querySelectorAll("button")].find((b) => b.textContent.startsWith("Trazer para o catálogo")).click();
+    await espera();
+    if (!enviados.some((e) => e[0] === "mesclar") || !v.textContent.includes("Pronto: 470 produto(s) novo(s), 3 ligado(s)")) throw new Error("mesclar não chamou a API ou não confirmou");
   }
   if (caso === "pendentes") {
     await telaPendentesProdutos(v);

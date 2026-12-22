@@ -81,7 +81,7 @@ export function textoMcp(dados) {
 
 const ESCRITA = /^veos_(criar_|registrar_|responder_|rascunho_|preparar_|enviar_|atualizar_|concluir_)/;
 // Rotas que a ferramenta generica de leitura (veos_ler) pode consultar: so GET, so dados do negocio.
-const LEITURA_PERMITIDA = /^(radar|resumo|painel|setores|setor\/[a-z]+|cfo|caixa|comercial|plano|fluxo|biblioteca|produtos|projetos|diretores|zoho|sistema\/saude|mensagens|email\/situacao|pesquisa\/situacao)(\/|\?|$)/;
+const LEITURA_PERMITIDA = /^(radar|resumo|painel|setores|setor\/[a-z]+|cfo|caixa|comercial|plano|fluxo|funil|cadastros|gestao|biblioteca|produtos|projetos|diretores|zoho|sistema\/saude|mensagens|email\/situacao|pesquisa\/situacao)(\/|\?|$)/;
 const TIPOS_EMAIL = ["avulsa", "prospeccao", "cobranca", "resposta", "proposta", "pos_venda", "interna"];
 
 /** Monta as ferramentas e o tratador JSON-RPC. manualDiretor(args) e fornecido por quem hospeda (Node le arquivos; o servidor usa os manuais embutidos). catalogo = setores (para veos_tipos_de_registro). */
@@ -137,6 +137,41 @@ const FERRAMENTAS_TODAS = [
   { name: "veos_criar_contrato_suporte", description: "Cadastra um CONTRATO DE SUPORTE (receita recorrente): o VEOS gera as cobranças mensais e as põe na previsão de caixa. Perfil financeiro, pós-venda ou direção.",
     inputSchema: obj({ cliente_nome: str("cliente"), cliente_id: str("uuid do cliente (opcional)"), descricao: str("o que cobre"), valor_mensal: str("valor mensal, ex.: 1200.00"), dia_vencimento: str("1 a 28 (opcional, padrão 10)"), inicio: str("AAAA-MM-DD"), fim: str("AAAA-MM-DD (opcional)") }, ["cliente_nome", "descricao", "valor_mensal", "inicio"]),
     rota: (a) => ["POST", "fluxo/contratos-suporte", a] },
+  // ---- funil comercial proprio (22/12/2026): leads e negocios sao registros do Comercial; atividades com lembrete
+  { name: "veos_funil", description: "Funil comercial do VEOS: leads e negócios (registros do Comercial) com etapa e valor, atividades agendadas/recentes e as pessoas que podem ser responsáveis. Para mudar de etapa use veos_atualizar_registro {setor: vendas, id, estado}.",
+    inputSchema: obj({}), rota: () => ["GET", "funil"] },
+  { name: "veos_criar_lead", description: "Cadastra um LEAD no funil (quem chegou e ainda não foi qualificado). A cadência cria a tarefa de responder em até 1 hora. Procure antes com veos_registros {setor: vendas, tipo: lead, busca} para não duplicar. Não invente telefone.",
+    inputSchema: obj({ nome_contato: str("nome de quem chegou"), telefone: str("telefone/WhatsApp com DDD"), origem: str("indicacao_arquiteto, indicacao_designer, indicacao_construtora, indicacao_cliente, cliente_antigo_reativacao, prospeccao_ativa, site, instagram, showroom_evento ou outro"),
+      tipo_imovel: str("casa_alto_padrao, apartamento_alto_padrao, casa_campo_praia, escritorio_corporativo, comercial_varejo, hotelaria_restaurante ou outro"), email: str("e-mail (opcional)"), cidade: str("cidade (opcional)"), interesse: str("o que procura (opcional)"), parceiro_indicador: str("arquiteto/designer que indicou (opcional)") }, ["nome_contato", "telefone", "origem", "tipo_imovel"]),
+    rota: (a) => ["POST", "registros", { setor: "vendas", tipo: "lead", titulo: a.nome_contato, dados: Object.fromEntries(Object.entries({ nome_contato: a.nome_contato, telefone: a.telefone, origem: a.origem, tipo_imovel: a.tipo_imovel, email: a.email, cidade: a.cidade, interesse: a.interesse, parceiro_indicador: a.parceiro_indicador }).filter(([, v]) => v)) }] },
+  { name: "veos_criar_negocio", description: "Cadastra um NEGÓCIO (oportunidade de projeto) no funil, com valor estimado e próximo passo. Para pôr o próximo passo na agenda, chame depois veos_criar_atividade com o id devolvido. Ganhar/perder é mudança de etapa (veos_atualizar_registro); aceitar orçamento e gerar pedido continuam na tela.",
+    inputSchema: obj({ cliente_nome: str("cliente"), cliente_ref: str("código CLI- do cliente (veos_clientes), opcional"), tipo_imovel: str("casa_alto_padrao, apartamento_alto_padrao, casa_campo_praia, escritorio_corporativo, comercial_varejo, hotelaria_restaurante ou outro"),
+      fase_obra: str("projeto_arquitetonico, fundacao_estrutura, alvenaria_infraestrutura, acabamento ou pronto_reforma"), valor_estimado: str("valor estimado, ex.: 150000.00"), proximo_passo: str("próximo passo"), data_proximo_passo: str("AAAA-MM-DD"), parceiro_indicador: str("arquiteto/designer (opcional)") },
+      ["cliente_nome", "tipo_imovel", "fase_obra", "valor_estimado", "proximo_passo", "data_proximo_passo"]),
+    rota: (a) => ["POST", "registros", { setor: "vendas", tipo: "oportunidade", titulo: `Projeto ${a.cliente_nome}`.slice(0, 200), valor: a.valor_estimado, dados: Object.fromEntries(Object.entries({ cliente_nome: a.cliente_nome, cliente_ref: a.cliente_ref, tipo_imovel: a.tipo_imovel, fase_obra: a.fase_obra, valor_estimado: a.valor_estimado, proximo_passo: a.proximo_passo, data_proximo_passo: a.data_proximo_passo, parceiro_indicador: a.parceiro_indicador }).filter(([, v]) => v)) }] },
+  { name: "veos_criar_atividade", description: "Agenda uma ATIVIDADE do funil (ligação, WhatsApp, e-mail, reunião, visita técnica, follow-up) ligada a um lead/negócio e/ou cliente, com lembrete (vira tarefa e aviso no navegador). Horário de Brasília. Não envia nada a ninguém.",
+    inputSchema: obj({ tipo: str("ligacao, whatsapp, email, reuniao, visita, follow_up ou outro", { enum: ["ligacao", "whatsapp", "email", "reuniao", "visita", "follow_up", "outro"] }), titulo: str("o que fazer"), data: str("AAAA-MM-DD"), hora: str("HH:MM (padrão 09:00)"),
+      registro_id: str("uuid do lead/negócio (veos_funil), opcional"), cliente_id: str("uuid do cliente (veos_clientes), opcional"), lembrete_min: str("minutos antes para o lembrete: 0, 15, 30, 60 ou 1440 (padrão 30; 'sem' = sem lembrete)"), observacao: str("observação (opcional)") }, ["tipo", "titulo", "data"]),
+    rota: (a) => ["POST", "funil/atividades", { ...a, ...(a.lembrete_min !== undefined ? { lembrete_min: a.lembrete_min === "sem" ? null : Number(a.lembrete_min) } : {}) }] },
+  { name: "veos_atualizar_atividade", description: "Reagenda (data/hora), marca como FEITA (com o resultado) ou CANCELA uma atividade do funil.",
+    inputSchema: obj({ id: str("id da atividade"), acao: str("feita, cancelar ou reagendar", { enum: ["feita", "cancelar", "reagendar"] }), resultado: str("como foi (para feita)"), data: str("novo dia AAAA-MM-DD (para reagendar)"), hora: str("nova hora HH:MM (para reagendar)") }, ["id", "acao"]),
+    rota: (a) => ["POST", `funil/atividades/${idOk(a.id)}`, a.acao === "reagendar" ? { data: a.data, hora: a.hora } : { acao: a.acao, resultado: a.resultado ?? null }] },
+  // ---- cadastros internos e gestao interna
+  { name: "veos_cadastros_tipos", description: "Tipos de CADASTRO INTERNO que a pessoa pode ver (equipe, treinamentos, equipamentos, reuniões, integrações...), com os campos de cada um e quantos existem.",
+    inputSchema: obj({}), rota: () => ["GET", "cadastros/tipos"] },
+  { name: "veos_cadastros", description: "Lista os cadastros internos de um tipo (veos_cadastros_tipos). Use antes de criar para não duplicar.",
+    inputSchema: obj({ tipo: str("id do tipo"), estado: str("ativo, arquivado ou todos (padrão ativo)") }, ["tipo"]),
+    rota: (a) => ["GET", `cadastros/lista${qs({ tipo: a.tipo, estado: a.estado ?? "ativo" })}`] },
+  { name: "veos_criar_cadastro", description: "Cria um CADASTRO INTERNO (ex.: colaborador, treinamento, equipamento, reunião na agenda). Os campos de 'dados' são os do tipo (veos_cadastros_tipos). Dados de pessoas são restritos à direção e a Pessoas. Não invente dado.",
+    inputSchema: obj({ tipo: str("id do tipo"), dados: { type: "object", description: "campos do tipo: {<campo>: <valor>}" } }, ["tipo", "dados"]),
+    rota: (a) => ["POST", "cadastros", { tipo: a.tipo, dados: a.dados }] },
+  { name: "veos_demandas", description: "Demandas internas (Gestão interna): solicitações, tarefas, projetos internos, decisões e incidentes, com estado e responsável.",
+    inputSchema: obj({ visao: str("minhas, setor ou todas (padrão minhas)"), estado: str("filtro de estado (opcional)"), q: str("busca (opcional)") }),
+    rota: (a) => ["GET", `gestao/demandas${qs({ visao: a.visao ?? "minhas", estado: a.estado, q: a.q })}`] },
+  { name: "veos_criar_demanda", description: "Abre uma DEMANDA interna (entra em triagem; atribuir, aceitar e encerrar são feitos pelas pessoas na tela). Decisão aberta aqui é só registro: decidir política, meta, alçada ou imposto continua com o dono.",
+    inputSchema: obj({ tipo: str("solicitacao, tarefa, projeto_interno, decisao ou incidente_sistema", { enum: ["solicitacao", "tarefa", "projeto_interno", "decisao", "incidente_sistema"] }), titulo: str("título"), descricao: str("descrição"), setor_id: str("diretoria responsável (direcao, financas, vendas, marketing, operacoes, tecnologia, posvenda, pessoas, secretaria)"),
+      prioridade: str("baixa, normal ou alta", { enum: ["baixa", "normal", "alta"] }), prazo: str("AAAA-MM-DD (opcional)"), criterio_de_aceite: str("como saber que está pronto (opcional)") }, ["tipo", "titulo", "setor_id"]),
+    rota: (a) => ["POST", "gestao/demandas", a] },
   { name: "veos_rascunho_mensagem", description: "Guarda um rascunho de WhatsApp (ou e-mail simples) na caixa de saída; WhatsApp é enviado por uma pessoa pelo aplicativo. Para e-mail prefira veos_preparar_email (que pode ser enviado pelo Gmail com veos_enviar_email).",
     inputSchema: obj({ canal: str("email ou whatsapp", { enum: ["email", "whatsapp"] }), corpo: str("texto"), destinatario: str("e-mail ou telefone (opcional)"), assunto: str("assunto (opcional)"), setor_id: str("setor (opcional)") }, ["canal", "corpo"]),
     rota: (a) => ["POST", "mensagens", { canal: a.canal, corpo: a.corpo, destinatario: a.destinatario, assunto: a.assunto, setor_id: a.setor_id, origem: "manual" }] },
@@ -204,7 +239,7 @@ const FERRAMENTAS_TODAS = [
 const FERRAMENTAS = FERRAMENTAS_TODAS.filter((f) => escopo === "completo" || !ESCRITA.test(f.name));
 
 const INSTRUCOES = "VEOS da VOICE Ambientes Inteligentes. " + MODELO_NEGOCIO + " Você EXECUTA o que o dono pede em todos os setores: " +
-  "cadastre e atualize registros de qualquer setor (veos_tipos_de_registro → veos_registros para não duplicar → veos_criar_registro/veos_atualizar_registro), crie tarefas, clientes, rascunhos de orçamento, contas a pagar, fornecedores e contratos (veos_criar_*); " +
+  "cadastre e atualize registros de qualquer setor (veos_tipos_de_registro → veos_registros para não duplicar → veos_criar_registro/veos_atualizar_registro), crie tarefas, clientes, rascunhos de orçamento, contas a pagar, fornecedores e contratos (veos_criar_*); no funil, leads, negócios e atividades com lembrete (veos_funil, veos_criar_lead, veos_criar_negocio, veos_criar_atividade); cadastros internos (veos_cadastros_tipos → veos_criar_cadastro) e demandas internas (veos_criar_demanda); " +
   "pesquise na web (veos_pesquisar_web, veos_ler_pagina) e ache empresas com o contato público (veos_encontrar_contatos); " +
   "prepare e-mails 1:1 (veos_preparar_email) e ENVIE pelo e-mail da VOICE (Brevo ou Gmail, o que estiver conectado) com veos_enviar_email(confirmado=true) SÓ depois de mostrar destinatário, assunto e texto final e o dono dizer que pode; leia a caixa e as conversas (veos_emails_recebidos, veos_ler_conversa_email) e a agenda (veos_agenda, veos_criar_evento). " +
   "Exemplo: 'ache 3 escritórios de arquitetura em Itajaí e mande nossa apresentação' = veos_encontrar_contatos → um veos_preparar_email por escritório (tipo=prospeccao, alvo com nome/site) → mostrar → OK do dono → veos_enviar_email. " +

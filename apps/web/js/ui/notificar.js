@@ -1,5 +1,6 @@
-// Aviso no navegador: com o VEOS aberto, confere o Radar a cada 5 min e avisa alertas ALTO/CRITICO
-// novos dos setores do usuario. Gratuito e sem servidor de push: com a aba fechada, nao ha aviso.
+// Aviso no navegador: com o VEOS aberto, confere o Radar a cada 5 min e avisa alertas ALTO/CRITICO novos dos setores do usuario.
+// Com o VEOS FECHADO, o aviso chega pelo Web Push (servidor -> servico de push do navegador -> service worker), inclusive os
+// lembretes das atividades do funil. O mesmo alerta usa a mesma etiqueta (tag) nos dois caminhos: o navegador nao mostra repetido.
 import { api } from "../data/api.js";
 import { alertasParaAvisar } from "../domain/notificacoes.js";
 
@@ -19,7 +20,7 @@ async function conferir(primeira) {
     gravar(VISTOS, vistos);
     if (primeira) return; // ao ligar/abrir, so marca o que ja existia
     for (const a of novos.slice(0, 3)) {
-      const n = new Notification(`VEOS · ${a.severidade === "CRITICO" ? "Crítico" : "Alto"}`, { body: a.titulo, tag: a.chave });
+      const n = new Notification(`VEOS · ${a.severidade === "CRITICO" ? "Crítico" : "Alerta"}`, { body: a.titulo, tag: `alerta-${a.id}` }); // mesma tag do Web Push
       n.onclick = () => { window.focus(); location.hash = `#/setor/${a.setor_id}`; };
     }
   } catch { /* sem rede ou sessao: tenta no proximo ciclo */ }
@@ -29,6 +30,9 @@ export function iniciarAvisos() {
   if (timer || !ligado()) return;
   conferir(true);
   timer = setInterval(() => conferir(false), 5 * 60 * 1000);
+  // renova a inscricao deste aparelho a cada abertura: o navegador troca a inscricao de tempos em tempos e o servidor
+  // apaga a que deixou de existir; sem isso o aviso com o VEOS fechado pararia sem ninguem perceber
+  setTimeout(() => { inscreverPush().catch(() => false); }, 3000);
 }
 
 // ---- aviso com o navegador FECHADO (Web Push): inscreve este aparelho; o servidor avisa alertas ALTO/CRITICO novos

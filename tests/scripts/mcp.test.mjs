@@ -94,3 +94,31 @@ test("IA que executa: registros de qualquer setor, pesquisa, contatos e e-mail c
   await call("veos_criar_evento", { titulo: "Café técnico", inicio: "2026-11-12T15:00", convidados: ["a@b.com"] });
   assert.equal(chamadas.at(-1)[2].confirmado, false);
 });
+
+test("MCP ampliado (22/12): funil, atividades, cadastros internos e demandas pela API; nada paga, aceita ou envia", async () => {
+  const chamadas = [];
+  const chamar = async (m, r, c) => { chamadas.push([m, r, c]); return { id: "x" }; };
+  const call = (name, args) => responder({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }, chamar);
+  const nomes = FERRAMENTAS.map((f) => f.name);
+  for (const n of ["veos_funil", "veos_criar_lead", "veos_criar_negocio", "veos_criar_atividade", "veos_atualizar_atividade", "veos_cadastros_tipos", "veos_cadastros", "veos_criar_cadastro", "veos_demandas", "veos_criar_demanda"]) assert.ok(nomes.includes(n), n);
+  assert.equal((await call("veos_criar_lead", { nome_contato: "Ana TESTE" })).result.isError, true); // falta telefone, origem, imóvel
+  await call("veos_criar_lead", { nome_contato: "Ana TESTE", telefone: "47999990000", origem: "instagram", tipo_imovel: "casa_alto_padrao" });
+  await call("veos_criar_negocio", { cliente_nome: "Ana TESTE", tipo_imovel: "casa_alto_padrao", fase_obra: "acabamento", valor_estimado: "150000.00", proximo_passo: "Visita", data_proximo_passo: "2027-01-10" });
+  await call("veos_criar_atividade", { tipo: "visita", titulo: "Visita TESTE", data: "2027-01-10", hora: "14:00", lembrete_min: "sem" });
+  await call("veos_atualizar_atividade", { id: "11111111-1111-1111-1111-111111111111", acao: "feita", resultado: "ok" });
+  await call("veos_atualizar_atividade", { id: "11111111-1111-1111-1111-111111111111", acao: "reagendar", data: "2027-01-11", hora: "10:00" });
+  await call("veos_cadastros", { tipo: "equipamento" });
+  await call("veos_criar_cadastro", { tipo: "equipamento", dados: { nome: "Furadeira TESTE" } });
+  await call("veos_criar_demanda", { tipo: "tarefa", titulo: "Conferir estoque TESTE", setor_id: "operacoes" });
+  await call("veos_demandas", {});
+  assert.deepEqual(chamadas.map((c) => [c[0], c[1]]), [["POST", "registros"], ["POST", "registros"], ["POST", "funil/atividades"], ["POST", "funil/atividades/11111111-1111-1111-1111-111111111111"],
+    ["POST", "funil/atividades/11111111-1111-1111-1111-111111111111"], ["GET", "cadastros/lista?tipo=equipamento&estado=ativo"], ["POST", "cadastros"], ["POST", "gestao/demandas"], ["GET", "gestao/demandas?visao=minhas"]]);
+  assert.deepEqual([chamadas[0][2].setor, chamadas[0][2].tipo, chamadas[0][2].titulo], ["vendas", "lead", "Ana TESTE"]);
+  assert.equal(chamadas[1][2].tipo, "oportunidade");
+  assert.equal(chamadas[1][2].valor, "150000.00");
+  assert.equal(chamadas[2][2].lembrete_min, null);
+  assert.deepEqual(chamadas[3][2], { acao: "feita", resultado: "ok" });
+  assert.deepEqual(chamadas[4][2], { data: "2027-01-11", hora: "10:00" });
+  assert.ok(!nomes.some((n) => /pagar_conta|aceitar|aprovar|confirmar_pedido|decisao/.test(n)));
+  assert.deepEqual(nomes.filter((n) => /enviar/.test(n)), ["veos_enviar_email"]);
+});

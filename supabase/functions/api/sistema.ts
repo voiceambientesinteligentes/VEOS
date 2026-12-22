@@ -10,6 +10,7 @@ import { HttpError, lerCorpo, type Membro, registrarAcesso, servico, SERVICE, UR
 import { CATALOGO } from "../_shared/setores/catalogo.ts";
 import { cargosDoSetor } from "../_shared/dominio/agenda.js";
 import { vigiarAgenda } from "../_shared/agenda_vigia.ts";
+import { planoMesclagem } from "../_shared/dominio/catalogo_unico.js";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const CHAVE_RE = /^[A-Za-z0-9-]{16,64}$/;
@@ -44,6 +45,10 @@ const CONJUNTOS: Record<string, { nome: string; caminho: string }> = {
   compras: { nome: "Compras", caminho: "compras?select=*,pedido:pedidos(numero)&order=criado_em.desc" },
   compra_itens: { nome: "Itens das compras", caminho: "compra_itens?select=compra:compras(numero,fornecedor_nome),*&order=compra_id,ordem" },
   contas_pagar: { nome: "Contas a pagar", caminho: "contas_pagar?select=compra:compras(numero),pedido:pedidos(numero),*&order=vencimento.desc" },
+  produtos: { nome: "Catálogo de produtos do VEOS", caminho: "produtos?select=codigo,nome,marca,modelo,unidade,tipo,categoria,situacao,custo_ultimo,custo_data,preco_venda,zoho_item_id,origem,descricao,observacao&situacao=neq.excluido&order=codigo" },
+  zoho_produtos: { nome: "Produtos do Zoho (espelho)", caminho: "zoho_registros?produto=eq.books&modulo=eq.items&select=zoho_id,nome,excluido,sku:dados->>sku,unidade:dados->>unit,tipo:dados->>product_type,situacao:dados->>status,preco_venda:dados->>rate,custo:dados->>purchase_rate,marca:dados->>brand,descricao:dados->>description,modificado_em&order=nome" },
+  zoho_orcamentos: { nome: "Orçamentos do Zoho (espelho)", caminho: "zoho_registros?produto=eq.books&modulo=eq.estimates&select=zoho_id,excluido,numero:dados->>estimate_number,data:dados->>date,validade:dados->>expiry_date,cliente:dados->>customer_name,situacao:dados->>status,subtotal:dados->>sub_total,desconto:dados->>discount_total,total:dados->>total,vendedor:dados->>salesperson_name,referencia:dados->>reference_number,modificado_em&order=data.desc" },
+  zoho_orcamento_itens: { nome: "Itens dos orçamentos do Zoho", caminho: "zoho_registros?produto=eq.books&modulo=eq.estimates&select=zoho_id,numero:dados->>estimate_number,data:dados->>date,cliente:dados->>customer_name,itens:dados->line_items&order=zoho_id" },
   biblioteca: { nome: "Biblioteca", caminho: "biblioteca_registros?select=codigo,tipo,estado,versao,titulo,conteudo,assuntos,setores,autoridade,autor_nome,registrado_em,vigente_desde,valido_ate,justificativa,condicoes,responsavel,restrito&order=codigo" },
 };
 /** Objeto aninhado vira colunas com prefixo (pedido.numero -> pedido_numero); listas viram texto. */
@@ -134,11 +139,48 @@ export async function rotearSistema(req: Request, partes: string[], eu: Membro) 
     }
     throw new HttpError(404, "rota de agentes inexistente");
   }
+  // INDEPENDENCIA DO ZOHO (CIO-05): dados reais para as verificacoes tecnicas (so leitura; nada e desligado aqui)
+  if (a === "independencia" && !post) {
+    const desde = new Date(Date.now() - 30 * 86_400_000).toISOString();
+    const contar = async (rota: string) => {
+      const r = await fetch(`${URL_BASE}/rest/v1/${rota}`, { headers: { apikey: SERVICE, Authorization: `Bearer ${SERVICE}`, Prefer: "count=exact", Range: "0-0" } });
+      return Number((r.headers.get("content-range") ?? "*/0").split("/")[1]) || 0;
+    };
+    const testes: string[] = ((await servico("/rest/v1/rpc/usuarios_teste", { method: "POST", body: "{}" }).catch(() => [])) as unknown[]).map((x) => (typeof x === "string" ? x : (x as Record<string, string>)?.usuarios_teste)).filter(Boolean);
+    const semRobo = testes.length ? `&criado_por=not.in.(${testes.join(",")})` : "";
+    const [itens, produtos, vinculos, sync, pendentes, semItem, zoho30, veos30, escritas, exportacoes] = await Promise.all([
+      servico("/rest/v1/zoho_registros?produto=eq.books&modulo=eq.items&select=zoho_id,nome,excluido,dados&limit=10000"),
+      servico("/rest/v1/produtos?select=id,codigo,nome,modelo,zoho_item_id,situacao&limit=10000"),
+      servico("/rest/v1/produto_vinculos_zoho?select=produto_id,zoho_item_id,situacao&limit=10000"),
+      servico("/rest/v1/zoho_sync?select=produto,modulo,estado,ultima_execucao_em,erro"),
+      contar("cadastro_pendente?situacao=eq.pendente&select=id"),
+      contar("produtos?situacao=eq.ativo&zoho_item_id=is.null&select=id"),
+      contar(`zoho_registros?produto=eq.books&modulo=eq.estimates&excluido=is.false&dados->>created_time=gte.${encodeURIComponent(desde.slice(0, 10))}&select=zoho_id`),
+      contar(`comercial_orcamentos?criado_em=gte.${encodeURIComponent(desde)}${semRobo}&select=id`),
+      contar(`zoho_escritas?criado_em=gte.${encodeURIComponent(desde)}&select=id`),
+      servico(`/rest/v1/acessos_dados_pessoais?recurso=in.(exportar:zoho_produtos,exportar:zoho_orcamentos,exportar:zoho_orcamento_itens)${testes.length ? `&user_id=not.in.(${testes.join(",")})` : ""}&select=recurso,em&order=id.desc&limit=50`),
+    ]);
+    const plano = planoMesclagem({ itens, produtos, vinculos });
+    const ultima: Record<string, string> = {};
+    for (const x of exportacoes as { recurso: string; em: string }[]) ultima[x.recurso.replace("exportar:", "")] ??= x.em;
+    return {
+      catalogo: plano.resumo, duplicados_a_revisar: (vinculos as { situacao: string }[]).filter((v) => v.situacao === "a_revisar").length,
+      cadastro_pendente: pendentes, produtos_sem_item: semItem, sync, orcamentos_zoho_30d: zoho30, orcamentos_veos_30d: veos30, escritas_zoho_30d: escritas, exportacoes: ultima,
+      gerado_em: new Date().toISOString(),
+    };
+  }
   if (a === "exportar" && !post) {
     if (!b) return { conjuntos: Object.entries(CONJUNTOS).map(([id, c]) => ({ id, nome: c.nome })) };
     const c = CONJUNTOS[b];
     if (!c) throw new HttpError(404, "conjunto inexistente");
     let linhas: Record<string, unknown>[] = await servico(`/rest/v1/${c.caminho}&limit=${LIMITE + 1}`);
+    if (b === "zoho_orcamento_itens") {
+      // uma linha por item de cada orcamento do espelho (para guardar fora do Zoho antes de qualquer desligamento)
+      linhas = linhas.flatMap((o) => (Array.isArray(o.itens) ? o.itens as Record<string, unknown>[] : []).map((i, n) => ({
+        orcamento_zoho_id: o.zoho_id, numero: o.numero, data: o.data, cliente: o.cliente, linha: n + 1, item_id: i.item_id ?? null, nome: i.name ?? null, descricao: i.description ?? null,
+        quantidade: i.quantity ?? null, unidade: i.unit ?? null, preco_unit: i.rate ?? null, desconto: i.discount ?? null, total: i.item_total ?? null,
+      })));
+    }
     const truncado = linhas.length > LIMITE;
     linhas = linhas.slice(0, LIMITE).map((l) => planificar(l));
     if (b === "estoque" && linhas.length) {

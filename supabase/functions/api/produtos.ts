@@ -2,6 +2,7 @@
 //   GET  /produtos?busca=&situacao=&revisar=1&pagina=   lista com miniatura (URL assinada)
 //   GET  /produtos/vitrine?busca=                        busca leve (codigo, nome, se tem foto) para a IA por produto em e-mail
 //   GET  /produtos/revisao                               duplicados possiveis e agrupamentos a conferir
+//   GET|POST /produtos/mesclagem                         catalogo unico com os itens do Zoho (previa | gravar, so direcao)
 //   GET  /produtos/:id                                   ficha completa (fontes, ficha tecnica, compras, vinculos, historico)
 //   POST /produtos/:id                                   {nome?, descricao?, categoria?, unidade?, situacao?, observacao?}
 //   POST /produtos/:id/preco                             {campo: custo_ultimo|preco_venda, valor|null, motivo}
@@ -10,7 +11,9 @@
 //   POST /produtos/pendentes/:id                         {acao: cadastrar (nome, marca, modelo, unidade, categoria, descricao) | ligar (produto_id) | dispensar (motivo)}
 // Alcada (proposta BIB, ate decisao do fundador): custo -> direcao, financas e operacoes;
 // preco de venda e decisao de duplicados -> so direcao. Toda mudanca de preco fica no historico.
-import { HttpError, lerCorpo, type Membro, SERVICE, servico, URL_BASE } from "../_shared/banco.ts";
+// deno-lint-ignore-file no-explicit-any
+import { HttpError, lerCorpo, type Membro, registrarAcesso, SERVICE, servico, URL_BASE } from "../_shared/banco.ts";
+import { planoMesclagem } from "../_shared/dominio/catalogo_unico.js";
 import { nomeNaVitrine } from "../_shared/dominio/email_visual.js";
 
 const VER = ["direcao", "vendas", "operacoes", "financas"];
@@ -60,6 +63,31 @@ export async function rotearProdutos(req: Request, partes: string[], eu: Membro)
     };
   }
   exigir(eu, VER);
+
+  // ---------------------------------------------------------------- catalogo unico (COO-04): previa e mesclagem dos itens do Zoho
+  //   GET  /produtos/mesclagem     o que ja esta ligado, o que vira produto novo, o que precisa de revisao (todos que veem o catalogo)
+  //   POST /produtos/mesclagem     grava a mesclagem (so a direcao; custo e preco nao sao copiados)
+  if (a === "mesclagem" && !b) {
+    const [itens, produtos, vinculos] = await Promise.all([
+      servico("/rest/v1/zoho_registros?produto=eq.books&modulo=eq.items&select=zoho_id,nome,excluido,dados&limit=10000"),
+      servico("/rest/v1/produtos?select=id,codigo,nome,modelo,zoho_item_id,situacao&limit=10000"),
+      servico("/rest/v1/produto_vinculos_zoho?select=produto_id,zoho_item_id,situacao&limit=10000"),
+    ]);
+    const plano = planoMesclagem({ itens, produtos, vinculos });
+    if (!post) {
+      return {
+        resumo: plano.resumo, pode_mesclar: eu.papel === "direcao",
+        novos: plano.novos.slice(0, 40).map((n: any) => ({ nome: n.nome, tipo: n.tipo, situacao: n.situacao, repetidos: n.repetidos?.length ?? 0 })),
+        parecidos: plano.parecidos.slice(0, 40).map((x: any) => ({ nome: x.nome, codigo: x.codigo, evidencia: x.evidencia })),
+        ligar: plano.ligar.slice(0, 40),
+      };
+    }
+    exigir(eu, ["direcao"]);
+    if (plano.resumo.pronto) return { ...plano.resumo, mensagem: "Nada a mesclar: o catálogo já tem todos os itens do Zoho." };
+    const feito = await servico("/rest/v1/rpc/catalogo_mesclar_zoho", { method: "POST", body: JSON.stringify({ p: { ligar: plano.ligar, parecidos: plano.parecidos, novos: plano.novos }, p_usuario: eu.user_id }) });
+    await registrarAcesso(eu.user_id, "produtos:mesclagem", "edicao").catch(() => {});
+    return { ...feito, antes: plano.resumo };
+  }
 
   if (!post && !a) {
     const busca = (q.get("busca") ?? "").replace(/[%*,()]/g, " ").trim().slice(0, 60);

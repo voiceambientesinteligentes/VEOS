@@ -16,7 +16,7 @@
 //   GET  /comercial/retomar/:zid           itens do orcamento antigo ligados ao catalogo do VEOS, para virar orcamento novo
 // Conteudo (itens, cadencias, canais, donos das metas) em apps/web/js/domain/comercial.js.
 // deno-lint-ignore-file no-explicit-any
-import { HttpError, lerCorpo, type Membro, registrarAcesso, servico } from "../_shared/banco.ts";
+import { comQuem, HttpError, lerCorpo, type Membro, registrarAcesso, servico } from "../_shared/banco.ts";
 import { baseComercial, cadenciaDoRegistro, CADENCIAS, IMPLANTACAO } from "../_shared/dominio/comercial.js";
 import { clienteDoZoho, normalizarCliente } from "../_shared/dominio/clientes.js";
 import { contatoDoRegistro } from "../_shared/comercial_vigia.ts";
@@ -186,7 +186,7 @@ export async function rotearComercial(req: Request, partes: string[], eu: Membro
     ]);
     await registrarAcesso(eu.user_id, `cliente:${b}`);
     const { criado_por: _c, ...cliente } = c;
-    return { cliente, orcamentos, pedidos, oportunidades, historico, parcelas, contratos, atividades };
+    return { cliente, orcamentos, pedidos, oportunidades, historico: await comQuem(historico), parcelas, contratos, atividades };
   }
   if (post && a === "clientes" && b === "zoho" && partes[3]) {
     exigir(eu, CADASTRAR);
@@ -270,9 +270,9 @@ export async function rotearComercial(req: Request, partes: string[], eu: Membro
     if (!orcamento) throw new HttpError(404, "orçamento inexistente");
     await registrarAcesso(eu.user_id, `orcamento:${b}`);
     const [cliente] = orcamento.cliente_id ? await servico(`/rest/v1/clientes?id=eq.${orcamento.cliente_id}&select=id,codigo,tipo,nome,documento,contato_nome,telefone,email,cidade,uf,endereco_obra,aceita_contato`) : [null];
-    const historico = await servico(`/rest/v1/comercial_orcamentos_historico?orcamento_id=eq.${b}&select=acao,detalhe,em&order=id.desc&limit=30`);
+    const historico = await servico(`/rest/v1/comercial_orcamentos_historico?orcamento_id=eq.${b}&select=acao,detalhe,usuario,em&order=id.desc&limit=30`);
     const versoes = await servico(`/rest/v1/comercial_orcamentos?serie=eq.${orcamento.serie}&select=id,numero,versao,estado,valor_total,criado_em&order=versao.desc`);
-    return { orcamento, itens, cliente: cliente ?? null, historico, versoes };
+    return { orcamento, itens, cliente: cliente ?? null, historico: await comQuem(historico), versoes };
   }
   if (post && a === "orcamentos" && !b) {
     exigir(eu, COMERCIAL);

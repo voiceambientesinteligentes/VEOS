@@ -98,11 +98,12 @@ export async function telaSetor(root, id, signal, aba = "painel") {
   }
 
   // Historico de um registro: quem mudou, o que e quando (append-only no banco)
-  function painelHistorico(r) {
+  function painelHistorico(r, t = null) {
+    const rotulos = Object.fromEntries((t?.campos ?? []).map((c) => [c.id, c.rotulo]));
     const area = h("div", { "aria-live": "polite" }, h("p", { class: "muted" }, "Carregando o histórico…"));
     api.registroHistorico(r.id).then((d) => {
       if (signal.aborted) return;
-      clear(area).append(d.historico.length ? h("ul", { class: "list-plain stack-s" }, d.historico.map((x) => h("li", { class: "field-hint" }, linhaHistorico(x)))) : h("p", { class: "result-empty" }, "Sem histórico."));
+      clear(area).append(d.historico.length ? h("ul", { class: "list-plain stack-s" }, d.historico.map((x) => h("li", { class: "field-hint" }, linhaHistorico(x, rotulos)))) : h("p", { class: "result-empty" }, "Sem histórico."));
     }).catch((e) => clear(area).append(errorNotice(e.message)));
     return panel({ title: "Histórico do registro", subtitle: "Toda criação e mudança fica registrada e não pode ser apagada." }, area);
   }
@@ -164,7 +165,7 @@ export async function telaSetor(root, id, signal, aba = "painel") {
         panel({ title: editar ? `Editar: ${editar.titulo}` : `Novo registro: ${t.nome}` },
           formularioRegistro(setor, t, editar, aoSalvar),
           editar ? h("button", { class: "btn btn-ghost", type: "button", onclick: () => lista() }, "Cancelar edição") : null),
-        editar ? painelHistorico(editar) : null,
+        editar ? painelHistorico(editar, t) : null,
       );
     }
     corpo.append(panel({ title: "Registros do setor", subtitle: "Cada registro é vigiado pelas regras vivas. Toda mudança fica no histórico." }, escolha), area);

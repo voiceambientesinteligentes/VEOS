@@ -189,6 +189,10 @@ const DESCRICAO = {
   compra_itens: "Itens de cada compra com quantidade comprada, recebida e custo.",
   contas_pagar: "Parcelas de compras e contas avulsas: vencimento, valor, situação e pagamento.",
   biblioteca: "Decisões, políticas, propostas, incidentes, aprendizados e referências (todas as versões).",
+  produtos: "Catálogo único do VEOS: código, nome, marca, modelo, situação, custo, preço e o item do Zoho ligado.",
+  zoho_produtos: "Cópia dos produtos do Zoho Books (SKU, unidade, preço e custo no Zoho). Guarde antes de qualquer desligamento.",
+  zoho_orcamentos: "Cópia dos orçamentos do Zoho Books (número, data, cliente, situação e total).",
+  zoho_orcamento_itens: "Uma linha por item de cada orçamento do Zoho (quantidade, preço e total).",
 };
 
 export async function telaExportar(root, baixar = baixarArquivo) {
