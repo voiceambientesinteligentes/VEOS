@@ -35,7 +35,7 @@ export async function telaSetorComercial(root, signal) {
       h("div", { class: "row" },
         perguntar("vendas", "Monte minha agenda comercial desta semana: follow-ups atrasados, cafés técnicos com arquitetos e reativação da base.", "Perguntar ao CSO"),
         perguntar("marketing", "Monte o calendário de conteúdo do mês para atrair arquitetos e clientes de alto padrão.", "Perguntar ao CMO"),
-        h("a", { class: "btn btn-ghost btn-mini", href: "#/setor/vendas/registros" }, "Leads e oportunidades"),
+        h("a", { class: "btn btn-ghost btn-mini", href: "#/funil" }, "Leads e oportunidades"),
         h("a", { class: "btn btn-ghost btn-mini", href: "#/mensagens" }, "Caixa de saída"))),
     h("div", { class: "tabs setor-abas", role: "tablist", "aria-label": "Abas do setor comercial" }, botoes),
     corpo);

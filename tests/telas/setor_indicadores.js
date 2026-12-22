@@ -14,7 +14,7 @@ const REG = {
 };
 api.registroHistorico = async () => ({ registro: "Lead TESTE", historico: [{ acao: "alterado", de_estado: "novo", para_estado: "em_contato", mudancas: { estado: "em_contato" }, usuario: "Ana TESTE", em: new Date().toISOString() }, { acao: "criado", de_estado: null, para_estado: "novo", mudancas: {}, usuario: "Ana TESTE", em: new Date(Date.now() - 86_400_000).toISOString() }] });
 api.setor = async () => ({ registros: REG[caso === "historico" ? "historico" : caso], alertas: [], tarefas: [], historico: [] });
-api.contratosSuporte = async () => ({ contratos: [], cobrancas: [], indicadores: { mrr: 2400, contratos_ativos: 2 } });
+api.contratosSuporte = async () => ({ contratos: [{ id: "c1", estado: "ativo", valor_mensal: "1200.00", inicio: "2026-01-01", fim: null }, { id: "c2", estado: "ativo", valor_mensal: "1200.00", inicio: "2026-01-01", fim: null }], cobrancas: [], indicadores: { mrr: 2400, contratos_ativos: 2 } });
 
 rodar(async (v) => {
   if (caso === "historico") {

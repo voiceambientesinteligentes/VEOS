@@ -1,7 +1,7 @@
 // CONTRATOS DE SUPORTE (receita recorrente): lista com receita mensal (MRR), cadastro e ficha com as
 // cobrancas mensais. As cobrancas abertas entram na previsao de caixa (13 semanas) como entradas previstas.
 import { api } from "../../data/api.js";
-import { ESTADOS_CONTRATO, indicadoresRecorrencia, normalizarContrato } from "../../domain/contratos.js";
+import { ESTADOS_CONTRATO, indicadoresRecorrencia, normalizarContrato, previsaoMensal, rotuloMes } from "../../domain/contratos.js";
 import { formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
 import { clear, errorNotice, field, h, panel, stamp, stat, table } from "../dom.js";
 
@@ -44,6 +44,22 @@ function formulario(aoSalvar, clientes) {
   return form;
 }
 
+/**
+ * Painel da receita recorrente prevista (12 meses), usado em Contratos, na Visao geral do financeiro e no Pos-venda.
+ * `d` = resposta de api.contratosSuporte(). Sem contrato: "sem dados" (nunca R$ 0,00).
+ */
+export function painelReceitaRecorrente(d, { hoje = hojeISO(), meses = 12, link = false } = {}) {
+  const p = previsaoMensal(d.contratos, d.cobrancas, hoje, meses);
+  const acao = link ? h("a", { class: "btn btn-ghost", href: "#/contratos" }, "Contratos de suporte") : null;
+  if (!p) return panel({ title: "Receita recorrente prevista", subtitle: "Contratos de suporte: previsão mês a mês.", actions: acao },
+    h("p", { class: "result-empty" }, "Sem dados: nenhum contrato de suporte cadastrado. A previsão aparece quando o primeiro contrato for cadastrado (Financeiro → Contratos de suporte → + Novo contrato)."));
+  const temProjecao = p.meses.some((m) => m.projetado > 0);
+  return panel({ title: "Receita recorrente prevista", subtitle: `Próximos ${meses} meses, a partir dos contratos de suporte (${p.ativos} ativo(s)).`, actions: acao },
+    table({ caption: "Previsão mensal", head: ["Mês", "A receber", "Recebido", "Contratos"], align: ["", "r", "r", "r"],
+      rows: p.meses.map((m) => [rotuloMes(m.mes), m.previsto || m.recebido ? `${brl(m.previsto)}${m.projetado ? " *" : ""}` : "—", m.recebido ? brl(m.recebido) : "—", String(m.contratos)]) }),
+    h("p", { class: "field-hint" }, `Total dos ${meses} meses: ${brl(p.total)}.${temProjecao ? " * inclui projeção pelo valor do contrato nos meses em que a cobrança ainda não foi gerada (o VEOS gera até 6 meses à frente)." : ""} Suspensos e encerrados não entram.`));
+}
+
 export async function telaContratos(root) {
   const d = await api.contratosSuporte();
   const clientes = await api.clientes().then((x) => x.clientes).catch(() => []);
@@ -59,12 +75,15 @@ export async function telaContratos(root) {
   const proxima = (c) => d.cobrancas.filter((x) => x.contrato_id === c.id && x.estado === "aberta").sort((a, b) => a.vencimento.localeCompare(b.vencimento))[0];
   root.append(
     panel({ title: "Contratos de suporte", subtitle: "Receita recorrente: contrato → cobrança mensal → previsão de caixa.", actions: botao },
-      h("div", { class: "cfo-stats" }, stat("Receita mensal recorrente", brl(ind.mrr), `${ind.contratos_ativos} contrato(s) ativo(s)`), stat("Por ano", brl(ind.arr), "receita mensal × 12"),
-        stat("Cobranças atrasadas", String(ind.atrasadas), ind.atrasadas ? brl(ind.valor_atrasado) : "nenhuma"), stat("Próximo recebimento", ind.proxima ? formatDate(ind.proxima.vencimento) : "—", ind.proxima ? brl(ind.proxima.valor) : "sem cobrança aberta")),
+      d.contratos.length
+        ? h("div", { class: "cfo-stats" }, stat("Receita mensal recorrente", brl(ind.mrr), `${ind.contratos_ativos} contrato(s) ativo(s)`), stat("Por ano", brl(ind.arr), "receita mensal × 12"),
+          stat("Cobranças atrasadas", String(ind.atrasadas), ind.atrasadas ? brl(ind.valor_atrasado) : "nenhuma"), stat("Próximo recebimento", ind.proxima ? formatDate(ind.proxima.vencimento) : "—", ind.proxima ? brl(ind.proxima.valor) : "sem cobrança aberta"))
+        : h("div", { class: "cfo-stats" }, stat("Receita mensal recorrente", "sem dados", "nenhum contrato cadastrado")),
       d.contratos.length ? table({ head: ["Código", "Cliente", "Cobre", "Valor mensal", "Vence dia", "Próxima cobrança", "Situação"], align: ["", "", "", "r", "", "", ""],
         rows: d.contratos.map((c) => { const p = proxima(c); return [h("a", { href: `#/contratos/${c.id}` }, c.codigo), c.cliente_nome, c.descricao, brl(c.valor_mensal), String(c.dia_vencimento), p ? `${formatDate(p.vencimento)} · ${brl(p.valor)}` : "—", selo(c.estado)]; }) })
-        : h("p", { class: "result-empty" }, "Nenhum contrato de suporte cadastrado ainda. Cadastre o primeiro para começar a prever a receita recorrente.")),
-    novo);
+        : h("p", { class: "result-empty" }, "Nenhum contrato de suporte cadastrado ainda. A empresa começa zerada: use + Novo contrato para começar a prever a receita recorrente.")),
+    novo,
+    ...(d.contratos.length ? [painelReceitaRecorrente(d, { hoje })] : []));
   if (new URLSearchParams(location.hash.split("?")[1] ?? "").get("novo")) botao.click();
 }
 

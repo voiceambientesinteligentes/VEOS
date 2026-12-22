@@ -34,3 +34,37 @@ export function indicadoresRecorrencia(contratos = [], cobrancas = [], hoje) {
   const soma = (l) => l.reduce((s, c) => s + Number(c.valor), 0);
   return { mrr, arr: mrr * 12, contratos_ativos: ativos.length, abertas: abertas.length, atrasadas: atrasadas.length, valor_atrasado: soma(atrasadas), proxima };
 }
+
+const somaMes = (mes, n) => { const [a, m] = mes.split("-").map(Number); const d = new Date(Date.UTC(a, m - 1 + n, 1)); return d.toISOString().slice(0, 7); };
+const dinheiroN = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+
+/**
+ * PREVISAO MENSAL DA RECEITA RECORRENTE (CFO-13 / CXO-05): do mes atual ate `meses` a frente.
+ * Usa as cobrancas ja geradas pelo banco (ate 6 meses a frente; abertas = previstas, recebidas = recebido) e, nos meses ainda sem
+ * cobranca, projeta o valor mensal dos contratos ATIVOS vigentes no mes (respeita inicio e fim). Suspensos/encerrados nao entram.
+ * Sem contrato cadastrado devolve null: a tela mostra "sem dados", nunca zero.
+ */
+export function previsaoMensal(contratos = [], cobrancas = [], hoje, meses = 12) {
+  if (!contratos.length) return null;
+  const inicio = String(hoje).slice(0, 7);
+  const lista = [];
+  for (let i = 0; i < meses; i++) {
+    const mes = somaMes(inicio, i);
+    const doMes = cobrancas.filter((c) => String(c.competencia).slice(0, 7) === mes && c.estado !== "cancelada");
+    const comCobranca = new Set(doMes.map((c) => c.contrato_id));
+    const aberto = doMes.filter((c) => c.estado === "aberta").reduce((s, c) => s + dinheiroN(c.valor), 0);
+    const recebido = doMes.filter((c) => c.estado === "recebida").reduce((s, c) => s + dinheiroN(c.valor_recebido ?? c.valor), 0);
+    const projetados = contratos.filter((c) => c.estado === "ativo" && !comCobranca.has(c.id) && String(c.inicio).slice(0, 7) <= mes && (!c.fim || String(c.fim).slice(0, 7) >= mes));
+    const projetado = projetados.reduce((s, c) => s + dinheiroN(c.valor_mensal), 0);
+    lista.push({ mes, previsto: Math.round((aberto + projetado) * 100) / 100, recebido: Math.round(recebido * 100) / 100, projetado: Math.round(projetado * 100) / 100, contratos: comCobranca.size + projetados.length });
+  }
+  const total = lista.reduce((s, m) => s + m.previsto + m.recebido, 0);
+  return { meses: lista, total: Math.round(total * 100) / 100, ativos: contratos.filter((c) => c.estado === "ativo").length };
+}
+
+/** "2026-12" -> "dez/26" */
+export const rotuloMes = (mes) => {
+  const nomes = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  const [a, m] = String(mes).split("-");
+  return `${nomes[Number(m) - 1] ?? m}/${String(a).slice(2)}`;
+};

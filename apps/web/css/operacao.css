@@ -32,3 +32,27 @@
 }
 .cfo-estimado { border-color: var(--gold-line, #c9a54a) !important; background: var(--gold-dim, rgba(201,165,74,0.08)); }
 .cfo-estimado-aviso { color: var(--gold, #c9a54a); }
+/* Funil comercial (#/funil): colunas por etapa no computador; no celular, uma etapa por vez (botoes de etapa no topo). */
+.funil-etapas { display: none; gap: 6px; overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; }
+.funil-chip { flex: 0 0 auto; border: 1px solid var(--line); background: transparent; color: var(--text-1); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: var(--fs-s, 0.9rem); cursor: pointer; }
+.funil-chip[aria-selected="true"] { background: var(--bg-4); color: var(--text-0); border-color: var(--gold-line, #c9a54a); }
+.funil-quadro { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(230px, 1fr); gap: var(--s3); overflow-x: auto; scrollbar-width: thin; padding-bottom: var(--s2); align-items: start; }
+.funil-coluna { display: grid; gap: var(--s2); min-width: 0; padding: var(--s2); border: 1px solid var(--line); border-radius: var(--radius-m, 12px); background: var(--bg-2, transparent); }
+.funil-coluna.final { opacity: 0.85; }
+.funil-cab { display: flex; justify-content: space-between; gap: var(--s2); align-items: baseline; flex-wrap: wrap; }
+.funil-lista { display: grid; gap: var(--s2); margin: 0; }
+.funil-cartao { display: grid; gap: 4px; padding: var(--s2); border: 1px solid var(--line); border-radius: var(--radius-s, 8px); background: var(--bg-3, transparent); min-width: 0; overflow-wrap: anywhere; }
+.funil-cartao p { margin: 0; }
+.funil-titulo { all: unset; cursor: pointer; font-weight: 600; color: var(--text-0); overflow-wrap: anywhere; }
+.funil-titulo:hover, .funil-titulo:focus-visible { text-decoration: underline; }
+.funil-valor { font-family: var(--font-mono, monospace); color: var(--text-0); }
+.funil-sem { color: var(--warn, #d9a441); }
+.funil-vazio { margin: 0; }
+.funil-acoes { flex-wrap: wrap; gap: 6px; }
+.funil-linha { flex-wrap: wrap; gap: 6px; align-items: center; }
+.funil-atividade p { margin: 2px 0 0; }
+@media (max-width: 700px) {
+  .funil-etapas { display: flex; }
+  .funil-quadro { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: minmax(0, 1fr); overflow-x: visible; }
+  .funil-coluna:not(.ativa) { display: none; }
+}

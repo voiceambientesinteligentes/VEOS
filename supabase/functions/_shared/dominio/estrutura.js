@@ -99,7 +99,7 @@ export const FERRAMENTAS = [
   [/prospec|parceir|arquitet|especificador|construtora|caf[eé] t[eé]cnico/i, "#/prospeccao", "Prospecção"],
   [/instagram|post|conte[uú]do|calend[aá]rio editorial|redes sociais|stories/i, "#/conteudo", "Calendário do Instagram"],
   [/cliente|cadastro de cliente|carteira/i, "#/clientes", "Clientes"],
-  [/funil|pipeline|oportunidade|follow-?up|cad[eê]ncia/i, "#/setor/vendas/registros", "Funil do Comercial"],
+  [/funil|pipeline|oportunidade|follow-?up|cad[eê]ncia/i, "#/funil", "Funil do Comercial"],
   [/pedido|passagem|kickoff/i, "#/pedidos", "Pedidos"],
   [/compra|cota[cç][aã]o|fornecedor/i, "#/compras", "Compras"],
   [/estoque|invent[aá]rio/i, "#/estoque", "Estoque"],

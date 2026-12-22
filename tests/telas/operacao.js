@@ -24,7 +24,9 @@ Object.assign(api, {
   cfoFaturamento: async () => ({ rbt12: { valor: 300000 } }), cfoProdutos: async () => ({ produtos: [] }), cfoCambio: async () => ({ serie: [] }),
   produtos: async () => ({ total: PROD.length, produtos: PROD }),
   clientes: async () => ({ clientes: caso === "clientes-vazio" ? [] : [CLI] }),
-  cliente: async () => ({ cliente: CLI, orcamentos: [ORC], pedidos: [], oportunidades: [], historico: [{ acao: "criado", detalhe: {}, em: "2026-11-04T10:00:00Z" }] }),
+  cliente: async () => ({ cliente: CLI, orcamentos: [ORC], pedidos: [{ id: "66666666-6666-6666-6666-666666666666", numero: "PED-00001", estado: "em_execucao", valor_total: "12800.00", criado_em: "2026-11-05T10:00:00Z" }], oportunidades: [{ id: "77777777-7777-7777-7777-777777777777", tipo: "oportunidade", titulo: "Projeto TESTE", estado: "visita", valor: "12800.00", atualizado_em: "2026-11-04T10:00:00Z" }], historico: [{ acao: "criado", detalhe: {}, em: "2026-11-04T10:00:00Z" }],
+    parcelas: [{ id: "p1", pedido_id: "66666666-6666-6666-6666-666666666666", numero: 1, descricao: "Entrada", vencimento: "2026-11-10", valor: "6400.00", estado: "recebida", recebido_em: "2026-11-10", valor_recebido: "6400.00" }],
+    contratos: [], atividades: [{ id: "a1", tipo: "visita", titulo: "Visita TESTE", quando: "2030-01-10T13:00:00Z", estado: "agendada" }] }),
   clienteSalvar: async (d) => ({ id: CLI.id, codigo: "CLI-00002", ...d }),
   comercialOrcamentos: async () => ({ orcamentos: [ORC, { ...ORC, id: "55555555-5555-5555-5555-555555555555", numero: "ORV-00008", versao: 1, estado: "aceito", pedido_id: "66666666-6666-6666-6666-666666666666" }] }),
   comercialOrcamento: async () => ({ orcamento: ORC, itens: ITENS, cliente: CLI, historico: [{ acao: "enviado", detalhe: {}, em: "2026-11-04T12:00:00Z" }], versoes: [{ id: ORC.id, versao: 2, estado: "enviado", valor_total: "12800.00", criado_em: ORC.criado_em }, { id: "x", versao: 1, estado: "substituido", valor_total: "13000.00", criado_em: ORC.criado_em }] }),
@@ -85,7 +87,8 @@ rodar(async (v) => {
     exigir("Informe o nome do cliente.");
   } else if (caso === "cliente") {
     await telaCliente(v, CLI.id);
-    exigir("Cliente TESTE Silva", "CLI-00001", "+ Novo orçamento", "+ Oportunidade no funil", "ORV-00007", "Abrir WhatsApp", "(47) 99999-8888");
+    exigir("Cliente TESTE Silva", "CLI-00001", "+ Novo orçamento", "+ Oportunidade no funil", "ORV-00007", "Abrir WhatsApp", "(47) 99999-8888",
+      "Contas a receber", "PED-00001", "recebida em", "Contratos de suporte", "Nenhum contrato de suporte", "Atividades", "Visita TESTE", "Visita", "+ Atividade");
     [...v.querySelectorAll("button")].find((b) => b.textContent === "+ Oportunidade no funil").click();
     if (v.querySelector("#f-oportunidade-cliente_ref")?.value !== "CLI-00001") throw new Error("oportunidade não veio ligada ao cliente");
   } else if (caso === "contato") {

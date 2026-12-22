@@ -173,10 +173,20 @@ export async function rotearComercial(req: Request, partes: string[], eu: Membro
       servico(`/rest/v1/clientes_historico?cliente_id=eq.${b}&select=acao,detalhe,usuario,em&order=id.desc&limit=50`),
     ]);
     const pids = orcamentos.map((o: any) => o.pedido_id).filter(Boolean);
-    const pedidos = pids.length ? await servico(`/rest/v1/pedidos?id=in.(${pids.join(",")})&select=id,numero,estado,valor_total,criado_em`) : [];
+    const regIds = oportunidades.map((r: any) => r.id);
+    const financeiro = ["direcao", "financas"].includes(eu.papel);
+    const autor = await filtroAutor(eu);
+    // Cadastro unico: tudo do cliente numa ficha (orcamentos, pedidos, contas a receber, contratos de suporte e atividades do funil).
+    // Contas a receber e contratos so para quem ve dinheiro (direcao/financas; contratos tambem pos-venda e vendas, como na tela deles).
+    const [pedidos, parcelas, contratos, atividades] = await Promise.all([
+      pids.length ? servico(`/rest/v1/pedidos?id=in.(${pids.join(",")})&select=id,numero,estado,valor_total,criado_em`) : [],
+      financeiro && pids.length ? servico(`/rest/v1/parcelas?pedido_id=in.(${pids.join(",")})&estado=in.(aberta,recebida)&select=id,pedido_id,numero,descricao,vencimento,valor,estado,recebido_em,valor_recebido&order=vencimento&limit=200`) : null,
+      ["direcao", "financas", "posvenda", "vendas"].includes(eu.papel) ? servico(`/rest/v1/contratos_suporte?cliente_id=eq.${b}${autor}&select=id,codigo,descricao,valor_mensal,dia_vencimento,inicio,fim,estado&order=inicio.desc&limit=50`) : null,
+      servico(`/rest/v1/atividades_comerciais?or=(cliente_id.eq.${b}${regIds.length ? `,registro_id.in.(${regIds.join(",")})` : ""})${autor}&select=id,registro_id,cliente_id,tipo,titulo,quando,estado,resultado,responsavel&order=quando.desc&limit=100`).catch(() => []),
+    ]);
     await registrarAcesso(eu.user_id, `cliente:${b}`);
     const { criado_por: _c, ...cliente } = c;
-    return { cliente, orcamentos, pedidos, oportunidades, historico };
+    return { cliente, orcamentos, pedidos, oportunidades, historico, parcelas, contratos, atividades };
   }
   if (post && a === "clientes" && b === "zoho" && partes[3]) {
     exigir(eu, CADASTRAR);

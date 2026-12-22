@@ -88,6 +88,7 @@ jobs:
           node tests/online/e2e_fornecedores.mjs
           node tests/online/e2e_agenda.mjs
           node tests/online/e2e_contratos.mjs
+          node tests/online/e2e_funil.mjs
           node tests/online/e2e_push.mjs
           node tests/online/e2e_entrevista.mjs
           node tests/online/e2e_mcp_remoto.mjs

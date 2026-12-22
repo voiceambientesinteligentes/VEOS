@@ -25,10 +25,11 @@ rodar(async (v) => {
   const exigir = (...xs) => { for (const x of xs) if (!t().includes(x)) throw new Error(`falta: ${x}`); };
   if (caso === "lista") {
     await telaContratos(v);
-    exigir("Receita mensal recorrente", "R$ 1.200,00", "SUP-00001", "Família TESTE", "Cobranças atrasadas", "1");
+    exigir("Receita mensal recorrente", "R$ 1.200,00", "SUP-00001", "Família TESTE", "Cobranças atrasadas", "1", "Receita recorrente prevista", "Previsão mensal", "Total dos 12 meses");
   } else if (caso === "lista-vazia") {
     await telaContratos(v);
-    exigir("Nenhum contrato de suporte cadastrado ainda.", "R$ 0,00");
+    exigir("Nenhum contrato de suporte cadastrado ainda.", "sem dados");
+    if (v.textContent.includes("R$ 0,00")) throw new Error("sem contrato não pode mostrar R$ 0,00");
   } else if (caso === "ficha") {
     await telaContrato(v, C.id);
     exigir("SUP-00001", "Cobranças mensais", "atrasada", "a receber", "recebida em", "Marcar recebida", "Suspender", "Reajustar valor", "Encerrar");

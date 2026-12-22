@@ -15,6 +15,7 @@ import { vigiarAgenda } from "../_shared/agenda_vigia.ts";
 import { avisarAlertasPorPush } from "../_shared/push.ts";
 import { vigiarEmails } from "../_shared/email_vigia.ts";
 import { manterChaveViva } from "../_shared/brevo.ts";
+import { vigiarLembretes } from "../_shared/atividades_vigia.ts";
 
 const INTERVALO_MS = 10 * 60 * 1000;
 
@@ -23,6 +24,7 @@ Deno.serve(async (req) => {
   const inicio = Date.now();
   let banco = "erro";
   let varredura: unknown = "nao executada";
+  let lembretes: unknown = null;
   try {
     if (!URL_BASE || !SERVICE) throw new Error("configuracao");
     const [ultima] = await servico("/rest/v1/varreduras?select=em&order=em.desc&limit=1");
@@ -42,6 +44,8 @@ Deno.serve(async (req) => {
     } else {
       varredura = "recente (pulada)";
     }
+    // lembretes do funil: em toda chamada (consulta leve), para o aviso nao esperar a varredura completa
+    lembretes = await vigiarLembretes().catch((e) => { console.error("lembretes do funil", e); return null; });
   } catch (e) {
     console.error("saude:", e);
     if (banco === "ok") varredura = "falhou";
@@ -51,7 +55,7 @@ Deno.serve(async (req) => {
   if (banco === "ok" && new URL(req.url).searchParams.get("zoho") === "1") {
     try { zoho = await diagnostico(); } catch (e) { zoho = { erro: e instanceof Error ? e.message : "falha" }; }
   }
-  return new Response(JSON.stringify({ servico: "veos", banco, varredura, zoho, ms: Date.now() - inicio, em: new Date().toISOString() }), {
+  return new Response(JSON.stringify({ servico: "veos", banco, varredura, lembretes, zoho, ms: Date.now() - inicio, em: new Date().toISOString() }), {
     status: banco === "ok" ? 200 : 503,
     headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
   });

@@ -33,6 +33,7 @@ import { telaSetorComercial } from "./ui/views/comercial.js";
 import { telaPendencias } from "./ui/views/pendencias.js";
 import { telaEstrutura } from "./ui/views/estrutura.js";
 import { telaCliente, telaClientes } from "./ui/views/clientes.js";
+import { telaFunil } from "./ui/views/funil.js";
 import { telaFornecedor, telaFornecedores } from "./ui/views/fornecedores.js";
 import { telaContrato as telaContratoSuporte, telaContratos } from "./ui/views/contratos.js";
 import { telaNovoOrcamento, telaOrcamentoFicha, telaOrcamentos } from "./ui/views/orcamento.js";
@@ -131,6 +132,7 @@ const consulta = () => new URLSearchParams(location.hash.split("?")[1] ?? "");
 const TELAS = {
   "#/hoje": { fn: (root, signal) => telaHoje(root, eu, signal), titulo: ["Hoje", "O que precisa de você agora"] },
   "#/operar": { fn: (root) => telaOperar(root), titulo: ["Começar a operar", "Do primeiro contato ao pedido entregue: o que já está feito e a ferramenta de cada etapa"] },
+  "#/funil": { fn: (root) => telaFunil(root, eu), titulo: ["Funil comercial", "Leads e negócios por etapa, com a agenda de atividades e o lembrete de cada follow-up"] },
   "#/clientes": { fn: (root) => telaClientes(root), titulo: ["Clientes", "Cadastro de clientes da VOICE: contato, obra, origem e tudo o que foi orçado"] },
   "#/orcamentos": { fn: (root) => telaOrcamentos(root, consulta().get("aba") === "zoho" ? "zoho" : "veos"), titulo: ["Orçamentos", "Do rascunho ao pedido: PDF, envio, aceite e versões"] },
   "#/orcamentos/novo": { fn: (root) => telaNovoOrcamento(root, { clienteId: consulta().get("cliente"), zohoId: consulta().get("zoho"), editarId: consulta().get("editar") }), titulo: ["Novo orçamento", "Cliente, ambientes, produtos do catálogo e mão de obra · margem e alçada ao vivo"] },

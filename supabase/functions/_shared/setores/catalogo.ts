@@ -5217,6 +5217,14 @@ export const CATALOGO = [
     "status": "PROPOSTA"
    },
    {
+    "id": "captacao_por_origem",
+    "nome": "Captação por origem",
+    "formula": "Leads registrados no Comercial nos últimos 90 dias, agrupados pela origem (indicação de arquiteto, Instagram, site, showroom...), e quantos de cada origem viraram negócio",
+    "meta": "Indicação de arquitetos e designers como principal origem",
+    "frequencia": "mensal",
+    "status": "PROPOSTA"
+   },
+   {
     "id": "taxa_lead_oportunidade",
     "nome": "Conversão de lead em oportunidade",
     "formula": "Oportunidades geradas ÷ leads gerados por Marketing × 100",
@@ -9604,6 +9612,14 @@ export const CATALOGO = [
     "id": "chamados_reincidentes",
     "nome": "Chamados reincidentes",
     "formula": "Chamados marcados como reincidentes ÷ chamados fechados × 100",
+    "meta": "≤ 10%",
+    "frequencia": "mensal",
+    "status": "PROPOSTA"
+   },
+   {
+    "id": "retrabalho_instalacao",
+    "nome": "Retrabalho de instalação",
+    "formula": "Chamados fechados com causa raiz falha de instalação ou configuração/programação ÷ chamados fechados com causa raiz preenchida × 100 (últimos 90 dias)",
     "meta": "≤ 10%",
     "frequencia": "mensal",
     "status": "PROPOSTA"

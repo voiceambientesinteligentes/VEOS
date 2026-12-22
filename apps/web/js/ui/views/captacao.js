@@ -70,7 +70,7 @@ export async function telaContatoRapido(root) {
         } catch (e) { virarCliente.disabled = false; resultado.append(errorNotice(e.message)); }
       });
       resultado.append(h("p", { class: "notice notice-ok" }, `Contato registrado. ${r.cadencia?.toques_gerados ? `A tarefa "responder em até 1 hora"${r.cadencia.rascunhos ? " e o rascunho da primeira mensagem" : ""} já ${r.cadencia.rascunhos ? "estão" : "está"} no Radar${r.cadencia.rascunhos ? " e na Caixa de saída" : ""}.` : "Ele entrou no funil do Comercial (Leads) com a cadência de primeiro contato."}`),
-        h("div", { class: "row" }, virarCliente, h("a", { class: "btn btn-ghost", href: "#/mensagens" }, "Caixa de saída"), h("a", { class: "btn btn-ghost", href: "#/setor/vendas/registros" }, "Ver no funil")));
+        h("div", { class: "row" }, virarCliente, h("a", { class: "btn btn-ghost", href: "#/mensagens" }, "Caixa de saída"), h("a", { class: "btn btn-ghost", href: "#/funil?aba=leads" }, "Ver no funil")));
       form.reset();
       origem.value = dados.origem;
     } catch (e) { erro.append(errorNotice(e.message)); } finally { botao.disabled = false; }

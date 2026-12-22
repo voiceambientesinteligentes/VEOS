@@ -183,6 +183,12 @@ export const api = {
   mcpRemotoRevogar: (id) => request("POST", "mcp-remoto/revogar", id ? { id } : {}, { "Idempotency-Key": crypto.randomUUID() }),
   entrevistaArquivo: () => request("GET", "entrevista/arquivo"),
   entrevistaRespostas: () => request("GET", "entrevista/respostas"),
+  // Funil comercial proprio: quadro (leads e negocios = registros do Comercial) e agenda de atividades com lembrete
+  funil: () => request("GET", "funil"),
+  funilAtividades: (f = {}) => request("GET", `funil/atividades?${new URLSearchParams(Object.entries(f).filter(([, v]) => v))}`),
+  funilAtividade: (id) => request("GET", `funil/atividades/${encodeURIComponent(id)}`),
+  funilCriarAtividade: (d) => request("POST", "funil/atividades", d, { "Idempotency-Key": crypto.randomUUID() }),
+  funilAlterarAtividade: (id, d) => request("POST", `funil/atividades/${encodeURIComponent(id)}`, d, { "Idempotency-Key": crypto.randomUUID() }),
   tourEstado: () => request("GET", "tour"),
   cadastrosTipos: () => request("GET", "cadastros/tipos"),
   cadastrosLista: (tipo, estado = "ativo") => request("GET", `cadastros/lista?tipo=${encodeURIComponent(tipo)}&estado=${encodeURIComponent(estado)}`),

@@ -18,6 +18,12 @@ api.painel = async () => ({
   alertas: cheio ? [{ setor: "financas", severidade: "ALTO", qtd: 2 }, { setor: "tecnologia", severidade: "MEDIO", qtd: 1 }] : [],
 });
 
+const hoje = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
+api.funil = async () => ({ registros: cheio ? [{ id: "r1", tipo: "oportunidade", titulo: "Projeto TESTE", estado: "proposta", valor: "90000.00", dados: {} }, { id: "r2", tipo: "oportunidade", titulo: "Projeto TESTE 2", estado: "proposta", valor: null, dados: {} }] : [], atividades: [], pessoas: [] });
+api.contratosSuporte = async () => (cheio
+  ? { contratos: [{ id: "c1", estado: "ativo", valor_mensal: "1200.00", inicio: "2026-01-01", fim: null }], cobrancas: [{ contrato_id: "c1", competencia: `${hoje.slice(0, 7)}-01`, vencimento: hoje, estado: "aberta", valor: "1200.00" }] }
+  : { contratos: [], cobrancas: [] });
+
 rodar(async (v) => {
   await telaPainel(v);
   const t = v.textContent;
@@ -26,8 +32,10 @@ rodar(async (v) => {
     if (v.querySelectorAll("svg.grafico").length !== 3) throw new Error("esperava 3 graficos");
     if (!v.querySelector(".grafico-legenda")) throw new Error("legenda do caixa ausente");
     if (!t.includes("40%")) throw new Error("margem bruta ausente");
+    for (const x of ["Funil comercial", "Proposta", "R$ 90.000,00 (+1 sem valor)", "Receita recorrente prevista", "R$ 1.200,00"]) if (!t.includes(x)) throw new Error(`falta: ${x}`);
   } else {
     if (v.querySelectorAll("svg.grafico").length !== 1) throw new Error("so vendas deveria ter grafico");
     if (!t.includes("Lacuna: nenhuma nota fiscal")) throw new Error("lacuna do faturamento ausente");
+    for (const x of ["Nenhum negócio no funil ainda", "Sem dados: nenhum contrato de suporte"]) if (!t.includes(x)) throw new Error(`falta: ${x}`);
   }
 });

@@ -1,11 +1,13 @@
 // PAINEL EXECUTIVO (Visao geral, direcao e financas): vendas aceitas, faturado, caixa previsto x
-// recebido, pedidos com margem bruta orcada, funil do CRM, orcamentos por situacao e alertas.
+// recebido, pedidos com margem bruta orcada, funil do VEOS, receita recorrente, orcamentos por situacao e alertas.
 // Dado ausente aparece como lacuna explicada, nunca como zero.
 import { api } from "../../data/api.js";
 import { formatBRL } from "../../domain/format.js";
 import { h, method, panel, stamp, stat, table } from "../dom.js";
 import { barrasMensais } from "../grafico.js";
 import { resumoPainel, soma } from "../../domain/painel.js";
+import { montarQuadro } from "../../domain/funil.js";
+import { painelReceitaRecorrente } from "./contratos.js";
 
 const SIT = { accepted: "Aceitos", draft: "Rascunho", sent: "Enviados", declined: "Recusados", expired: "Expirados", invoiced: "Faturados" };
 
@@ -14,7 +16,8 @@ import { SEV_ROTULO, SEV_TOM, setorPorId } from "../componentes.js";
 const brl = (v) => (v === null || v === undefined ? "—" : formatBRL(String(Number(v).toFixed(2))));
 const mil = (v) => (v >= 1e6 ? `${(v / 1e6).toFixed(1).replace(".", ",")} mi` : v >= 1e3 ? `${Math.round(v / 1e3)} mil` : String(Math.round(v)));
 export async function telaPainel(root) {
-  const p = await api.painel();
+  const [p, funil, contratos] = await Promise.all([api.painel(), api.funil().catch(() => null), api.contratosSuporte().catch(() => null)]);
+  const etapas = funil ? montarQuadro(funil.registros, funil.atividades, "oportunidade").filter((c) => c.cartoes.length) : [];
   const r = resumoPainel(p);
   const meses = p.meses.map((m) => m.mes);
   const alertasPorSetor = Object.entries(p.alertas.reduce((acc, a) => {
@@ -47,12 +50,13 @@ export async function telaPainel(root) {
               ` (${p.pedidos.qtd_com_custo} com custo)`),
             h("p", { class: "field-hint" }, "Preço − custo direto, sobre o preço. Não é a margem de contribuição oficial da Política V1 (que desconta impostos, comissão e provisão); a margem realizada depende de compras e horas (backlog P1.9)."))
           : h("p", { class: "result-empty" }, "Nenhum pedido criado no VEOS ainda.")),
-      panel({ title: "Funil do CRM", subtitle: "Negócios abertos e fechados no Zoho CRM, por etapa." },
-        p.funil_crm.length
-          ? table({ caption: "Negócios por etapa", head: ["Etapa", "Negócios", "Valor"], align: ["", "r", "r"],
-            rows: p.funil_crm.map((f) => [f.etapa ?? "sem etapa", String(f.qtd), f.valor === null ? "não informado" : brl(f.valor)]) })
-          : h("p", { class: "result-empty" }, "Nenhum negócio no CRM."),
-        p.funil_crm.length && p.funil_crm.every((f) => f.valor === null) ? h("p", { class: "field-hint" }, "Os negócios do CRM estão sem valor (campo Amount vazio no Zoho).") : null)),
+      panel({ title: "Funil comercial", subtitle: "Negócios do VEOS por etapa.", actions: h("a", { class: "btn btn-ghost", href: "#/funil" }, "Abrir o funil") },
+        !funil ? h("p", { class: "result-empty" }, "Sem acesso ao funil.")
+          : etapas.length
+            ? table({ caption: "Negócios por etapa", head: ["Etapa", "Negócios", "Valor"], align: ["", "r", "r"],
+              rows: etapas.map((c) => [c.rotulo, String(c.cartoes.length), c.total === null ? "sem dados" : `${brl(c.total)}${c.sem_valor ? ` (+${c.sem_valor} sem valor)` : ""}`]) })
+            : h("p", { class: "result-empty" }, "Nenhum negócio no funil ainda. Use Vender → Funil → + Adicionar negócio."))),
+    contratos ? painelReceitaRecorrente(contratos, { link: true }) : null,
     h("div", { class: "grid-2" },
       panel({ title: "Orçamentos por situação (12 meses)", subtitle: "Zoho Books." },
         table({ caption: "Orçamentos", head: ["Situação", "Qtd.", "Total"], align: ["", "r", "r"], rows: p.orcamentos.map((o) => [SIT[o.status] ?? o.status, String(o.qtd), brl(o.total)]) })),
@@ -63,7 +67,7 @@ export async function telaPainel(root) {
             ["CRITICO", "ALTO", "MEDIO", "INFO"].filter((k) => sev[k]).map((k) => stamp(`${sev[k]} ${SEV_ROTULO[k]}`, SEV_TOM[k])))))
           : h("p", { class: "notice notice-ok" }, "Nenhum alerta ativo."))),
     method("Fontes e limites", `Período: ${p.de.split("-").reverse().join("/")} a ${p.ate.split("-").reverse().join("/")}.`,
-      "Vendas e orçamentos: espelho do Zoho Books (sincronização automática). Funil: espelho do Zoho CRM. Pedidos, parcelas e NF: fluxo do VEOS.",
+      "Vendas e orçamentos: espelho do Zoho Books (sincronização automática). Funil e receita recorrente: VEOS (negócios e contratos de suporte). Pedidos, parcelas e NF: fluxo do VEOS.",
       "Valores sem dado aparecem como “—” ou como lacuna explicada; nada é estimado."),
   );
 }

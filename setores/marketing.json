@@ -817,6 +817,14 @@
       "status": "PROPOSTA"
     },
     {
+      "id": "captacao_por_origem",
+      "nome": "Captação por origem",
+      "formula": "Leads registrados no Comercial nos últimos 90 dias, agrupados pela origem (indicação de arquiteto, Instagram, site, showroom...), e quantos de cada origem viraram negócio",
+      "meta": "Indicação de arquitetos e designers como principal origem",
+      "frequencia": "mensal",
+      "status": "PROPOSTA"
+    },
+    {
       "id": "taxa_lead_oportunidade",
       "nome": "Conversão de lead em oportunidade",
       "formula": "Oportunidades geradas ÷ leads gerados por Marketing × 100",

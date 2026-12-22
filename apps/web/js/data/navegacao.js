@@ -12,8 +12,8 @@ export const SECOES = [
   { id: "orbita", rotulo: "Órbita", icone: "orbita", itens: [["#/orbita", "Órbita dos setores"]] },
   { id: "ia", rotulo: "IA VEOS", icone: "ia", itens: [["#/ia", "IA VEOS"]] },
   { id: "vender", rotulo: "Vender", icone: "vender", papeis: VENDER, itens: [
-    ["#/orcamentos", "Orçamentos"], ["#/clientes", "Clientes"], ["#/contato", "Contato rápido"], ["#/prospeccao", "Prospecção"], ["#/modelos", "Modelos de e-mail"], ["#/whatsapp", "Modelos de WhatsApp"],
-    ["#/conteudo", "Instagram"], ["#/setor/vendas", "Funil"], ["#/comercial", "Plano comercial"], ["#/negociacao", "Negociação ao vivo"], ["#/propostas", "Propostas do Zoho"],
+    ["#/funil", "Funil"], ["#/orcamentos", "Orçamentos"], ["#/clientes", "Clientes"], ["#/contato", "Contato rápido"], ["#/prospeccao", "Prospecção"], ["#/modelos", "Modelos de e-mail"], ["#/whatsapp", "Modelos de WhatsApp"],
+    ["#/conteudo", "Instagram"], ["#/setor/vendas", "Setor comercial"], ["#/comercial", "Plano comercial"], ["#/negociacao", "Negociação ao vivo"], ["#/propostas", "Propostas do Zoho"],
   ] },
   { id: "operacao", rotulo: "Operação", icone: "operacao", itens: [
     ["#/pedidos", "Pedidos"], ["#/compras", "Compras"], ["#/fornecedores", "Fornecedores"], ["#/estoque", "Estoque"], ["#/produtos", "Catálogo"], ["#/recebimentos", "Recebimentos"],
@@ -42,6 +42,8 @@ export const SECOES = [
 /** Atalhos do botao "+ Novo" (o que mais se cria no dia a dia). */
 export const NOVOS = [
   ["#/contato", "Contato que chegou", "Lead em 30 segundos", VENDER],
+  ["#/funil?novo=negocio", "Negócio no funil", "Projeto em conversa, com o próximo passo na agenda", VENDER],
+  ["#/funil?novo=atividade", "Atividade / follow-up", "Ligação, visita ou reunião com lembrete", VENDER],
   ["#/orcamentos/novo", "Orçamento", "Cliente, ambientes, produtos e mão de obra", VENDER],
   ["#/clientes?novo=1", "Cliente", "Cadastro com contato e obra", VENDER],
   ["#/compras/nova", "Compra", "Itens, fornecedor e parcelas", ["direcao", "financas", "operacoes"]],

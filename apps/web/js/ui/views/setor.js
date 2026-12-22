@@ -9,6 +9,7 @@ import { painelEquipeSetor } from "./estrutura.js";
 import { calcularIndicadoresSetor } from "../../domain/indicadores_setor.js";
 import { linhaHistorico } from "../../domain/historico.js";
 import { carregarManual, painelManual } from "./manual.js";
+import { painelReceitaRecorrente } from "./contratos.js";
 
 // A empresa usa dados reais: o selo TESTE so existe para os robos de teste (nao aparece na tela do dia a dia).
 const testTag = () => null;
@@ -84,7 +85,16 @@ export async function telaSetor(root, id, signal, aba = "painel") {
       panel({ title: "Números do setor" },
         table({ caption: "Registros por tipo", head: ["Tipo", "Total", "Em aberto", "Por estado"], rows: porTipo, align: ["", "r", "r", ""] })),
       painelIndicadores(),
+      ...(id === "posvenda" ? [painelRecorrentePosVenda()] : []),
     );
+  }
+
+  // Pos-venda: receita recorrente prevista dos contratos de suporte (mesma conta do Financeiro). Sem contrato: "sem dados".
+  function painelRecorrentePosVenda() {
+    const area = h("div", null, h("p", { class: "muted" }, "Carregando a receita recorrente…"));
+    api.contratosSuporte().then((c) => { if (!signal.aborted) clear(area).append(painelReceitaRecorrente(c, { meses: 6, link: true })); })
+      .catch((e) => clear(area).append(e.status === 403 ? h("p", { class: "field-hint" }, "A receita recorrente é vista pela direção, financeiro, pós-venda e vendas.") : errorNotice(e.message)));
+    return area;
   }
 
   // Historico de um registro: quem mudou, o que e quando (append-only no banco)
@@ -115,7 +125,7 @@ export async function telaSetor(root, id, signal, aba = "painel") {
       api.setor("vendas").then((v) => { if (!signal.aborted) desenhar(calcularIndicadoresSetor(id, dados.registros, { hoje, vendas: v.registros })); }).catch(() => {});
     }
     if (id === "posvenda") {
-      api.contratosSuporte().then((c) => { if (!signal.aborted) desenhar(calcularIndicadoresSetor(id, dados.registros, { hoje, mrr: c.indicadores.mrr, contratosAtivos: c.indicadores.contratos_ativos })); }).catch(() => {});
+      api.contratosSuporte().then((c) => { if (!signal.aborted) desenhar(calcularIndicadoresSetor(id, dados.registros, { hoje, mrr: c.indicadores.mrr, contratosAtivos: c.indicadores.contratos_ativos, contratosTotal: c.contratos?.length ?? null })); }).catch(() => {});
     }
     return panel({ title: "Indicadores", subtitle: "Valor calculado sozinho com os registros do setor (últimos 90 dias); sem dado fica LACUNA, nunca zero inventado. Metas: Proposta até a direção aprovar." }, area);
   }

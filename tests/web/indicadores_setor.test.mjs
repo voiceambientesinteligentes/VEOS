@@ -87,3 +87,26 @@ test("MCP: resposta grande vira JSON válido com aviso de truncamento (não cort
   assert.ok(j.alertas.length < 3000 && j.alertas.length > 100);
   assert.deepEqual(JSON.parse(textoMcp({ a: 1 })), { a: 1 });
 });
+
+test("captação por origem (CMO-06): leads do Comercial por origem e quantos viraram negócio; sem lead = lacuna", () => {
+  const lead = (origem, estado = "novo") => ({ tipo: "lead", estado, criado_em: "2026-10-10T10:00:00Z", dados: { origem } });
+  const vendas = [lead("indicacao_arquiteto", "convertido"), lead("indicacao_arquiteto"), lead("instagram"), { tipo: "oportunidade", estado: "visita", criado_em: "2026-10-10T10:00:00Z", dados: {} }];
+  const r = calcularIndicadoresSetor("marketing", [], { hoje, vendas });
+  assert.equal(r.captacao_por_origem.valor, 3);
+  assert.equal(r.captacao_por_origem.grupos[0].origem, "indicacao_arquiteto");
+  assert.equal(r.captacao_por_origem.grupos[0].negocios, 1);
+  assert.match(r.captacao_por_origem.texto, /indicação de arquiteto: 2 \(1 virou negócio\) · Instagram: 1/);
+  assert.ok(calcularIndicadoresSetor("marketing", [], { hoje, vendas: [] }).captacao_por_origem.lacuna);
+  assert.ok(calcularIndicadoresSetor("marketing", [], { hoje }).captacao_por_origem.lacuna);
+  // empresa zerada: sem case nem conteudo registrado = lacuna, nao zero
+  assert.ok(calcularIndicadoresSetor("marketing", [], { hoje }).cases_publicados.lacuna);
+  assert.ok(calcularIndicadoresSetor("marketing", [], { hoje }).publicacoes_semana.lacuna);
+});
+test("retrabalho de instalação (CXO-06) e receita recorrente sem contrato = sem dados", () => {
+  const ch = (causa) => ({ tipo: "chamado", estado: "fechado", atualizado_em: "2026-10-20T10:00:00Z", dados: { causa_raiz: causa } });
+  const r = calcularIndicadoresSetor("posvenda", [ch("falha_instalacao"), ch("configuracao_programacao"), ch("defeito_equipamento"), ch("uso_do_cliente"), { tipo: "chamado", estado: "fechado", atualizado_em: "2026-10-20T10:00:00Z", dados: {} }], { hoje });
+  assert.equal(r.retrabalho_instalacao.valor, 50);
+  assert.ok(calcularIndicadoresSetor("posvenda", [], { hoje }).retrabalho_instalacao.lacuna);
+  assert.match(calcularIndicadoresSetor("posvenda", [], { hoje, mrr: 0, contratosAtivos: 0, contratosTotal: 0 }).receita_recorrente.lacuna, /sem dados/);
+  assert.equal(calcularIndicadoresSetor("posvenda", [], { hoje, mrr: 0, contratosAtivos: 0, contratosTotal: 2 }).receita_recorrente.valor, 0); // contratos suspensos: zero real
+});

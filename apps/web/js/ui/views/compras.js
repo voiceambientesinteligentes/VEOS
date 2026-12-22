@@ -87,7 +87,7 @@ export async function telaNovaCompra(root) {
   const salvar = h("button", { class: "btn btn-primary", type: "submit" }, "Registrar compra");
   const form = h("form", { class: "stack", novalidate: true },
     panel({ title: "Fornecedor e entrega" }, lista,
-      h("div", { class: "form-grid" }, field(fornecedor.id, "Fornecedor *", fornecedor, "Cadastro próprio ou nomes do Zoho (importados ao registrar); pode digitar outro."), field(previsao.id, "Previsão de entrega", previsao), field(obs.id, "Observação", obs))),
+      h("div", { class: "form-grid" }, field(fornecedor.id, "Fornecedor *", fornecedor, "Escolha do cadastro de fornecedores ou digite outro nome."), field(previsao.id, "Previsão de entrega", previsao), field(obs.id, "Observação", obs))),
     panel({ title: "Itens", subtitle: doPedido.length ? "Faltas dos pedidos confirmados. Ajuste quantidade e custo (o custo sugerido vem do preço de compra no Zoho)." : "" },
       doPedido.length
         ? h("div", { class: "table-wrap" }, h("table", { class: "table" }, h("thead", null, h("tr", null, ["Comprar", "Produto", "Quantidade", "Custo unit. (R$)"].map((x) => h("th", { scope: "col" }, x)))), corpoItens))

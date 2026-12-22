@@ -32,10 +32,12 @@ function marketing(regs, hoje, vendas = null) {
   const realizados = ev.filter((r2) => ["realizado", "follow_up_concluido"].includes(r2.estado) && num(r2.dados?.convidados) > 0 && num(r2.dados?.presentes) !== null);
   const conv = soma(realizados, "convidados"), pres = soma(realizados, "presentes");
   r.comparecimento_eventos = realizados.length ? ok(pct(pres, conv), `${pct(pres, conv)}% (${pres} de ${conv} convidados, ${realizados.length} evento(s))`, F) : lacuna("nenhum evento realizado com convidados e presentes registrados");
+  // sem nenhum case/conteudo registrado ainda = lacuna (a empresa comeca zerada); com registros, zero publicado e um zero real
   const cases = tipo("case").filter((x) => x.estado === "publicado" && noPeriodo(x.atualizado_em, hoje));
-  r.cases_publicados = ok(cases.length, `${cases.length} case(s) publicado(s) em 90 dias`, "Registros de Marketing (cases)");
+  r.cases_publicados = tipo("case").length ? ok(cases.length, `${cases.length} case(s) publicado(s) em 90 dias`, "Registros de Marketing (cases)") : lacuna("nenhum case registrado ainda");
   const pub = tipo("conteudo").filter((x) => x.estado === "publicado" && noPeriodo(x.dados?.data_publicacao ?? x.atualizado_em, hoje));
-  r.publicacoes_semana = ok(Math.round((pub.length / (JANELA / 7)) * 10) / 10, `${pub.length} publicação(ões) em 90 dias (≈ ${(pub.length / (JANELA / 7)).toFixed(1)} por semana)`, "Registros de Marketing (conteúdos publicados)");
+  r.publicacoes_semana = tipo("conteudo").length ? ok(Math.round((pub.length / (JANELA / 7)) * 10) / 10, `${pub.length} publicação(ões) em 90 dias (≈ ${(pub.length / (JANELA / 7)).toFixed(1)} por semana)`, "Registros de Marketing (conteúdos publicados)") : lacuna("nenhum conteúdo registrado ainda");
+  r.captacao_por_origem = captacaoPorOrigem(vendas, hoje);
   if (!vendas) r.receita_influenciada = lacuna("sem acesso às oportunidades do Comercial");
   else {
     const ganhas = vendas.filter((x) => x.tipo === "oportunidade" && x.dados?.data_ganho && noPeriodo(x.dados.data_ganho, hoje) && num(x.dados?.valor_estimado) > 0);
@@ -47,6 +49,29 @@ function marketing(regs, hoje, vendas = null) {
   const esc = evP.reduce((s, x) => s + num(x.dados.escritorios_presentes), 0) + cpR.reduce((s, x) => s + num(x.dados.escritorios_alcancados), 0);
   r.arquitetos_engajados = evP.length || cpR.length ? ok(esc, `${esc} escritório(s) em 90 dias (soma por evento/campanha; o mesmo escritório em dois eventos conta duas vezes)`, F) : lacuna("nenhum evento ou campanha com escritórios presentes/alcançados registrados nos últimos 90 dias");
   return r;
+}
+
+const ORIGEM_ROTULO = {
+  indicacao_arquiteto: "indicação de arquiteto", indicacao_designer: "indicação de designer", indicacao_construtora: "indicação de construtora", indicacao_cliente: "indicação de cliente",
+  cliente_antigo_reativacao: "cliente antigo", prospeccao_ativa: "prospecção ativa", site: "site", instagram: "Instagram", showroom_evento: "showroom/evento", outro: "outra",
+};
+
+/** Captacao por origem (CMO-06): leads do Comercial nos ultimos 90 dias por origem e quantos viraram negocio. Sem lead: lacuna. */
+export function captacaoPorOrigem(vendas, hoje) {
+  if (!vendas) return lacuna("sem acesso aos leads do Comercial");
+  const leads = vendas.filter((x) => x.tipo === "lead" && noPeriodo(x.criado_em ?? x.atualizado_em, hoje));
+  if (!leads.length) return lacuna("nenhum lead registrado no Comercial nos últimos 90 dias");
+  const grupos = new Map();
+  for (const l of leads) {
+    const k = l.dados?.origem || "sem_origem";
+    const g = grupos.get(k) ?? { origem: k, rotulo: ORIGEM_ROTULO[k] ?? "sem origem informada", leads: 0, negocios: 0 };
+    g.leads++;
+    if (l.estado === "convertido") g.negocios++;
+    grupos.set(k, g);
+  }
+  const lista = [...grupos.values()].sort((a, b) => b.leads - a.leads || a.rotulo.localeCompare(b.rotulo));
+  const texto = lista.map((g) => `${g.rotulo}: ${g.leads}${g.negocios ? ` (${g.negocios} virou negócio)` : ""}`).join(" · ");
+  return { valor: leads.length, texto: `${leads.length} lead(s) em 90 dias · ${texto}`, fonte: "Leads do Comercial (campo origem, últimos 90 dias)", grupos: lista };
 }
 
 function posvenda(regs, hoje, ctx) {
@@ -63,6 +88,9 @@ function posvenda(regs, hoje, ctx) {
   if (fechados.length) {
     const reinc = fechados.filter((x) => x.dados?.reincidente === "sim").length;
     r.chamados_reincidentes = ok(pct(reinc, fechados.length), `${pct(reinc, fechados.length)}% (${reinc} de ${fechados.length} chamados fechados)`, `${F} · chamados`);
+    const comCausa = fechados.filter((x) => x.dados?.causa_raiz);
+    const retrab = comCausa.filter((x) => ["falha_instalacao", "configuracao_programacao"].includes(x.dados.causa_raiz)).length;
+    r.retrabalho_instalacao = comCausa.length ? ok(pct(retrab, comCausa.length), `${pct(retrab, comCausa.length)}% (${retrab} de ${comCausa.length} chamados com causa raiz: falha de instalação ou configuração)`, `${F} · chamados`) : lacuna("nenhum chamado fechado com a causa raiz preenchida");
     const aval = fechados.filter((x) => x.dados?.data_limite_solucao && x.dados?.data_resolucao);
     const dentro = aval.filter((x) => String(x.dados.data_resolucao).slice(0, 10) <= String(x.dados.data_limite_solucao).slice(0, 10)).length;
     r.cumprimento_sla = aval.length ? ok(pct(dentro, aval.length), `${pct(dentro, aval.length)}% (${dentro} de ${aval.length} chamados com prazo e data de resolução)`, `${F} · chamados`) : lacuna("nenhum chamado fechado com prazo de solução e data em que foi resolvido preenchidos");
@@ -76,6 +104,7 @@ function posvenda(regs, hoje, ctx) {
     r.custo_garantia = cg.length ? ok(Math.round(custoG * 100) / 100, `${brl(custoG)} em ${cg.length} chamado(s) de garantia em 90 dias (o percentual sobre a receita do projeto exige ligar o chamado ao projeto: LACUNA)`, `${F} · chamados em garantia`) : lacuna("nenhum chamado de garantia fechado com o custo do atendimento preenchido");
   } else {
     r.chamados_reincidentes = lacuna("nenhum chamado fechado nos últimos 90 dias");
+    r.retrabalho_instalacao = lacuna("nenhum chamado fechado nos últimos 90 dias");
     r.cumprimento_sla = lacuna("nenhum chamado fechado nos últimos 90 dias");
     r.tempo_primeira_resposta = lacuna("nenhum chamado fechado nos últimos 90 dias");
     r.resolucao_remota = lacuna("nenhum chamado fechado nos últimos 90 dias");
@@ -87,15 +116,17 @@ function posvenda(regs, hoje, ctx) {
   const vis = tipo("visita_manutencao").filter((x) => noPeriodo(x.dados?.data_prevista, hoje) && x.estado !== "cancelada");
   const prazo = vis.filter((x) => x.dados?.data_realizada && x.dados?.data_prevista);
   r.preventivas_no_prazo = prazo.length ? ok(pct(prazo.filter((x) => x.dados.data_realizada <= x.dados.data_prevista).length, vis.length), `${pct(prazo.filter((x) => x.dados.data_realizada <= x.dados.data_prevista).length, vis.length)}% (${prazo.filter((x) => x.dados.data_realizada <= x.dados.data_prevista).length} de ${vis.length} visita(s) previstas)`, `${F} · visitas`) : lacuna("nenhuma visita de manutenção realizada com data prevista e data realizada");
-  r.receita_recorrente = ctx.mrr != null ? ok(ctx.mrr, `${brl(ctx.mrr)} por mês (${ctx.contratosAtivos ?? 0} contrato(s) ativo(s))`, "Contratos de suporte do VEOS (Financeiro → Contratos de suporte)") : lacuna("sem acesso à tela de contratos de suporte");
+  r.receita_recorrente = ctx.mrr == null ? lacuna("sem acesso à tela de contratos de suporte")
+    : ctx.contratosTotal === 0 ? lacuna("sem dados: nenhum contrato de suporte cadastrado (Financeiro → Contratos de suporte)")
+      : ok(ctx.mrr, `${brl(ctx.mrr)} por mês (${ctx.contratosAtivos ?? 0} contrato(s) ativo(s))`, "Contratos de suporte do VEOS (Financeiro → Contratos de suporte)");
   const ofertas = tipo("contrato_suporte").filter((x) => x.dados?.data_oferta_continuidade && noPeriodo(x.dados.data_oferta_continuidade, hoje) && ["renovou", "converteu_em_contrato", "nao_renovou"].includes(x.dados?.resultado_continuidade));
   const ren = ofertas.filter((x) => x.dados.resultado_continuidade !== "nao_renovou").length;
   r.taxa_renovacao = ofertas.length ? ok(pct(ren, ofertas.length), `${pct(ren, ofertas.length)}% (${ren} de ${ofertas.length} ofertas de continuidade com resultado)`, `${F} · contratos de suporte`) : lacuna("nenhuma oferta de continuidade com resultado registrado nos últimos 90 dias");
   return r;
 }
 
-export function calcularIndicadoresSetor(setorId, registros = [], { hoje, mrr = null, contratosAtivos = null, vendas = null } = {}) {
+export function calcularIndicadoresSetor(setorId, registros = [], { hoje, mrr = null, contratosAtivos = null, contratosTotal = null, vendas = null } = {}) {
   if (setorId === "marketing") return marketing(registros, hoje, vendas);
-  if (setorId === "posvenda") return posvenda(registros, hoje, { mrr, contratosAtivos });
+  if (setorId === "posvenda") return posvenda(registros, hoje, { mrr, contratosAtivos, contratosTotal });
   return {};
 }

@@ -928,6 +928,14 @@
       "status": "PROPOSTA"
     },
     {
+      "id": "retrabalho_instalacao",
+      "nome": "Retrabalho de instalação",
+      "formula": "Chamados fechados com causa raiz falha de instalação ou configuração/programação ÷ chamados fechados com causa raiz preenchida × 100 (últimos 90 dias)",
+      "meta": "≤ 10%",
+      "frequencia": "mensal",
+      "status": "PROPOSTA"
+    },
+    {
       "id": "preventivas_no_prazo",
       "nome": "Preventivas no prazo",
       "formula": "Preventivas realizadas até a data prevista ÷ preventivas previstas × 100",

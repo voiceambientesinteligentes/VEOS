@@ -1,6 +1,6 @@
 // FORNECEDORES do VEOS: lista com busca, cadastro (documento, contato, categoria, prazos de pagamento e
 // entrega) e ficha com as compras e contas a pagar do fornecedor. Compras e Contas a pagar escolhem
-// o fornecedor daqui; o Zoho continua sendo a fonte dos nomes antigos (importar na ficha de compras).
+// o fornecedor daqui. Cadastro proprio do VEOS (o modulo de contatos do Zoho nao e mais espelhado desde 21/12/2026).
 import { api } from "../../data/api.js";
 import { CATEGORIAS_FORNECEDOR, formatarDocumento, formatarTelefone, normalizarFornecedor, rotuloCategoria, UFS } from "../../domain/fornecedores.js";
 import { formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
@@ -68,7 +68,7 @@ export async function telaFornecedores(root) {
           rows: fornecedores.map((x) => [h("a", { href: `#/fornecedores/${x.id}` }, x.codigo), h("a", { href: `#/fornecedores/${x.id}` }, x.nome), rotuloCategoria(x.categoria),
             x.telefone ? formatarTelefone(x.telefone) : x.email ?? "—", x.prazo_pagamento_dias != null ? `${x.prazo_pagamento_dias} dias` : "—", x.prazo_entrega_dias != null ? `${x.prazo_entrega_dias} dias` : "—"]) })
         : h("div", { class: "stack-s" }, h("p", { class: "result-empty" }, busca.value.trim() ? "Nenhum fornecedor encontrado." : "Nenhum fornecedor cadastrado ainda."),
-          h("p", { class: "field-hint" }, "Cadastre aqui quem vende para a VOICE. Ao registrar uma compra, escolha o fornecedor da lista; os nomes antigos do Zoho aparecem na lista e podem ser importados na hora.")));
+          h("p", { class: "field-hint" }, "Cadastre aqui quem vende para a VOICE. A empresa começa zerada: use + Novo. Ao registrar uma compra ou conta a pagar, escolha o fornecedor da lista; a ficha mostra as compras e contas dele.")));
     } catch (e) { clear(lista).append(errorNotice(e.message)); }
   }
   busca.addEventListener("input", () => { clearTimeout(t); t = setTimeout(desenhar, 300); });

@@ -8,6 +8,8 @@ import { proximoPasso, SITUACOES } from "../../domain/orcamento.js";
 import { telefoneWhatsApp } from "../../domain/proposta.js";
 import { formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
 import { formularioRegistro } from "../componentes.js";
+import { formularioAtividade } from "./funil.js";
+import { diaSP, horaSP, rotuloEtapa, rotuloTipoAtividade, SITUACAO_ATIVIDADE, situacaoAtividade } from "../../domain/funil.js";
 import { clear, errorNotice, field, h, panel, stamp, stat, table } from "../dom.js";
 
 const brl = (v) => formatBRL(String(Number(v ?? 0).toFixed(2)));
@@ -91,6 +93,22 @@ export async function telaClientes(root) {
   if (new URLSearchParams(location.hash.split("?")[1] ?? "").get("novo")) botaoNovo.click();
 }
 
+// Atividades do funil ligadas ao cliente ou aos negocios dele (ligacao, visita, follow-up), com "+ Atividade".
+function painelAtividades(d, c) {
+  const area = h("div");
+  const nova = h("button", { class: "btn btn-ghost", type: "button" }, "+ Atividade");
+  nova.addEventListener("click", async () => {
+    const pessoas = await api.funilAtividades({ cliente: c.id }).then((x) => x.pessoas).catch(() => []);
+    clear(area).append(formularioAtividade({ fixo: { cliente_id: c.id }, pessoas, registros: d.oportunidades, aoSalvar: () => location.reload() }));
+  });
+  const lista = d.atividades ?? [];
+  return panel({ title: "Atividades", subtitle: "Ligações, visitas e follow-ups com este cliente. O lembrete vira tarefa e aviso.", actions: nova }, area,
+    lista.length ? h("ul", { class: "list-plain stack-s" }, lista.map((a) => {
+      const [rot, tom] = SITUACAO_ATIVIDADE[situacaoAtividade(a)];
+      return h("li", null, stamp(rot, tom), " ", h("strong", null, a.titulo), h("span", { class: "field-hint" }, ` · ${rotuloTipoAtividade(a.tipo)} · ${diaSP(a.quando).split("-").reverse().join("/")} ${horaSP(a.quando)}${a.resultado ? ` · ${a.resultado}` : ""}`));
+    })) : h("p", { class: "result-empty" }, "Nenhuma atividade com este cliente ainda."));
+}
+
 export async function telaCliente(root, id) {
   const d = await api.cliente(id);
   const c = d.cliente;
@@ -129,9 +147,18 @@ export async function telaCliente(root, id) {
         : h("p", { class: "result-empty" }, "Nenhum orçamento ainda.")),
     d.pedidos.length ? panel({ title: "Pedidos" }, table({ head: ["Pedido", "Situação", "Valor", "Criado"], align: ["", "", "r", ""],
       rows: d.pedidos.map((p) => [h("a", { href: `#/pedidos/${p.id}` }, p.numero), p.estado, brl(p.valor_total), formatDate(p.criado_em)]) })) : null,
-    panel({ title: "Funil do Comercial" }, d.oportunidades.length ? table({ head: ["Oportunidade", "Etapa", "Valor", "Atualizada"], align: ["", "", "r", ""],
-      rows: d.oportunidades.map((r) => [h("a", { href: "#/setor/vendas/registros" }, r.titulo), r.estado, r.valor ? brl(r.valor) : "—", formatDate(r.atualizado_em)]) })
+    panel({ title: "Funil do Comercial" }, d.oportunidades.length ? table({ head: ["Negócio", "Etapa", "Valor", "Atualizado"], align: ["", "", "r", ""],
+      rows: d.oportunidades.map((r) => [h("a", { href: r.tipo === "lead" ? "#/funil?aba=leads" : "#/funil" }, r.titulo), rotuloEtapa(r.tipo, r.estado), r.valor ? brl(r.valor) : "—", formatDate(r.atualizado_em)]) })
       : h("p", { class: "result-empty" }, "Sem oportunidade aberta. Use \"+ Oportunidade no funil\" para acompanhar visita, projeto e proposta.")),
+    painelAtividades(d, c),
+    d.parcelas ? panel({ title: "Contas a receber", subtitle: "Parcelas dos pedidos deste cliente." }, d.parcelas.length
+      ? table({ head: ["Pedido", "Parcela", "Vencimento", "Valor", "Situação"], align: ["", "", "", "r", ""],
+        rows: d.parcelas.map((x) => [d.pedidos.find((p) => p.id === x.pedido_id)?.numero ?? "—", x.descricao || `${x.numero}ª`, formatDate(x.vencimento), brl(x.estado === "recebida" ? x.valor_recebido : x.valor),
+          x.estado === "recebida" ? stamp(`recebida em ${formatDate(x.recebido_em)}`, "ok") : x.vencimento < diaSP(new Date().toISOString()) ? stamp("atrasada", "risk") : stamp("a receber", "warn")]) })
+      : h("p", { class: "result-empty" }, "Nenhuma parcela: as contas a receber nascem quando um pedido deste cliente é criado.")) : null,
+    d.contratos ? panel({ title: "Contratos de suporte", actions: h("a", { class: "btn btn-ghost", href: "#/contratos?novo=1" }, "+ Contrato") }, d.contratos.length
+      ? table({ head: ["Contrato", "Cobre", "Valor mensal", "Situação"], align: ["", "", "r", ""], rows: d.contratos.map((x) => [h("a", { href: `#/contratos/${x.id}` }, x.codigo), x.descricao, brl(x.valor_mensal), x.estado]) })
+      : h("p", { class: "result-empty" }, "Nenhum contrato de suporte com este cliente.")) : null,
     panel({ title: "Histórico do cadastro" }, h("ul", { class: "list-plain stack-s" }, d.historico.map((x) => h("li", { class: "field-hint" }, `${formatDateTime(x.em)} · ${x.acao}${x.detalhe?.campos ? `: ${x.detalhe.campos.join(", ")}` : ""}`)))),
   ].filter(Boolean));
 }
