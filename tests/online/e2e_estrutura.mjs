@@ -47,6 +47,8 @@ try {
   const soVeos = est.itens.find((i) => i.zoho_id === i.codigo);
   if (soVeos) { const fi = exige(await api("GET", `fluxo/estoque/${encodeURIComponent(soVeos.codigo)}`), "item so do VEOS"); assert.equal(fi.item.codigo, soVeos.codigo); ok(`estoque aceita produto só do VEOS (${soVeos.codigo})`); }
   else ok(`estoque lista o catálogo do VEOS (${est.itens.length} itens na 1ª página)`);
+  const esc = exige(await api("GET", "prospeccao/escritorios"), "escritorios pelo CNPJ");
+  assert.ok(Array.isArray(esc.escritorios ?? esc.itens ?? esc.lista)); ok(`prospecção: escritórios pelo CNPJ respondem (${esc.total ?? "?"} no total)`);
   const f = exige(await api("GET", "funil"), "funil");
   assert.ok(Array.isArray(f.registros) && Array.isArray(f.atividades)); ok("funil responde para a direção");
   assert.equal((await api("GET", "cadastros/00000000-0000-0000-0000-000000000000/historico")).status, 404); ok("histórico de cadastro inexistente -> 404");

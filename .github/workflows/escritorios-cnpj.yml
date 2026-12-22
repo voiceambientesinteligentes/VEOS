@@ -5,9 +5,11 @@
 # Segredo necessario (Settings > Secrets and variables > Actions): SUPABASE_SERVICE_ROLE_KEY (o mesmo do backup).
 # A Receita publica a pasta do mes ao longo do mes; o job roda no dia 15 e pega a pasta mais recente.
 name: escritorios-cnpj
+# ATENCAO (22/12/2026): o servidor da Receita (arquivos.receitafederal.gov.br) nao aceita conexao dos servidores do GitHub
+# (tempo esgotado ao conectar; do Brasil funciona). Por isso o agendamento mensal foi desligado: a carga roda num computador
+# no Brasil com `node scripts/online.mjs scripts/cnpj-escritorios.mjs` (mesmo script). O botao manual fica para quando a
+# Receita liberar.
 on:
-  schedule:
-    - cron: "0 7 15 * *" # dia 15 de cada mes, 04:00 (Brasilia)
   workflow_dispatch:
     inputs:
       competencia:
