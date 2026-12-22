@@ -94,9 +94,16 @@ try {
   const alvo = rz.orcamentos.find((x) => x.cliente_id);
   const det = exige(await api("GET", `comercial/retomar/${alvo.zoho_id}`), "itens do antigo");
   assert.ok(det.itens.length > 0); ok(`retomar ${det.numero}: ${det.itens.length} itens, ${det.itens.filter((i) => i.produto).length} ligados ao catalogo`);
-  const cz = exige(await api("POST", `comercial/clientes/zoho/${alvo.cliente_id}`, {}), "cliente do zoho");
-  const cz2 = exige(await api("POST", `comercial/clientes/zoho/${alvo.cliente_id}`, {}), "cliente do zoho 2");
-  assert.equal(cz.id, cz2.id); ok("cliente do contato do Zoho criado uma vez so");
+  assert.ok(det.itens.filter((i) => i.tipo === "produto").every((i) => !i.item_id || i.produto), "item do Zoho sem produto do catalogo unico"); ok("retomar: todo item do Zoho tem produto do catalogo unico");
+  // contatos do Zoho sairam do espelho em 21/12/2026: criar cliente a partir do contato do Zoho so quando o contato ainda estiver no espelho
+  const r1 = await api("POST", `comercial/clientes/zoho/${alvo.cliente_id}`, {});
+  let cz = { id: c.id };
+  if (r1.status === 404) ok("contato do Zoho fora do espelho (desde 21/12): cliente nasce no VEOS");
+  else {
+    cz = exige(r1, "cliente do zoho");
+    const cz2 = exige(await api("POST", `comercial/clientes/zoho/${alvo.cliente_id}`, {}), "cliente do zoho 2");
+    assert.equal(cz.id, cz2.id); ok("cliente do contato do Zoho criado uma vez so");
+  }
 
   // 6. robos nao aparecem para quem usa de verdade: o banco confirma que tudo deste teste e do robo
   const meus = await (await fetch(`${URL_BASE}/rest/v1/clientes?id=in.(${c.id},${cz.id})&select=criado_por`, { headers: admin })).json();

@@ -15,6 +15,7 @@ import { exposicao } from "../_shared/regras/caixa.ts";
 import { fornecedorDoZoho, normalizarFornecedor } from "../_shared/dominio/fornecedores.js";
 import { ehTeste, filtroAutor, idsTeste } from "../_shared/teste.ts";
 import { brl, centesimos, pctTexto } from "../_shared/regras/dinheiro.ts";
+import { itensPorChave } from "../_shared/itens_catalogo.ts";
 
 const OPERACAO = ["direcao", "operacoes"];
 const FINANCEIRO = ["direcao", "financas"];
@@ -141,9 +142,8 @@ export async function rotearCompras(req: Request, partes: string[], eu: Membro, 
     if (b === "faltas") {
       const faltas = await rpc("fluxo_faltas_compra", {});
       const ids = [...new Set(faltas.map((f: { item_id: string }) => f.item_id))] as string[];
-      const custos = ids.length ? await servico(`/rest/v1/zoho_registros?produto=eq.books&modulo=eq.items&zoho_id=in.(${ids.map((x) => `"${x}"`).join(",")})&select=zoho_id,compra:dados->>purchase_rate`) : [];
-      const porId = new Map(custos.map((x: { zoho_id: string; compra: string | null }) => [x.zoho_id, x.compra]));
-      return { faltas: faltas.map((f: { item_id: string }) => ({ ...f, custo_zoho: porId.get(f.item_id) ?? null })) };
+      const cat = await itensPorChave(ids); // item do Zoho ou produto so do VEOS (PRD-xxxx)
+      return { faltas: faltas.map((f: { item_id: string }) => ({ ...f, custo_zoho: cat.get(f.item_id)?.compra ?? null })) };
     }
     if (b === "fornecedores") {
       const [books, crm] = await Promise.all([
@@ -187,16 +187,15 @@ export async function rotearCompras(req: Request, partes: string[], eu: Membro, 
       if (!MONEY_RE.test(String(p.valor)) || Number(p.valor) <= 0) throw new HttpError(400, `parcela ${i + 1}: valor inválido`);
     }
     const ids = [...new Set(itens.map((it: { item_id: string }) => it.item_id))];
-    const cat = ids.length ? await servico(`/rest/v1/zoho_registros?produto=eq.books&modulo=eq.items&excluido=is.false&zoho_id=in.(${ids.map((x) => `"${x}"`).join(",")})&select=zoho_id,nome`) : [];
-    const nomes = new Map(cat.map((x: { zoho_id: string; nome: string }) => [x.zoho_id, x.nome]));
-    const falta = ids.find((x) => !nomes.has(x));
-    if (falta) throw new HttpError(400, `produto ${falta} não está no catálogo do Zoho`);
+    const nomes = await itensPorChave(ids as string[]); // item do Zoho ou produto so do VEOS (PRD-xxxx)
+    const falta = ids.find((x) => !nomes.has(x as string));
+    if (falta) throw new HttpError(400, `produto ${falta} não está no catálogo`);
     const pedido = texto(corpo.pedido_id, 36);
     if (pedido && !UUID_RE.test(pedido)) throw new HttpError(400, "pedido inválido");
     const r = await rpc("compra_criar", { p: {
       chave: `${eu.user_id}:${chave}`, usuario: eu.user_id, fornecedor_nome: fornecedor, fornecedor_zoho_id: texto(corpo.fornecedor_zoho_id, 40), pedido_id: pedido,
       previsao_entrega: dataOuNulo(corpo.previsao_entrega, "previsão de entrega"), observacao: texto(corpo.observacao, 1000),
-      itens: itens.map((it: Record<string, unknown>) => ({ item_id: it.item_id, nome: nomes.get(String(it.item_id)), quantidade: it.quantidade, custo_unit: it.custo_unit })),
+      itens: itens.map((it: Record<string, unknown>) => ({ item_id: it.item_id, nome: nomes.get(String(it.item_id))?.nome, quantidade: it.quantidade, custo_unit: it.custo_unit })),
       parcelas: parcelas.map((p: Record<string, unknown>) => ({ vencimento: p.vencimento, valor: p.valor })),
     } });
     if (proprio && !r.repetido) await servico(`/rest/v1/compras?id=eq.${r.id}`, { method: "PATCH", body: JSON.stringify({ fornecedor_id: proprio.id }) });

@@ -11,6 +11,7 @@ import { CATALOGO } from "../_shared/setores/catalogo.ts";
 import { cargosDoSetor } from "../_shared/dominio/agenda.js";
 import { vigiarAgenda } from "../_shared/agenda_vigia.ts";
 import { planoMesclagem } from "../_shared/dominio/catalogo_unico.js";
+import { itensPorChave } from "../_shared/itens_catalogo.ts";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const CHAVE_RE = /^[A-Za-z0-9-]{16,64}$/;
@@ -154,7 +155,7 @@ export async function rotearSistema(req: Request, partes: string[], eu: Membro) 
       servico("/rest/v1/produto_vinculos_zoho?select=produto_id,zoho_item_id,situacao&limit=10000"),
       servico("/rest/v1/zoho_sync?select=produto,modulo,estado,ultima_execucao_em,erro"),
       contar("cadastro_pendente?situacao=eq.pendente&select=id"),
-      contar("produtos?situacao=eq.ativo&zoho_item_id=is.null&select=id"),
+      contar("produtos?situacao=eq.ativo&tipo=eq.produto&zoho_item_id=is.null&select=id"),
       contar(`zoho_registros?produto=eq.books&modulo=eq.estimates&excluido=is.false&dados->>created_time=gte.${encodeURIComponent(desde.slice(0, 10))}&select=zoho_id`),
       contar(`comercial_orcamentos?criado_em=gte.${encodeURIComponent(desde)}${semRobo}&select=id`),
       contar(`zoho_escritas?criado_em=gte.${encodeURIComponent(desde)}&select=id`),
@@ -165,7 +166,8 @@ export async function rotearSistema(req: Request, partes: string[], eu: Membro) 
     for (const x of exportacoes as { recurso: string; em: string }[]) ultima[x.recurso.replace("exportar:", "")] ??= x.em;
     return {
       catalogo: plano.resumo, duplicados_a_revisar: (vinculos as { situacao: string }[]).filter((v) => v.situacao === "a_revisar").length,
-      cadastro_pendente: pendentes, produtos_sem_item: semItem, sync, orcamentos_zoho_30d: zoho30, orcamentos_veos_30d: veos30, escritas_zoho_30d: escritas, exportacoes: ultima,
+      cadastro_pendente: pendentes, produtos_sem_item: 0, produtos_codigo_veos: semItem, // desde 22/12 o estoque aceita o codigo do VEOS (PRD-xxxx)
+      sync, orcamentos_zoho_30d: zoho30, orcamentos_veos_30d: veos30, escritas_zoho_30d: escritas, exportacoes: ultima,
       gerado_em: new Date().toISOString(),
     };
   }
@@ -184,9 +186,8 @@ export async function rotearSistema(req: Request, partes: string[], eu: Membro) 
     const truncado = linhas.length > LIMITE;
     linhas = linhas.slice(0, LIMITE).map((l) => planificar(l));
     if (b === "estoque" && linhas.length) {
-      const nomes: { zoho_id: string; nome: string }[] = await servico("/rest/v1/zoho_registros?produto=eq.books&modulo=eq.items&select=zoho_id,nome&limit=20000");
-      const porId = new Map(nomes.map((n) => [n.zoho_id, n.nome]));
-      linhas = linhas.map((l) => ({ item_id: l.item_id, item: porId.get(String(l.item_id)) ?? "", ...l }));
+      const porId = await itensPorChave(linhas.map((l) => String(l.item_id))); // item do Zoho ou produto so do VEOS (PRD-xxxx)
+      linhas = linhas.map((l) => ({ item_id: l.item_id, item: porId.get(String(l.item_id))?.nome ?? "", ...l }));
     }
     const colunas = [...new Set(linhas.flatMap((l) => Object.keys(l)))];
     await registrarAcesso(eu.user_id, `exportar:${b}`, "exportacao");

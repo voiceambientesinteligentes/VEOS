@@ -11,7 +11,8 @@ Pedido do Fernando: "da minha parte você pode fazer tudo … os produtos não p
 - **Independência do Zoho**: a verificação "orçamentos novos no VEOS" saiu (decisão do Fernando); ficam 7.
 - **CSO-17 escritórios pelo CNPJ**: `scripts/cnpj-escritorios.mjs` + `.github/workflows/escritorios-cnpj.yml` (dia 15 e manual; endereço novo da Receita no compartilhamento do SERPRO), tabelas `escritorios_cnpj`/`escritorios_cnpj_rodadas` (`20261222210000`), rota `api/prospeccao.ts`, aba "Escritórios pelo CNPJ" na Prospecção com "Virar lead".
 - **Manuais**: CSO-08 (funil), COO-07 (obra nova), CIO-12 (Wi-Fi lento); **CMO-04** piloto de campanha com revisão do Fernando e trava contra custo/margem (`domain/campanha.js`, servidor recusa no e-mail de prospecção).
-- Cache do app `veos-v25`.
+- **Estoque pelo catálogo do VEOS** (`_shared/itens_catalogo.ts`): a tela de estoque lista os produtos do VEOS; produto só do VEOS (ex.: AliExpress sem item no Zoho) usa o próprio código (PRD-xxxx) como identificador de estoque, compras e pedidos; o montador de orçamento leva `zoho_item_id ?? codigo`. A verificação "identificador de estoque" da independência passou a ok. "Retomar orçamento antigo do Zoho" passou a achar o produto pelo `produtos.zoho_item_id` (antes só pelos vínculos).
+- Cache do app `veos-v26`.
 
 ## 22/12/2026 — Estrutura do projeto terminada (itens 1 a 9 do prompt de 22/12)
 - **Funil comercial próprio** (`#/funil`, Vender → Funil): quadro de negócios e leads por etapa (no celular, uma etapa por vez), + Adicionar negócio/lead, mover de etapa (pede o motivo ao perder/descartar; lead convertido abre o negócio), ficha com atividades e histórico, **agenda de atividades** com lembrete (tabela `atividades_comerciais`, migração `20261222180000`). O lembrete vira tarefa (Hoje/Radar) e Web Push pela função `saude` (`_shared/atividades_vigia.ts`, roda em toda chamada; robôs não geram tarefa). Leads e negócios continuam sendo registros `lead`/`oportunidade` do Comercial.

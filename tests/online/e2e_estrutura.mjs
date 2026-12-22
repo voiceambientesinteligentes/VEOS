@@ -43,6 +43,10 @@ try {
   assert.ok(itens.linhas.length > 0 && "numero" in itens.linhas[0] && "preco_unit" in itens.linhas[0]); ok(`exportação: itens dos orçamentos do Zoho (${itens.linhas.length} linhas)`);
   const ind2 = exige(await api("GET", "sistema/independencia"), "independencia 2");
   assert.equal(ind2.exportacoes.zoho_orcamento_itens, ind.exportacoes.zoho_orcamento_itens); ok("exportação feita por robô não conta como cópia da VOICE (a data da última cópia real não muda)");
+  const est = exige(await api("GET", "fluxo/estoque?busca=PRD-0"), "estoque pelo catalogo do VEOS");
+  const soVeos = est.itens.find((i) => i.zoho_id === i.codigo);
+  if (soVeos) { const fi = exige(await api("GET", `fluxo/estoque/${encodeURIComponent(soVeos.codigo)}`), "item so do VEOS"); assert.equal(fi.item.codigo, soVeos.codigo); ok(`estoque aceita produto só do VEOS (${soVeos.codigo})`); }
+  else ok(`estoque lista o catálogo do VEOS (${est.itens.length} itens na 1ª página)`);
   const f = exige(await api("GET", "funil"), "funil");
   assert.ok(Array.isArray(f.registros) && Array.isArray(f.atividades)); ok("funil responde para a direção");
   assert.equal((await api("GET", "cadastros/00000000-0000-0000-0000-000000000000/historico")).status, 404); ok("histórico de cadastro inexistente -> 404");

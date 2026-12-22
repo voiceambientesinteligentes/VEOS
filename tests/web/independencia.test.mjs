@@ -9,7 +9,7 @@ test("mapa de independencia: modulos unicos, situacoes validas; so produtos e or
   assert.ok(MODULOS_ZOHO.every((m) => ["coberto", "parcial", "nao", "fora"].includes(m.situacao) && m.veos && m.falta));
   assert.deepEqual(MODULOS_ZOHO.filter((m) => m.situacao !== "fora").map((m) => m.modulo), ["items", "estimates"]);
   const usados = new Set(["books.items", "books.estimates", "crm.Deals"]);
-  assert.deepEqual(resumoIndependencia(MODULOS_ZOHO, (p, m) => (usados.has(`${p}.${m}`) ? 10 : 0)), { usados: 2, coberto: 0, parcial: 2, nao: 0, fora: 10 });
+  assert.deepEqual(resumoIndependencia(MODULOS_ZOHO, (p, m) => (usados.has(`${p}.${m}`) ? 10 : 0)), { usados: 2, coberto: 1, parcial: 1, nao: 0, fora: 10 });
   assert.ok(DEPENDENCIAS.every((d) => d.length === 3));
 });
 

@@ -236,13 +236,16 @@ export async function rotearComercial(req: Request, partes: string[], eu: Membro
     const linhas = (e.line_items ?? []) as Record<string, any>[];
     const ids = [...new Set(linhas.map((l) => l.item_id).filter(Boolean))] as string[];
     const lista = ids.map((x) => `"${x}"`).join(",");
-    const [itensZoho, vinculos] = ids.length ? await Promise.all([
+    const [itensZoho, vinculos, donos] = ids.length ? await Promise.all([
       servico(`/rest/v1/zoho_registros?produto=eq.books&modulo=eq.items&zoho_id=in.(${lista})&select=zoho_id,tipo:dados->>product_type,compra:dados->>purchase_rate,unidade:dados->>unit`),
       servico(`/rest/v1/produto_vinculos_zoho?zoho_item_id=in.(${lista})&situacao=in.(confirmado,a_revisar)&select=zoho_item_id,situacao,produto:produtos(id,codigo,nome,custo_ultimo,preco_venda,unidade)`),
-    ]) : [[], []];
+      // catalogo unico (22/12/2026): o produto do VEOS guarda o item do Zoho em produtos.zoho_item_id
+      servico(`/rest/v1/produtos?zoho_item_id=in.(${lista})&situacao=neq.excluido&select=id,codigo,nome,custo_ultimo,preco_venda,unidade,zoho_item_id`),
+    ]) : [[], [], []];
     const zi = new Map(itensZoho.map((x: any) => [x.zoho_id, x]));
     const vi = new Map<string, any>();
-    for (const v of vinculos) if (!vi.has(v.zoho_item_id) || v.situacao === "confirmado") vi.set(v.zoho_item_id, v);
+    for (const p of donos) vi.set(p.zoho_item_id, { zoho_item_id: p.zoho_item_id, situacao: "confirmado", produto: { id: p.id, codigo: p.codigo, nome: p.nome, custo_ultimo: p.custo_ultimo, preco_venda: p.preco_venda, unidade: p.unidade } });
+    for (const v of vinculos) if (!vi.has(v.zoho_item_id) || (v.situacao === "confirmado" && vi.get(v.zoho_item_id).situacao !== "confirmado")) vi.set(v.zoho_item_id, v);
     await registrarAcesso(eu.user_id, `zoho:estimate:${b}`);
     return {
       numero: e.estimate_number, data: e.date, status: e.status, cliente_nome: e.customer_name, cliente_zoho_id: e.customer_id ?? null, total: Number(e.total) || 0,

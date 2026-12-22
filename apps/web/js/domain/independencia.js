@@ -5,7 +5,7 @@
 // Sem DOM: usado pela tela e testado em tests/web/independencia.test.mjs.
 
 export const MODULOS_ZOHO = [
-  { produto: "books", modulo: "items", nome: "Produtos (itens)", situacao: "parcial", veos: "Catálogo único do VEOS (Catálogo → Catálogo único com o Zoho): cada item do Zoho vira um produto do VEOS, sem duplicar. Orçamento, estoque, compras e pedidos usam o catálogo do VEOS.", falta: "Estoque e compras ainda identificam o item pelo código do Zoho: produto criado só no VEOS (sem item do Zoho) não controla estoque. Mesclar o catálogo e decidir os duplicados." },
+  { produto: "books", modulo: "items", nome: "Produtos (itens)", situacao: "coberto", veos: "Catálogo único do VEOS: os 534 itens do Zoho viraram produtos do VEOS em 22/12/2026, sem duplicar com o AliExpress, com ficha técnica, foto, custo e preço. Orçamento, estoque, compras e pedidos usam o catálogo do VEOS (produto só do VEOS usa o próprio código no estoque).", falta: "Nada técnico. Item novo é cadastrado no VEOS." },
   { produto: "books", modulo: "estimates", nome: "Orçamentos", situacao: "parcial", veos: "Orçamento novo nasce no VEOS (montador, PDF, aceite → pedido, versões). Os antigos do Zoho servem de base de preços e podem ser retomados.", falta: "Os antigos continuam só no espelho: exportar a cópia (Ajustes → Exportar) antes de qualquer desligamento. Base de preços, diagnóstico do CFO e faturamento de 12 meses ainda leem o espelho." },
   { produto: "books", modulo: "contacts", nome: "Clientes e fornecedores", situacao: "fora", veos: "Cadastro próprio de clientes e fornecedores no VEOS (ficha única com orçamentos, pedidos, contas e contratos).", falta: "—" },
   { produto: "books", modulo: "salesorders", nome: "Pedidos de venda", situacao: "fora", veos: "Pedidos do VEOS (estoque, parcelas, NF, obra, margem).", falta: "—" },
@@ -22,7 +22,7 @@ export const MODULOS_ZOHO = [
 /** O que no VEOS ainda le ou grava algo do Zoho, e o que acontece se a sincronizacao for desligada (o espelho fica como arquivo). */
 export const DEPENDENCIAS = [
   ["Montador de orçamento", "Custo de referência do item do Zoho quando o produto não tem custo", "Continua com o último custo lido (o espelho fica guardado)."],
-  ["Estoque, compras e pedidos", "Código do item do Zoho como identificador do produto", "Itens já ligados seguem funcionando; produto novo só do VEOS não controla estoque."],
+  ["Estoque, compras e pedidos", "Código do item do Zoho como identificador dos produtos que vieram do Zoho", "Nada muda: o código fica guardado no produto do VEOS; produto só do VEOS usa o próprio código (PRD-xxxx)."],
   ["Retomar orçamento do Zoho", "Orçamentos do espelho", "Continua funcionando com o espelho guardado (sem orçamentos novos do Zoho)."],
   ["Base de preços e diagnóstico do CFO", "Orçamentos antigos do espelho", "Continua com o histórico guardado."],
   ["Faturamento de 12 meses (Simples)", "Orçamentos aceitos do espelho", "Vai envelhecendo: passa a depender das notas registradas nos pedidos."],
@@ -60,8 +60,8 @@ export function verificacoesIndependencia(d = {}) {
   v.push({ id: "duplicados", titulo: "Duplicados decididos (Zoho × VEOS)", ok: rev === 0, detalhe: rev ? `${rev} vínculo(s) esperando decisão.` : "nenhum vínculo esperando decisão.", acao: { href: "#/produtos/revisao", rotulo: "Revisar duplicados" } });
   const pend = Number(d.cadastro_pendente ?? 0);
   v.push({ id: "pendentes", titulo: "Nenhum item usado em orçamento sem cadastro", ok: pend === 0, detalhe: pend ? `${pend} item(ns) na fila de cadastro pendente.` : "fila de cadastro pendente zerada.", acao: { href: "#/produtos/pendentes", rotulo: "Cadastro pendente" } });
-  const semItem = Number(d.produtos_sem_item ?? 0);
-  v.push({ id: "estoque", titulo: "Produtos ativos com identificador de estoque", ok: semItem === 0, detalhe: semItem ? `${semItem} produto(s) ativo(s) só do VEOS: entram em orçamento, mas ainda não controlam estoque (o estoque usa o código do item do Zoho).` : "todo produto ativo tem identificador de estoque." });
+  const semItem = Number(d.produtos_sem_item ?? 0), comCodigo = Number(d.produtos_codigo_veos ?? 0);
+  v.push({ id: "estoque", titulo: "Produtos ativos com identificador de estoque", ok: semItem === 0, detalhe: semItem ? `${semItem} produto(s) ativo(s) sem identificador de estoque.` : `todo produto ativo controla estoque (pelo item do Zoho ou, ${comCodigo ? `em ${comCodigo} produto(s) só do VEOS, ` : ""}pelo código do VEOS).` });
   const exp = d.exportacoes ?? {};
   const faltam = ["zoho_produtos", "zoho_orcamentos", "zoho_orcamento_itens"].filter((k) => !exp[k]);
   v.push({ id: "exportacao", titulo: "Cópia exportada dos produtos e orçamentos do Zoho", ok: faltam.length === 0, detalhe: faltam.length ? `falta exportar: ${faltam.map((k) => ({ zoho_produtos: "produtos", zoho_orcamentos: "orçamentos", zoho_orcamento_itens: "itens dos orçamentos" }[k])).join(", ")}.` : `última cópia em ${data(Object.values(exp).sort().at(-1))}.`, acao: { href: "#/sistema/exportar", rotulo: "Exportar" } });

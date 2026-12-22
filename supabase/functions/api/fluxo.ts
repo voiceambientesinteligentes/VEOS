@@ -31,6 +31,7 @@ import { vigiarFluxo } from "../_shared/fluxo_vigia.ts";
 import { rtPadrao } from "../_shared/caixa_dados.ts";
 import { caixaPedido, rotearCompras } from "./compras.ts";
 import { rotearContratos } from "./contratos.ts";
+import { chaveDeEstoque, itensPorChave } from "../_shared/itens_catalogo.ts";
 
 const VER = ["direcao", "vendas", "operacoes", "financas"];
 const COMERCIAL = ["direcao", "vendas", "financas"];
@@ -203,8 +204,10 @@ export async function rotearFluxo(req: Request, partes: string[], eu: Membro) {
     exigir(eu, VER);
     const pagina = Math.max(1, Math.min(200, Number(q.get("pagina") ?? 1) || 1));
     const busca = (q.get("busca") ?? "").replace(/[%*,()]/g, " ").trim().slice(0, 60);
-    const filtro = busca ? `&nome=ilike.*${encodeURIComponent(busca)}*` : "";
-    const itens = await servico(`/rest/v1/zoho_registros?produto=eq.books&modulo=eq.items&excluido=is.false&dados->>product_type=eq.goods${filtro}&select=zoho_id,nome,sku:dados->>sku,unidade:dados->>unit,compra:dados->>purchase_rate,venda:dados->>rate,estoque_zoho:dados->>stock_on_hand&order=nome&limit=50&offset=${(pagina - 1) * 50}`);
+    // catalogo do VEOS (produtos fisicos): a chave de estoque e o item do Zoho ligado ou o codigo do VEOS (PRD-xxxx)
+    const filtro = busca ? `&or=(nome.ilike.*${encodeURIComponent(busca)}*,codigo.ilike.*${encodeURIComponent(busca)}*,modelo.ilike.*${encodeURIComponent(busca)}*)` : "";
+    const prods = await servico(`/rest/v1/produtos?tipo=eq.produto&situacao=in.(ativo,revisar)${filtro}&select=codigo,nome,modelo,unidade,custo_ultimo,preco_venda,zoho_item_id&order=nome&limit=50&offset=${(pagina - 1) * 50}`);
+    const itens = prods.map((p: Record<string, any>) => ({ zoho_id: chaveDeEstoque(p), codigo: p.codigo, nome: p.nome, sku: p.modelo, unidade: p.unidade, compra: p.custo_ultimo, venda: p.preco_venda }));
     const ids = itens.map((i: { zoho_id: string }) => i.zoho_id);
     const saldos = ids.length ? await servico(`/rest/v1/estoque_saldos?item_id=in.(${ids.map((x: string) => `"${x}"`).join(",")})&select=*`) : [];
     const s = new Map(saldos.map((x: { item_id: string }) => [x.item_id, x]));
@@ -213,13 +216,14 @@ export async function rotearFluxo(req: Request, partes: string[], eu: Membro) {
   if (!post && a === "estoque" && b) {
     exigir(eu, VER);
     if (!ZID_RE.test(b)) throw new HttpError(400, "item inválido");
-    const [[item], movimentos, [saldo]] = await Promise.all([
-      servico(`/rest/v1/zoho_registros?produto=eq.books&modulo=eq.items&zoho_id=eq.${b}&select=zoho_id,nome,dados`),
+    const [itens, movimentos, [saldo]] = await Promise.all([
+      itensPorChave([b]),
       servico(`/rest/v1/estoque_movimentos?item_id=eq.${encodeURIComponent(b)}&select=id,tipo,quantidade,custo_unit,observacao,criado_em,pedido:pedidos(numero)&order=id.desc&limit=200`),
       servico(`/rest/v1/estoque_saldos?item_id=eq.${encodeURIComponent(b)}&select=*`),
     ]);
+    const item = itens.get(b);
     if (!item) throw new HttpError(404, "item não encontrado no catálogo");
-    return { item: { id: item.zoho_id, nome: item.nome, sku: item.dados.sku, unidade: item.dados.unit, compra: item.dados.purchase_rate, venda: item.dados.rate }, saldo: saldo ?? null, movimentos };
+    return { item: { id: item.id, codigo: item.codigo, nome: item.nome, sku: item.sku, unidade: item.unidade, compra: item.compra, venda: item.venda }, saldo: saldo ?? null, movimentos };
   }
 
   // ---------------------------------------------------------------- escrita
@@ -419,8 +423,7 @@ export async function rotearFluxo(req: Request, partes: string[], eu: Membro) {
     exigir(eu, OPERACAO);
     const item = texto(corpo.item_id, 40);
     if (!item || !ZID_RE.test(item)) throw new HttpError(400, "item inválido");
-    const [existe] = await servico(`/rest/v1/zoho_registros?produto=eq.books&modulo=eq.items&zoho_id=eq.${item}&select=zoho_id`);
-    if (!existe) throw new HttpError(404, "item não está no catálogo");
+    if (!(await itensPorChave([item])).has(item)) throw new HttpError(404, "item não está no catálogo");
     if (!["entrada", "ajuste"].includes(String(corpo.tipo))) throw new HttpError(400, "tipo: entrada ou ajuste");
     if (!QTD_RE.test(String(corpo.quantidade)) || num(corpo.quantidade) === 0) throw new HttpError(400, "quantidade inválida");
     if (corpo.tipo === "entrada" && num(corpo.quantidade) < 0) throw new HttpError(400, "entrada deve ser positiva (use ajuste para corrigir)");

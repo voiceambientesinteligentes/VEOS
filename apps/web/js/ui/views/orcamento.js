@@ -225,7 +225,7 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
       clear(gradeProd).append(...(lista.length ? lista.slice(0, 24).map((p) => {
         const pr = precoDoProduto(p, ctx.cfo);
         const add = h("button", { class: "btn btn-ghost btn-mini", type: "button" }, "+ Adicionar");
-        add.addEventListener("click", () => adicionar({ tipo: "produto", nome: p.nome, descricao: [p.marca, p.modelo].filter(Boolean).join(" ") || "", unidade: p.unidade || "un", preco_unit: pr.preco === null ? "" : String(pr.preco), custo_unit: pr.custo === null ? "" : String(pr.custo), produto_id: p.id, item_id: p.zoho_item_id ?? null, _origem: `${pr.origemPreco}${pr.custo !== null ? "" : " · sem custo"}` }));
+        add.addEventListener("click", () => adicionar({ tipo: "produto", nome: p.nome, descricao: [p.marca, p.modelo].filter(Boolean).join(" ") || "", unidade: p.unidade || "un", preco_unit: pr.preco === null ? "" : String(pr.preco), custo_unit: pr.custo === null ? "" : String(pr.custo), produto_id: p.id, item_id: p.zoho_item_id ?? p.codigo ?? null, _origem: `${pr.origemPreco}${pr.custo !== null ? "" : " · sem custo"}` }));
         return h("div", { class: "panel panel-tight orc-produto" },
           p.foto ? h("img", { src: p.foto, alt: p.nome, loading: "lazy", class: "orc-foto" }) : h("div", { class: "orc-foto produto-sem-foto" }, "sem foto"),
           h("strong", null, p.nome), h("span", { class: "field-hint" }, p.codigo),
