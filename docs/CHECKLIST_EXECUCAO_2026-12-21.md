@@ -80,3 +80,9 @@ Ver `docs/especificacoes/fila_de_retomada_secao5.md` (24 eventos reservados e 5 
 - **Projetos e registros reais**: fim da trava TESTE para quem usa de verdade (robôs de teste seguem separados). Projeto com código opcional (PRJ-001...). Telas financeiras vazias mostram "+ Adicionar".
 - **Painel de Pendências** só guarda construção de software; o que dependia de dado/decisão do Fernando virou passo do tour.
 - Pendente de construção (Claude): CFO-13, CSO-05/06/08/17, CMO-04/06, COO-04/07, CIO-05/06/08/12, CXO-05/06, SEC-05.
+
+## Atualização de 22/12/2026: estrutura do projeto
+- **Feitos e publicados** (commits f94bf21 e 4b97ff2): CSO-05 funil próprio com agenda e lembrete; CSO-06 ficha única do cliente; CFO-13/CXO-05 receita recorrente prevista; CMO-06/CXO-06 indicadores; COO-04 catálogo único (ferramenta pronta, mesclagem ainda não executada nos dados reais); CIO-05 independência do Zoho; CIO-06 MCP ampliado; SEC-05 histórico com o que mudou. Migrações `20261222180000`, `20261222190000`, `20261222200000` aplicadas.
+- **CIO-08 (Web Push)**: envio pelo servidor, service worker e renovação da inscrição prontos; falta o teste num navegador real (o Fernando precisa permitir avisos em Minha conta → Ligar avisos e usar "Enviar aviso de teste").
+- **Voz da IA (Gemini TTS)**: aguardando o Fernando confirmar.
+- Fora do escopo de construção (conteúdo/operação): CSO-08, COO-07, CIO-12, CSO-17, CMO-04.

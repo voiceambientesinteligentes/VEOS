@@ -319,7 +319,7 @@ export async function telaFunil(root, eu = null) {
     h("div", { class: "cfo-stats" },
       stat("Negócios abertos", String(r.negocios_abertos), r.valor_em_aberto !== null ? brl(r.valor_em_aberto) : "valor: sem dados"),
       stat("Leads abertos", String(r.leads_abertos), "a qualificar"),
-      stat("Sem próxima atividade", String(r.sem_proxima), r.sem_proxima ? "agende o próximo contato" : "todos com próximo passo"),
+      stat("Sem próxima atividade", String(r.sem_proxima), r.sem_proxima ? "agende o próximo contato" : r.negocios_abertos + r.leads_abertos ? "todos com próximo passo" : "nada em aberto"),
       stat("Atividades", `${r.hoje} hoje`, r.atrasadas ? `${r.atrasadas} atrasada(s)` : "nenhuma atrasada"))),
     h("div", { class: "tabs", role: "tablist", "aria-label": "Visões do funil" }, [["negocios", "Negócios"], ["leads", "Leads"], ["agenda", "Agenda"]].map(([k, t]) => {
       const b = h("button", { class: "tab", type: "button", role: "tab", "aria-selected": String(k === aba) }, t);
