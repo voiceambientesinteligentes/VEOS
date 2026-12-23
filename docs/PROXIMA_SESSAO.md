@@ -16,51 +16,20 @@ curtas e diretas; a IA do VEOS não mostra quem responde nem recusa por setor/se
 Leia, nesta ordem: docs/PROXIMA_SESSAO.md (este), docs/ESTADO_ATUAL.md (topo: seções de 23/12, "Cloudflare",
 "Busca inteligente", "Alexa por cliente" e "Manual do dono"), docs/MANUAL_DO_DONO.md e a memória do projeto.
 
-CONTEXTO (23/12/2026):
-- O DNS e o e-mail do domínio voiceambientesinteligentes.com estão na CLOUDFLARE (plano Free). O Email Routing
-  tem regra Catch-all ATIVA: qualquer endereço do domínio (inclusive contato@ e voice@) vai para o Gmail
-  voiceambientesinteligentes@gmail.com. Não é Firebase. NÃO ligar o proxy nos CNAMEs (quebra Brevo,
-  Home Assistant e crm). SPF único: Cloudflare + Brevo. Servidores de nomes: armfazh/romina.ns.cloudflare.com
-  (antes: ns-cloud-e1..e4.googledomains.com no Squarespace). Provado: e-mail do Hotmail chegou no Gmail.
-- O Google Workspace (Business Starter, 2 licenças, ~R$ 65/mês, cobrado pelo Squarespace) AINDA NÃO foi
-  cancelado. Enquanto existir, um Gmail mandando para o domínio pode voltar "endereço não encontrado"
-  (o Google entrega por dentro). O Perfil da Empresa (Google) tem como proprietário principal o Gmail da VOICE:
-  não se perde. contato@ tem 1.166 e-mails e voice@ 302 (NADA foi apagado).
-- Backups pedidos no Google Takeout (conta completa, envio por link no e-mail): contato@ em 23/12 13:47 e
-  voice@ em 23/12 15:32. O aviso "arquivos prontos" chega no Gmail da VOICE (busque takeout / "Seus arquivos").
+NOTA: o backup do Google Takeout (contato@ e voice@), o cancelamento do Workspace e o Squarespace estão sendo tratados
+na conversa anterior (o Fernando a manteve aberta). NÃO mexa nisso aqui. O e-mail do domínio está na CLOUDFLARE (catch-all
+para o Gmail da VOICE; não ligar o proxy nos CNAMEs).
 
-FAZER, NESTA ORDEM:
-1. BACKUP. Procure no Gmail da VOICE (conector Gmail ou Chrome do Fernando) os avisos do Takeout das duas contas.
-   Se ainda não chegaram, diga isso e espere (não cancele nada). Quando chegarem: baixe os zips pelo Chrome do
-   Fernando (só ele digita senha/código) para C:\Users\ferna\VOICE_backup_email\<conta>\, descompacte e rode
-   python -I C:\Users\ferna\VOICE_backup_email\filtrar_pessoais.py <pasta_com_os_mbox> <pasta_de_saida_FORA_da_entrada>
-   Guardar SÓ e-mails PESSOAIS (de gente de verdade); automáticos de ferramentas (Google, Zoho, GitHub, TikTok,
-   faturas, códigos) não precisam. Entregar pessoais.mbox, pessoais.csv (endereços) e resumo.txt. Guardar também
-   os links/arquivos de backup do Zoho Books (e-mails de 21/12 no contato@) e as faturas do Workspace. Esses
-   arquivos são privados: NUNCA commitar, NUNCA enviar a serviço externo.
-2. SÓ DEPOIS DO BACKUP CONFERIDO: dizer ao Fernando que pode excluir e abrir a tela de cancelamento do
-   Workspace (Admin → Faturamento → Assinaturas) no Chrome dele para ele clicar. Não clique em cancelar nem
-   exclua usuários por ele. Avisar o que se perde (Drive e agenda das duas contas, login Google com esses
-   e-mails) e perguntar se algum serviço entra com "Entrar com Google" usando contato@ ou voice@.
-3. DEPOIS DO CANCELAMENTO: (a) mandar um e-mail de um provedor fora do Google (Hotmail) para um endereço qualquer
-   do domínio e conferir que chega; (b) mandar de um Gmail e conferir que NÃO volta mais "endereço não
-   encontrado"; (c) criar rótulos/filtros no Gmail da VOICE por endereço de destino (contato@, voice@, clientes
-   da Alexa) para separar o que chega; (d) conferir no VEOS (Gestão de e-mail, #/email) que os e-mails aparecem;
-   (e) conferir que a Brevo continua enviando como contato@ (domínio autenticado, DKIM brevo1/brevo2) e que o
-   código de remetente da Brevo chega no Gmail; (f) limpar na Cloudflare registros mortos (A 75.2.60.5 do Netlify
-   apagado, TXT zoho-verification), sem tocar em Brevo, home, _acme-challenge.home e crm; (g) opcional: reativar o
-   DNSSEC (Cloudflare gera o DS; colocar no Squarespace).
-4. SQUARESPACE: o cartão foi excluído em 22/09/2026 e o domínio renova em 03/04/2027 (e o antigo automação.net
-   venceu em 07/10/2026). Lembrar o Fernando de cadastrar cartão; ativar 2FA no Squarespace e na Cloudflare.
-5. VEOS MCP não está configurado nesta máquina ("MCP sem acesso"): Minha conta → Acesso do Claude Code →
+FAZER:
+1. VEOS MCP não está configurado nesta máquina ("MCP sem acesso"): Minha conta → Acesso do Claude Code →
    node scripts/mcp/veos-mcp.mjs --configurar <código> (só o Fernando gera o código).
-6. NÃO TESTADO ainda (dizer isto ao Fernando): voz no celular real; aviso push num aparelho real com o VEOS
+2. NÃO TESTADO ainda (dizer isto ao Fernando): voz no celular real; aviso push num aparelho real com o VEOS
    fechado; conexão real no ChatGPT/Claude pelo link do MCP remoto; envio real de e-mail pela caixa de saída;
    clicar em Aprovar/Devolver no Hoje do site publicado; o código real da Amazon chegando num endereço de cliente.
-7. PENDÊNCIAS TÉCNICAS PEQUENAS: alerta de NR vencida (ligar treinamento ao colaborador); Saúde do sistema não
+(fazer se sobrar tempo, sem perguntar) PENDÊNCIAS TÉCNICAS PEQUENAS: alerta de NR vencida (ligar treinamento ao colaborador); Saúde do sistema não
    mostrar erro do módulo do Zoho desligado; importação do CRM: negócio perdido sem motivo vira "motivo não
    informado no Zoho"; teste de duas sessões ao mesmo tempo do produto_criar (tests/banco/produto_criar.sql).
-8. PROPOSTAS (não feitas): botão Aprovar direto no Hoje; resumo diário por aviso/e-mail às 8h; frases prontas
+PROPOSTAS (não feitas): botão Aprovar direto no Hoje; resumo diário por aviso/e-mail às 8h; frases prontas
    fixas no Hoje; "Pedir resposta à IA" na Gestão de e-mail testado de ponta a ponta.
 
 REGRAS (não negociáveis): nada de dados de exemplo nem seed; só IA gratuita; não gravar senhas, chaves ou
