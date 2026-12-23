@@ -10,7 +10,8 @@ export async function vigiarSaude(agora = Date.now()) {
   const [iaExecucoes, perguntasPendentes, zohoSync] = await Promise.all([
     servico(`/rest/v1/ia_execucoes?em=gte.${desde}&select=ok,provedor,em&limit=2000`),
     servico("/rest/v1/perguntas_diretores?estado=eq.pendente&select=id,criada_em&limit=200"),
-    servico("/rest/v1/zoho_sync?select=produto,modulo,estado,erro,ultima_execucao_em&limit=100"),
+    // Zoho desligado (integracao removida): sem alerta de sincronizacao
+    servico("/rest/v1/integracoes?id=eq.zoho&select=id").then((c: unknown[]) => c.length ? servico("/rest/v1/zoho_sync?select=produto,modulo,estado,erro,ultima_execucao_em&limit=100") : []),
   ]);
   const alertas = avaliarSaude({ agora, iaExecucoes, perguntasPendentes, zohoSync });
   const hoje = new Date(agora).toISOString().slice(0, 10);

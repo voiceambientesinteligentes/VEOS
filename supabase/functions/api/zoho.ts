@@ -59,6 +59,7 @@ export async function rotearZoho(req: Request, partes: string[], eu: Membro) {
   if (a === "campos" || a === "escrever") {
     const [, , produto, modulo, id] = partes; // zoho/(campos|escrever)/:produto/:modulo[/:id]
     if (!ESCRITA[produto]?.includes(eu.papel)) throw new HttpError(403, "seu perfil não edita este produto do Zoho");
+    if (a === "escrever" && !(await servico("/rest/v1/integracoes?id=eq.zoho&select=id")).length) throw new HttpError(410, "O Zoho foi desligado: faça essa alteração no CRM VEOS (Ajustes → CRM VEOS)");
     if (!/^[A-Za-z0-9_]{2,60}$/.test(modulo ?? "") || (id && !/^[0-9A-Za-z_-]{1,40}$/.test(id))) throw new HttpError(400, "módulo ou id inválido");
     if (req.method === "GET" && a === "campos") return { campos: await camposEditaveis(produto, modulo) };
     if (req.method === "POST" && a === "escrever") {

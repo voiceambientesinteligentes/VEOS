@@ -9,6 +9,8 @@ import { ORG_BOOKS, zohoArquivo } from "./zoho.ts";
 const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/jpg": "jpg", "image/png": "png", "image/webp": "webp" };
 
 export async function baixarFotosZoho(limite = 20) {
+  // Zoho desligado (integracao removida): nada a baixar
+  if (!(await servico("/rest/v1/integracoes?id=eq.zoho&select=id")).length) return { desligado: true };
   // fontes do Zoho ainda sem foto e sem a marca "sem foto"
   const fontes: any[] = await servico(`/rest/v1/produto_fontes?sku_interno=like.ZB-*&imagem=is.null&imagem_url_origem=is.null&select=produto_id,sku_interno&order=sku_interno&limit=300`);
   if (!fontes.length) return { pendentes: 0, baixadas: 0 };
