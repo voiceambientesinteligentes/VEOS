@@ -23,15 +23,15 @@ const BASE = ["veos_tipos_de_registro", "veos_registros", "veos_criar_registro",
 const FUNIL = ["veos_funil", "veos_criar_lead", "veos_criar_negocio", "veos_criar_atividade", "veos_atualizar_atividade"];
 const CADASTROS = ["veos_cadastros_tipos", "veos_cadastros", "veos_criar_cadastro"];
 const POR_SETOR: Record<string, string[]> = {
-  direcao: [...FUNIL, ...CADASTROS, "veos_encontrar_contatos", "veos_clientes", "veos_criar_cliente", "veos_criar_orcamento_rascunho", "veos_criar_conta_a_pagar", "veos_fornecedores", "veos_emails_recebidos", "veos_ler_conversa_email", "veos_agenda", "veos_criar_evento"],
+  direcao: ["veos_email_conta_alexa", ...FUNIL, ...CADASTROS, "veos_encontrar_contatos", "veos_clientes", "veos_criar_cliente", "veos_criar_orcamento_rascunho", "veos_criar_conta_a_pagar", "veos_fornecedores", "veos_emails_recebidos", "veos_ler_conversa_email", "veos_agenda", "veos_criar_evento"],
   vendas: [...FUNIL, "veos_encontrar_contatos", "veos_clientes", "veos_criar_cliente", "veos_criar_orcamento_rascunho", "veos_emails_recebidos", "veos_ler_conversa_email", "veos_agenda", "veos_criar_evento"],
   marketing: ["veos_funil", "veos_criar_lead", "veos_encontrar_contatos", "veos_clientes"],
   financas: ["veos_clientes", "veos_criar_conta_a_pagar", "veos_fornecedores", "veos_criar_fornecedor"],
   operacoes: ["veos_encontrar_contatos", "veos_fornecedores", "veos_criar_fornecedor"],
-  tecnologia: ["veos_encontrar_contatos"],
-  posvenda: ["veos_funil", "veos_criar_atividade", "veos_clientes", "veos_criar_contrato_suporte", "veos_agenda", "veos_criar_evento"],
+  tecnologia: ["veos_encontrar_contatos", "veos_email_conta_alexa", "veos_emails_recebidos"],
+  posvenda: ["veos_email_conta_alexa", "veos_funil", "veos_criar_atividade", "veos_clientes", "veos_criar_contrato_suporte", "veos_agenda", "veos_criar_evento"],
   pessoas: [...CADASTROS],
-  secretaria: [...CADASTROS, "veos_criar_atividade", "veos_encontrar_contatos", "veos_clientes", "veos_fornecedores", "veos_emails_recebidos", "veos_ler_conversa_email", "veos_agenda", "veos_criar_evento"],
+  secretaria: ["veos_email_conta_alexa", ...CADASTROS, "veos_criar_atividade", "veos_encontrar_contatos", "veos_clientes", "veos_fornecedores", "veos_emails_recebidos", "veos_ler_conversa_email", "veos_agenda", "veos_criar_evento"],
 };
 // nunca pela IA do VEOS (so a pessoa, na tela ou confirmando)
 const PROIBIDAS = /enviar|pagar|aceitar|responder_pergunta|perguntas_pendentes|manual_diretor|consultar_precedentes/;

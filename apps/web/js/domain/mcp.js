@@ -27,6 +27,36 @@ export function tiposDeRegistro(catalogo, { setor, tipo } = {}) {
   };
 }
 
+export const DOMINIO_EMAIL_VOICE = "voiceambientesinteligentes.com";
+
+/**
+ * E-mail da VOICE para a conta Amazon/Alexa de um cliente (sem E/S). Endereco = primeiro nome (ou primeiro.sobrenome
+ * quando o primeiro ja esta em uso). Nao cria conta na Amazon (captcha e SMS sao da pessoa); devolve o endereco, o link
+ * do cadastro, a busca do Gmail para achar o codigo e os passos. Todos os enderecos caem na caixa da ponte do Google
+ * (alias/catch-all do dominio), por isso o codigo aparece em veos_emails_recebidos.
+ */
+export function emailDaContaAlexa({ nome, em_uso } = {}) {
+  const limpo = String(nome ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z\s]/g, " ").trim().split(/\s+/).filter(Boolean);
+  if (!limpo.length) throw new Error("informe o nome do cliente");
+  const usados = new Set((em_uso ?? []).map((e) => String(e).toLowerCase()));
+  const candidatos = [limpo[0], limpo.length > 1 ? `${limpo[0]}.${limpo[limpo.length - 1]}` : null].filter(Boolean);
+  let usuario = candidatos.find((c) => !usados.has(`${c}@${DOMINIO_EMAIL_VOICE}`));
+  for (let n = 2; !usuario && n < 50; n++) { const c = `${limpo[0]}${n}`; if (!usados.has(`${c}@${DOMINIO_EMAIL_VOICE}`)) usuario = c; }
+  const endereco = `${usuario}@${DOMINIO_EMAIL_VOICE}`;
+  return {
+    endereco,
+    cadastro_amazon: "https://www.amazon.com.br/ap/register",
+    buscar_codigo: `veos_emails_recebidos com busca "to:${endereco} newer_than:1d" (o código da Amazon vale poucos minutos)`,
+    passos: [
+      `Use ${endereco} como e-mail da conta Amazon (a caixa recebe por alias/catch-all do domínio).`,
+      "Quem abre a página, resolve o captcha e digita o código do SMS é a PESSOA: o VEOS não cria conta na Amazon nem contorna verificação.",
+      "O código por e-mail aparece em veos_emails_recebidos com a busca acima.",
+      "Depois, registre o endereço e o telefone usado no cadastro do cliente e de quem é a conta (VOICE ou cliente).",
+    ],
+    aviso: "Se o código não chegar, o alias/catch-all do domínio ainda não está ligado no admin do Google: avise o dono.",
+  };
+}
+
 const qs = (o) => {
   const p = new URLSearchParams(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== "").map(([k, v]) => [k, String(v)]));
   const s = p.toString();
@@ -236,13 +266,15 @@ const FERRAMENTAS_TODAS = [
     inputSchema: obj({ titulo: str("título"), inicio: str("início AAAA-MM-DDTHH:MM"), fim: str("fim AAAA-MM-DDTHH:MM (opcional: 1 hora)"), local: str("local (opcional)"), descricao: str("descrição (opcional)"),
       convidados: { type: "array", items: { type: "string" }, description: "e-mails dos convidados (opcional)" }, confirmado: { type: "boolean", description: "true só depois do OK do dono para enviar o convite" } }, ["titulo", "inicio"]),
     rota: (a) => ["POST", "agenda/eventos", { titulo: a.titulo, inicio: a.inicio, fim: a.fim, local: a.local, descricao: a.descricao, convidados: a.convidados ?? [], confirmado: a.confirmado === true }] },
+  { name: "veos_email_conta_alexa", description: "E-mail da VOICE para a conta Amazon/Alexa de um cliente novo: dado o nome, devolve o endereço (nome@voiceambientesinteligentes.com), o link do cadastro da Amazon e como achar o código de verificação na caixa. NÃO cria a conta na Amazon: a pessoa abre o cadastro, resolve o captcha e digita o código do SMS. Use quando pedirem 'crie o e-mail do cliente X para a Alexa'.",
+    inputSchema: obj({ nome: str("nome do cliente (primeiro nome e, se quiser, sobrenome)"), em_uso: { type: "array", items: { type: "string" }, description: "endereços da VOICE já usados, para não repetir (opcional)" } }, ["nome"]), local: (a) => emailDaContaAlexa(a) },
 ];
 const FERRAMENTAS = FERRAMENTAS_TODAS.filter((f) => escopo === "completo" || !ESCRITA.test(f.name));
 
 const INSTRUCOES = "VEOS da VOICE Ambientes Inteligentes. " + MODELO_NEGOCIO + " Você EXECUTA o que o dono pede em todos os setores: " +
   "cadastre e atualize registros de qualquer setor (veos_tipos_de_registro → veos_registros para não duplicar → veos_criar_registro/veos_atualizar_registro), crie tarefas, clientes, rascunhos de orçamento, contas a pagar, fornecedores e contratos (veos_criar_*); no funil, leads, negócios e atividades com lembrete (veos_funil, veos_criar_lead, veos_criar_negocio, veos_criar_atividade); cadastros internos (veos_cadastros_tipos → veos_criar_cadastro) e demandas internas (veos_criar_demanda); " +
   "pesquise na web (veos_pesquisar_web, veos_ler_pagina) e ache empresas com o contato público (veos_encontrar_contatos); " +
-  "prepare e-mails 1:1 (veos_preparar_email) e ENVIE pelo e-mail da VOICE (Brevo ou Gmail, o que estiver conectado) com veos_enviar_email(confirmado=true) SÓ depois de mostrar destinatário, assunto e texto final e o dono dizer que pode; leia a caixa e as conversas (veos_emails_recebidos, veos_ler_conversa_email) e a agenda (veos_agenda, veos_criar_evento). " +
+  "prepare e-mails 1:1 (veos_preparar_email) e ENVIE pelo e-mail da VOICE (Brevo ou Gmail, o que estiver conectado) com veos_enviar_email(confirmado=true) SÓ depois de mostrar destinatário, assunto e texto final e o dono dizer que pode; leia a caixa e as conversas (veos_emails_recebidos, veos_ler_conversa_email) e a agenda (veos_agenda, veos_criar_evento); para a conta Alexa de um cliente novo, veos_email_conta_alexa dá o e-mail da VOICE e o link da Amazon (a pessoa conclui captcha e SMS). " +
   "Exemplo: 'ache 3 escritórios de arquitetura em Itajaí e mande nossa apresentação' = veos_encontrar_contatos → um veos_preparar_email por escritório (tipo=prospeccao, alvo com nome/site) → mostrar → OK do dono → veos_enviar_email. " +
   "Nunca invente e-mail, telefone ou dado. Pagar, aceitar orçamento, gerar pedido e decidir política, meta, alçada ou imposto continuam com o dono na tela: registre como ideia/proposta. " +
   "Para agir como um diretor (CEO, CFO, CMO...), leia antes veos_manual_diretor com o pedido. Antes de recomendar algo relevante, use veos_consultar_precedentes (precedente orienta, não autoriza). Diferencie fato, opinião, inferência e hipótese. " +
