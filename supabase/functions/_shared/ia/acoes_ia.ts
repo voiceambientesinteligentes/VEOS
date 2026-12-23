@@ -19,7 +19,7 @@ const POR_NOME = new Map<string, any>(MCP.map((f: any) => [f.name, f]));
 // leitura da web: para todos os diretores, inclusive quando so pedem opiniao
 const LEITURA_SEMPRE = ["veos_pesquisar_web", "veos_ler_pagina"];
 // execucao: o basico de qualquer setor + o que e do setor
-const BASE = ["veos_tipos_de_registro", "veos_registros", "veos_criar_registro", "veos_atualizar_registro", "veos_criar_tarefa", "veos_concluir_tarefa", "veos_preparar_email", "veos_buscar_produtos", "veos_caixa_de_saida", "veos_registrar_ideia_ou_proposta", "veos_demandas", "veos_criar_demanda"];
+const BASE = ["veos_tipos_de_registro", "veos_registros", "veos_criar_registro", "veos_atualizar_registro", "veos_criar_tarefa", "veos_concluir_tarefa", "veos_preparar_email", "veos_buscar_produtos", "veos_caixa_de_saida", "veos_registrar_ideia_ou_proposta", "veos_demandas", "veos_criar_demanda", "veos_pedir_funcao_nova"];
 const FUNIL = ["veos_funil", "veos_criar_lead", "veos_criar_negocio", "veos_criar_atividade", "veos_atualizar_atividade"];
 const CADASTROS = ["veos_cadastros_tipos", "veos_cadastros", "veos_criar_cadastro"];
 const POR_SETOR: Record<string, string[]> = {
@@ -76,7 +76,7 @@ function normalizarArgs(schema: any, args: Record<string, unknown>) {
 export const nomeNaIA = (n: string) => n.replace(/^veos_/, "");
 export const ehAcao = (nome: string) => POR_NOME.has(`veos_${nome}`);
 
-const ESCREVE = /^veos_(criar_|atualizar_|concluir_|preparar_|registrar_|enviar_|rascunho_)/;
+const ESCREVE = /^veos_(criar_|atualizar_|concluir_|preparar_|registrar_|enviar_|rascunho_|pedir_)/;
 
 /** Ferramentas oferecidas ao diretor: execucao = todas as do setor; opiniao = so as de leitura (web, registros, caixa, agenda). */
 export function ferramentasDeAcao(setor: string, execucao: boolean): DefFerramenta[] {

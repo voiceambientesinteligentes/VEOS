@@ -95,6 +95,20 @@ test("IA que executa: registros de qualquer setor, pesquisa, contatos e e-mail c
   assert.equal(chamadas.at(-1)[2].confirmado, false);
 });
 
+test("veos_pedir_funcao_nova abre uma demanda [FUNÇÃO NOVA] em Tecnologia para o Claude Code", async () => {
+  const chamadas = [];
+  const chamar = async (m, r, c) => { chamadas.push([m, r, c]); return { id: "x" }; };
+  const call = (name, args) => responder({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }, chamar);
+  assert.ok(FERRAMENTAS.some((f) => f.name === "veos_pedir_funcao_nova"));
+  assert.equal((await call("veos_pedir_funcao_nova", { pedido: "só o pedido" })).result.isError, true); // falta o_que_faltou
+  await call("veos_pedir_funcao_nova", { pedido: "mande o resumo\ndo dia por e-mail às 8h", o_que_faltou: "não existe agendamento de resumo" });
+  assert.deepEqual([chamadas[0][0], chamadas[0][1]], ["POST", "gestao/demandas"]);
+  assert.equal(chamadas[0][2].tipo, "solicitacao");
+  assert.equal(chamadas[0][2].setor_id, "tecnologia");
+  assert.equal(chamadas[0][2].titulo, "[FUNÇÃO NOVA] mande o resumo do dia por e-mail às 8h");
+  assert.match(chamadas[0][2].descricao, /O QUE FALTOU: não existe agendamento/);
+});
+
 test("MCP ampliado (22/12): funil, atividades, cadastros internos e demandas pela API; nada paga, aceita ou envia", async () => {
   const chamadas = [];
   const chamar = async (m, r, c) => { chamadas.push([m, r, c]); return { id: "x" }; };
@@ -121,4 +135,17 @@ test("MCP ampliado (22/12): funil, atividades, cadastros internos e demandas pel
   assert.deepEqual(chamadas[4][2], { data: "2027-01-11", hora: "10:00" });
   assert.ok(!nomes.some((n) => /pagar_conta|aceitar|aprovar|confirmar_pedido|decisao/.test(n)));
   assert.deepEqual(nomes.filter((n) => /enviar/.test(n)), ["veos_enviar_email"]);
+});
+
+test("vigia de pedidos: só avisa [FUNÇÃO NOVA] abertas e ainda não vistas", async () => {
+  const { pedidosNovos } = await import("../../scripts/mcp/vigia-pedidos.mjs");
+  const lista = [
+    { id: "a", codigo: "DEM-00001", titulo: "[FUNÇÃO NOVA] resumo às 8h", estado: "triagem", prioridade: "alta" },
+    { id: "b", titulo: "[FUNÇÃO NOVA] já feito", estado: "encerrada" },
+    { id: "c", titulo: "Conferir estoque", estado: "triagem" },
+    { id: "d", titulo: "[FUNÇÃO NOVA] visto", estado: "triagem" },
+  ];
+  const r = pedidosNovos(lista, new Set(["d"]));
+  assert.deepEqual(r.map((x) => x.id), ["a"]);
+  assert.match(r[0].linha, /PEDIDO NOVO DEM-00001 \(alta\): resumo às 8h/);
 });
