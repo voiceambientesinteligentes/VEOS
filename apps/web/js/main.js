@@ -14,6 +14,7 @@ import { telaSetor } from "./ui/views/setor.js";
 import { telaRadar } from "./ui/views/radar.js";
 import { telaConselho } from "./ui/views/conselho.js";
 import { telaManualDono } from "./ui/views/manual_dono.js";
+import { telaAlexa } from "./ui/views/alexa.js";
 import { telaCalculadora, telaNegociacao } from "./ui/views/precificacao.js";
 import { telaIntegracoes } from "./ui/views/integracoes.js";
 import { PRODUTOS, telaZoho } from "./ui/views/zoho.js";
@@ -144,6 +145,7 @@ const TELAS = {
   "#/whatsapp": { fn: (root) => telaModelosWhatsapp(root), titulo: ["Modelos de WhatsApp", "Mensagens curtas para arquitetos, prontas para abrir no WhatsApp"] },
   "#/conteudo": { fn: (root) => telaConteudo(root), titulo: ["Calendário do Instagram", "Pautas com legenda, roteiro e hashtags; cada post vira conteúdo no Marketing"] },
   "#/manual-dono": { fn: telaManualDono, titulo: ["Manual do dono", "Como comandar o VEOS: o que pedir, onde e o que sempre volta para você"] },
+  "#/alexa": { fn: telaAlexa, titulo: ["Alexa por cliente", "E-mail da VOICE, roteiro com os nomes e rotinas padrão e a situação da implantação de cada casa"] },
   "#/radar": { fn: telaRadar, titulo: ["Radar", "Alertas e tarefas de todos os setores"] },
   "#/conselho": { fn: telaConselho, titulo: ["Conselho consultivo", "Os diretores especialistas da VOICE"] },
   "#/ia": { fn: (root, signal) => renderIA(root, signal, eu), titulo: ["IA VEOS", "Converse com os diretores por voz ou texto"] },

@@ -374,3 +374,6 @@
 .ia2-cap-item small { color: var(--text-2); font-size: var(--fs-xs); line-height: 1.4; }
 .ia2-cap-gmail { color: var(--warn); }
 .codigo-ponte { max-height: 260px; overflow: auto; white-space: pre; font-size: 0.78rem; }
+
+/* Alexa por cliente: roteiro em texto corrido */
+.alexa-roteiro { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.85rem; }
