@@ -114,7 +114,7 @@ declare o record; itens jsonb; sub numeric; st text; estagio text; prob int; ids
   assin text; liga jsonb := '[]'::jsonb; reg jsonb := '[]'::jsonb; dados_neg jsonb; cli record;
 begin
   select * into o from public.comercial_orcamentos where id = p_id;
-  if not found or o.estado = 'substituido' then return; end if;
+  if not found or o.estado = 'substituido' or coalesce(o.resumo->>'origem','') = 'crm_veos' then return; end if;
   if o.cliente_id is not null then
     select * into cli from public.clientes where id = o.cliente_id;
     if found and coalesce(cli.origem,'') <> 'crm_veos' then perform public.crm_espelhar_cliente(o.cliente_id); end if;
