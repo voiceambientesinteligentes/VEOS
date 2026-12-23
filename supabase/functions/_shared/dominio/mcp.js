@@ -8,6 +8,7 @@
 // aceitar orcamento, gerar pedido e decidir politica/meta/alcada continuam humanos, pela tela.
 import { MODELO_NEGOCIO } from "./empresa.js";
 import { buscar, buscarSolto } from "./busca.js";
+import { roteiroAlexa, ROTINAS_PADRAO, TIPOS_DISPOSITIVO, AMBIENTES_PADRAO } from "./alexa_padrao.js";
 
 export const SETORES = ["direcao", "financas", "vendas", "marketing", "operacoes", "tecnologia", "posvenda", "pessoas", "secretaria"];
 
@@ -269,6 +270,10 @@ const FERRAMENTAS_TODAS = [
     rota: (a) => ["POST", "agenda/eventos", { titulo: a.titulo, inicio: a.inicio, fim: a.fim, local: a.local, descricao: a.descricao, convidados: a.convidados ?? [], confirmado: a.confirmado === true }] },
   { name: "veos_email_conta_alexa", description: "E-mail da VOICE para a conta Amazon/Alexa de um cliente novo: dado o nome, devolve o endereço (nome@voiceambientesinteligentes.com), o link do cadastro da Amazon e como achar o código de verificação na caixa. NÃO cria a conta na Amazon: a pessoa abre o cadastro, resolve o captcha e digita o código do SMS. Use quando pedirem 'crie o e-mail do cliente X para a Alexa'.",
     inputSchema: obj({ nome: str("nome do cliente (primeiro nome e, se quiser, sobrenome)"), em_uso: { type: "array", items: { type: "string" }, description: "endereços da VOICE já usados, para não repetir (opcional)" } }, ["nome"]), local: (a) => emailDaContaAlexa(a) },
+  { name: "veos_roteiro_alexa", description: "Roteiro de implantação da Alexa de uma casa a partir dos NOMES E ROTINAS PADRÃO da VOICE (setor Tecnologia): dado o cliente, os ambientes e os dispositivos de cada um, devolve a lista de dispositivos com os nomes exatos, as rotinas padrão já resolvidas passo a passo (bom dia, boa noite, saí de casa, cheguei, cinema, jantar, leitura, visita, apagar/acender tudo), o que ficou sem ação e o checklist. O que é particular entra em renomear (ex.: {\"Sala\":\"Sala de estar\"}) e extras. A Amazon não exporta rotinas: o roteiro é o manual para montar na conta modelo e refazer em minutos. Tipos de dispositivo: " + Object.keys(TIPOS_DISPOSITIVO).join(", ") + ". Ambientes usuais: " + AMBIENTES_PADRAO.join(", ") + ".",
+    inputSchema: obj({ cliente: str("nome do cliente"), ambientes: { type: "array", description: "ambientes da casa", items: obj({ nome: str("ambiente, ex.: Sala"), dispositivos: { type: "array", items: { type: "string" }, description: "tipos: " + Object.keys(TIPOS_DISPOSITIVO).join(", ") } }, ["nome"]) },
+      renomear: { type: "object", description: "troca do nome do ambiente quando for diferente do padrão, ex.: {\"Suíte\":\"Suíte do casal\"}" }, rotinas: { type: "array", items: { type: "string" }, description: "ids das rotinas (padrão: todas): " + ROTINAS_PADRAO.map((r) => r.id).join(", ") },
+      extras: { type: "array", description: "rotinas particulares da casa", items: obj({ nome: str("nome"), voz: str("frase"), passos: { type: "array", items: { type: "string" } } }, ["nome"]) }, conta: str("dona da conta Amazon", { enum: ["cliente", "voice"] }), email: str("e-mail da conta (opcional)") }, ["cliente", "ambientes"]), local: (a) => roteiroAlexa(a) },
 ];
 const FERRAMENTAS = FERRAMENTAS_TODAS.filter((f) => escopo === "completo" || !ESCRITA.test(f.name));
 

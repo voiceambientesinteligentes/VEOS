@@ -799,6 +799,155 @@
           "obrigatorio": false
         }
       ]
+    },
+    {
+      "tipo": "modelo_alexa",
+      "nome": "Modelo de rotina Alexa",
+      "descricao": "Rotina PADRÃO da VOICE para a Alexa, igual em todo cliente (nome, frase, gatilho e ações com os nomes padrão de dispositivo, ex.: Luz Sala, Cortina Suíte). A conta modelo e o roteiro da ferramenta alexa_roteiro partem daqui.",
+      "responsavel": "programador_automacao",
+      "estados": [
+        "rascunho",
+        "homologado",
+        "obsoleto"
+      ],
+      "estado_inicial": "rascunho",
+      "estados_finais": [
+        "obsoleto"
+      ],
+      "campos": [
+        {
+          "id": "nome_rotina",
+          "rotulo": "Nome da rotina (igual em todo cliente)",
+          "tipo": "texto",
+          "obrigatorio": true
+        },
+        {
+          "id": "frase",
+          "rotulo": "Frase de voz",
+          "tipo": "texto",
+          "obrigatorio": true
+        },
+        {
+          "id": "gatilho",
+          "rotulo": "Gatilho",
+          "tipo": "opcao",
+          "opcoes": [
+            "Frase de voz",
+            "Horário",
+            "Sensor ou presença",
+            "Localização",
+            "Outro"
+          ],
+          "obrigatorio": true
+        },
+        {
+          "id": "acoes",
+          "rotulo": "Ações (com os nomes padrão dos dispositivos)",
+          "tipo": "texto_longo",
+          "obrigatorio": true
+        },
+        {
+          "id": "dispositivos_usados",
+          "rotulo": "Tipos de dispositivo usados",
+          "tipo": "texto",
+          "obrigatorio": false
+        },
+        {
+          "id": "versao",
+          "rotulo": "Versão",
+          "tipo": "texto",
+          "obrigatorio": true
+        },
+        {
+          "id": "particularidades",
+          "rotulo": "O que muda de casa para casa",
+          "tipo": "texto_longo",
+          "obrigatorio": false
+        }
+      ]
+    },
+    {
+      "tipo": "implantacao_alexa",
+      "nome": "Implantação Alexa do cliente",
+      "descricao": "Alexa de uma casa: dona da conta, ambientes, nomes particulares e rotinas aplicadas, para refazer rápido se a conta cair. NUNCA guardar senha aqui (senhas só no cofre).",
+      "responsavel": "programador_automacao",
+      "estados": [
+        "planejada",
+        "roteiro_pronto",
+        "instalada",
+        "conferida",
+        "entregue"
+      ],
+      "estado_inicial": "planejada",
+      "estados_finais": [
+        "entregue"
+      ],
+      "campos": [
+        {
+          "id": "cliente",
+          "rotulo": "Cliente",
+          "tipo": "texto",
+          "obrigatorio": true
+        },
+        {
+          "id": "conta_dona",
+          "rotulo": "Dona da conta Amazon",
+          "tipo": "opcao",
+          "opcoes": [
+            "Cliente",
+            "VOICE"
+          ],
+          "obrigatorio": true
+        },
+        {
+          "id": "email_conta",
+          "rotulo": "E-mail da conta",
+          "tipo": "email",
+          "obrigatorio": false
+        },
+        {
+          "id": "telefone_verificacao",
+          "rotulo": "Telefone usado na verificação",
+          "tipo": "telefone",
+          "obrigatorio": false
+        },
+        {
+          "id": "ambientes",
+          "rotulo": "Ambientes e dispositivos",
+          "tipo": "texto_longo",
+          "obrigatorio": true
+        },
+        {
+          "id": "nomes_particulares",
+          "rotulo": "Nomes particulares (o que difere do padrão)",
+          "tipo": "texto_longo",
+          "obrigatorio": false
+        },
+        {
+          "id": "rotinas_aplicadas",
+          "rotulo": "Rotinas padrão aplicadas",
+          "tipo": "texto_longo",
+          "obrigatorio": false
+        },
+        {
+          "id": "rotinas_extras",
+          "rotulo": "Rotinas particulares da casa",
+          "tipo": "texto_longo",
+          "obrigatorio": false
+        },
+        {
+          "id": "data_instalacao",
+          "rotulo": "Data da instalação",
+          "tipo": "data",
+          "obrigatorio": false
+        },
+        {
+          "id": "observacoes",
+          "rotulo": "Observações",
+          "tipo": "texto_longo",
+          "obrigatorio": false
+        }
+      ]
     }
   ],
   "rotinas": [

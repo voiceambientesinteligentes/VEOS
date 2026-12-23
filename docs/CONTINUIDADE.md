@@ -2,6 +2,11 @@
 
 Atualize este arquivo ao fim de cada sessão: última ação, resultado e próximo passo.
 
+## 23/12/2026 — Implantação da Alexa (setor Tecnologia)
+- Padrão VOICE em `apps/web/js/domain/alexa_padrao.js`: nomes de dispositivo ("Luz Sala", "Cortina Suíte"...) e 10 rotinas fixas (bom dia, boa noite, saí de casa, cheguei, cinema, jantar, leitura, visita, apagar/acender tudo). `roteiroAlexa()` expande para a casa (ambientes, nomes particulares, extras) e devolve roteiro em markdown com checklist.
+- Ferramentas da IA/MCP: `veos_roteiro_alexa` e `veos_email_conta_alexa` (direção, tecnologia, pós-venda, secretaria). Registros novos em Tecnologia: `modelo_alexa` e `implantacao_alexa` (sem senha; dona da conta, e-mail, telefone, ambientes, nomes particulares).
+- Fatos pesquisados: a Amazon NÃO exporta rotinas nem tem API para lê-las; "Compartilhar rotina" cria cópia e as ações de dispositivos que o cliente não tem ficam em amarelo para ligar. Não testado ao vivo. Pendente: publicar funções `api` e `ia-fila`; catch-all/alias do domínio no admin do Google; tela por cliente.
+
 ## 12/11/2026 (tarde) — Telas Modelos de e-mail (#/modelos) e Modelos de WhatsApp (#/whatsapp) na area Vender
 - 6 modelos de WhatsApp em `domain/modelos_whatsapp.js` (botao abre wa.me com o texto; quem envia e a pessoa). SW veos-v8. Nao testado no navegador.
 
