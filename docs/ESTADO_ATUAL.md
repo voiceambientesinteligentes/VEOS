@@ -1,5 +1,16 @@
 # Estado atual — 23/12/2026 (as seções do topo são as mais recentes)
 
+## 23/12/2026 (tarde) — DNS e e-mail do domínio migrados para a Cloudflare (grátis)
+
+Pedido do Fernando: e-mails ilimitados no domínio da VOICE, 100% grátis, encaminhando para o Gmail; painel funcionando.
+- **Conta Cloudflare** (plano Free) criada pelo login do Gmail da VOICE; domínio `voiceambientesinteligentes.com` adicionado. **22 registros** copiados do Squarespace e todos como **DNS only** (sem proxy): A `@` (75.2.60.5, Netlify antigo), CNAMEs `brevo1/brevo2._domainkey`, `em`, `img.em`, `r.em` (Brevo), `home` e `_acme-challenge.home` (Home Assistant/Nabu Casa), `crm` (GitHub Pages), `www` (Wix), `_domainconnect`, `32fc2jmcctgn` (verificação do Google); TXT `brevo-code`, `_dmarc`, `google._domainkey`, `zoho-verification`. Ao ligar o proxy esses CNAMEs quebrariam a Brevo: **não ligue o proxy**.
+- **Servidores de nomes** trocados no Squarespace às 13:29 para `armfazh.ns.cloudflare.com` e `romina.ns.cloudflare.com` (antes: `ns-cloud-e1..e4.googledomains.com`, para reverter). **DNSSEC desativado** (o Squarespace exigiu).
+- **Email Routing**: destino `voiceambientesinteligentes@gmail.com` verificado; regra **Catch-all ativa** (qualquer endereço do domínio vai para o Gmail). MX do Google (5) apagados; MX da Cloudflare (route1/2/3) e chave DKIM `cf2024-1._domainkey` adicionados. **SPF único**: `v=spf1 include:_spf.mx.cloudflare.net include:spf.brevo.com ~all` (o include do Google saiu).
+- Conferido: NS, MX e SPF corretos no 8.8.8.8 e no 1.1.1.1. **NÃO provado ainda**: e-mail vindo de fora do Google chegando no Gmail (o Gmail entrega entre contas do Google por dentro, então o teste com o próprio Gmail não vale); falta o Fernando mandar um e-mail de outro provedor (ex.: Hotmail) para um endereço qualquer do domínio.
+- **Google Workspace** (Business Starter, 2 licenças, R$ 65,44/mês) deixou de receber e-mail; **não foi cancelado** (cancelar apaga voice@ e contato@; só depois de conferir que não há nada importante nelas). A regra "Catch-all VEOS" do Gmail do Workspace ficou sem uso.
+- Enviar pelo Gmail com endereço do domínio ("Enviar como") acaba em jan/2027; o envio fica com o VEOS pela Brevo.
+- IA, tela Alexa por cliente, ferramenta e agente atualizados para dizer "Cloudflare" e não criar caixa.
+
 ## 23/12/2026 (tarde) — Alexa por cliente e catch-all do e-mail
 
 - **Google Workspace da VOICE descoberto** (cobrado pelo Squarespace): plano Business Starter, **2 licenças, as 2 em uso** (voice@ e contato@), cerca de **R$ 65,44 por mês** (R$ 32,70 por licença; o desconto muda em 01/01/2027, então sobe). O login do admin é uma conta do domínio (não serve @gmail.com). Cada e-mail novo de usuário custa uma licença: por isso **não se cria usuário por cliente**.
