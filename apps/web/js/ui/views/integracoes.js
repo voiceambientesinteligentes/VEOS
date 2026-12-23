@@ -53,13 +53,13 @@ function painelMcpRemoto(eu) {
       h("option", { value: "completo" }, "Consultar e fazer (cadastros de todos os setores, tarefas, pesquisa, e-mail com a sua confirmação)"),
       h("option", { value: "consulta" }, "Só consultar (nada é criado nem alterado)"));
     const rotulo = h("input", { class: "input", type: "text", maxlength: "60", placeholder: "Nome do link (ex.: ChatGPT do celular)", "aria-label": "Nome do link", disabled: !direcao });
-    const dias = h("select", { class: "input", "aria-label": "Validade", disabled: !direcao }, [["30", "Vale 30 dias"], ["7", "Vale 7 dias"], ["90", "Vale 90 dias"]].map(([v, r]) => h("option", { value: v }, r)));
+    const dias = h("select", { class: "input", "aria-label": "Validade", disabled: !direcao }, [["30", "Vale 30 dias"], ["7", "Vale 7 dias"], ["90", "Vale 90 dias"], ["sem_validade", "Sem validade (vale até você revogar)"]].map(([v, r]) => h("option", { value: v }, r)));
     const criar = h("button", { class: "btn btn-primary", type: "button", disabled: !direcao }, "Criar link");
     criar.addEventListener("click", async () => {
       criar.disabled = true;
       clear(saida);
       try {
-        const r = await api.mcpRemotoLink({ escopo: escopo.value, rotulo: rotulo.value, dias: Number(dias.value) });
+        const r = await api.mcpRemotoLink({ escopo: escopo.value, rotulo: rotulo.value, dias: dias.value === "sem_validade" ? "sem_validade" : Number(dias.value) });
         await desenhar();
         saida.append(
           h("p", { class: "notice notice-warn" }, r.aviso),

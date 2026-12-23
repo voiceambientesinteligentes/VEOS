@@ -26,7 +26,7 @@ export async function rotearMcpRemoto(req: Request, partes: string[], eu: Membro
     const c = (await lerCorpo(req)) ?? {};
     const escopo = c.escopo === "consulta" ? "consulta" : c.escopo === "completo" ? "completo" : null;
     if (!escopo) throw new HttpError(400, "escolha o escopo: consulta ou completo");
-    const dias = Math.min(Math.max(Number(c.dias) || 30, 1), 90);
+    const dias = c.dias === "sem_validade" ? 36500 : Math.min(Math.max(Number(c.dias) || 30, 1), 90); // "sem_validade" (decisao do Fernando, 23/12/2026): vale ate revogar, ~100 anos
     const rotulo = typeof c.rotulo === "string" ? c.rotulo.trim().slice(0, 60) : "";
     const segredo = base64url(crypto.getRandomValues(new Uint8Array(32)));
     const expira = new Date(Date.now() + dias * 86_400_000).toISOString();
