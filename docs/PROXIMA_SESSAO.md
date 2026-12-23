@@ -237,3 +237,9 @@ Tudo do backlog abaixo que não depende do Fernando está feito e testado (ver C
 
 
 
+
+## Pedir função nova (23/12/2026)
+- Quando a IA do painel ou o MCP (ChatGPT/Claude, link remoto) não consegue fazer algo, ela chama `veos_pedir_funcao_nova`: abre uma demanda "[FUNÇÃO NOVA] ..." em Tecnologia (triagem) e responde "Anotei, o Claude Code vai criar."
+- No início da sessão (e durante): `node scripts/mcp/vigia-pedidos.mjs` (sem IA, sem token) imprime uma linha por pedido novo; rode com o Monitor. Precisa do MCP configurado (`--configurar <código>`).
+- Para cada pedido: criar a função, testar, subir cache se mudou tela, catálogo, commit, push, deploy (api, mcp, ia-fila) e encerrar a demanda com a evidência. Autorizado pelo Fernando: pode fazer sem perguntar, EXCETO pagar, aceitar, política/imposto, enviar a terceiros e apagar dados.
+- Tirado do plano: botão Aprovar no Hoje, resumo diário das 8h, frases prontas no Hoje.
