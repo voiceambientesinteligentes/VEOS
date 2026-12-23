@@ -512,6 +512,9 @@
             "prospeccao_ativa",
             "site",
             "instagram",
+            "google",
+            "whatsapp",
+            "telefone",
             "showroom_evento",
             "outro"
           ],

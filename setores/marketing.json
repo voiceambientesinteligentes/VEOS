@@ -502,6 +502,14 @@
         "publicado",
         "arquivado"
       ],
+      "exige_por_estado": {
+        "aprovado": [
+          "revisado_por"
+        ],
+        "publicado": [
+          "revisado_por"
+        ]
+      },
       "campos": [
         {
           "id": "formato",
@@ -578,6 +586,24 @@
         {
           "id": "link",
           "rotulo": "Link publicado",
+          "tipo": "texto",
+          "obrigatorio": false
+        },
+        {
+          "id": "legenda",
+          "rotulo": "Legenda (com chamada e hashtags)",
+          "tipo": "texto_longo",
+          "obrigatorio": false
+        },
+        {
+          "id": "roteiro",
+          "rotulo": "Roteiro do vídeo ou das fotos",
+          "tipo": "texto_longo",
+          "obrigatorio": false
+        },
+        {
+          "id": "produto_codigo",
+          "rotulo": "Produto do catálogo (código PRD)",
           "tipo": "texto",
           "obrigatorio": false
         }

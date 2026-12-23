@@ -11,7 +11,14 @@ export const FLUXO = ["direcao", "vendas", "operacoes", "financas"], COMPRAS = [
 export const CATALOGO_PAPEIS = ["direcao", "vendas", "operacoes", "financas"], CONTRATOS = ["direcao", "financas", "posvenda", "vendas"];
 // Secretaria (recepcao) registra o contato de quem liga: so a aba Contato rapido da area Vender (sem valores).
 const CONTATO = [...VENDER, "secretaria"];
-const AGENDA = ["direcao", "secretaria"];
+// agenda = acoes.ts AGENDA_PAPEIS (vendas e pos-venda marcam visita; convite so direcao e secretaria, pela IA)
+const AGENDA = ["direcao", "secretaria", "vendas", "posvenda"];
+// espelho do Zoho = zoho.ts ACESSO (quem nao tem acesso ao produto recebia 403 ao abrir a aba)
+export const ZOHO = {
+  books: ["direcao", "financas", "vendas"],
+  crm: ["direcao", "vendas", "marketing", "secretaria", "posvenda"],
+  projects: ["direcao", "operacoes", "tecnologia", "posvenda", "vendas", "financas"],
+};
 
 export const SECOES = [
   { id: "hoje", rotulo: "Hoje", icone: "hoje", itens: [
@@ -42,8 +49,8 @@ export const SECOES = [
     ["#/biblioteca/referencias", "Referências"], ["#/biblioteca/governanca", "Governança"], ["#/biblioteca/consultar", "Consultar precedentes"],
   ] },
   { id: "ajustes", rotulo: "Ajustes", icone: "ajustes", itens: [
-    ["#/conta", "Minha conta"], ["#/sistema/usuarios", "Usuários", ["direcao", "tecnologia", "pessoas"]], ["#/integracoes", "Integrações"], ["#/zoho/books", "Zoho Books"], ["#/zoho/crm", "Zoho CRM"],
-    ["#/zoho/projects", "Zoho Projects"], ["#/sistema/saude", "Saúde do sistema", ["direcao", "tecnologia"]], ["#/sistema/exportar", "Exportar", FIN],
+    ["#/conta", "Minha conta"], ["#/sistema/usuarios", "Usuários", ["direcao", "tecnologia", "pessoas"]], ["#/integracoes", "Integrações"], ["#/zoho/books", "Zoho Books", ZOHO.books], ["#/zoho/crm", "Zoho CRM", ZOHO.crm],
+    ["#/zoho/projects", "Zoho Projects", ZOHO.projects], ["#/sistema/saude", "Saúde do sistema", ["direcao", "tecnologia"]], ["#/sistema/exportar", "Exportar", FIN],
     ["#/sistema/independencia", "Independência do Zoho", DIR], ["#/sistema/acessos", "Acessos (LGPD)", ["direcao", "tecnologia", "pessoas"]], ["#/sistema/validacao", "Validação guiada"], ["#/pendencias", "Pendências do projeto", DIR], ["#/entrevista", "Entrevista da empresa", DIR],
   ] },
 ];

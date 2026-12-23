@@ -7,8 +7,10 @@
 //   POST /fluxo/compras                      {fornecedor_nome, fornecedor_zoho_id?, pedido_id?, previsao_entrega?, observacao?, itens[], parcelas[]}
 //   POST /fluxo/compras/:id/receber          {itens:[{ordem, quantidade}]}
 //   POST /fluxo/compras/:id/cancelar         {motivo}
+//   POST /fluxo/compras/:id/encerrar         {motivo}: recebida em parte, o resto nao vem (diminui as contas abertas da compra)
 //   GET  /fluxo/contas-pagar[?estado=]       POST /fluxo/contas-pagar {descricao, fornecedor, categoria, vencimento, valor, pedido_id?}
-//   POST /fluxo/contas-pagar/:id/(pagar|cancelar)   {data, valor} | {motivo}
+//   POST /fluxo/contas-pagar/:id/(pagar|cancelar|estorno)   {data, valor, modo?, motivo?} | {motivo} | {motivo}
+//        valor diferente da conta exige modo (quitar | parcial: o saldo vira nova conta) e motivo; estorno so direcao e financas
 //   GET  /fluxo/caixa                        previsao: 2 meses atras ate 6 a frente
 import { comQuem, HttpError, type Membro, servico } from "../_shared/banco.ts";
 import { exposicao } from "../_shared/regras/caixa.ts";
@@ -26,11 +28,21 @@ const MONEY_RE = /^\d{1,12}(\.\d{1,2})?$/;
 const QTD_RE = /^\d{1,9}(\.\d{1,3})?$/;
 const DATA_RE = /^\d{4}-\d{2}-\d{2}$/;
 /** Data AAAA-MM-DD que existe no calendario (30/02 e mes 13 nao passam). */
-const dataReal = (v: string) => {
+export const dataReal = (v: string) => {
   if (!DATA_RE.test(v)) return false;
   const t = Date.parse(`${v}T12:00:00Z`);
   return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === v;
 };
+/** Dia de hoje no fuso da empresa (America/Sao_Paulo), AAAA-MM-DD. */
+export const hojeSP = (agora = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(agora);
+/** Modo da baixa quando o valor difere do titulo: quitar (desconto/juros) ou parcial (o saldo vira novo titulo); exige o motivo. */
+export function modoBaixa(corpo: Record<string, unknown>) {
+  const modo = ["quitar", "parcial"].includes(String(corpo.modo)) ? String(corpo.modo) : null;
+  const motivo = texto(corpo.motivo, 300);
+  if (corpo.modo !== undefined && corpo.modo !== null && corpo.modo !== "" && !modo) throw new HttpError(400, "modo inválido: quitar ou parcial");
+  if (modo && !motivo) throw new HttpError(400, "informe o motivo da diferença de valor");
+  return { p_modo: modo, p_motivo: motivo };
+}
 /** Erros do banco em linguagem simples (duplicidade e data impossivel). */
 function traduzir(e: unknown): unknown {
   const msg = e instanceof Error ? e.message : "";
@@ -82,15 +94,36 @@ export async function caixaPedido(id: string, valorTotal: unknown) {
   };
 }
 
-async function completarReservas(itens: string[], usuario: string) {
-  const faltas = (await rpc("fluxo_faltas", {})).filter((f: { item_id: string }) => itens.includes(f.item_id));
-  const feitos = new Set<string>();
+/** Ids dos pedidos do mesmo "mundo" de quem pede (robo de teste x real), pelo dono do pedido. */
+export async function pedidosDoMundo(eu: Membro, ids: string[]): Promise<Set<string>> {
+  const validos = [...new Set(ids)].filter((x) => UUID_RE.test(String(x)));
+  if (!validos.length) return new Set();
+  const donos = await servico(`/rest/v1/pedidos?id=in.(${validos.join(",")})&select=id,criado_por`);
+  const testes = new Set(await idsTeste());
+  return new Set(donos.filter((p: { criado_por: string }) => testes.has(p.criado_por) === ehTeste(eu)).map((p: { id: string }) => p.id));
+}
+
+/**
+ * Faltas de estoque (pedidos confirmados sem reserva completa) destes itens, so dos pedidos do mundo de quem lancou a entrada:
+ * a entrada de um robo nao completa reserva de pedido real (e vice-versa). O saldo usado pela reserva tambem e do mundo do pedido.
+ */
+export async function faltasDoMundo(eu: Membro, itens: string[]) {
+  const alvo = new Set(itens);
+  const faltas = (await rpc("fluxo_faltas", {})).filter((f: { item_id: string }) => alvo.has(f.item_id));
+  const doMundo = await pedidosDoMundo(eu, faltas.map((f: { pedido_id: string }) => f.pedido_id));
+  return faltas.filter((f: { pedido_id: string }) => doMundo.has(f.pedido_id)) as { pedido_id: string; numero: string; item_id: string }[];
+}
+
+/** Entrada de estoque completa sozinha as reservas dos pedidos confirmados (do mesmo mundo) que esperavam estes itens. */
+export async function completarReservas(itens: string[], eu: Membro) {
+  const faltas = await faltasDoMundo(eu, itens);
+  const feitos: string[] = [];
   for (const f of faltas) {
-    if (feitos.has(f.pedido_id)) continue;
-    await rpc("pedido_reservar", { p_pedido: f.pedido_id, p_usuario: usuario });
-    feitos.add(f.pedido_id);
+    if (feitos.includes(f.pedido_id)) continue;
+    await rpc("pedido_reservar", { p_pedido: f.pedido_id, p_usuario: eu.user_id });
+    feitos.push(f.pedido_id);
   }
-  return faltas.filter((f: { pedido_id: string }) => feitos.has(f.pedido_id)).map((f: { numero: string }) => f.numero);
+  return feitos.map((id) => faltas.find((f) => f.pedido_id === id)!.numero);
 }
 
 export async function rotearCompras(req: Request, partes: string[], eu: Membro, corpo: Record<string, unknown>, chave: string, vigiar: () => Promise<void>) {
@@ -226,10 +259,13 @@ async function rotear(req: Request, partes: string[], eu: Membro, corpo: Record<
     if (falta) throw new HttpError(400, `produto ${falta} não está no catálogo`);
     const pedido = texto(corpo.pedido_id, 36);
     if (pedido && !UUID_RE.test(pedido)) throw new HttpError(400, "pedido inválido");
+    // pedido do outro mundo (robo x real) nao existe para quem compra
+    if (pedido && !(await pedidosDoMundo(eu, [pedido])).has(pedido)) throw new HttpError(400, "pedido inexistente ou cancelado");
     const r = await rpc("compra_criar", { p: {
       chave: `${eu.user_id}:${chave}`, usuario: eu.user_id, fornecedor_nome: fornecedor, fornecedor_zoho_id: texto(corpo.fornecedor_zoho_id, 40), pedido_id: pedido,
       previsao_entrega: dataOuNulo(corpo.previsao_entrega, "previsão de entrega"), observacao: texto(corpo.observacao, 1000),
-      itens: itens.map((it: Record<string, unknown>) => ({ item_id: it.item_id, nome: nomes.get(String(it.item_id))?.nome, quantidade: it.quantidade, custo_unit: it.custo_unit })),
+      // grava a chave CANONICA do estoque: o codigo PRD de um produto ligado ao Zoho vira o item do Zoho (o mesmo que os pedidos reservam)
+      itens: itens.map((it: Record<string, unknown>) => { const cat = nomes.get(String(it.item_id))!; return { item_id: cat.chave, nome: cat.nome, quantidade: it.quantidade, custo_unit: it.custo_unit }; }),
       parcelas: parcelas.map((p: Record<string, unknown>) => ({ vencimento: p.vencimento, valor: p.valor })),
     } });
     if (proprio && !r.repetido) await servico(`/rest/v1/compras?id=eq.${r.id}`, { method: "PATCH", body: JSON.stringify({ fornecedor_id: proprio.id }) });
@@ -239,13 +275,24 @@ async function rotear(req: Request, partes: string[], eu: Membro, corpo: Record<
   }
   if (a === "compras" && post && b && UUID_RE.test(b)) {
     exigir(eu, OPERACAO);
+    // compra do outro mundo (robo x real) nao existe para quem pede
+    const [dona] = await servico(`/rest/v1/compras?id=eq.${b}&select=criado_por`);
+    if (!dona || !(await mesmoMundo(eu, dona.criado_por))) throw new HttpError(404, "compra inexistente");
+    if (c === "encerrar") {
+      // recebida em parte e o resto nao vem: encerra o saldo e diminui as contas abertas da compra
+      const motivo = texto(corpo.motivo, 500);
+      if (!motivo) throw new HttpError(400, "informe o motivo do encerramento");
+      const r = await rpc("compra_encerrar_saldo", { p_compra: b, p_usuario: eu.user_id, p_motivo: motivo });
+      await vigiar();
+      return r;
+    }
     if (c === "receber") {
       const itens = (Array.isArray(corpo.itens) ? corpo.itens : []).slice(0, 100).map((it: Record<string, unknown>, i: number) => {
         if (!/^\d{1,3}$/.test(String(it?.ordem)) || !QTD_RE.test(String(it.quantidade))) throw new HttpError(400, `linha ${i + 1}: quantidade inválida`);
         return { ordem: Number(it.ordem), quantidade: it.quantidade };
       });
       const r = await rpc("compra_receber", { p: { compra_id: b, usuario: eu.user_id, chave: `${eu.user_id}:${chave}`, itens } });
-      const completados = r.repetido ? [] : await completarReservas(r.itens ?? [], eu.user_id);
+      const completados = r.repetido ? [] : await completarReservas(r.itens ?? [], eu);
       await vigiar();
       return { ...r, reservas_completadas: completados };
     }
@@ -280,13 +327,22 @@ async function rotear(req: Request, partes: string[], eu: Membro, corpo: Record<
   }
   if (a === "contas-pagar" && post && b && UUID_RE.test(b)) {
     exigir(eu, FINANCEIRO);
+    // conta do outro mundo (robo x real) nao existe para quem pede
+    const [dona] = await servico(`/rest/v1/contas_pagar?id=eq.${b}&select=criado_por`);
+    if (!dona || !(await mesmoMundo(eu, dona.criado_por))) throw new HttpError(404, "conta inexistente");
     let r;
     if (c === "pagar") {
       if (!dataReal(String(corpo.data))) throw new HttpError(400, "data do pagamento inválida");
+      if (String(corpo.data) > hojeSP()) throw new HttpError(400, "a data do pagamento não pode ser no futuro");
       if (!MONEY_RE.test(String(corpo.valor)) || Number(corpo.valor) <= 0) throw new HttpError(400, "valor pago inválido");
-      r = await rpc("conta_pagar_pagar", { p_conta: b, p_data: corpo.data, p_valor: corpo.valor, p_usuario: eu.user_id });
+      r = await rpc("conta_pagar_pagar", { p_conta: b, p_data: corpo.data, p_valor: corpo.valor, p_usuario: eu.user_id, ...modoBaixa(corpo) });
     } else if (c === "cancelar") {
       r = await rpc("conta_pagar_cancelar", { p_conta: b, p_usuario: eu.user_id, p_motivo: texto(corpo.motivo, 500) });
+    } else if (c === "estorno") {
+      // estorno do pagamento (so direcao e financas): reabre a conta, desfaz a conciliacao ligada e fica no historico
+      const motivo = texto(corpo.motivo, 500);
+      if (!motivo) throw new HttpError(400, "informe o motivo do estorno");
+      r = await rpc("conta_pagar_estornar", { p_conta: b, p_usuario: eu.user_id, p_motivo: motivo });
     } else throw new HttpError(404, "rota inexistente");
     await vigiar();
     return r;

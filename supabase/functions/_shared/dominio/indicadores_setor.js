@@ -54,7 +54,7 @@ function marketing(regs, hoje, vendas = null) {
 
 const ORIGEM_ROTULO = {
   indicacao_arquiteto: "indicação de arquiteto", indicacao_designer: "indicação de designer", indicacao_construtora: "indicação de construtora", indicacao_cliente: "indicação de cliente",
-  cliente_antigo_reativacao: "cliente antigo", prospeccao_ativa: "prospecção ativa", site: "site", instagram: "Instagram", showroom_evento: "showroom/evento", outro: "outra",
+  cliente_antigo_reativacao: "cliente antigo", prospeccao_ativa: "prospecção ativa", site: "site", instagram: "Instagram", google: "Google", whatsapp: "WhatsApp", telefone: "telefone", showroom_evento: "showroom/evento", outro: "outra",
 };
 
 /** Captacao por origem (CMO-06): leads do Comercial nos ultimos 90 dias por origem e quantos viraram negocio. Sem lead: lacuna. */

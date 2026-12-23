@@ -17,8 +17,10 @@
 //   POST /email/padrao {via}                    por onde sai quando os dois estao ligados (brevo|gmail)  [direcao]
 //   GET  /email/caixa?busca=&max=               conversas do Gmail                         [direcao]
 //   GET  /email/conversa/:thread                mensagens de uma conversa                  [direcao]
-//   GET  /agenda/eventos?de=&ate=               agenda do Google                           [direcao, secretaria]
-//   POST /agenda/eventos {titulo, inicio, fim?, local?, descricao?, convidados?, confirmado?}   [direcao, secretaria]
+//   GET  /agenda/eventos?de=&ate=               agenda do Google (AAAA-MM-DD; de <= ate)   [direcao, secretaria, vendas, posvenda]
+//   POST /agenda/eventos {titulo, inicio, fim?, local?, descricao?, convidados?, confirmado?}   [idem; convidados so direcao e secretaria]
+//   POST /agenda/eventos/:id {inicio, fim?, titulo?} remarca | {cancelar: true} cancela (sem convidar nem avisar ninguem;
+//        evento com convidados so pelo Google Agenda; vendas e pos-venda so os que criaram pelo VEOS)   [idem]
 // deno-lint-ignore-file no-explicit-any
 import { HttpError, lerCorpo, type Membro, servico } from "../_shared/banco.ts";
 import { apagarIntegracao, gravarIntegracao, lerIntegracao, marcarIntegracao, registrarAcao, usosNaHora } from "../_shared/integracoes.ts";
@@ -222,21 +224,31 @@ export async function rotearAcoes(req: Request, partes: string[], eu: Membro) {
 
   // ---------------------------------------------------------------- Agenda do Google
   if (raiz === "agenda" && a === "eventos") {
-    if (!["direcao", "secretaria"].includes(eu.papel)) throw new HttpError(403, "somente direção e secretaria");
+    // vendas e pos-venda marcam visita e reuniao na agenda da VOICE (sem convidados); convite so direcao e secretaria
+    if (!AGENDA_PAPEIS.includes(eu.papel)) throw new HttpError(403, "somente direção, secretaria, vendas e pós-venda");
     if (!post) {
-      const dia = (v: string | null, fim: boolean) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? horaDeBrasilia(`${v}T${fim ? "23:59" : "00:00"}`) : horaDeBrasilia(v));
+      const dia = (v: string | null, fim: boolean) => {
+        if (!v) return null;
+        const x = /^\d{4}-\d{2}-\d{2}$/.test(v) ? horaDeBrasilia(`${v}T${fim ? "23:59" : "00:00"}`) : /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(v) ? horaDeBrasilia(v) : null;
+        if (!x) throw new HttpError(400, `${fim ? "ate" : "de"} no formato AAAA-MM-DD`);
+        return x;
+      };
       const de = dia(q.get("de"), false) ?? new Date().toISOString();
       const ate = dia(q.get("ate"), true) ?? new Date(Date.parse(de) + 7 * 86_400_000).toISOString();
+      if (Date.parse(ate) < Date.parse(de)) throw new HttpError(400, "o fim do período (ate) precisa ser depois do início (de)");
+      if (Date.parse(ate) - Date.parse(de) > 93 * 86_400_000) throw new HttpError(400, "período de no máximo 3 meses");
       const r = await chamarPonte("agenda", { de, ate });
-      return { de, ate, eventos: r.eventos ?? [] };
+      // vendas e pos-venda veem quantos convidados ha, nao os e-mails deles (minimizacao)
+      const veConvidados = ["direcao", "secretaria"].includes(eu.papel);
+      const eventos = (r.eventos ?? []).map((ev: any) => (veConvidados ? ev : { ...ev, convidados: (ev.convidados ?? []).map(() => "(convidado)") }));
+      return { de, ate, eventos };
     }
+    if (b) return await mudarEvento(b, corpo, eu, origem);
     const titulo = txt(corpo.titulo, 200);
     if (!titulo) throw new HttpError(400, "título do compromisso");
-    const inicio = horaDeBrasilia(corpo.inicio);
-    if (!inicio) throw new HttpError(400, "início no formato AAAA-MM-DDTHH:MM (horário de Brasília)");
-    const fim = horaDeBrasilia(corpo.fim) ?? new Date(Date.parse(inicio) + 60 * 60_000).toISOString();
-    if (Date.parse(fim) <= Date.parse(inicio)) throw new HttpError(400, "o fim precisa ser depois do início");
+    const { inicio, fim } = horarioDoEvento(corpo.inicio, corpo.fim);
     const convidados = (Array.isArray(corpo.convidados) ? corpo.convidados : []).map((x: unknown) => String(x ?? "").trim().toLowerCase()).filter(Boolean).slice(0, 15);
+    if (convidados.length && !["direcao", "secretaria"].includes(eu.papel)) throw new HttpError(403, "convite para outras pessoas só pela direção ou pela secretaria; o compromisso pode ser criado sem convidados");
     const ruins = convidados.filter((c: string) => !emailValido(c));
     if (ruins.length) throw new HttpError(400, `e-mail de convidado inválido: ${ruins.join(", ")}`);
     if (convidados.length && corpo.confirmado !== true) throw new HttpError(400, "convite para outras pessoas sai por e-mail do Google: mostre os dados ao dono e só crie com confirmado=true depois do OK dele");
@@ -246,8 +258,62 @@ export async function rotearAcoes(req: Request, partes: string[], eu: Membro) {
     }
     if (ehTeste(eu)) return { ok: true, simulado: true, id: "teste", inicio, fim };
     const r = await chamarPonte("evento", { titulo, inicio, fim, local: txt(corpo.local, 200), descricao: txt(corpo.descricao, 2000), convidados });
-    await registrarAcao(eu.user_id, "evento_criado", `${titulo} ${inicio}${convidados.length ? ` · convidados: ${convidados.join(", ")}` : ""}`, true, origem);
+    // o id vai primeiro no registro: vendas e pos-venda so remarcam/cancelam o que eles mesmos criaram
+    await registrarAcao(eu.user_id, "evento_criado", `id:${r.id} · ${titulo} ${inicio}${convidados.length ? ` · convidados: ${convidados.join(", ")}` : ""}`, true, origem);
     return { ok: true, id: r.id, inicio, fim, convidados };
   }
   throw new HttpError(404, "rota inexistente");
+}
+
+export const AGENDA_PAPEIS = ["direcao", "secretaria", "vendas", "posvenda"];
+const TOLERANCIA_PASSADO = 5 * 60_000;
+
+/** Inicio e fim (horario de Brasilia) validados: formato, fim depois do inicio e inicio que ainda nao passou. */
+export function horarioDoEvento(inicioBruto: unknown, fimBruto: unknown, duracaoPadrao = 60 * 60_000) {
+  // so AAAA-MM-DD[THH:MM...] (o Date do JavaScript aceita qualquer texto e inventaria uma data)
+  const iso = (v: unknown) => (/^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}.*)?$/.test(String(v ?? "").trim()) ? horaDeBrasilia(v) : null);
+  const inicio = iso(inicioBruto);
+  if (!inicio) throw new HttpError(400, "início no formato AAAA-MM-DDTHH:MM (horário de Brasília)");
+  if (Date.parse(inicio) < Date.now() - TOLERANCIA_PASSADO) throw new HttpError(400, "o início já passou: escolha um horário a partir de agora");
+  const fimInformado = fimBruto === undefined || fimBruto === null || fimBruto === "" ? null : iso(fimBruto);
+  if (fimBruto && !fimInformado) throw new HttpError(400, "fim no formato AAAA-MM-DDTHH:MM (horário de Brasília)");
+  const fim = fimInformado ?? new Date(Date.parse(inicio) + duracaoPadrao).toISOString();
+  if (Date.parse(fim) <= Date.parse(inicio)) throw new HttpError(400, "o fim precisa ser depois do início");
+  return { inicio, fim, fimInformado };
+}
+
+/**
+ * POST agenda/eventos/:id {inicio, fim?, titulo?} remarca; {cancelar: true} cancela. Nunca convida ninguem: evento com
+ * convidados nao muda por aqui (o Google avisaria os convidados), so pelo Google Agenda. Vendas e pos-venda mudam so os
+ * compromissos que eles mesmos criaram pelo VEOS.
+ */
+async function mudarEvento(idBruto: string, corpo: any, eu: Membro, origem: string) {
+  let id = "";
+  try { id = decodeURIComponent(idBruto); } catch { /* id invalido */ }
+  if (!/^[A-Za-z0-9_@.-]{5,200}$/.test(id)) throw new HttpError(400, "compromisso inválido");
+  const cancelar = corpo.cancelar === true;
+  if (!["direcao", "secretaria"].includes(eu.papel) && !ehTeste(eu)) {
+    const meus = await servico(`/rest/v1/acoes_registro?usuario=eq.${eu.user_id}&acao=eq.evento_criado&detalhe=like.${encodeURIComponent(`id:${id} *`)}&select=id&limit=1`);
+    if (!meus.length) throw new HttpError(403, "você só remarca ou cancela os compromissos que criou pelo VEOS; os outros, peça à direção ou à secretaria");
+  }
+  let dados: Record<string, unknown>;
+  if (cancelar) dados = { id };
+  else {
+    const { inicio, fimInformado } = horarioDoEvento(corpo.inicio, corpo.fim);
+    dados = { id, inicio, fim: fimInformado, titulo: txt(corpo.titulo, 200) };
+  }
+  if (ehTeste(eu)) return { ok: true, simulado: true, id, cancelado: cancelar, ...(cancelar ? {} : { inicio: dados.inicio }) };
+  let r: any;
+  try {
+    r = await chamarPonte(cancelar ? "cancelar" : "remarcar", dados);
+  } catch (e) {
+    if (e instanceof HttpError && /ação desconhecida|acao desconhecida/i.test(e.message)) {
+      throw new HttpError(409, `a ponte do Google está numa versão antiga (precisa da ${VERSAO_PONTE}): em Integrações → E-mail e agenda, gere o código da ponte de novo e cole no Apps Script (Implantar → Gerenciar implantações → editar → nova versão)`);
+    }
+    if (e instanceof HttpError && /com convidados/i.test(e.message)) throw new HttpError(409, "compromisso com convidados: remarque ou cancele pelo Google Agenda (o Google avisa os convidados); o VEOS não convida nem avisa ninguém");
+    if (e instanceof HttpError && /não encontrado|nao encontrado/i.test(e.message)) throw new HttpError(404, "compromisso não encontrado na agenda do Google");
+    throw e;
+  }
+  await registrarAcao(eu.user_id, cancelar ? "evento_cancelado" : "evento_remarcado", `id:${id}${cancelar ? "" : ` · ${r.inicio ?? dados.inicio}`}`, true, origem);
+  return cancelar ? { ok: true, id, cancelado: true } : { ok: true, id, cancelado: false, inicio: r.inicio ?? dados.inicio, fim: r.fim ?? dados.fim };
 }

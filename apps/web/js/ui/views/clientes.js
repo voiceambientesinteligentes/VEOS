@@ -160,7 +160,7 @@ export async function telaCliente(root, id) {
       ? table({ head: ["Contrato", "Cobre", "Valor mensal", "Situação"], align: ["", "", "r", ""], rows: d.contratos.map((x) => [h("a", { href: `#/contratos/${x.id}` }, x.codigo), x.descricao, brl(x.valor_mensal), x.estado]) })
       : h("p", { class: "result-empty" }, "Nenhum contrato de suporte com este cliente.")) : null,
     d.posvenda?.length ? panel({ title: "Pós-venda", subtitle: "Chamados, garantias, visitas e pesquisas registrados com o código deste cliente." },
-      table({ head: ["Registro", "Tipo", "Estado", "Atualizado"], rows: d.posvenda.map((r) => [h("a", { href: "#/setor/posvenda" }, r.titulo), r.tipo.replace(/_/g, " "), r.estado, formatDate(r.atualizado_em)]) })) : null,
+      table({ head: ["Registro", "Tipo", "Estado", "Atualizado"], rows: d.posvenda.map((r) => [h("a", { href: `#/setor/posvenda/registros?registro=${encodeURIComponent(r.id)}` }, r.titulo), r.tipo.replace(/_/g, " "), r.estado, formatDate(r.atualizado_em)]) })) : null,
     panel({ title: "Histórico do cadastro" }, h("ul", { class: "list-plain stack-s" }, d.historico.map((x) => h("li", { class: "field-hint" }, `${formatDateTime(x.em)}${x.quem ? ` · ${x.quem}` : ""} · ${x.acao}${x.detalhe?.campos ? `: ${x.detalhe.campos.join(", ")}` : ""}`)))),
   ].filter(Boolean));
 }

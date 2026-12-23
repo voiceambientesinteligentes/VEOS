@@ -144,6 +144,30 @@ test("calendario do Instagram: datas, pilares alternados, produto real e registr
   assert.ok(gerarCalendario({ inicio: "2026-11-04", semanas: 2, produtos: [] }).every((p) => !p.produto));
 });
 
+test("calendário: o registro de conteúdo guarda legenda, roteiro e produto; custo na legenda barra (L8)", async () => {
+  const { vazamentosDoConteudo } = await import("../../apps/web/js/domain/conteudo.js");
+  const conteudo = CATALOGO.find((s) => s.id === "marketing").registros.find((t) => t.tipo === "conteudo");
+  const campos = new Map(conteudo.campos.map((c) => [c.id, c.tipo]));
+  assert.equal(campos.get("legenda"), "texto_longo");
+  assert.equal(campos.get("roteiro"), "texto_longo");
+  assert.equal(campos.get("produto_codigo"), "texto");
+  const posts = gerarCalendario({ inicio: "2026-11-04", semanas: 8, produtos: [{ nome: "Interruptor TESTE", codigo: "PRD-9999" }] });
+  const deProduto = posts.find((p) => p.produto && p.roteiro.length);
+  const r = registroConteudo(deProduto);
+  assert.equal(r.dados.legenda, textoPost(deProduto));
+  assert.ok(r.dados.roteiro.startsWith("1. ") && r.dados.roteiro.split("\n").length === deProduto.roteiro.length);
+  assert.equal(r.dados.produto_codigo, "PRD-9999");
+  // pauta sem produto nem roteiro: sem esses campos (nada inventado)
+  const simples = registroConteudo(posts.find((p) => !p.produto && !p.roteiro.length));
+  assert.ok(!("produto_codigo" in simples.dados) && !("roteiro" in simples.dados));
+  // todas as legendas do banco de pautas passam na conferencia de custo
+  assert.ok(posts.every((p) => vazamentosDoConteudo(registroConteudo(p)).length === 0));
+  // legenda com custo de compra e barrada (tela e servidor usam a mesma conferencia)
+  assert.ok(vazamentosDoConteudo({ titulo: "Post", dados: { legenda: "Nosso custo de compra foi R$ 120,00 e a margem 40%" } }).length > 0);
+  const { readFileSync } = await import("node:fs");
+  assert.match(readFileSync("supabase/functions/api/setores.ts", "utf8"), /s\.id === "marketing" && tipo\.tipo === "conteudo"[\s\S]{0,400}vazamentosDoConteudo/);
+});
+
 // ---------------------------------------------------------------- prospeccao
 test("prospeccao: links publicos, mensagem personalizada e registro de parceiro valido", () => {
   const vendas = CATALOGO.find((s) => s.id === "vendas");

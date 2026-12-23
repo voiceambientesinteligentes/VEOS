@@ -16,8 +16,9 @@
 //   GET  /caixa/semanas?semanas=13             dados do fluxo de 13 semanas
 //   GET  /caixa/fechamento?mes=AAAA-MM         dados do DRE gerencial do mes
 //   GET  /caixa/indicadores                    dados dos indicadores (12 meses)
+// Robo de teste (@veos-teste.invalid): nenhum POST (403) e as leituras so trazem o mundo dele (nunca o extrato, os saldos e as vendas reais).
 import { HttpError, type Membro, registrarAcesso, servico } from "../_shared/banco.ts";
-import { ehTeste } from "../_shared/teste.ts";
+import { ehTeste, filtroAutor } from "../_shared/teste.ts";
 import { contasComSaldo, dadosFechamento, dadosIndicadores, dadosSemanas, hojeSP } from "../_shared/caixa_dados.ts";
 import { vigiarCaixa } from "../_shared/caixa_vigia.ts";
 
@@ -75,9 +76,12 @@ async function rotear(req: Request, partes: string[], eu: Membro, corpo: Record<
   const post = req.method === "POST";
   const q = new URL(req.url).searchParams;
   const u = eu.user_id;
+  const robo = ehTeste(eu);
+  // robo de teste nao grava no caixa real (contas, extrato, conciliacao, plano, recorrentes): o caixa nao separa os mundos por autor
+  if (post && robo) throw new HttpError(403, "usuário de teste não grava no caixa (contas bancárias, extrato, plano e recorrentes são só do mundo real)");
 
   // ---------------------------------------------------------------- contas bancarias
-  if (a === "contas" && !post && !b) return { contas: await contasComSaldo(), hoje: hojeSP() };
+  if (a === "contas" && !post && !b) return { contas: await contasComSaldo(robo), hoje: hojeSP() };
   if (a === "contas" && post && !b) {
     const nome = txt(corpo.nome, 80);
     if (!nome || nome.length < 2) throw new HttpError(400, "nome da conta obrigatório");
@@ -124,6 +128,8 @@ async function rotear(req: Request, partes: string[], eu: Membro, corpo: Record<
 
   // ---------------------------------------------------------------- lancamentos
   if (a === "movimentos" && !post) {
+    // o extrato e do banco real: o robo de teste nao le
+    if (robo) return { movimentos: [] };
     const f: string[] = [];
     if (UUID_RE.test(q.get("conta") ?? "")) f.push(`conta_id=eq.${q.get("conta")}`);
     if (dataReal(q.get("de") ?? "")) f.push(`data=gte.${q.get("de")}`);
@@ -148,7 +154,7 @@ async function rotear(req: Request, partes: string[], eu: Membro, corpo: Record<
     vigiarDepois();
     return r;
   }
-  if (a === "sugestoes" && !post) return { sugestoes: await rpc("conciliacao_sugestoes", {}) };
+  if (a === "sugestoes" && !post) return { sugestoes: robo ? [] : await rpc("conciliacao_sugestoes", {}) };
   if (a === "sugestoes" && post && b === "aplicar") {
     const todas = await rpc("conciliacao_sugestoes", {});
     let feitas = 0;
@@ -188,9 +194,10 @@ async function rotear(req: Request, partes: string[], eu: Membro, corpo: Record<
 
   // ---------------------------------------------------------------- recorrentes
   if (a === "recorrentes" && !post) {
+    // recorrentes do mundo de quem pede (o robo nao ve as reais)
     const [lista, proximas] = await Promise.all([
-      servico("/rest/v1/contas_recorrentes?select=*&order=ativa.desc,plano_conta,descricao"),
-      servico(`/rest/v1/contas_pagar?recorrente_id=not.is.null&estado=eq.aberta&select=recorrente_id,vencimento,valor&order=vencimento&limit=500`),
+      servico(`/rest/v1/contas_recorrentes?select=*${await filtroAutor(eu)}&order=ativa.desc,plano_conta,descricao`),
+      servico(`/rest/v1/contas_pagar?recorrente_id=not.is.null&estado=eq.aberta${await filtroAutor(eu)}&select=recorrente_id,vencimento,valor&order=vencimento&limit=500`),
     ]);
     return { recorrentes: lista.map((r: Record<string, any>) => ({ ...r, proxima: proximas.find((p: { recorrente_id: string }) => p.recorrente_id === r.id) ?? null })) };
   }

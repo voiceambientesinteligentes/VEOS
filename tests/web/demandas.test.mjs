@@ -15,6 +15,18 @@ test("fluxo: só as transições previstas; atribuir exige responsável; bloquea
   assert.equal(validarTransicao({ de: "revisao", para: "encerrada", tipo: "incidente_sistema", evidencia: "causa: cota do provedor; correção: espera progressiva; verificação posterior: 3 ciclos sem falha" }).ok, true);
   assert.equal(validarTransicao({ de: "encerrada", para: "reaberta", tipo: "tarefa", nota: "" }).ok, false);
   assert.equal(validarTransicao({ de: "encerrada", para: "reaberta", tipo: "tarefa", nota: "o problema voltou" }).ok, true);
+  // em revisão também cancela (com motivo): demanda aberta por engano não fica presa
+  assert.equal(validarTransicao({ de: "revisao", para: "cancelada", tipo: "tarefa", nota: "" }).ok, false);
+  assert.equal(validarTransicao({ de: "revisao", para: "cancelada", tipo: "tarefa", nota: "aberta no setor errado" }).ok, true);
+});
+
+test("o solicitante reabre ou cancela a própria demanda (gestao.ts)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const g = readFileSync("supabase/functions/api/gestao.ts", "utf8");
+  assert.match(g, /\["reaberta", "cancelada"\]\.includes\(para\) && d\.solicitante === eu\.user_id/);
+  const { TRANSICOES: web } = await import("../../apps/web/js/domain/demandas.js");
+  const { TRANSICOES: srv } = await import("../../supabase/functions/_shared/dominio/demandas.js");
+  assert.deepEqual(srv, web);
 });
 
 test("privacidade por setor: direção vê tudo; os demais só o próprio setor, o que solicitaram ou receberam", () => {
@@ -52,8 +64,25 @@ test("meta: sem dado nunca vira zero; atraso de atualização é diferente de re
   assert.equal(tendencia([{ data_referencia: "2026-12-01", valor_realizado: 10 }, { data_referencia: "2026-12-08", valor_realizado: 20 }]), "subindo");
 });
 
-test("resumo diário só descreve e avisa o que depende das jornadas adiadas", () => {
-  const t = montarResumoDiario({ hoje: "2026-12-21", demandas: { abertas: 3 }, exc: { sem_responsavel: 1, bloqueada: 0, vencida: 2 }, metasAtrasadas: 1, pareceres: { total: 4, atencao: 1, critico: 0, sem_dados: 2 }, alertas: 5 });
+test("resumo diário só descreve; a frase das jornadas adiadas só quando pedida (vendas, caixa e obras já estão no VEOS)", () => {
+  const base = { hoje: "2026-12-21", demandas: { abertas: 3 }, exc: { sem_responsavel: 1, bloqueada: 0, vencida: 2 }, metasAtrasadas: 1, pareceres: { total: 4, atencao: 1, critico: 0, sem_dados: 2 }, alertas: 5 };
+  const t = montarResumoDiario(base);
   assert.match(t, /nada foi enviado/);
-  assert.match(t, /dependem das jornadas adiadas/);
+  assert.match(t, /Alertas ativos no Radar: 5\./);
+  assert.doesNotMatch(t, /jornadas adiadas/);
+  assert.match(montarResumoDiario({ ...base, dependeDeSecao5: true }), /dependem das jornadas adiadas/);
+});
+
+test("resumo diário: alertas contados sem os dos robôs de teste (RPC alertas_ativos_contagem)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const g = readFileSync("supabase/functions/api/gestao.ts", "utf8");
+  assert.ok(!g.includes("alertas?estado=eq.ativo&select=id&limit=2000"));
+  assert.match(g, /rpc\/alertas_ativos_contagem/);
+  assert.match(g, /dependeDeSecao5: false/);
+  const sql = readFileSync("supabase/migrations/20261223050000_resumo_dia_sp_alertas.sql", "utf8");
+  for (const fn of ["alertas_ativos_contagem(boolean)", "resumo_setor(text, timestamptz)", "painel_executivo(int, timestamptz)"]) assert.ok(sql.includes(`revoke execute on function public.${fn} from public, anon, authenticated`), fn);
+  assert.equal((sql.match(/set search_path = ''/g) ?? []).length, 3);
+  // V18: o dia e o de Brasilia (nada de p_agora::date); F13: alerta_eh_teste so nos alertas que o resumo usa
+  assert.ok(!/p_agora::date/.test(sql));
+  assert.match(sql, /\(a\.estado = 'ativo' or \(a\.estado = 'resolvido' and a\.resolvido_em > p_agora - interval '24 hours'\)\)\s+and not public\.alerta_eh_teste/);
 });

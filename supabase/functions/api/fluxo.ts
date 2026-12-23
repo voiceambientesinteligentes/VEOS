@@ -8,8 +8,10 @@
 //   POST /fluxo/pedidos                   {orcamento_zoho_id, condicao?, observacao?}
 //   POST /fluxo/pedidos/:id/parcelas      {parcelas:[{vencimento, valor, descricao?}]}
 //   POST /fluxo/pedidos/:id/(confirmar|reservar|entregar|cancelar|faturar)
-//   POST /fluxo/parcelas/:id/receber      {data, valor}
+//   POST /fluxo/parcelas/:id/receber      {data, valor, modo?, motivo?}: valor diferente exige modo (quitar | parcial) e motivo
+//   POST /fluxo/parcelas/:id/estorno      {motivo}: reabre a parcela recebida (direcao e financas), desfaz a conciliacao
 //   GET  /fluxo/estoque[?busca=&pagina=]  produtos com saldo
+//   GET  /fluxo/estoque/modelo            produtos fisicos (codigo PRD, nome, marca, modelo, custo) para o modelo de planilha do inventario (direcao/operacoes)
 //   GET  /fluxo/estoque/:item             movimentos do item
 //   POST /fluxo/estoque                   {item_id, tipo: entrada|ajuste, quantidade, custo_unit?, observacao?}
 //   POST /fluxo/estoque/lote              {linhas:[{codigo|item_id, quantidade, custo?}], motivo?}: inventario inicial (ajustes; direcao/operacoes)
@@ -21,8 +23,7 @@
 //   /fluxo/compras, /fluxo/contas-pagar, /fluxo/caixa -> compras, contas a pagar e previsao (ver compras.ts)
 import { HttpError, lerCorpo, type Membro, registrarAcesso, SERVICE, servico, URL_BASE } from "../_shared/banco.ts";
 import { ehTeste, filtroAutor, idsTeste } from "../_shared/teste.ts";
-import { exigirAlcada, parametrosPolitica, visivel } from "./comercial.ts";
-import { alcadaServidor } from "../_shared/dominio/orcamento.js";
+import { alcadaConferida, exigirAlcada, parametrosPolitica, visivel } from "./comercial.ts";
 import { CATALOGO } from "../_shared/setores/catalogo.ts";
 import type { Setor } from "../_shared/setores/motor.ts";
 import { RegistroInvalido, tipoDoSetor, validarRegistro } from "../_shared/setores/registros.ts";
@@ -35,6 +36,8 @@ async function movimentosDoMundo(eu: Membro) {
   if (ehTeste(eu)) return ids.length ? `&usuario=in.(${ids.join(",")})` : "&usuario=is.null&id=lt.0";
   return ids.length ? `&or=(usuario.is.null,usuario.not.in.(${ids.join(",")}))` : "";
 }
+/** View de saldos do mundo (migracao 20261223020100): o robo de teste ve o saldo dos movimentos dele; o real, o real. */
+const viewSaldos = (teste: boolean) => (teste ? "estoque_saldos_teste" : "estoque_saldos");
 
 /**
  * Cliente aceitou: o negocio do funil ligado ao orcamento vai para "ganha" com a data do ganho e o valor do pedido.
@@ -73,7 +76,7 @@ async function storage(caminho: string, corpo: unknown) {
 }
 import { vigiarFluxo } from "../_shared/fluxo_vigia.ts";
 import { rtPadrao } from "../_shared/caixa_dados.ts";
-import { caixaPedido, rotearCompras } from "./compras.ts";
+import { caixaPedido, completarReservas, dataReal, hojeSP, modoBaixa, rotearCompras } from "./compras.ts";
 import { rotearContratos } from "./contratos.ts";
 import { chaveDeEstoque, itensPorChave } from "../_shared/itens_catalogo.ts";
 
@@ -141,7 +144,8 @@ async function pedidoCompleto(id: string) {
   const ids = [...new Set(itens.filter((i: { tipo: string; item_id: string | null }) => i.tipo === "produto" && i.item_id).map((i: { item_id: string }) => i.item_id))];
   const [saldos, reservas] = ids.length
     ? await Promise.all([
-        servico(`/rest/v1/estoque_saldos?item_id=in.(${ids.map((x) => `"${x}"`).join(",")})&select=*`),
+        // saldo do mundo do dono do pedido (o mesmo que reserva e entrega usam)
+        servico(`/rest/v1/${viewSaldos((await idsTeste()).includes(pedido.criado_por))}?item_id=in.(${ids.map((x) => `"${x}"`).join(",")})&select=*`),
         servico(`/rest/v1/estoque_movimentos?pedido_id=eq.${id}&tipo=in.(reserva,liberacao)&select=item_id,tipo,quantidade`),
       ])
     : [[], []];
@@ -186,16 +190,19 @@ export async function rotearFluxo(req: Request, partes: string[], eu: Membro) {
   // ---------------------------------------------------------------- leitura
   if (!post && a === "resumo") {
     exigir(eu, VER);
-    const hoje = new Date().toISOString().slice(0, 10);
+    const hoje = hojeSP();
     const mes = hoje.slice(0, 7);
+    // ultimo dia do mes (recebido no mes nao conta data de outro mes, nem futura digitada errada)
+    const [ano_, mes_n] = mes.split("-").map(Number);
+    const fimMes = new Date(Date.UTC(ano_, mes_n, 0)).toISOString().slice(0, 10);
     // robos de teste fora dos numeros reais: parcelas e notas pelo autor do pedido
     const doPedido = await filtroAutor(eu, "pedido.criado_por");
     const [pedidos, abertas, notasMes, recebidasMes, saldos] = await Promise.all([
       servico(`/rest/v1/pedidos?select=estado,valor_total${await filtroAutor(eu)}&limit=10000`),
       servico(`/rest/v1/parcelas?estado=eq.aberta&select=vencimento,valor,pedido:pedidos!inner(estado,criado_por)${doPedido}&limit=10000`),
-      servico(`/rest/v1/notas_fiscais?emitida_em=gte.${mes}-01&select=valor,pedido:pedidos!inner(criado_por)${doPedido}&limit=10000`),
-      servico(`/rest/v1/parcelas?estado=eq.recebida&recebido_em=gte.${mes}-01&select=valor_recebido,pedido:pedidos!inner(criado_por)${doPedido}&limit=10000`),
-      servico("/rest/v1/estoque_saldos?select=fisico,reservado,custo_medio&limit=10000"),
+      servico(`/rest/v1/notas_fiscais?emitida_em=gte.${mes}-01&emitida_em=lte.${fimMes}&select=valor,pedido:pedidos!inner(criado_por)${doPedido}&limit=10000`),
+      servico(`/rest/v1/parcelas?estado=eq.recebida&recebido_em=gte.${mes}-01&recebido_em=lte.${fimMes}&select=valor_recebido,pedido:pedidos!inner(criado_por)${doPedido}&limit=10000`),
+      servico(`/rest/v1/${viewSaldos(ehTeste(eu))}?select=fisico,reservado,custo_medio&limit=10000`),
     ]);
     const porEstado: Record<string, { quantidade: number; valor: number }> = {};
     for (const p of pedidos) { const e = (porEstado[p.estado] ??= { quantidade: 0, valor: 0 }); e.quantidade++; e.valor += num(p.valor_total); }
@@ -269,21 +276,30 @@ export async function rotearFluxo(req: Request, partes: string[], eu: Membro) {
       : await servico(`${base}&and=(${[...palavras.map((w) => `busca_norm.ilike.*${encodeURIComponent(w)}*`), ...(semRobo ? [semRobo] : [])].join(",")})${resto}`).catch(() => servico(base + antigo + soReal + resto));
     const itens = prods.map((p: Record<string, any>) => ({ zoho_id: chaveDeEstoque(p), codigo: p.codigo, nome: p.nome, marca: p.marca ?? null, sku: p.modelo, unidade: p.unidade, compra: p.custo_ultimo, venda: p.preco_venda }));
     const ids = itens.map((i: { zoho_id: string }) => i.zoho_id);
-    const saldos = ids.length ? await servico(`/rest/v1/estoque_saldos?item_id=in.(${ids.map((x: string) => `"${x}"`).join(",")})&select=*`) : [];
+    const saldos = ids.length ? await servico(`/rest/v1/${viewSaldos(ehTeste(eu))}?item_id=in.(${ids.map((x: string) => `"${x}"`).join(",")})&select=*`) : [];
     const s = new Map(saldos.map((x: { item_id: string }) => [x.item_id, x]));
     return { pagina, itens: itens.map((i: Record<string, any>) => ({ ...i, saldo: s.get(i.zoho_id) ?? null })) };
+  }
+  if (!post && a === "estoque" && b === "modelo") {
+    // modelo da planilha do inventario inicial (a tela gera o CSV): todos os produtos fisicos do catalogo com o codigo PRD
+    exigir(eu, OPERACAO);
+    const idsR = ehTeste(eu) ? [] : await idsTeste();
+    const soReal = idsR.length ? `&or=(criado_por.is.null,criado_por.not.in.(${idsR.join(",")}))` : "";
+    const prods = await servico(`/rest/v1/produtos?tipo=eq.produto&situacao=in.(ativo,revisar)${soReal}&select=codigo,nome,marca,modelo,custo_ultimo&order=codigo&limit=5000`);
+    return { itens: prods.map((p: Record<string, any>) => ({ codigo: p.codigo, nome: p.nome, marca: p.marca ?? null, modelo: p.modelo ?? null, custo: p.custo_ultimo ?? null })) };
   }
   if (!post && a === "estoque" && b) {
     exigir(eu, VER);
     if (!ZID_RE.test(b)) throw new HttpError(400, "item inválido");
-    const [itens, movimentos, [saldo]] = await Promise.all([
-      itensPorChave([b]),
-      servico(`/rest/v1/estoque_movimentos?item_id=eq.${encodeURIComponent(b)}${await movimentosDoMundo(eu)}&select=id,tipo,quantidade,custo_unit,observacao,criado_em,pedido:pedidos(numero)&order=id.desc&limit=200`),
-      servico(`/rest/v1/estoque_saldos?item_id=eq.${encodeURIComponent(b)}&select=*`),
-    ]);
-    const item = itens.get(b);
+    const item = (await itensPorChave([b])).get(b);
     if (!item) throw new HttpError(404, "item não encontrado no catálogo");
-    return { item: { id: item.id, codigo: item.codigo, nome: item.nome, sku: item.sku, unidade: item.unidade, compra: item.compra, venda: item.venda }, saldo: saldo ?? null, movimentos };
+    // ficha pelo codigo PRD de um produto ligado ao Zoho: movimentos e saldo pela chave canonica (a que pedidos e compras usam)
+    const k = encodeURIComponent(item.chave);
+    const [movimentos, [saldo]] = await Promise.all([
+      servico(`/rest/v1/estoque_movimentos?item_id=eq.${k}${await movimentosDoMundo(eu)}&select=id,tipo,quantidade,custo_unit,observacao,criado_em,pedido:pedidos(numero)&order=id.desc&limit=200`),
+      servico(`/rest/v1/${viewSaldos(ehTeste(eu))}?item_id=eq.${k}&select=*`),
+    ]);
+    return { item: { id: item.chave, codigo: item.codigo, nome: item.nome, sku: item.sku, unidade: item.unidade, compra: item.compra, venda: item.venda }, saldo: saldo ?? null, movimentos };
   }
 
   // ---------------------------------------------------------------- escrita
@@ -338,9 +354,20 @@ export async function rotearFluxo(req: Request, partes: string[], eu: Membro) {
     if (!itens.length || itens.length > 300) throw new HttpError(400, "o pedido precisa de 1 a 300 itens");
     const oid = texto(n.orcamento_zoho_id, 40);
     if (oid && !ZID_RE.test(oid)) throw new HttpError(400, "orçamento inválido");
+    // preco de tabela da negociacao (as linhas lancadas a mao vem sem preco): o desconto e tabela - negociado
+    const tabelaBruta = n.tabela ?? n.resumo?.tabela ?? null;
+    if (tabelaBruta !== null && tabelaBruta !== "" && !MONEY_RE.test(String(tabelaBruta))) throw new HttpError(400, "preço de tabela inválido");
+    const somaItens = Math.round(itens.reduce((t: number, i: Record<string, any>) => t + num(i.quantidade) * num(i.preco_unit), 0) * 100) / 100;
+    const tabelaInf = tabelaBruta !== null && tabelaBruta !== "" ? num(tabelaBruta) : null;
+    if (tabelaInf !== null && tabelaInf + 0.005 < num(n.valor_total)) throw new HttpError(400, "o preço de tabela não pode ser menor que o preço negociado");
+    if (tabelaInf === null && somaItens + 0.005 < num(n.valor_total)) throw new HttpError(400, "informe o preço de tabela (os itens sem preço não mostram o desconto concedido)");
+    const tabela = Math.max(somaItens, tabelaInf ?? 0);
     // alcada da Politica V1 conferida aqui (nao no "resumo" que a tela manda): fora da alcada comercial, so a direcao fecha
     if (eu.papel !== "direcao") {
-      const conf = alcadaServidor(itens, num(n.valor_total), await parametrosPolitica(texto(n.canal, 120)));
+      // custo conferido com o catalogo (o custo digitado na negociacao nao vale sozinho)
+      // canal: sem canal conta o mais caro; RT, comissao e custos adicionais em % informados nunca baixam o % sobre o preco
+      const params = await parametrosPolitica(texto(n.canal, 120), { rt_pct: n.rt_pct ?? null, comissao_pct: n.comissao_pct ?? null, extras_pct: n.extras_pct ?? null });
+      const conf = await alcadaConferida(itens, num(n.valor_total), params, { tabela });
       if (conf.precisa_direcao) throw new HttpError(403, `Pela Política V1 este fechamento precisa da direção (alçada: ${String(conf.alcada).toLowerCase()}). Salve como orçamento do VEOS e peça a aprovação na ficha, ou peça a um diretor para fechar.`);
     }
     const resumo = n.resumo && typeof n.resumo === "object" ? JSON.stringify(n.resumo).slice(0, 1500) : "";
@@ -384,13 +411,14 @@ export async function rotearFluxo(req: Request, partes: string[], eu: Membro) {
   if (post && a === "pedidos" && b && c === "anexos") {
     exigir(eu, VER);
     if (!UUID_RE.test(b)) throw new HttpError(400, "pedido inválido");
+    // pedido do outro mundo (robo x real) nao existe para quem anexa (conferido antes de qualquer outra validacao)
+    const [ped] = await servico(`/rest/v1/pedidos?id=eq.${b}&select=id,criado_por`);
+    if (!ped || !(await visivel(eu, ped.criado_por))) throw new HttpError(404, "pedido inexistente");
     const tipo = ["orcamento", "proposta", "contrato", "aceite", "outro"].includes(String(corpo.tipo)) ? String(corpo.tipo) : "outro";
     const nome = texto(corpo.nome, 200);
     const tamanho = num(corpo.tamanho);
     if (!nome || !/\.pdf$/i.test(nome)) throw new HttpError(400, "envie um arquivo PDF");
     if (!(tamanho > 0 && tamanho <= 16 * 1024 * 1024)) throw new HttpError(400, "o PDF deve ter até 16 MB");
-    const [ped] = await servico(`/rest/v1/pedidos?id=eq.${b}&select=id`);
-    if (!ped) throw new HttpError(404, "pedido inexistente");
     if (corpo.confirmar === true) {
       // depois do envio: confere que o arquivo existe e registra
       const caminho = String(corpo.caminho ?? "");
@@ -408,8 +436,9 @@ export async function rotearFluxo(req: Request, partes: string[], eu: Membro) {
   if (post && a === "anexos" && b && c === "link") {
     exigir(eu, VER);
     if (!UUID_RE.test(b)) throw new HttpError(400, "anexo inválido");
-    const [x] = await servico(`/rest/v1/pedido_anexos?id=eq.${b}&select=caminho,nome`);
-    if (!x) throw new HttpError(404, "anexo inexistente");
+    const [x] = await servico(`/rest/v1/pedido_anexos?id=eq.${b}&select=caminho,nome,pedido:pedidos(criado_por)`);
+    // anexo de pedido do outro mundo (robo x real) nao abre
+    if (!x || !x.pedido || !(await visivel(eu, x.pedido.criado_por))) throw new HttpError(404, "anexo inexistente");
     const s = await storage(`/object/sign/anexos/${x.caminho}`, { expiresIn: 300 });
     return { url: `${URL_BASE}/storage/v1${s.signedURL}`, nome: x.nome };
   }
@@ -427,7 +456,7 @@ export async function rotearFluxo(req: Request, partes: string[], eu: Membro) {
       const lista = Array.isArray(corpo.parcelas) ? corpo.parcelas : [];
       if (!lista.length || lista.length > 60) throw new HttpError(400, "informe de 1 a 60 parcelas");
       const parcelas = lista.map((x: Record<string, unknown>, i: number) => {
-        if (!DATA_RE.test(String(x.vencimento))) throw new HttpError(400, `parcela ${i + 1}: vencimento inválido`);
+        if (!dataReal(String(x.vencimento))) throw new HttpError(400, `parcela ${i + 1}: vencimento inválido`);
         if (!MONEY_RE.test(String(x.valor)) || num(x.valor) <= 0) throw new HttpError(400, `parcela ${i + 1}: valor inválido`);
         return { vencimento: x.vencimento, valor: x.valor, descricao: texto(x.descricao, 120) };
       });
@@ -442,7 +471,7 @@ export async function rotearFluxo(req: Request, partes: string[], eu: Membro) {
       r = await servico("/rest/v1/rpc/pedido_vincular_projeto", { method: "POST", body: JSON.stringify({ p_pedido: b, p_projeto: proj, p_usuario: eu.user_id }) });
     } else if (c === "horas") {
       exigir(eu, OPERACAO);
-      if (!DATA_RE.test(String(corpo.data))) throw new HttpError(400, "data inválida");
+      if (!dataReal(String(corpo.data))) throw new HttpError(400, "data inválida");
       if (!/^-?\d{1,2}(\.\d{1,2})?$/.test(String(corpo.horas)) || num(corpo.horas) === 0 || Math.abs(num(corpo.horas)) > 24) throw new HttpError(400, "horas inválidas (até 24 por lançamento)");
       if (corpo.custo_hora !== undefined && corpo.custo_hora !== null && corpo.custo_hora !== "" && !MONEY_RE.test(String(corpo.custo_hora))) throw new HttpError(400, "custo/hora inválido");
       const pessoa = texto(corpo.pessoa, 120);
@@ -455,8 +484,8 @@ export async function rotearFluxo(req: Request, partes: string[], eu: Membro) {
       return await registrarAprendizadoMargem(b, eu);
     } else if (c === "aceite") {
       exigir(eu, OPERACAO);
-      if (!DATA_RE.test(String(corpo.data))) throw new HttpError(400, "data do aceite inválida");
-      if (corpo.garantia_ate && !DATA_RE.test(String(corpo.garantia_ate))) throw new HttpError(400, "data de fim da garantia inválida");
+      if (!dataReal(String(corpo.data))) throw new HttpError(400, "data do aceite inválida");
+      if (corpo.garantia_ate && !dataReal(String(corpo.garantia_ate))) throw new HttpError(400, "data de fim da garantia inválida");
       r = await servico("/rest/v1/rpc/pedido_aceite", { method: "POST", body: JSON.stringify({ p_pedido: b, p_data: corpo.data, p_garantia_ate: corpo.garantia_ate || null, p_usuario: eu.user_id }) });
     } else if (c === "entregar") {
       exigir(eu, OPERACAO);
@@ -470,7 +499,7 @@ export async function rotearFluxo(req: Request, partes: string[], eu: Membro) {
       exigir(eu, FINANCEIRO);
       if (!["NF-e", "NFS-e"].includes(String(corpo.tipo))) throw new HttpError(400, "tipo de nota: NF-e ou NFS-e");
       if (!/^[0-9A-Za-z./-]{1,30}$/.test(String(corpo.numero ?? ""))) throw new HttpError(400, "número da nota inválido");
-      if (!DATA_RE.test(String(corpo.emitida_em))) throw new HttpError(400, "data de emissão inválida");
+      if (!dataReal(String(corpo.emitida_em))) throw new HttpError(400, "data de emissão inválida");
       if (!MONEY_RE.test(String(corpo.valor)) || num(corpo.valor) <= 0) throw new HttpError(400, "valor da nota inválido");
       const chaveAcesso = texto(corpo.chave_acesso, 60)?.replace(/\D/g, "") ?? null;
       if (chaveAcesso && chaveAcesso.length !== 44) throw new HttpError(400, "chave de acesso deve ter 44 dígitos");
@@ -481,12 +510,24 @@ export async function rotearFluxo(req: Request, partes: string[], eu: Membro) {
     await vigiar();
     return { resultado: r, ...(await pedidoCompleto(b)) };
   }
-  if (post && a === "parcelas" && b && c === "receber") {
+  if (post && a === "parcelas" && b && (c === "receber" || c === "estorno")) {
     exigir(eu, FINANCEIRO);
     if (!UUID_RE.test(b)) throw new HttpError(400, "parcela inválida");
-    if (!DATA_RE.test(String(corpo.data))) throw new HttpError(400, "data do recebimento inválida");
+    // parcela de pedido do outro mundo (robo x real) nao existe para quem pede
+    const [dono] = await servico(`/rest/v1/parcelas?id=eq.${b}&select=pedido:pedidos(criado_por)`);
+    if (!dono?.pedido || !(await visivel(eu, dono.pedido.criado_por))) throw new HttpError(404, "parcela inexistente");
+    if (c === "estorno") {
+      // estorno do recebimento (digitado errado, cheque devolvido...): reabre a parcela, desfaz a conciliacao e fica no historico
+      const motivo = texto(corpo.motivo, 500);
+      if (!motivo) throw new HttpError(400, "informe o motivo do estorno");
+      const r = await servico("/rest/v1/rpc/parcela_estornar", { method: "POST", body: JSON.stringify({ p_parcela: b, p_usuario: eu.user_id, p_motivo: motivo }) });
+      await vigiar();
+      return r;
+    }
+    if (!dataReal(String(corpo.data))) throw new HttpError(400, "data do recebimento inválida");
+    if (String(corpo.data) > hojeSP()) throw new HttpError(400, "a data do recebimento não pode ser no futuro");
     if (!MONEY_RE.test(String(corpo.valor)) || num(corpo.valor) <= 0) throw new HttpError(400, "valor recebido inválido");
-    const r = await servico("/rest/v1/rpc/parcela_receber", { method: "POST", body: JSON.stringify({ p_parcela: b, p_data: corpo.data, p_valor: corpo.valor, p_usuario: eu.user_id }) });
+    const r = await servico("/rest/v1/rpc/parcela_receber", { method: "POST", body: JSON.stringify({ p_parcela: b, p_data: corpo.data, p_valor: corpo.valor, p_usuario: eu.user_id, ...modoBaixa(corpo) }) });
     await vigiar();
     // ultima parcela concluiu o pedido: margem orcada x realizada vira aprendizado (hipotese) na Biblioteca
     const [x] = await servico(`/rest/v1/parcelas?id=eq.${b}&select=pedido:pedidos(id,estado)`);
@@ -504,9 +545,13 @@ export async function rotearFluxo(req: Request, partes: string[], eu: Membro) {
     const hoje = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
     const motivo = texto(corpo.motivo, 200) ?? `Inventário inicial ${hoje.slice(5, 7)}/${hoje.slice(0, 4)}`;
     const linhas = lista.map((x, i) => {
-      const ref = texto(x.item_id, 40) ?? texto(x.codigo, 40);
+      const bruto = texto(x.item_id, 40) ?? texto(x.codigo, 40);
+      // codigo do VEOS digitado em minusculas na planilha (prd-0001) vale como PRD-0001
+      const ref = bruto && /^[a-z]{2,5}-/i.test(bruto) ? bruto.toUpperCase() : bruto;
       if (!ref || !ZID_RE.test(ref)) throw new HttpError(400, `linha ${i + 1}: código inválido`);
       const quantidade = String(x.quantidade ?? "").trim();
+      // "1.500" e milhar no padrao brasileiro: ambiguo (1500 ou 1,5?) numa planilha de inventario; pede o numero sem ponto
+      if (/^\d{1,3}(\.\d{3})+$/.test(quantidade)) throw new HttpError(400, `linha ${i + 1} (${ref}): quantidade "${quantidade}" ambígua; envie 1500 (mil e quinhentos) ou 1.5 (um e meio)`);
       if (!QTD_RE.test(quantidade) || num(quantidade) <= 0) throw new HttpError(400, `linha ${i + 1} (${ref}): quantidade inválida (positiva, até 3 casas)`);
       const custo = x.custo === undefined || x.custo === null || String(x.custo).trim() === "" ? null : String(x.custo).trim();
       if (custo !== null && !MONEY_RE.test(custo)) throw new HttpError(400, `linha ${i + 1} (${ref}): custo inválido (use 123.45)`);
@@ -514,30 +559,31 @@ export async function rotearFluxo(req: Request, partes: string[], eu: Membro) {
     });
     // codigo do VEOS (PRD-xxxx) -> chave de estoque do produto (item do Zoho ligado ou o proprio codigo); o resto e id do item
     const refs = [...new Set(linhas.map((l) => l.ref))];
-    const prods = await servico(`/rest/v1/produtos?codigo=in.(${refs.map((x) => `"${x}"`).join(",")})&situacao=neq.excluido&select=codigo,zoho_item_id`);
-    const porCodigo = new Map(prods.map((p: { codigo: string; zoho_item_id: string | null }) => [p.codigo, chaveDeEstoque(p)]));
+    const prods = await servico(`/rest/v1/produtos?codigo=in.(${refs.map((x) => `"${x}"`).join(",")})&situacao=neq.excluido&select=codigo,zoho_item_id,criado_por`);
+    // produto cadastrado por robo de teste nao entra no inventario real (a mesma regra de GET /produtos)
+    const robos = ehTeste(eu) ? [] : await idsTeste();
+    const deRobo = new Set(prods.filter((p: { criado_por: string | null }) => p.criado_por && robos.includes(p.criado_por)).map((p: { codigo: string }) => p.codigo));
+    const porCodigo = new Map(prods.filter((p: { codigo: string }) => !deRobo.has(p.codigo)).map((p: { codigo: string; zoho_item_id: string | null }) => [p.codigo, chaveDeEstoque(p)]));
     const chaves = linhas.map((l) => String(porCodigo.get(l.ref) ?? l.ref));
     const existentes = await itensPorChave(chaves);
-    const faltam = linhas.filter((_, i) => !existentes.has(chaves[i])).map((l) => l.ref);
+    const faltam = linhas.filter((l, i) => deRobo.has(l.ref) || !existentes.has(chaves[i])).map((l) => l.ref);
     if (faltam.length) throw new HttpError(400, `não estão no catálogo: ${[...new Set(faltam)].slice(0, 20).join(", ")}${faltam.length > 20 ? "…" : ""}`);
     const movimentos = linhas.map((l, i) => ({ item_id: chaves[i], tipo: "ajuste", quantidade: l.quantidade, custo_unit: l.custo, observacao: motivo, usuario: eu.user_id, chave: `${eu.user_id}:${chave}:${i}` }));
     await servico("/rest/v1/estoque_movimentos?on_conflict=chave", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates" }, body: JSON.stringify(movimentos) });
-    // entrada de saldo completa sozinha as reservas dos pedidos confirmados que esperavam estes itens
+    // entrada de saldo completa sozinha as reservas dos pedidos confirmados (do mesmo mundo: robo x real) que esperavam estes itens
     const lancados = new Set(chaves);
-    const faltas = (await servico("/rest/v1/rpc/fluxo_faltas", { method: "POST", body: "{}" })).filter((f: { item_id: string }) => lancados.has(f.item_id));
-    const completados: string[] = [];
-    for (const pid of [...new Set(faltas.map((f: { pedido_id: string }) => f.pedido_id))] as string[]) {
-      await servico("/rest/v1/rpc/pedido_reservar", { method: "POST", body: JSON.stringify({ p_pedido: pid, p_usuario: eu.user_id }) });
-      completados.push(faltas.find((f: { pedido_id: string; numero: string }) => f.pedido_id === pid).numero);
-    }
+    const completados = await completarReservas([...lancados], eu);
     await vigiar();
     return { ok: true, linhas: movimentos.length, itens: lancados.size, motivo, reservas_completadas: completados };
   }
   if (post && a === "estoque" && !b) {
     exigir(eu, OPERACAO);
-    const item = texto(corpo.item_id, 40);
-    if (!item || !ZID_RE.test(item)) throw new HttpError(400, "item inválido");
-    if (!(await itensPorChave([item])).has(item)) throw new HttpError(404, "item não está no catálogo");
+    const ref = texto(corpo.item_id, 40);
+    if (!ref || !ZID_RE.test(ref)) throw new HttpError(400, "item inválido");
+    const cat = (await itensPorChave([ref])).get(ref);
+    if (!cat) throw new HttpError(404, "item não está no catálogo");
+    // codigo PRD de produto ligado ao Zoho -> chave canonica (o item do Zoho), a mesma que pedidos reservam
+    const item = cat.chave;
     if (!["entrada", "ajuste"].includes(String(corpo.tipo))) throw new HttpError(400, "tipo: entrada ou ajuste");
     if (!QTD_RE.test(String(corpo.quantidade)) || num(corpo.quantidade) === 0) throw new HttpError(400, "quantidade inválida");
     if (corpo.tipo === "entrada" && num(corpo.quantidade) < 0) throw new HttpError(400, "entrada deve ser positiva (use ajuste para corrigir)");
@@ -545,20 +591,14 @@ export async function rotearFluxo(req: Request, partes: string[], eu: Membro) {
     const obs = texto(corpo.observacao, 300);
     if (corpo.tipo === "ajuste" && !obs) throw new HttpError(400, "ajuste exige o motivo na observação");
     if (corpo.tipo === "ajuste" && num(corpo.quantidade) < 0) {
-      const [s] = await servico("/rest/v1/rpc/saldo_item", { method: "POST", body: JSON.stringify({ p_item: item }) });
+      // saldo do mundo de quem lanca (o movimento sera desse mundo)
+      const [s] = await servico("/rest/v1/rpc/saldo_item", { method: "POST", body: JSON.stringify({ p_item: item, p_teste: ehTeste(eu) }) });
       if (num(s?.fisico) + num(corpo.quantidade) < num(s?.reservado)) throw new HttpError(400, "o ajuste deixaria o físico abaixo do reservado para pedidos");
     }
     await servico("/rest/v1/estoque_movimentos?on_conflict=chave", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates" }, body: JSON.stringify({
       item_id: item, tipo: corpo.tipo, quantidade: corpo.quantidade, custo_unit: corpo.custo_unit || null, observacao: obs, usuario: eu.user_id, chave: `${eu.user_id}:${chave}` }) });
-    // sistema vivo: entrada completa sozinha as reservas dos pedidos confirmados que esperavam este item
-    const completados: string[] = [];
-    if (num(corpo.quantidade) > 0) {
-      const faltas = (await servico("/rest/v1/rpc/fluxo_faltas", { method: "POST", body: "{}" })).filter((f: { item_id: string }) => f.item_id === item);
-      for (const f of faltas) {
-        await servico("/rest/v1/rpc/pedido_reservar", { method: "POST", body: JSON.stringify({ p_pedido: f.pedido_id, p_usuario: eu.user_id }) });
-        completados.push(f.numero);
-      }
-    }
+    // sistema vivo: entrada completa sozinha as reservas dos pedidos confirmados (do mesmo mundo) que esperavam este item
+    const completados = num(corpo.quantidade) > 0 ? await completarReservas([item], eu) : [];
     await vigiar();
     return { ok: true, reservas_completadas: completados };
   }

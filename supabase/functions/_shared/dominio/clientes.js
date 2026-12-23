@@ -7,7 +7,7 @@
 export const ORIGENS = [
   ["indicacao_arquiteto", "Indicação de arquiteto"], ["indicacao_designer", "Indicação de designer"], ["indicacao_construtora", "Indicação de construtora"],
   ["indicacao_cliente", "Indicação de cliente"], ["cliente_antigo_reativacao", "Cliente antigo (reativação)"], ["prospeccao_ativa", "Prospecção ativa"],
-  ["site", "Site"], ["instagram", "Instagram"], ["google", "Google (perfil da empresa)"], ["whatsapp", "WhatsApp"], ["showroom_evento", "Showroom ou evento"], ["outro", "Outro"],
+  ["site", "Site"], ["instagram", "Instagram"], ["google", "Google (perfil da empresa)"], ["whatsapp", "WhatsApp"], ["telefone", "Telefone (ligou)"], ["showroom_evento", "Showroom ou evento"], ["outro", "Outro"],
 ];
 export const TIPOS_IMOVEL = [
   ["casa_alto_padrao", "Casa alto padrão"], ["apartamento_alto_padrao", "Apartamento alto padrão"], ["casa_campo_praia", "Casa de campo/praia"],

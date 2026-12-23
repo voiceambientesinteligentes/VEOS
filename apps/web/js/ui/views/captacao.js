@@ -12,7 +12,7 @@
 import { api } from "../../data/api.js";
 import { FASES_OBRA, ORIGENS, TIPOS_IMOVEL } from "../../domain/clientes.js";
 import { formatDate } from "../../domain/format.js";
-import { gerarCalendario, registroConteudo, ROTINA_INSTAGRAM, rotuloFormato, rotuloPilar, textoPost } from "../../domain/conteudo.js";
+import { gerarCalendario, registroConteudo, ROTINA_INSTAGRAM, rotuloFormato, rotuloPilar, textoPost, vazamentosDoConteudo } from "../../domain/conteudo.js";
 import { MODELOS_ARQUITETO, modeloPreenchido } from "../../domain/modelos_arquitetos.js";
 import { montarEmail } from "../../domain/email_visual.js";
 import { linkWhatsapp, MODELOS_WHATSAPP, whatsPreenchido } from "../../domain/modelos_whatsapp.js";
@@ -32,13 +32,22 @@ const hoje = () => new Date().toISOString().slice(0, 10);
 const avisoCusto = (texto) => { const v = vazamentosDeCusto(texto); return v.length ? h("p", { class: "notice notice-warn", role: "alert" }, avisoVazamento(v)) : null; };
 
 // ---------------------------------------------------------------- contato rapido
+/** Telefone so com digitos e sem o 55 do pais, para comparar "(47) 99999-0000" com "5547999990000". */
+export const telefoneComparavel = (v) => { const d = String(v ?? "").replace(/\D/g, ""); return d.length >= 12 && d.startsWith("55") ? d.slice(2) : d; };
+/** Mesmo telefone? (com DDD; numero antigo de 8 digitos casa com o de 9 digitos pelo final) */
+export function mesmoTelefone(a, b) {
+  const x = telefoneComparavel(a), y = telefoneComparavel(b);
+  if (x.length < 10 || y.length < 10) return false;
+  return x === y || (x.slice(0, 2) === y.slice(0, 2) && x.slice(-8) === y.slice(-8));
+}
+
 export async function telaContatoRapido(root, eu = null) {
   const recepcao = eu?.papel === "secretaria"; // a recepcao registra e passa adiante: sem orcar nem abrir o funil
   const inp = (id, attrs = {}) => h("input", { class: "input", id, type: "text", autocomplete: "off", ...attrs });
   const nome = inp("ct-nome", { placeholder: "Nome da pessoa" });
   const tel = inp("ct-tel", { inputmode: "tel", placeholder: "(47) 99999-9999" });
   const email = inp("ct-email", { type: "email", placeholder: "opcional" });
-  const origem = h("select", { class: "select", id: "ct-origem" }, opc(ORIGENS.filter(([v]) => !["google", "whatsapp"].includes(v)), "indicacao_arquiteto"));
+  const origem = h("select", { class: "select", id: "ct-origem" }, opc(ORIGENS, "indicacao_arquiteto"));
   const imovel = h("select", { class: "select", id: "ct-imovel" }, opc(TIPOS_IMOVEL, "casa_alto_padrao"));
   const fase = h("select", { class: "select", id: "ct-fase" }, opc(FASES_OBRA, "", "Não sei ainda"));
   const cidade = inp("ct-cidade", { placeholder: "Cidade da obra" });
@@ -47,6 +56,21 @@ export async function telaContatoRapido(root, eu = null) {
   const erro = h("div", { role: "alert" });
   const resultado = h("div", { class: "stack-s", "aria-live": "polite" });
   const botao = h("button", { class: "btn btn-primary", type: "submit" }, "Registrar contato");
+  // telefone repetido (V37): o aviso vale para o numero conferido; trocou o numero, confere de novo
+  let confirmadoPara = null;
+  tel.addEventListener("input", () => { if (confirmadoPara && telefoneComparavel(tel.value) !== confirmadoPara) { confirmadoPara = null; botao.textContent = "Registrar contato"; } });
+  async function jaCadastrados(digitos) {
+    if (digitos.length < 10) return [];
+    const fim = digitos.slice(-4); // a busca do servidor acha pelo trecho; a comparacao e feita aqui com o numero inteiro
+    const [cli, leads] = await Promise.all([
+      api.clientes(fim).then((r) => r.clientes ?? []).catch(() => []),
+      api.setorFiltrado("vendas", { tipo: "lead", busca: fim }).then((r) => r.registros ?? []).catch(() => []),
+    ]);
+    return [
+      ...cli.filter((c) => mesmoTelefone(c.telefone, digitos)).map((c) => ({ texto: `Cliente ${c.codigo ? `${c.codigo} · ` : ""}${c.nome}`, href: recepcao ? null : `#/clientes/${c.id}` })),
+      ...leads.filter((l) => mesmoTelefone(l.dados?.telefone, digitos)).map((l) => ({ texto: `Lead ${l.titulo} (${l.estado})`, href: recepcao ? null : "#/funil?aba=leads" })),
+    ].slice(0, 5);
+  }
   const form = h("form", { class: "stack-s", novalidate: true },
     h("div", { class: "form-grid" }, field("ct-nome", "Nome *", nome), field("ct-tel", "Telefone / WhatsApp *", tel), field("ct-origem", "Como chegou *", origem), field("ct-imovel", "Tipo de imóvel *", imovel),
       field("ct-fase", "Fase da obra", fase), field("ct-cidade", "Cidade", cidade), field("ct-email", "E-mail", email), field("ct-parceiro", "Quem indicou", parceiro)),
@@ -66,6 +90,18 @@ export async function telaContatoRapido(root, eu = null) {
     if (parceiro.value.trim()) dados.parceiro_indicador = parceiro.value.trim();
     botao.disabled = true;
     try {
+      // mesmo telefone ja cadastrado (cliente ou lead): avisa antes e so grava no segundo clique
+      const digitos = telefoneComparavel(tel.value);
+      if (confirmadoPara !== digitos) {
+        const ja = await jaCadastrados(digitos);
+        if (ja.length) {
+          confirmadoPara = digitos;
+          botao.textContent = "Registrar mesmo assim";
+          return erro.append(h("div", { class: "notice notice-warn" }, h("p", null, "Este telefone já está no VEOS:"),
+            h("ul", { class: "list-plain" }, ja.map((x) => h("li", null, x.href ? h("a", { href: x.href }, x.texto) : x.texto))),
+            h("p", { class: "field-hint" }, recepcao ? "Avise o Comercial em vez de registrar de novo. Se for outra pessoa, clique em “Registrar mesmo assim”." : "Abra o cadastro existente. Se for outra pessoa, clique em “Registrar mesmo assim”.")));
+        }
+      }
       const r = await api.criarRegistro({ setor: "vendas", tipo: "lead", titulo: `${nome.value.trim()}${cidade.value.trim() ? ` · ${cidade.value.trim()}` : ""}`.slice(0, 200), estado: "novo", responsavel: "sdr", dados });
       const virarCliente = h("button", { class: "btn btn-primary", type: "button" }, "Já é projeto: cadastrar como cliente e orçar");
       virarCliente.addEventListener("click", async () => {
@@ -80,14 +116,19 @@ export async function telaContatoRapido(root, eu = null) {
         recepcao ? h("p", { class: "field-hint" }, "O Comercial recebe o lead e a tarefa de retorno no Radar.")
           : h("div", { class: "row" }, virarCliente, h("a", { class: "btn btn-ghost", href: "#/mensagens" }, "Caixa de saída"), h("a", { class: "btn btn-ghost", href: "#/funil?aba=leads" }, "Ver no funil")));
       form.reset();
+      confirmadoPara = null;
+      botao.textContent = "Registrar contato";
       origem.value = dados.origem;
     } catch (e) { erro.append(errorNotice(e.message)); } finally { botao.disabled = false; }
   });
   root.append(panel({ title: "Contato rápido", subtitle: "Chegou alguém pelo Instagram, WhatsApp, site ou indicação? Registre aqui em 30 segundos. O VEOS cria a tarefa de responder em 1 hora e prepara a mensagem." }, form, resultado),
-    panel({ title: "Depois de registrar", subtitle: "Roteiro do primeiro contato (cadência \"lead novo\")" }, h("ol", { class: "stack-s" },
-      h("li", null, "Responder em até 1 hora: agradecer, perguntar cidade e fase da obra, oferecer a visita técnica."),
-      h("li", null, "Se for projeto de verdade: cadastrar como cliente e montar o orçamento (botão que aparece após registrar)."),
-      h("li", null, "Se não for perfil (avulso, fora da região): marcar o lead como desqualificado com o motivo — isso ensina quais canais trazem cliente bom."))));
+    // a recepcao registra e passa adiante (nao orca nem desqualifica): o roteiro dela e so avisar o Comercial
+    panel({ title: "Depois de registrar", subtitle: "Roteiro do primeiro contato (cadência \"lead novo\")" }, recepcao
+      ? h("ol", { class: "stack-s" }, h("li", null, "Avise o Comercial; a tarefa de retorno em 1 hora já está no Radar dele."))
+      : h("ol", { class: "stack-s" },
+        h("li", null, "Responder em até 1 hora: agradecer, perguntar cidade e fase da obra, oferecer a visita técnica."),
+        h("li", null, "Se for projeto de verdade: cadastrar como cliente e montar o orçamento (botão que aparece após registrar)."),
+        h("li", null, "Se não for perfil (avulso, fora da região): marcar o lead como desqualificado com o motivo — isso ensina quais canais trazem cliente bom."))));
   nome.focus();
 }
 
@@ -192,7 +233,7 @@ async function produtosDoCalendario() {
   const nomes = new Map();
   if (typeof api.produtosVitrine === "function") {
     const respostas = await Promise.allSettled(BUSCAS_VITRINE.map((b) => api.produtosVitrine(b)));
-    for (const r of respostas) if (r.status === "fulfilled") for (const p of r.value?.produtos ?? []) if (p.tem_foto && !nomes.has(p.codigo)) nomes.set(p.codigo, { nome: p.nome_no_email || p.nome });
+    for (const r of respostas) if (r.status === "fulfilled") for (const p of r.value?.produtos ?? []) if (p.tem_foto && !nomes.has(p.codigo)) nomes.set(p.codigo, { nome: p.nome_no_email || p.nome, codigo: p.codigo });
     if (nomes.size) return { produtos: [...nomes.values()].slice(0, 30), aviso: null };
   }
   try {
@@ -227,20 +268,28 @@ export async function telaConteudo(root) {
     deslocamento += 3;
     const todos = h("button", { class: "btn btn-primary", type: "button" }, `Levar os ${posts.length} posts ao Marketing`);
     const status = h("p", { class: "field-hint", "aria-live": "polite" });
+    // legenda, roteiro e produto vao para o registro; custo, margem ou preco de compra no texto barram (o servidor confere de novo)
+    const levar = (p) => {
+      const r = registroConteudo(p);
+      const v = vazamentosDoConteudo(r);
+      if (v.length) throw new Error(avisoVazamento(v));
+      return api.criarRegistro(r);
+    };
     todos.addEventListener("click", async () => {
       todos.disabled = true;
       let ok = 0;
-      for (const p of posts) { try { await api.criarRegistro(registroConteudo(p)); ok += 1; status.textContent = `${ok} de ${posts.length} criados…`; } catch (e) { status.textContent = `Parou no ${ok + 1}º: ${e.message}`; break; } }
+      for (const p of posts) { try { await levar(p); ok += 1; status.textContent = `${ok} de ${posts.length} criados…`; } catch (e) { status.textContent = `Parou no ${ok + 1}º: ${e.message}`; break; } }
       if (ok === posts.length) status.textContent = `${ok} conteúdos criados no Marketing (estado: ideia).`;
       await desenharExistentes();
     });
     clear(saida).append(h("div", { class: "row" }, todos, h("span", { class: "field-hint" }, "Ou leve um por um. Gerar de novo traz outras pautas."), status),
       ...posts.map((p) => {
         const um = h("button", { class: "btn btn-ghost btn-mini", type: "button" }, "Levar ao Marketing");
-        um.addEventListener("click", async () => { um.disabled = true; try { await api.criarRegistro(registroConteudo(p)); um.textContent = "No Marketing ✓"; await desenharExistentes(); } catch (e) { um.disabled = false; um.after(errorNotice(e.message)); } });
+        um.addEventListener("click", async () => { um.disabled = true; try { await levar(p); um.textContent = "No Marketing ✓"; await desenharExistentes(); } catch (e) { um.disabled = false; um.after(errorNotice(e.message)); } });
         return panel({ title: `${formatDate(p.data)} · ${p.titulo}`, subtitle: `${rotuloPilar(p.pilar)} · ${rotuloFormato(p.formato)}${p.produto ? ` · produto: ${p.produto}` : ""}` },
           p.exigeAutorizacao ? h("p", { class: "notice notice-warn" }, "Só publique com o case autorizado pelo cliente (registro Case no Marketing) e crédito ao arquiteto se autorizado.") : null,
           h("pre", { class: "rascunho-corpo" }, textoPost(p)),
+          avisoCusto(`${p.titulo}\n${textoPost(p)}\n${p.roteiro.join("\n")}`),
           p.roteiro.length ? h("div", null, h("strong", null, "Roteiro: "), h("ol", null, p.roteiro.map((r) => h("li", null, r)))) : null,
           h("div", { class: "row" }, copiar(textoPost(p), "Copiar legenda"), um));
       }));

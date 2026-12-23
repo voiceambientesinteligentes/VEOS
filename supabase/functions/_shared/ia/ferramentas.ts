@@ -4,6 +4,7 @@
 // dados minimizados: clientes pelo codigo (CLI-xx), sem nome, e-mail, telefone ou endereco.
 // deno-lint-ignore-file no-explicit-any
 import { servico } from "../banco.ts";
+import { idsTeste } from "../teste.ts";
 import { rbt12 } from "../zoho.ts";
 import { serieDolar } from "../cambio.ts";
 import { CATALOGO } from "../setores/catalogo.ts";
@@ -554,7 +555,10 @@ const FERRAMENTAS: Ferramenta[] = [
       const q = String(a.busca ?? "").replace(/[^\p{L}\p{N} .-]/gu, " ").trim().slice(0, 60);
       if (q.length < 2) throw new Error("busca muito curta");
       const termo = encodeURIComponent(`*${q.replace(/\s+/g, "*")}*`);
-      const prods = await servico(`/rest/v1/produtos?situacao=in.(ativo,revisar)&or=(nome.ilike.${termo},codigo.ilike.${termo},modelo.ilike.${termo},marca.ilike.${termo})&select=id,codigo,nome,marca,modelo,custo_ultimo,custo_data,preco_venda&limit=5`);
+      // produto cadastrado por robo de teste nao aparece para quem usa de verdade (a mesma regra de GET /produtos)
+      const robos = await idsTeste();
+      const soReal = robos.length && !robos.includes(ctx.usuario) ? `&and=(or(criado_por.is.null,criado_por.not.in.(${robos.join(",")})))` : "";
+      const prods = await servico(`/rest/v1/produtos?situacao=in.(ativo,revisar)&or=(nome.ilike.${termo},codigo.ilike.${termo},modelo.ilike.${termo},marca.ilike.${termo})${soReal}&select=id,codigo,nome,marca,modelo,custo_ultimo,custo_data,preco_venda&limit=5`);
       if (!prods.length) return { aviso: "nenhum produto do catálogo do VEOS com esse termo" };
       const vinc = await servico(`/rest/v1/produto_vinculos_zoho?produto_id=in.(${prods.map((p: any) => p.id).join(",")})&select=produto_id,zoho_item_id,relacao,situacao`);
       const ids = [...new Set(vinc.map((v: any) => v.zoho_item_id))] as string[];
@@ -938,7 +942,8 @@ const FERRAMENTAS: Ferramenta[] = [
     descricao: "Equipe do VEOS por papel (ativos, sem MFA) e horas lançadas nos pedidos nos últimos 30 dias (total e por pedido). Sem dados pessoais.",
     parametros: obj({}),
     async executar(_a, ctx) {
-      const membros: any[] = await servico("/rest/v1/membros?select=papel,ativo");
+      const robos = new Set(await idsTeste()); // usuarios TESTE (robos dos testes online) nao contam como equipe
+      const membros: any[] = (await servico("/rest/v1/membros?select=user_id,papel,ativo")).filter((m: any) => !robos.has(m.user_id));
       const desde = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
       const horas: any[] = await servico(`/rest/v1/pedido_horas?data=gte.${desde}&select=horas,pedido:pedidos(numero)&limit=2000`).catch(() => []);
       const porPapel: Record<string, number> = {};

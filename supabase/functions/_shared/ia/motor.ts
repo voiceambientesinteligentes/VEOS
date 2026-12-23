@@ -20,7 +20,7 @@ import { ehAcao, executarAcao, ferramentasDeAcao, membroDoPedido } from "./acoes
 import { pedidoDeAcao } from "../dominio/comandos.js";
 
 // No modo execucao o diretor recebe as ferramentas de acao + so os dados mais uteis (modelo pequeno se perde com muitas).
-const DADOS_NA_EXECUCAO = new Set(["consultar_precedentes", "painel_executivo", "pedidos_e_recebiveis", "caixa_e_contas", "previsao_de_caixa", "funil_comercial", "base_comercial", "buscar_orcamentos", "analisar_orcamento", "preco_pela_politica", "metas_comerciais", "canais_e_cadencias"]);
+const DADOS_NA_EXECUCAO = new Set(["consultar_precedentes", "painel_executivo", "pedidos_e_recebiveis", "caixa_e_contas", "previsao_de_caixa", "funil_comercial", "base_comercial", "buscar_orcamentos", "analisar_orcamento", "orcamento_do_veos", "preco_pela_politica", "metas_comerciais", "canais_e_cadencias"]);
 // acoes que contam como "executou" (as de leitura da web sozinhas nao contam)
 const ACOES_DE_FATO = /^(criar_|atualizar_|concluir_|preparar_|encontrar_contatos|registrar_ideia)/;
 
@@ -151,7 +151,7 @@ export async function responderPergunta(perguntaId: string) {
       : "LEMBRE: número (percentual, valor, quantidade) só se vier de uma ferramenta chamada nesta resposta ou do histórico acima; para falar de vendas, funil, clientes ou caixa, CHAME a ferramenta antes. Sem dado, escreva LACUNA."}`;
 
     const resultados: unknown[] = [precedentes];
-    const coletados: { nome: string; args: unknown; texto: string }[] = [];
+    const coletados: { nome: string; args: unknown; texto: string; falhou?: boolean }[] = [];
     const doSetor = ferramentasDoSetor(ctx.setor);
     const previstas = levantamentoPrevio(reservada.pergunta, doSetor.map((f) => f.nome), execucao ? 2 : 3);
     const dados = execucao ? doSetor.filter((f) => DADOS_NA_EXECUCAO.has(f.nome) || previstas.some((p) => p.nome === f.nome)) : doSetor;
@@ -164,7 +164,10 @@ export async function responderPergunta(perguntaId: string) {
         const out = minimizar(ehAcao(c.nome) ? await executarAcao(c.nome, c.args, { membro, perguntaId }) : await executarFerramenta(c.nome, c.args, ctx)) as any;
         if (ehAcao(c.nome)) fonteDaAcao(ctx, c.nome, c.args, out);
         resultados.push(out);
-        coletados.push({ nome: c.nome, args: c.args, texto: JSON.stringify(out).slice(0, 6000) });
+        const falhou = Boolean(out?.erro);
+        coletados.push({ nome: c.nome, args: c.args, texto: JSON.stringify(out).slice(0, 6000), falhou });
+        // acao que devolveu {erro} nao foi feita: o passo fica ok:false na trilha (o modelo recebe o mesmo {erro})
+        if (falhou && ehAcao(c.nome)) throw new Error(String(out.erro).slice(0, 300));
         return out;
       },
       dadosLevantados: () => {
@@ -207,11 +210,13 @@ export async function responderPergunta(perguntaId: string) {
       if (r2.ok && coletados.length > 0) r = { ...r2, tentativas: r.tentativas };
     }
     // execucao em que o modelo so descreveu (nao chamou nenhuma acao): refaz UMA vez mandando executar
-    const executou = () => coletados.some((x) => ehAcao(x.nome) && ACOES_DE_FATO.test(x.nome));
-    if (execucao && r.ok && !executou() && Date.now() - t0 < 60_000) {
+    // tentou = chamou alguma acao de fato; executou = alguma deu certo (acao que devolveu {erro} nao conta como feita)
+    const tentou = () => coletados.some((x) => ehAcao(x.nome) && ACOES_DE_FATO.test(x.nome));
+    const executou = () => coletados.some((x) => ehAcao(x.nome) && ACOES_DE_FATO.test(x.nome) && !x.falhou);
+    if (execucao && r.ok && !tentou() && Date.now() - t0 < 60_000) {
       const r2 = await rodar(perguntaComDados + REFAZER_EXECUTANDO, Date.now() + 50_000, t0 + 140_000);
       r.tentativas.push(...r2.tentativas);
-      if (r2.ok && executou()) r = { ...r2, tentativas: r.tentativas };
+      if (r2.ok && tentou()) r = { ...r2, tentativas: r.tentativas };
     }
 
     // CONFERENCIA ATIVA: se a resposta traz 2+ valores sem origem, refaz UMA vez mandando corrigir (se ainda houver tempo)
@@ -236,7 +241,7 @@ export async function responderPergunta(perguntaId: string) {
     }
     // execucao que ja fez coisas mas o modelo nao escreveu o fim: responde com o resumo do que foi feito (nao volta para
     // a fila, para nao repetir as acoes numa nova tentativa)
-    if (!r.ok && execucao && executou()) {
+    if (!r.ok && execucao && tentou()) {
       r = { ok: true, provedor: { id: "veos", rotulo: "VEOS (resumo automático)", modelos: [], chave: "", gratuito: true }, resultado: { texto: resumoDasAcoes(coletados), modelo: "resumo das ações", passos: [], uso: { entrada: 0, saida: 0 } }, tentativas: r.tentativas } as any;
     }
     if (!r.ok) {

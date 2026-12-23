@@ -149,6 +149,13 @@ export async function telaProposta(root, id) {
   imprimir.addEventListener("click", () => { montar(); window.print(); });
   const envio = h("div", { class: "stack-s" });
   function desenharEnvio() {
+    // alcada da Politica V1 fora do comercial: nada vai ao cliente antes da aprovacao da direcao (o servidor tambem recusa
+    // preparar ou enviar a mensagem com origem proposta:<id>); o PDF pode ser gerado para a conferencia interna
+    if (aprovacao && !aprovacao.livre) {
+      clear(envio).append(h("p", { class: "notice notice-warn" }, "Este orçamento precisa de aprovação da direção antes de ir ao cliente: o PDF serve só para conferência interna. Peça a aprovação na ficha do orçamento."),
+        h("a", { class: "btn btn-ghost", href: `#/orcamentos/${id}` }, "Abrir a ficha do orçamento"));
+      return;
+    }
     const r = rascunhosEnvio({ numero: e.estimate_number ?? "", cliente: (cliVeos?.contato_nome || contatoCli.first_name || e.customer_name || "").trim().split(" ")[0], total: tot.total, validade: v("pp-validade"), contato: v("pp-contato") });
     const tel = telefoneWhatsApp(foneCli);
     clear(envio).append(

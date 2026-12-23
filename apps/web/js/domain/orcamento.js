@@ -67,9 +67,12 @@ export function totais(linhas, desconto = { modo: "pct", valor: 0 }) {
  * imp = { produto: %, servico: % } (aliquota efetiva; null = lacuna); v = % sobre o preco (comissao, RT, cartao).
  */
 export function analise(linhas, desconto, { imp, v = 0, tabela = null } = {}) {
-  const t = totais(linhas, desconto);
-  // tabela (opcional, so no servidor): preco cheio quando o total negociado passa da soma dos itens (itens sem preco na Negociacao ao Vivo)
-  const cheio = tabela !== null && Number(tabela) > t.subtotal ? centavos(tabela) : t.subtotal;
+  const t0 = totais(linhas, desconto);
+  // tabela (opcional, so no servidor): preco cheio quando passa da soma dos itens (itens sem preco na Negociacao ao Vivo);
+  // nesse caso o desconto em R$ vale sobre o preco cheio (e nao sobre a soma dos itens, que o zeraria)
+  const cheio = tabela !== null && Number(tabela) > t0.subtotal ? centavos(tabela) : t0.subtotal;
+  const descCheio = cheio > t0.subtotal && desconto?.modo === "rs" ? Math.min(cheio, Math.max(0, centavos(num(desconto.valor) ?? 0))) : null;
+  const t = descCheio === null ? t0 : { ...t0, desconto: descCheio, descontoPct: Math.round((descCheio / cheio) * 10000) / 100, total: centavos(cheio - descCheio) };
   if (!cheio) return { ...t, resolvido: false, motivo: "Inclua itens com preço." };
   if (t.semCusto) return { ...t, resolvido: false, motivo: `${t.semCusto} item(ns) sem custo: a margem ficaria inflada. Informe o custo ou remova.` };
   if (!imp || imp.produto === null || imp.produto === undefined || imp.servico === null || imp.servico === undefined) return { ...t, resolvido: false, motivo: "Faltam as alíquotas de imposto (Formulário do CFO)." };
@@ -102,33 +105,100 @@ export function conferirTotal(itens, desconto, valorTotal) {
 }
 
 /**
+ * Custo que vale na alcada do SERVIDOR (23/12/2026): nunca o custo digitado sozinho (tela, IA ou MCP podem mandar
+ * qualquer numero). Cada item chega do servidor com custo_catalogo = produtos.custo_ultimo (undefined = item fora
+ * do catalogo; null = produto sem custo). R$ 1 ou menos e o marcador do Zoho para "sem custo" (nao e custo).
+ *   - produto/servico do catalogo com custo: custo vazio usa o do catalogo (com o mesmo fator medio da tela);
+ *     custo informado ABAIXO do catalogo (ou zero) conta como SEM CUSTO (margem nao resolvida: a direcao confere);
+ *   - servico em horas sem custo no catalogo: no minimo o custo-hora do CFO; sem custo-hora, sem custo;
+ *   - item fora do catalogo (item livre) ou produto sem custo no catalogo: sem custo (o digitado nao da para conferir).
+ * Devolve as linhas com o custo que vale e os ajustes (numeros de custo: so para direcao/financas).
+ */
+export function custosConferidos(itens, { custoHora = null } = {}) {
+  const hora = Number(custoHora) > 0 ? Number(custoHora) : null;
+  const ajustes = [];
+  const linhas = (itens ?? []).map((l, k) => {
+    const { custo_catalogo: bruto, no_catalogo: _n, ...base } = l;
+    const informado = l.custo_unit === "" || l.custo_unit === null || l.custo_unit === undefined ? null : num(l.custo_unit);
+    const cat = num(bruto) > 1 ? num(bruto) : null;
+    const emHoras = l.tipo === "servico" && /^h/i.test(String(l.unidade ?? "").trim());
+    const ajuste = (motivo, extra = {}) => ajustes.push({ item: k + 1, nome: String(l.nome ?? "Item").slice(0, 80), motivo, custo_informado: informado, custo_catalogo: cat, ...extra });
+    if (cat !== null) {
+      if (informado === null) { const c = precoDoProduto({ custo_ultimo: cat }).custo; ajuste("custo do catálogo", { custo_usado: c }); return { ...base, custo_unit: String(c) }; }
+      if (informado + 0.005 < cat) { ajuste("abaixo do catálogo"); return { ...base, custo_unit: null }; }
+      return { ...base, custo_unit: String(informado) };
+    }
+    if (emHoras && hora !== null) {
+      const c = Math.max(informado ?? 0, hora);
+      if (informado === null || informado + 0.005 < hora) ajuste(informado === null ? "custo-hora do CFO" : "abaixo do custo-hora do CFO", { custo_usado: c });
+      return { ...base, custo_unit: String(c) };
+    }
+    ajuste(bruto === undefined ? (emHoras ? "serviço em horas sem custo-hora do CFO" : "fora do catálogo") : "sem custo no catálogo");
+    return { ...base, custo_unit: null };
+  });
+  return { linhas, ajustes, semCusto: ajustes.filter((a) => a.custo_usado === undefined).length };
+}
+
+/**
  * Conferencia da Politica V1 calculada no SERVIDOR com o MESMO motor da tela (analise -> negociacao).
  * params = { tProduto, tServico, v, custoHora } vem do Formulario do CFO e NUNCA sai do servidor.
- * O total ao cliente manda: tabela = maior entre a soma dos itens e o total; desconto = soma - total.
- * Servico em horas sem custo usa o custo-hora do CFO (o mesmo que o montador poe na linha para quem ve o CFO).
+ * O total ao cliente manda: tabela = maior entre a soma dos itens, a tabela informada (preco de tabela da Negociacao
+ * ao Vivo, cujas linhas podem vir sem preco) e o total; desconto = tabela - total.
+ * Custos pela regra de custosConferidos (catalogo e custo-hora do CFO; o digitado sozinho nao vale).
  * Devolve so resultados (faixa, alcada, MC); a margem nao resolvida vira "NAO RESOLVIDO" e exige a direcao.
  */
-export function alcadaServidor(itens, valorTotal, params = {}) {
-  const hora = Number(params.custoHora) > 0 ? String(params.custoHora) : null;
-  const linhas = (itens ?? []).map((l) => (l.tipo === "servico" && hora && (l.custo_unit === null || l.custo_unit === undefined || l.custo_unit === "") && /^h/i.test(String(l.unidade ?? "").trim()) ? { ...l, custo_unit: hora } : l));
+export function alcadaServidor(itens, valorTotal, params = {}, { tabela = null } = {}) {
+  const conf = custosConferidos(itens, { custoHora: params.custoHora });
+  const linhas = conf.linhas;
   const sub = totais(linhas).subtotal;
   const total = centavos(valorTotal);
-  const desconto = Math.max(0, centavos(sub - total));
+  const cheio = Math.max(sub, total, Number(tabela) > 0 ? centavos(tabela) : 0);
+  const desconto = Math.max(0, centavos(cheio - total));
   const imp = { produto: params.tProduto ?? null, servico: params.tServico ?? null };
-  const a = analise(linhas, { modo: "rs", valor: desconto }, { imp, v: Number(params.v) || 0, tabela: total });
-  if (!a.resolvido) return { resolvido: false, faixa: "NAO RESOLVIDO", alcada: "NAO RESOLVIDO", precisa_direcao: true, pendente: a.motivo, desconto_pct: a.descontoPct ?? 0 };
+  const a = analise(linhas, { modo: "rs", valor: desconto }, { imp, v: Number(params.v) || 0, tabela: cheio });
+  // REGRA_ALCADA: resumo gravado com uma regra mais antiga e recalculado na trava (exigirAlcada) e na ficha
+  const extra = { regra: REGRA_ALCADA, ...(conf.ajustes.length ? { custos_conferidos: conf.ajustes.slice(0, 40) } : {}) };
+  if (!a.resolvido) {
+    // texto sem numeros de custo (o vendedor ve o "pendente")
+    const tipos = [...new Set(conf.ajustes.filter((x) => x.custo_usado === undefined).map((x) => x.motivo))];
+    const pendente = conf.semCusto && /sem custo/.test(a.motivo ?? "") ? `${conf.semCusto} item(ns) sem custo conferível (${tipos.join(", ")}): o custo digitado não vale sozinho; a direção confere ou o custo entra no catálogo.` : a.motivo;
+    return { resolvido: false, faixa: "NAO RESOLVIDO", alcada: "NAO RESOLVIDO", precisa_direcao: true, pendente, desconto_pct: a.descontoPct ?? 0, ...extra };
+  }
   return {
     resolvido: true, mc_politica: a.mcPct, faixa: a.faixa, alcada: a.alcada, exigencias: a.exigencias, margem_com_nota: a.margemComNota,
-    custo_total: a.custo, desconto_pct: a.descontoPct, precisa_direcao: exigeDirecao(a.alcada),
+    custo_total: a.custo, desconto_pct: a.descontoPct, precisa_direcao: exigeDirecao(a.alcada), ...extra,
   };
+}
+/** Versao da regra da alcada do servidor (2 = custo conferido com o catalogo, tabela da negociacao e canal). */
+export const REGRA_ALCADA = 2;
+
+/**
+ * % sobre o preco (cartao, comissao, RT) que a alcada do SERVIDOR usa. p = parametros() do Formulario do CFO.
+ * Sem canal (ou canal desconhecido) vale o canal MAIS RESTRITIVO: o canal principal da VOICE e o arquiteto (com RT),
+ * e sem o canal a margem sairia maior que a real. rt_pct/comissao_pct informados (Negociacao ao Vivo): nunca menos que
+ * cartao + comissao + RT. extras_pct = custos adicionais em % lancados a mao (frete, RT avulsa). exigirRt = cliente
+ * indicado por parceiro: canal sem RT conta como o mais restritivo.
+ */
+export function vDoCanal(p, canal = null, { rt_pct = null, comissao_pct = null, extras_pct = null, exigirRt = false } = {}) {
+  const canais = p?.canais ?? [];
+  const restritivo = canais.reduce((m, c) => Math.max(m, Number(c.v) || 0), Number(p?.v) || 0);
+  const c = canal ? canais.find((x) => x.nome === canal) ?? null : null;
+  let v = c ? Number(c.v) || 0 : restritivo;
+  let usado = c ? c.nome : canais.length ? "mais restritivo (canal não informado)" : null;
+  if (c && exigirRt && !(Number(c.rt) > 0) && restritivo > v) { v = restritivo; usado = `mais restritivo (cliente indicado por parceiro; escolhido: ${c.nome})`; }
+  const pctOk = (x) => x !== null && x !== undefined && x !== "" && Number.isFinite(Number(x)) && Number(x) >= 0 && Number(x) <= 100;
+  if (pctOk(rt_pct) || pctOk(comissao_pct)) v = Math.max(v, (Number(p?.vDetalhe?.cartao) || 0) + (pctOk(comissao_pct) ? Number(comissao_pct) : 0) + (pctOk(rt_pct) ? Number(rt_pct) : 0));
+  if (pctOk(extras_pct)) v += Number(extras_pct);
+  return { v: Math.round(v * 100) / 100, canal: usado };
 }
 
 /** O que o perfil sem acesso ao CFO (vendas, marketing, pos-venda) ve da conferencia: so faixa e alcada. */
 export function resumoParaPerfil(resumo, financeiro) {
   const r = resumo && typeof resumo === "object" ? resumo : {};
   if (financeiro) return r;
-  const { faixa = null, alcada = null, precisa_direcao = null, pendente = null, origem = null } = r;
-  return { faixa, alcada, precisa_direcao, pendente, origem };
+  // canal: o nome do canal de venda (sem percentuais), para a nova versao feita por vendas manter o canal escolhido
+  const { faixa = null, alcada = null, precisa_direcao = null, pendente = null, origem = null, canal = null } = r;
+  return { faixa, alcada, precisa_direcao, pendente, origem, canal };
 }
 
 /** Situacao da aprovacao da direcao (para a ficha). resumo = conferencia gravada; o = orcamento (aprovado_em). */
@@ -153,7 +223,7 @@ export function precoDoProduto(prod, cfo = null) {
     const fatorDolar = vd ? vd.fator * (1 + (cfo.p.spreadAliexpress ?? 0) / 100) : 1;
     custo = f.fator === null ? null : custoNoBrasil(ref.custo * fatorDolar, { fator: f.fator, perdas: cfo.p.perdas });
     origemCusto = custo === null ? f.origem : `custo no Brasil (${f.origem}${vd ? ", dólar de hoje" : ""})`;
-  } else if (num(prod.custo_ultimo) > 0) {
+  } else if (num(prod.custo_ultimo) > 1) { // R$ 1 ou menos: marcador do Zoho para "sem custo"
     custo = num(prod.custo_ultimo) <= FATOR_MEDIO.limite ? centavos(num(prod.custo_ultimo) * FATOR_MEDIO.ate280) : centavos(num(prod.custo_ultimo));
     origemCusto = num(prod.custo_ultimo) <= FATOR_MEDIO.limite ? "último preço pago × fator médio de importação 1,205" : "último preço pago (sem fator: confira com o CFO)";
   }
@@ -198,6 +268,8 @@ export const SITUACOES = {
 
 /** Proximo passo do orcamento (para a lista e a ficha). */
 export function proximoPasso(o, hoje = new Date().toISOString().slice(0, 10)) {
+  if (o.estado === "rascunho" && o.devolvido_em && !o.aprovado_em) return `Devolvido pela direção${o.motivo_devolucao ? ` (${o.motivo_devolucao})` : ""}: ajustar e salvar nova versão`;
+  if (o.estado === "rascunho" && String(o.precisa_direcao) === "true" && !o.aprovado_em) return "Aguardando a aprovação da direção";
   if (o.estado === "rascunho") return "Gerar o PDF e enviar ao cliente";
   if (o.estado === "enviado") return o.validade && o.validade < hoje ? "Validade vencida: renovar (nova versão) ou marcar expirado" : "Acompanhar: ligar em 2 dias, registrar a resposta";
   if (o.estado === "aceito") return "Pedido criado: parcelas, compras e obra";

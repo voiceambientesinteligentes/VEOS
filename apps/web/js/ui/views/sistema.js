@@ -141,7 +141,7 @@ export async function telaSaude(root) {
         stat("Banco de dados", `${formatBytes(s.banco_bytes)}`, h("span", null, stamp(`${banco.pct}% de ${formatBytes(s.limites.banco_bytes)}`, banco.tom))),
         stat("Arquivos (anexos)", formatBytes(armBytes), h("span", null, stamp(`${arm.pct}% de ${formatBytes(s.limites.armazenamento_bytes)}`, arm.tom))),
         stat("Zoho", s.zoho_conectado ? haQuanto(ultSync, agora) : "desconectado", s.zoho_conectado ? `última sincronização · ${z.chamadas ?? 0} chamadas em 24 h` : "conecte em Integrações"),
-        stat("Usuários", String(s.usuarios.membros_ativos), `membros ativos · ${s.usuarios.contas} contas de login`)),
+        stat("Usuários", String(s.usuarios.membros_ativos), `membros ativos · ${s.usuarios.contas} contas de login${s.usuarios.robos?.contas ? ` (sem os ${s.usuarios.robos.contas} usuários TESTE; ${s.usuarios.robos.membros_ativos} ativo(s))` : ""}`)),
       painelAgentes(ag, desenhar),
       panel({ title: "Sincronização do Zoho", subtitle: `Últimas 24 h: ${z.rodadas ?? 0} rodadas, ${z.chamadas ?? 0} chamadas à API, ${z.gravados ?? 0} registros gravados, ${z.rodadas_com_erro ?? 0} rodadas com erro. Desde 21/12/2026 só os produtos e os orçamentos do Books sincronizam; os outros módulos ficam como histórico (desligados).` },
         table({

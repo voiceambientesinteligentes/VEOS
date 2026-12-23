@@ -44,7 +44,9 @@ test("contratos de suporte saem do Financeiro e ficam na Operação (com o pós-
 test("secretaria: Contato rápido (sem o resto da área Vender) e Agenda; tecnologia e pessoas: Acessos; finanças: Exportar", () => {
   assert.deepEqual(daArea("secretaria", "vender"), ["#/contato"]);
   assert.ok(hrefs("secretaria").includes("#/agenda") && hrefs("direcao").includes("#/agenda"));
-  assert.ok(!hrefs("vendas").includes("#/agenda"));
+  // agenda: vendas e pos-venda marcam visita (a rota agenda/eventos aceita; convite so direcao e secretaria)
+  assert.ok(hrefs("vendas").includes("#/agenda") && hrefs("posvenda").includes("#/agenda"));
+  assert.ok(!hrefs("financas").includes("#/agenda") && !hrefs("tecnologia").includes("#/agenda"));
   assert.ok(NOVOS.some(([h, , , p]) => h === "#/contato" && p.includes("secretaria")));
   assert.ok(hrefs("tecnologia").includes("#/sistema/acessos") && hrefs("pessoas").includes("#/sistema/acessos"));
   // Usuarios: tecnologia e pessoas veem (so leitura; dar e tirar acesso continua so da direcao)
@@ -109,6 +111,11 @@ test("produto novo: nome obrigatório, categoria do catálogo único, custo e pr
   assert.equal(serv.dados.categoria, "Serviços");
   assert.equal(serv.dados.custo, null);
   assert.deepEqual(produtos.fichaDe([{ atributo: "Cor", valor: "branco" }, { atributo: "" }]), [{ atributo: "Cor", valor: "branco" }]);
+  // "1.500" sem virgula e milhar (R$ 1.500,00), nunca R$ 1,50; "12.5" continua 12,50
+  assert.equal(produtos.normalizarProdutoNovo({ nome: "Xy", custo: "1.500" }).dados.custo, 1500);
+  assert.equal(produtos.normalizarProdutoNovo({ nome: "Xy", custo: "1.500.000" }).dados.custo, 1500000);
+  assert.equal(produtos.normalizarProdutoNovo({ nome: "Xy", custo: "12.5" }).dados.custo, 12.5);
+  assert.equal(produtos.normalizarProdutoNovo({ nome: "Xy", preco_venda: "2.997,00" }).dados.preco_venda, 2997);
 });
 
 test("categorias do cadastro = nomes que o catálogo único usa", () => {
@@ -156,6 +163,34 @@ test("saúde: módulos do Zoho fora da sincronização ativa aparecem desligados
   assert.match(readFileSync("supabase/functions/_shared/zoho_sync.ts", "utf8"), /MODULOS_DO_ESPELHO = \["items", "estimates"\]/);
 });
 
+test("saúde: usuários sem os robôs de teste, que aparecem à parte (V30)", () => {
+  const u = sistema.usuariosSemRobos(7, [{ user_id: "a" }, { user_id: "r1" }, { user_id: "b" }], ["r1", "r2"]);
+  assert.deepEqual(u, { contas: 5, membros_ativos: 2, robos: { contas: 2, membros_ativos: 1 } });
+  assert.deepEqual(sistema.usuariosSemRobos(2, [{ user_id: "a" }], []), { contas: 2, membros_ativos: 1, robos: { contas: 0, membros_ativos: 0 } });
+  // os testes online desativam o membro robo no fim, passando ou falhando
+  for (const f of ["tests/online/e2e_api.mjs", "tests/online/e2e_financeiro.mjs"]) assert.match(readFileSync(f, "utf8"), /\} finally \{\s*await desativarRobos?\(\);/, f);
+  // a IA (equipe_e_horas) tambem nao conta robo como equipe
+  assert.match(readFileSync("supabase/functions/_shared/ia/ferramentas.ts", "utf8"), /filter\(\(m: any\) => !robos\.has\(m\.user_id\)\)/);
+});
+
+test("LGPD: leitura do setor Pessoas e da lista de membros fora da direção fica registrada (V31)", () => {
+  assert.match(readFileSync("supabase/functions/api/setores.ts", "utf8"), /if \(s\.id === "pessoas"\) await registrarAcesso\(eu\.user_id, "setor:pessoas", "leitura"\)/);
+  assert.match(readFileSync("supabase/functions/api/sistema.ts", "utf8"), /if \(eu\.papel !== "direcao"\) await registrarAcesso\(eu\.user_id, "sistema:membros", "leitura"\)/);
+});
+
+test("menu: abas do Zoho só para quem o espelho libera (zoho.ts ACESSO); push/testar sem corpo não dá 'JSON inválido' (V38)", async () => {
+  const { ZOHO } = await import("../../apps/web/js/data/navegacao.js");
+  const z = readFileSync("supabase/functions/api/zoho.ts", "utf8");
+  const bloco = z.match(/const ACESSO: Record<string, string\[\]> = \{([\s\S]*?)\};/)[1];
+  for (const [produto, papeis] of Object.entries(ZOHO)) {
+    const linha = bloco.match(new RegExp(`${produto}: \\[([^\\]]*)\\]`))[1];
+    assert.deepEqual(papeis, JSON.parse(`[${linha}]`), produto);
+  }
+  assert.ok(!hrefs("pessoas").includes("#/zoho/books") && !hrefs("pessoas").includes("#/zoho/crm") && !hrefs("pessoas").includes("#/zoho/projects"));
+  assert.ok(hrefs("vendas").includes("#/zoho/books") && hrefs("marketing").includes("#/zoho/crm") && !hrefs("marketing").includes("#/zoho/books"));
+  assert.match(readFileSync("supabase/functions/api/notificacoes.ts", "utf8"), /\(await req\.clone\(\)\.text\(\)\)\.trim\(\) \? \(\(await lerCorpo\(req\)\) \?\? \{\}\) : \{\}/);
+});
+
 test("migrações novas: função do servidor sem execução para anon/authenticated", () => {
   for (const [arq, fn] of [["20261223004000_produto_novo_veos.sql", "produto_criar(jsonb, uuid)"], ["20261223004100_bib_consultar_qualquer_palavra.sql", "bib_consultar(jsonb)"]]) {
     const sql = readFileSync(`supabase/migrations/${arq}`, "utf8");
@@ -165,4 +200,9 @@ test("migrações novas: função do servidor sem execução para anon/authentic
   const bib = readFileSync("supabase/migrations/20261223004100_bib_consultar_qualquer_palavra.sql", "utf8");
   assert.match(bib, /replace\(q::text, ' & ', ' \| '\)::tsquery/);
   assert.match(bib, /bib_pode_ver\(u, b\.id\)/);
+  // F11 (23/12/2026): palavra solta nao e aplicavel nem entra no conflito
+  const bib2 = readFileSync("supabase/migrations/20261223050100_bib_consultar_correspondencia.sql", "utf8");
+  assert.ok(bib2.includes("revoke execute on function public.bib_consultar(jsonb) from public, anon, authenticated") && bib2.includes("set search_path = ''"));
+  assert.match(bib2, /if not v_exato then[\s\S]*v_aplic := false;/);
+  assert.match(bib2, /x ->> 'correspondencia' = 'exata' and x ->> 'tipo' in \('decisao', 'politica'\)\) > 1/);
 });

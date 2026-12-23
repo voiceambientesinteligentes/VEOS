@@ -25,8 +25,9 @@ test("estado final: so a direcao reabre, e com motivo", () => {
   const r = validarRegistro(v, t, { estado: "negociacao", motivo: "cliente voltou a negociar" }, existente, DIRECAO);
   assert.equal(r.estado, "negociacao");
   assert.equal(r.motivo_reabertura, "cliente voltou a negociar");
-  // ficar no mesmo estado final e editar outro campo continua livre
-  assert.equal(validarRegistro(v, t, { estado: "perdida", titulo: "Casa X2" }, existente, VENDEDOR).titulo, "Casa X2");
+  // ficar no mesmo estado final e editar outro campo: so a direcao, com motivo (V5 da varredura de 23/12/2026)
+  recusa(() => validarRegistro(v, t, { estado: "perdida", titulo: "Casa X2" }, existente, VENDEDOR), "só a direção altera");
+  assert.equal(validarRegistro(v, t, { estado: "perdida", titulo: "Casa X2", motivo: "nome do cliente errado" }, existente, DIRECAO).titulo, "Casa X2");
 });
 
 test("campos exigidos ao entrar no estado (perdida, desqualificado, incidente encerrado)", () => {
@@ -37,8 +38,8 @@ test("campos exigidos ao entrar no estado (perdida, desqualificado, incidente en
   assert.equal(validarRegistro(v, op, { estado: "perdida", dados: { motivo_perda: "preco" } }, base, VENDEDOR).estado, "perdida");
   // apagar o motivo de uma oportunidade ja perdida tambem e recusado
   recusa(() => validarRegistro(v, op, { dados: { motivo_perda: "" } }, { ...base, estado: "perdida", dados: { ...base.dados, motivo_perda: "preco" } }, VENDEDOR), "obrigatório para o estado");
-  // registro antigo ja perdido sem motivo: editar outra coisa nao trava
-  assert.ok(validarRegistro(v, op, { titulo: "Casa Y velha" }, { ...base, estado: "perdida" }, VENDEDOR));
+  // registro antigo ja perdido sem motivo: a direcao edita outra coisa (com motivo) sem travar no motivo da perda
+  assert.ok(validarRegistro(v, op, { titulo: "Casa Y velha", motivo: "acerto do nome" }, { ...base, estado: "perdida" }, DIRECAO));
 
   const lead = tipoDoSetor(v, "lead");
   const l = { estado: "em_contato", titulo: "Lead", dados: { nome_contato: "Ana", telefone: "47999990000", origem: lead.campos.find((c) => c.id === "origem").opcoes[0], tipo_imovel: lead.campos.find((c) => c.id === "tipo_imovel").opcoes[0] } };
@@ -78,8 +79,8 @@ test("numero com faixa, periodo coerente e NPS classificado pela nota no servido
   assert.equal(nova({ nota_nps: 3, classificacao: "promotor" }).dados.classificacao, "detrator");
   assert.equal(nova({ nota_nps: "7" }).dados.classificacao, "neutro");
   assert.equal(nova({ nota_nps: 10 }).dados.classificacao, "promotor");
-  // sem nota: classificacao manual continua possivel
-  assert.equal(nova({ classificacao: "neutro" }).dados.classificacao, "neutro");
+  // sem nota: a classificacao nunca e gravada a mao (V15 de 23/12/2026)
+  assert.equal(nova({ classificacao: "neutro" }).dados.classificacao, undefined);
   // mudar so a nota de uma pesquisa existente reclassifica
   const alt = validarRegistro(cx, ps, { dados: { nota_nps: 9 } }, { estado: "respondida", dados: { cliente_nome: "C", momento: "x", nota_nps: "4", classificacao: "detrator" } }, VENDEDOR);
   assert.equal(alt.dados.classificacao, "promotor");

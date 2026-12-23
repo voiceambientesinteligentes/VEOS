@@ -15,7 +15,15 @@ import { vigiarAgenda } from "../_shared/agenda_vigia.ts";
 import { planoMesclagem } from "../_shared/dominio/catalogo_unico.js";
 import { itensPorChave } from "../_shared/itens_catalogo.ts";
 import { MODULOS_DO_ESPELHO } from "../_shared/zoho_sync.ts";
-import { filtroAutor } from "../_shared/teste.ts";
+import { ehTeste, filtroAutor, idsTeste } from "../_shared/teste.ts";
+
+/** Filtro de autor da exportacao: como filtroAutor, e com autorNulo o NULL (sistema/importacao) conta como real. */
+export async function filtroDoMundo(eu: Pick<Membro, "email">, coluna: string, autorNulo = false): Promise<string> {
+  if (!autorNulo) return await filtroAutor(eu, coluna);
+  const ids = await idsTeste();
+  if (ehTeste(eu)) return ids.length ? `&${coluna}=in.(${ids.join(",")})` : `&${coluna}=is.null&${coluna}=not.is.null`;
+  return ids.length ? `&or=(${coluna}.is.null,${coluna}.not.in.(${ids.join(",")}))` : "";
+}
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const CHAVE_RE = /^[A-Za-z0-9-]{16,64}$/;
@@ -41,18 +49,21 @@ async function usuariosAuth(): Promise<UsuarioAuth[]> {
 // Conjuntos exportaveis (a tela gera o CSV). Ate LIMITE linhas por conjunto, mais recentes primeiro.
 const LIMITE = 10000;
 // autor: coluna que separa os dados dos robos de teste (quem usa o VEOS de verdade nao exporta o que um robo gravou).
-const CONJUNTOS: Record<string, { nome: string; caminho: string; autor?: string }> = {
+// autorNulo: a coluna aceita NULL (movimento do sistema, produto importado) e o NULL e do mundo real: or(col.is.null,col.not.in.(...)),
+// porque not.in sozinho descarta o NULL. caminhoTeste: fonte do mundo do robo (saldos de estoque dos robos).
+export const CONJUNTOS: Record<string, { nome: string; caminho: string; autor?: string; autorNulo?: boolean; caminhoTeste?: string }> = {
   pedidos: { nome: "Pedidos", caminho: "pedidos?select=*&order=criado_em.desc", autor: "criado_por" },
-  pedido_itens: { nome: "Itens dos pedidos", caminho: "pedido_itens?select=pedido:pedidos(numero,cliente_nome),*&order=pedido_id,ordem" },
+  pedido_itens: { nome: "Itens dos pedidos", caminho: "pedido_itens?select=pedido:pedidos!inner(numero,cliente_nome),*&order=pedido_id,ordem", autor: "pedido.criado_por" },
   parcelas: { nome: "Parcelas", caminho: "parcelas?select=pedido:pedidos!inner(numero,cliente_nome),*&order=vencimento.desc", autor: "pedido.criado_por" },
   notas_fiscais: { nome: "Notas fiscais", caminho: "notas_fiscais?select=pedido:pedidos!inner(numero,cliente_nome),*&order=emitida_em.desc", autor: "pedido.criado_por" },
-  estoque: { nome: "Estoque (saldos)", caminho: "estoque_saldos?select=*&order=item_id" },
-  estoque_movimentos: { nome: "Movimentos de estoque", caminho: "estoque_movimentos?select=*&order=id.desc" },
+  estoque: { nome: "Estoque (saldos)", caminho: "estoque_saldos?select=*&order=item_id", caminhoTeste: "estoque_saldos_teste?select=*&order=item_id" },
+  estoque_movimentos: { nome: "Movimentos de estoque", caminho: "estoque_movimentos?select=*&order=id.desc", autor: "usuario", autorNulo: true },
   compras: { nome: "Compras", caminho: "compras?select=*,pedido:pedidos(numero)&order=criado_em.desc", autor: "criado_por" },
-  compra_itens: { nome: "Itens das compras", caminho: "compra_itens?select=compra:compras(numero,fornecedor_nome),*&order=compra_id,ordem" },
+  compra_itens: { nome: "Itens das compras", caminho: "compra_itens?select=compra:compras!inner(numero,fornecedor_nome),*&order=compra_id,ordem", autor: "compra.criado_por" },
   contas_pagar: { nome: "Contas a pagar", caminho: "contas_pagar?select=compra:compras(numero),pedido:pedidos(numero),*&order=vencimento.desc", autor: "criado_por" },
-  movimentos_bancarios: { nome: "Movimentos bancários (extrato)", caminho: "movimentos_bancarios?select=conta:contas_bancarias(nome),data,valor,descricao,documento,categoria,parcela_id,conta_pagar_id,observacao,classificado_por,classificado_em,criado_em&order=data.desc" },
-  produtos: { nome: "Catálogo de produtos do VEOS", caminho: "produtos?select=codigo,nome,marca,modelo,unidade,tipo,categoria,situacao,custo_ultimo,custo_data,preco_venda,zoho_item_id,origem,descricao,observacao&situacao=neq.excluido&order=codigo" },
+  // extrato separado pela conta bancaria (quem cadastrou a conta); o robo de teste nao grava no caixa (caixa.ts)
+  movimentos_bancarios: { nome: "Movimentos bancários (extrato)", autor: "conta.criado_por", caminho: "movimentos_bancarios?select=conta:contas_bancarias!inner(nome),data,valor,descricao,documento,categoria,parcela_id,conta_pagar_id,observacao,classificado_por,classificado_em,criado_em&order=data.desc" },
+  produtos: { nome: "Catálogo de produtos do VEOS", caminho: "produtos?select=codigo,nome,marca,modelo,unidade,tipo,categoria,situacao,custo_ultimo,custo_data,preco_venda,zoho_item_id,origem,descricao,observacao&situacao=neq.excluido&order=codigo", autor: "criado_por", autorNulo: true },
   zoho_produtos: { nome: "Produtos do Zoho (espelho)", caminho: "zoho_registros?produto=eq.books&modulo=eq.items&select=zoho_id,nome,excluido,sku:dados->>sku,unidade:dados->>unit,tipo:dados->>product_type,situacao:dados->>status,preco_venda:dados->>rate,custo:dados->>purchase_rate,marca:dados->>brand,descricao:dados->>description,modificado_em&order=nome" },
   zoho_orcamentos: { nome: "Orçamentos do Zoho (espelho)", caminho: "zoho_registros?produto=eq.books&modulo=eq.estimates&select=zoho_id,excluido,numero:dados->>estimate_number,data:dados->>date,validade:dados->>expiry_date,cliente:dados->>customer_name,situacao:dados->>status,subtotal:dados->>sub_total,desconto:dados->>discount_total,total:dados->>total,vendedor:dados->>salesperson_name,referencia:dados->>reference_number,modificado_em&order=dados->>date.desc" },
   zoho_orcamento_itens: { nome: "Itens dos orçamentos do Zoho", caminho: "zoho_registros?produto=eq.books&modulo=eq.estimates&select=zoho_id,numero:dados->>estimate_number,data:dados->>date,cliente:dados->>customer_name,itens:dados->line_items&order=zoho_id" },
@@ -77,7 +88,7 @@ const LEITURA_EQUIPE = ["tecnologia", "pessoas"];
 export function liberadoForaDaDirecao(papel: string, metodo: string, a?: string, b?: string): boolean {
   if (metodo !== "GET") return false;
   if (LEITURA_EQUIPE.includes(papel) && ((a === "membros" && !b) || a === "acessos")) return true;
-  if (papel === "financas" && a === "exportar" && (!b || EXPORTA_FINANCAS.includes(b))) return true;
+  if (papel === "financas" && a === "exportar" && (!b || EXPORTA_FINANCAS.includes(b) || !Object.hasOwn(CONJUNTOS, b))) return true; // inexistente -> 404, nao 403
   return false;
 }
 
@@ -86,17 +97,27 @@ export function marcarModulosAtivos<T extends { produto: string; modulo: string 
   return (modulos ?? []).map((m) => ({ ...m, ativo: m.produto === "books" && ativos.includes(m.modulo) }));
 }
 
+/**
+ * Usuarios da Saude sem os robos de teste (@veos-teste.invalid, usuarios_teste()): os testes online reativam o membro
+ * robo e ele contava como pessoa ativa (V30). Os robos aparecem a parte.
+ */
+export function usuariosSemRobos(contas: number, membrosAtivos: { user_id: string }[], robos: string[]) {
+  const ehRobo = new Set(robos);
+  const robosAtivos = membrosAtivos.filter((m) => ehRobo.has(m.user_id)).length;
+  return { contas: Math.max(0, Number(contas ?? 0) - robos.length), membros_ativos: membrosAtivos.length - robosAtivos, robos: { contas: robos.length, membros_ativos: robosAtivos } };
+}
+
 const mfaVerificado = (u?: UsuarioAuth) => (u?.factors ?? []).some((f) => f.factor_type === "totp" && f.status === "verified");
 
 export async function rotearSistema(req: Request, partes: string[], eu: Membro) {
   const [, a, b] = partes;
   if (req.method === "GET" && a === "saude") {
     if (!["direcao", "tecnologia"].includes(eu.papel)) throw new HttpError(403, "somente direção e tecnologia");
-    const s = await rpc("sistema_saude", {});
+    const [s, ativos, robos] = await Promise.all([rpc("sistema_saude", {}), servico("/rest/v1/membros?ativo=is.true&select=user_id"), idsTeste()]);
     // desde 21/12/2026 so items e estimates do Books sincronizam: os outros modulos sao historico (nao "Em dia" nem alerta de erro)
     const modulos = marcarModulosAtivos(s?.zoho_modulos ?? []);
     const desligados = new Set(modulos.filter((m) => !m.ativo).map((m) => `SIS_ZOHO_MODULO_ERRO:${m.produto}.${m.modulo}`));
-    return { ...s, zoho_modulos: modulos, zoho_ativos: MODULOS_DO_ESPELHO, alertas: (s?.alertas ?? []).filter((x: { chave?: string }) => !desligados.has(String(x.chave ?? ""))) };
+    return { ...s, usuarios: usuariosSemRobos(s?.usuarios?.contas ?? 0, ativos, robos), zoho_modulos: modulos, zoho_ativos: MODULOS_DO_ESPELHO, alertas: (s?.alertas ?? []).filter((x: { chave?: string }) => !desligados.has(String(x.chave ?? ""))) };
   }
   if (req.method === "GET" && a === "agentes") {
     // diretores-agentes de IA: tokens por diretor (30 dias) e os ultimos pareceres que deram sozinhos
@@ -203,7 +224,8 @@ export async function rotearSistema(req: Request, partes: string[], eu: Membro) 
     if (!b) return { conjuntos: Object.entries(CONJUNTOS).filter(([id]) => eu.papel === "direcao" || EXPORTA_FINANCAS.includes(id)).map(([id, c]) => ({ id, nome: c.nome })) };
     const c = CONJUNTOS[b];
     if (!c) throw new HttpError(404, "conjunto inexistente");
-    let linhas: Record<string, unknown>[] = await servico(`/rest/v1/${c.caminho}${c.autor ? await filtroAutor(eu, c.autor) : ""}&limit=${LIMITE + 1}`);
+    const caminho = ehTeste(eu) && c.caminhoTeste ? c.caminhoTeste : c.caminho;
+    let linhas: Record<string, unknown>[] = await servico(`/rest/v1/${caminho}${c.autor ? await filtroDoMundo(eu, c.autor, c.autorNulo) : ""}&limit=${LIMITE + 1}`);
     if (b === "zoho_orcamento_itens") {
       // uma linha por item de cada orcamento do espelho (para guardar fora do Zoho antes de qualquer desligamento)
       linhas = linhas.flatMap((o) => (Array.isArray(o.itens) ? o.itens as Record<string, unknown>[] : []).map((i, n) => ({
@@ -239,6 +261,8 @@ export async function rotearSistema(req: Request, partes: string[], eu: Membro) 
       servico("/rest/v1/governanca_autoridades?select=user_id,autoridade,desde"),
       servico("/rest/v1/membros_historico?select=user_id,acao,de,para,motivo,por,em&order=id.desc&limit=60"),
     ]);
+    // LGPD: tecnologia e pessoas leem a lista de membros (e-mail, ultimo acesso): fica no registro de acessos (V31)
+    if (eu.papel !== "direcao") await registrarAcesso(eu.user_id, "sistema:membros", "leitura");
     const porId = new Map(contas.map((u) => [u.id, u]));
     const nome = new Map(membros.map((m: { user_id: string; nome: string }) => [m.user_id, m.nome]));
     return {

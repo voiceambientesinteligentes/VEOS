@@ -537,6 +537,26 @@
     "Regra nova é testável."
    ],
    "quando_escalar": "Concessão financeira ao cliente, mensagem formal ao cliente ou risco reputacional relevante: Fernando aprova; comunicação é rascunho para ação humana."
+  },
+  {
+   "pedido": "Aprovar, aceitar ou gerar o pedido de um orçamento (ex.: 'aprove o ORV-00121')",
+   "perguntas_antes": [
+    "Qual o estado do orçamento (rascunho, enviado, aceito, recusado, expirado)?",
+    "Ele precisa de aprovação de alçada (desconto ou margem fora da Política)?"
+   ],
+   "passos": [
+    "Ler o orçamento com orcamento_do_veos (estado, total, desconto e margem pela Política) antes de qualquer coisa.",
+    "Aprovar a alçada, aceitar o orçamento e gerar o pedido são feitos pela pessoa na ficha do orçamento (/#/orcamentos/<id>): a IA não aprova, não aceita e não gera pedido.",
+    "Não abrir demanda nem tarefa para isso. Se o orçamento estiver recusado ou expirado, dizer isso e não propor envio ao cliente.",
+    "Responder com o estado lido, o que falta para a decisão e o caminho da ficha do orçamento."
+   ],
+   "entregavel": "Estado do orçamento, pontos de atenção da Política e o caminho da ficha onde o Fernando decide.",
+   "criterios_de_qualidade": [
+    "O estado citado veio da leitura do orçamento nesta resposta.",
+    "Nenhuma demanda ou tarefa criada para aprovar ou aceitar."
+   ],
+   "ferramentas_veos": ["orcamento_do_veos"],
+   "quando_escalar": "Sempre: aprovar, aceitar e gerar pedido são decisões do Fernando na ficha do orçamento."
   }
  ],
  "indicadores": [

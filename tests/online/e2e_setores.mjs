@@ -86,7 +86,7 @@ assert.equal(resolvido.estado, "resolvido");
 ok.push("ao preencher o campo, o alerta foi resolvido automaticamente");
 
 // historico append-only
-const hist = await (await fetch(`${URL_BASE}/rest/v1/registros_historico?registro_id=eq.${id}&select=id,acao`, { headers: admin })).json();
+const hist = await (await fetch(`${URL_BASE}/rest/v1/registros_historico?registro_id=eq.${id}&select=id,acao&order=id.asc`, { headers: admin })).json();
 assert.deepEqual(hist.map((x) => x.acao), ["criado", "alterado"]);
 const apagar = await fetch(`${URL_BASE}/rest/v1/registros_historico?registro_id=eq.${id}`, { method: "DELETE", headers: admin });
 assert.ok(!apagar.ok);

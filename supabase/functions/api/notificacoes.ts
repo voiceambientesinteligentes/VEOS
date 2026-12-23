@@ -6,7 +6,8 @@
 //                               {{nome}}, {{titulo}}, {{responsavel}} etc.; produtos = ate 3 do catalogo [{codigo, titulo?, destaque?}]
 //                               em cartoes com foto; campanha_id = campanha do Marketing a que a mensagem pertence)
 //   POST /mensagens/:id/enviar {confirmacao?, via?}    -> envia o e-mail pela Brevo ou pelo Gmail (ponte), com as travas abaixo
-//   POST /mensagens/:id/(enviada|descartada)   {motivo?}  -> confirmacao manual (enviado por fora) ou descarte
+//   POST /mensagens/:id/(enviada|descartada)   {motivo?}  -> confirmacao manual (enviado por fora) ou descarte; "enviada"
+//                               passa pelas mesmas travas de conteudo do /enviar (custo, RT, campanha, alcada da proposta)
 //   GET  /resumo               resumo do dia dos setores que o perfil acessa
 // Travas do envio (decisao do Fernando de 10/11/2026: a IA pode enviar quando ele pedir, sempre com confirmacao):
 // so e-mail; so rascunho; destinatario valido e fora da lista de bloqueio; limite diario (Gmail 80, Brevo 280;
@@ -34,6 +35,7 @@ import { enviarPelaBrevo, NOME_REMETENTE } from "../_shared/brevo.ts";
 import { conferirProdutosDoEmail, produtosParaEmail } from "../_shared/vitrine.ts";
 import { caminhosDeEnvio, enviadosHoje, LIMITE_BREVO_DIA, LIMITE_GMAIL_DIA, LIMITE_PROSPECCAO_DIA, limiteDoDia, viaDeEnvio } from "../_shared/envio_email.ts";
 import { ehTeste, filtroAutor } from "../_shared/teste.ts";
+import { exigirAlcada } from "./comercial.ts";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const CHAVE_RE = /^[A-Za-z0-9-]{16,64}$/;
@@ -44,6 +46,17 @@ const rpc = (fn: string, corpo: unknown) => servico(`/rest/v1/rpc/${fn}`, { meth
 const txt = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
 const hojeSP = () => new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
 const SETORES = CATALOGO as unknown as Setor[];
+
+/**
+ * Proposta do orcamento do VEOS (origem proposta:<id>) so vai ao cliente com a alcada resolvida: se a Politica V1 exige
+ * a direcao e ela ainda nao aprovou, quem nao e a direcao nao prepara nem envia (403, a mesma trava do "marcar enviado").
+ */
+async function exigirAlcadaDaProposta(eu: Membro, origem: unknown) {
+  const id = /^proposta:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/.exec(String(origem ?? ""))?.[1];
+  if (!id || eu.papel === "direcao") return;
+  const [o] = await servico(`/rest/v1/comercial_orcamentos?id=eq.${id}&select=id,estado,valor_total,resumo,aprovado_em,cliente_id`);
+  if (o) await exigirAlcada(eu, o, "ir ao cliente");
+}
 
 /** Parceiro "prospectado" do Comercial para a empresa achada na web (ou o que ja existe com o mesmo e-mail). */
 async function parceiroDoAlvo(eu: Membro, alvo: Record<string, unknown>, email: string, chave: string) {
@@ -64,6 +77,18 @@ async function parceiroDoAlvo(eu: Membro, alvo: Record<string, unknown>, email: 
   return { id: reg.id, titulo: campos.titulo, estado: "prospectado", dados, novo: true };
 }
 
+/**
+ * Variaveis do modelo da mensagem: {{nome}}, {{primeiro_nome}}, {{empresa}}, {{codigo}}, {{titulo}} (titulo do registro,
+ * ex.: o nome do colaborador nos modelos de Pessoas) e {{responsavel}} (quem prepara).
+ */
+function varsDoModelo(eu: Membro, cliente: any, registro: any, alvo: unknown) {
+  const dd = registro?.dados ?? {};
+  const nomePessoa = cliente?.contato_nome || cliente?.nome || dd.nome_contato || dd.contato || dd.cliente_nome || "";
+  return { nome: nomePessoa && !/a descobrir/i.test(nomePessoa) ? nomePessoa : "", primeiro_nome: primeiroNome(nomePessoa),
+    empresa: dd.escritorio || dd.empresa || (alvo as any)?.nome || cliente?.nome || "", codigo: cliente?.codigo ?? "",
+    titulo: registro?.titulo ?? "", responsavel: eu.nome ?? "" };
+}
+
 /** Frases de destaque dos produtos do e-mail (tambem passam pela trava de custo). */
 const destaquesDe = (produtos: unknown) => (Array.isArray(produtos) ? produtos.map((p: any) => String(p?.destaque ?? "")).join("\n") : "");
 
@@ -71,11 +96,11 @@ const destaquesDe = (produtos: unknown) => (Array.isArray(produtos) ? produtos.m
  * Trava de material externo (custo/margem e RT). Destino que e e-mail de um membro da VOICE conta como interno (ex.: o
  * dossie de passagem ou o pacote de fechamento mandado ao gmail do diretor): so consulta os membros quando ha achado.
  */
-async function travaExterna(eu: Membro, tipo: string, destino: string | null, textos: unknown[]) {
-  const t = conferirMensagemExterna({ tipo, destinatario: destino, textos }, { emails: [eu.email] });
-  if ((!t.custo.length && !t.rt.length) || !destino || !String(destino).includes("@")) return t;
+async function travaExterna(eu: Membro, tipo: string, destino: string | null, textos: unknown[], canal = "email", enviando = false) {
+  const t = conferirMensagemExterna({ tipo, canal, destinatario: destino, textos }, { emails: [eu.email], enviando });
+  if ((!t.custo.length && !t.rt.length) || canal !== "email" || !destino || !String(destino).includes("@")) return t;
   const membros = await servico("/rest/v1/membros?ativo=is.true&email=not.is.null&select=email").catch(() => []);
-  return conferirMensagemExterna({ tipo, destinatario: destino, textos }, { emails: [eu.email, ...membros.map((x: { email: string }) => x.email)] });
+  return conferirMensagemExterna({ tipo, canal, destinatario: destino, textos }, { emails: [eu.email, ...membros.map((x: { email: string }) => x.email)], enviando });
 }
 
 /** Campanha do Marketing informada no preparo (campanha_id); null se nao veio. */
@@ -84,32 +109,83 @@ async function campanhaDaMensagem(eu: Membro, id: unknown) {
   if (!UUID_RE.test(String(id))) throw new HttpError(400, "campanha_id inválido");
   const [c] = await servico(`/rest/v1/registros?id=eq.${id}&setor_id=eq.marketing&tipo=eq.campanha${await filtroAutor(eu)}&select=id,titulo,estado,dados`);
   if (!c) throw new HttpError(404, "campanha não encontrada no Marketing");
+  if (CAMPANHA_FECHADA.includes(c.estado)) throw new HttpError(409, `a campanha ${c.titulo} está ${c.estado}: nenhuma mensagem nova sai por ela`);
   return c;
 }
 
+// Campanha encerrada, analisada ou cancelada nao envia mais (os rascunhos ligados sao descartados no banco ao fechar)
+const CAMPANHA_FECHADA = ["encerrada", "analisada", "cancelada"];
+/** Mensagem de prospeccao (apresentacao ou toque da cadencia de parceiro): so ela herda a campanha do parceiro (F14). */
+const herdaCampanha = (m: any) => m.tipo === "prospeccao" || /^cadencia:[0-9a-f-]{36}:parceiro_prospeccao$/.test(String(m.origem ?? ""));
+const registroDaMensagem = (m: any): string | null => m.registro_id ?? /^cadencia:([0-9a-f-]{36}):/.exec(String(m.origem ?? ""))?.[1] ?? null;
+const aspas = (xs: string[]) => xs.map((x) => `"${encodeURIComponent(x.replace(/"/g, ""))}"`).join(",");
+/** Consulta em lotes de 80 (a Caixa de saida le ate 300 rascunhos: URL de "in.(...)" curta). */
+async function emLotes(xs: string[], consulta: (parte: string[]) => Promise<any[]>) {
+  const partes: string[][] = [];
+  for (let i = 0; i < xs.length; i += 80) partes.push(xs.slice(i, i + 80));
+  return (await Promise.all(partes.map(consulta))).flat();
+}
+
 /**
- * Campanha a que o envio pertence: a da propria mensagem (campanha_id) ou a do parceiro de destino (dados.campanha_id,
- * gravada pelo "Adicionar a campanha" da Prospeccao), achado pelo registro_id ou pela origem da cadencia.
+ * Campanha de cada mensagem (lote: a Caixa de saida e o envio usam a mesma regra):
+ *   - a da propria mensagem (campanha_id): fechada = o envio e recusado;
+ *   - prospeccao sem campanha_id herda a do parceiro de destino (dados.campanha_id, gravada pelo "Adicionar a campanha"),
+ *     achado pelo registro_id, pela origem da cadencia ou, sem nenhum dos dois, pelo e-mail do parceiro. Herdada de
+ *     campanha fechada nao conta (o parceiro segue a prospeccao normal). E-mail 1:1 ou pos-venda ao parceiro nao herda.
+ * -> Map(id da mensagem -> { id, titulo, estado, aprovado, fechada, herdada })
  */
-async function campanhaDoEnvio(m: any) {
-  let id: string | null = m.campanha_id ?? null;
-  if (!id) {
-    const reg = m.registro_id ?? /^cadencia:([0-9a-f-]{36}):/.exec(String(m.origem ?? ""))?.[1] ?? null;
-    if (reg && UUID_RE.test(reg)) {
-      const [r] = await servico(`/rest/v1/registros?id=eq.${reg}&select=dados`);
-      const c = r?.dados?.campanha_id;
-      if (typeof c === "string" && UUID_RE.test(c)) id = c;
-    }
+async function campanhasDasMensagens(ms: any[]) {
+  const herdam = ms.filter((m) => !m.campanha_id && herdaCampanha(m));
+  const regIds = [...new Set(herdam.map(registroDaMensagem).filter((x): x is string => Boolean(x && UUID_RE.test(x))))];
+  const emails = [...new Set(herdam.filter((m) => !registroDaMensagem(m) && m.canal === "email" && emailValido(String(m.destinatario ?? "").trim().toLowerCase()))
+    .map((m) => String(m.destinatario).trim().toLowerCase()))];
+  const [porReg, porEmail]: any[][] = await Promise.all([
+    emLotes(regIds, (p) => servico(`/rest/v1/registros?id=in.(${p.join(",")})&select=id,campanha_id:dados->>campanha_id`)),
+    emLotes(emails, (p) => servico(`/rest/v1/registros?setor_id=eq.vendas&tipo=eq.parceiro&dados->>campanha_id=not.is.null&dados->>email=in.(${aspas(p)})&select=email:dados->>email,campanha_id:dados->>campanha_id&order=atualizado_em.desc`)),
+  ]);
+  const doReg = new Map(porReg.map((r) => [r.id, r.campanha_id]));
+  const doEmail = new Map<string, string>();
+  for (const r of porEmail) if (!doEmail.has(String(r.email).toLowerCase())) doEmail.set(String(r.email).toLowerCase(), r.campanha_id);
+  const ligacao = new Map<string, { id: string; herdada: boolean }>();
+  for (const m of ms) {
+    const id = m.campanha_id ?? (herdaCampanha(m) ? (registroDaMensagem(m) ? doReg.get(registroDaMensagem(m)) : doEmail.get(String(m.destinatario ?? "").trim().toLowerCase())) : null);
+    if (typeof id === "string" && UUID_RE.test(id)) ligacao.set(m.id, { id, herdada: !m.campanha_id });
   }
-  if (!id) return null;
-  const [c] = await servico(`/rest/v1/registros?id=eq.${id}&setor_id=eq.marketing&tipo=eq.campanha&select=id,titulo,estado,dados`);
-  return c ?? null;
+  const ids = [...new Set([...ligacao.values()].map((x) => x.id))];
+  const camps: any[] = await emLotes(ids, (p) => servico(`/rest/v1/registros?id=in.(${p.join(",")})&setor_id=eq.marketing&tipo=eq.campanha&select=id,titulo,estado,dados`));
+  const porId = new Map(camps.map((c) => [c.id, c]));
+  const out = new Map<string, { id: string; titulo: string; estado: string; aprovado: boolean; fechada: boolean; herdada: boolean }>();
+  for (const [mid, l] of ligacao) {
+    const c = porId.get(l.id);
+    if (!c) continue;
+    const fechada = CAMPANHA_FECHADA.includes(c.estado);
+    if (fechada && l.herdada) continue;
+    out.set(mid, { id: c.id, titulo: c.titulo, estado: c.estado, aprovado: Boolean(c.dados?.aprovacao_material), fechada, herdada: l.herdada });
+  }
+  return out;
+}
+
+/**
+ * As travas de conteudo de TODA saida confirmada por uma pessoa: "Enviar" pelo VEOS e "Marquei como enviada" (aberto no
+ * e-mail ou no WhatsApp). Custo/margem 400; RT/comissao 403 para quem nao e a direcao; campanha sem material aprovado 409.
+ * enviando=true no "marcar": sem destino (mailto/wa.me escolhe o contato) tambem e conferido.
+ */
+async function travasDoEnvio(eu: Membro, m: any, para: string | null, enviando = false) {
+  const trava = await travaExterna(eu, m.tipo, para, [m.assunto, m.corpo, destaquesDe(m.produtos)], m.canal ?? "email", enviando);
+  if (trava.custo.length) throw new HttpError(400, avisoVazamento(trava.custo));
+  if (trava.rt.length && eu.papel !== "direcao") throw new HttpError(403, avisoRT(trava.rt));
+  // mensagem ligada a uma campanha do Marketing so sai com o material aprovado pela direcao (quem e quando ficam na campanha)
+  // e com a campanha em andamento
+  const camp = (await campanhasDasMensagens([m])).get(m.id);
+  if (camp?.fechada) throw new HttpError(409, `a campanha ${camp.titulo} está ${camp.estado}: a mensagem não sai mais (descarte o rascunho)`);
+  if (camp && !camp.aprovado) throw new HttpError(409, `o material da campanha ${camp.titulo} ainda não foi aprovado pela direção (ou mudou depois da aprovação): a mensagem só sai depois da aprovação (Prospecção → Escritórios pelo CNPJ → Campanhas)`);
 }
 
 export async function rotearNotificacoes(req: Request, partes: string[], eu: Membro) {
   const [raiz, id, acao] = partes;
   const post = req.method === "POST";
-  const corpo = post ? ((await lerCorpo(req)) ?? {}) : {};
+  // POST sem corpo (ex.: push/testar) vale como {}; corpo presente e invalido continua 400 (V38)
+  const corpo = post ? ((await req.clone().text()).trim() ? ((await lerCorpo(req)) ?? {}) : {}) : {};
   const chave = req.headers.get("Idempotency-Key") ?? "";
   if (post && !CHAVE_RE.test(chave)) throw new HttpError(400, "Idempotency-Key obrigatorio");
   const setores = acessiveis(eu);
@@ -154,7 +230,10 @@ export async function rotearNotificacoes(req: Request, partes: string[], eu: Mem
       servico("/rest/v1/membros?select=user_id,nome"),
     ]);
     const nome = new Map(membros.map((m: { user_id: string; nome: string }) => [m.user_id, m.nome]));
-    return { mensagens: mensagens.map((m: Record<string, string>) => ({ ...m, chave: undefined, autor: nome.get(m.criado_por) ?? "—", enviada_por_nome: m.enviada_por ? nome.get(m.enviada_por) ?? "—" : null })) };
+    // rascunho de campanha: a tela mostra se o material esta aprovado e se a campanha fechou (e esconde o envio)
+    const camps = est === "rascunho" ? await campanhasDasMensagens(mensagens).catch((e) => { console.error("campanhas da caixa de saida", e); return new Map(); }) : new Map();
+    return { mensagens: mensagens.map((m: Record<string, string>) => ({ ...m, chave: undefined, autor: nome.get(m.criado_por) ?? "—", enviada_por_nome: m.enviada_por ? nome.get(m.enviada_por) ?? "—" : null,
+      campanha: camps.get(m.id) ?? undefined })) };
   }
 
   // ---- preparar (rascunho)
@@ -168,6 +247,7 @@ export async function rotearNotificacoes(req: Request, partes: string[], eu: Mem
     if (setor && !podeVer(eu, setor)) throw new HttpError(403, "setor fora do seu acesso");
     const origem = txt(corpo.origem, 120) ?? "manual";
     if (!ORIGEM_RE.test(origem)) throw new HttpError(400, "origem inválida");
+    await exigirAlcadaDaProposta(eu, origem);
     // destino a partir do cliente ou do registro (a IA nao precisa ver o e-mail/telefone do cliente)
     let cliente: any = null, registro: any = null;
     if (corpo.cliente_id) {
@@ -194,7 +274,12 @@ export async function rotearNotificacoes(req: Request, partes: string[], eu: Mem
     // CMO-04: mensagem para fora da VOICE (qualquer tipo, nao so prospeccao) nunca leva custo, margem ou preco de compra.
     // Conferido antes de qualquer cadastro (parceiro prospectado), para nada ficar pela metade. RT/comissao: so aviso aqui
     // (a direcao pode enviar); o envio por quem nao e a direcao e recusado.
-    const trava = await travaExterna(eu, tipo, destino, [corpo.assunto, texto, destaquesDe(corpo.produtos)]);
+    // conferido com as variaveis do modelo JA preenchidas ({{titulo}}, {{empresa}}, {{nome}}: F15); o parceiro da web ainda
+    // nao existe, entao a previa usa os dados do alvo (os mesmos que viram o parceiro)
+    const alvoPrevia = corpo.alvo && typeof corpo.alvo === "object" ? corpo.alvo as Record<string, unknown> : null;
+    const previa = registro ?? (alvoPrevia && tipo === "prospeccao" ? { titulo: `${txt(alvoPrevia.nome, 180) ?? ""} (prospecção)`, dados: { escritorio: txt(alvoPrevia.nome, 180), contato: txt(alvoPrevia.contato, 120) } } : null);
+    const vars0 = varsDoModelo(eu, cliente, previa, corpo.alvo);
+    const trava = await travaExterna(eu, tipo, destino, [preencherModelo(String(corpo.assunto ?? ""), vars0), preencherModelo(texto, vars0), destaquesDe(corpo.produtos)], canal);
     if (trava.custo.length) throw new HttpError(400, avisoVazamento(trava.custo));
     const avisos = trava.rt.length ? [avisoRT(trava.rt)] : [];
     // campanha do Marketing ligada a esta mensagem (opcional): sem o material aprovado pela direcao, o envio fica bloqueado
@@ -209,11 +294,7 @@ export async function rotearNotificacoes(req: Request, partes: string[], eu: Mem
       parceiro = await parceiroDoAlvo(eu, corpo.alvo as Record<string, unknown>, destino, `${eu.user_id}:${chave}`);
       registro = { id: parceiro.id, setor_id: "vendas", tipo: "parceiro", titulo: parceiro.titulo, dados: parceiro.dados };
     }
-    const dd = registro?.dados ?? {};
-    const nomePessoa = cliente?.contato_nome || cliente?.nome || dd.nome_contato || dd.contato || dd.cliente_nome || "";
-    // {{titulo}} = titulo do registro (ex.: o nome do colaborador nos modelos de Pessoas); {{responsavel}} = quem prepara
-    const vars = { nome: nomePessoa && !/a descobrir/i.test(nomePessoa) ? nomePessoa : "", primeiro_nome: primeiroNome(nomePessoa), empresa: dd.escritorio || dd.empresa || (corpo.alvo as any)?.nome || cliente?.nome || "", codigo: cliente?.codigo ?? "",
-      titulo: registro?.titulo ?? "", responsavel: eu.nome ?? "" };
+    const vars = varsDoModelo(eu, cliente, registro, corpo.alvo);
     texto = preencherModelo(texto, vars).trim();
     if (canal === "email") texto = limparTextoEmail(texto);
     // o VEOS ainda nao anexa arquivos: texto que promete anexo e recusado para a IA corrigir (a pessoa pode anexar no Gmail)
@@ -228,6 +309,10 @@ export async function rotearNotificacoes(req: Request, partes: string[], eu: Mem
         : `${texto}\n\n${quem}\nVOICE Ambientes Inteligentes`;
     }
     const assunto = txt(corpo.assunto, 300) ? limparTextoEmail(preencherModelo(String(corpo.assunto), vars)).slice(0, 300) : null;
+    // de novo com o texto final (o parceiro criado agora pode ter trazido outro titulo/empresa): nada de custo no rascunho
+    const final = await travaExterna(eu, tipo, destino, [assunto, texto, destaquesDe(corpo.produtos)], canal);
+    if (final.custo.length) throw new HttpError(400, avisoVazamento(final.custo));
+    if (final.rt.length && !trava.rt.length) avisos.unshift(avisoRT(final.rt));
     const responder = txt(corpo.responder_a, 100);
     if (responder && !/^[A-Za-z0-9_-]{6,100}$/.test(responder)) throw new HttpError(400, "responder_a inválido (thread do Gmail)");
     // a IA preparou de novo para o mesmo destinatario no mesmo pedido: atualiza o rascunho (nunca dois e-mails iguais)
@@ -265,17 +350,13 @@ export async function rotearNotificacoes(req: Request, partes: string[], eu: Mem
     if (m.canal !== "email") throw new HttpError(400, "pelo VEOS só sai e-mail; WhatsApp é enviado pelo aplicativo");
     if (m.estado !== "rascunho") throw new HttpError(409, `esta mensagem já está ${m.estado}`);
     if (eu.papel !== "direcao" && eu.papel !== m.setor_id && m.criado_por !== eu.user_id) throw new HttpError(403, "só a direção, o setor da mensagem ou quem a preparou envia");
+    await exigirAlcadaDaProposta(eu, m.origem);
     const para = String(m.destinatario ?? "").trim().toLowerCase();
     if (!emailValido(para)) throw new HttpError(400, "falta um e-mail válido no destinatário: edite na Caixa de saída");
     const [b] = await servico(`/rest/v1/contatos_bloqueio?contato=eq.${encodeURIComponent(para)}&select=contato,motivo`);
     if (b) throw new HttpError(409, `este contato está na lista de bloqueio${b.motivo ? ` (${String(b.motivo).slice(0, 140)})` : " (pediu para não receber mensagens)"}`);
-    // trava de custo/margem tambem no envio, para todo e-mail que sai da VOICE (rascunho antigo, da cadencia ou editado)
-    const trava = await travaExterna(eu, m.tipo, para, [m.assunto, m.corpo, destaquesDe(m.produtos)]);
-    if (trava.custo.length) throw new HttpError(400, avisoVazamento(trava.custo));
-    if (trava.rt.length && eu.papel !== "direcao") throw new HttpError(403, avisoRT(trava.rt));
-    // mensagem ligada a uma campanha do Marketing so sai com o material aprovado pela direcao (quem e quando ficam na campanha)
-    const camp = await campanhaDoEnvio(m);
-    if (camp && !camp.dados?.aprovacao_material) throw new HttpError(409, `o material da campanha ${camp.titulo} ainda não foi aprovado pela direção: a mensagem só sai depois da aprovação (Prospecção → Escritórios pelo CNPJ → Campanhas)`);
+    // trava de custo/margem, RT e campanha tambem no envio (rascunho antigo, da cadencia ou editado)
+    await travasDoEnvio(eu, m, para);
     // por onde sai: o pedido (via), a resposta a uma conversa do Gmail, o padrao de Integracoes; robo de teste so simula
     const pedido = ["gmail", "brevo"].includes(String(corpo.via ?? "")) ? String(corpo.via) as "gmail" | "brevo" : null;
     const cam = ehTeste(eu) ? null : await caminhosDeEnvio();
@@ -290,7 +371,9 @@ export async function rotearNotificacoes(req: Request, partes: string[], eu: Mem
     if (via === "brevo" && hoje.brevo >= LIMITE_BREVO_DIA) throw new HttpError(429, `limite de ${LIMITE_BREVO_DIA} e-mails por dia pela Brevo atingido (plano grátis: 300)${cam?.ponte ? "; mande pelo Gmail" : "; o restante fica para amanhã"}`);
     const prospeccao = m.tipo === "prospeccao";
     if (prospeccao && hoje.prospeccao >= LIMITE_PROSPECCAO_DIA) throw new HttpError(429, `limite de ${LIMITE_PROSPECCAO_DIA} e-mails de prospecção por dia (contato 1:1, nada de disparo em massa)`);
-    if (prospeccao) {
+    // toque seguinte da cadencia de parceiro (2o, 3o e-mail): conta no limite do dia, mas nao e uma nova apresentacao
+    const toqueSeguinte = Number(/^CAD:[0-9a-f-]{36}:[a-z_]+:(\d+)$/.exec(String(m.chave ?? ""))?.[1] ?? 0) > 1;
+    if (prospeccao && !toqueSeguinte) {
       const desde = new Date(Date.now() - 30 * 86_400_000).toISOString();
       // envio simulado (robo de teste) nao conta: so o que saiu de verdade (Gmail ou marcado como enviado por uma pessoa)
       const [ja] = await servico(`/rest/v1/mensagens_saida?estado=eq.enviada&tipo=eq.prospeccao&destinatario=ilike.${encodeURIComponent(para)}&enviada_em=gt.${encodeURIComponent(desde)}${ehTeste(eu) ? "&via=eq.simulado" : "&or=(via.is.null,via.neq.simulado)"}&select=enviada_em&limit=1`);
@@ -333,8 +416,14 @@ export async function rotearNotificacoes(req: Request, partes: string[], eu: Mem
   }
 
   if (raiz === "mensagens" && post && id && UUID_RE.test(id) && ["enviada", "descartada"].includes(acao)) {
-    const [m] = await servico(`/rest/v1/mensagens_saida?id=eq.${id}${visivel}&select=id`);
+    const [m] = await servico(`/rest/v1/mensagens_saida?id=eq.${id}${visivel}${await filtroAutor(eu)}&select=*`);
     if (!m) throw new HttpError(404, "mensagem não encontrada");
+    // "Marquei como enviada" (abriu no e-mail ou no WhatsApp e mandou por fora) passa pelas MESMAS travas do "Enviar":
+    // custo, RT por papel, campanha sem aprovacao e a alcada da proposta (descartar continua livre)
+    if (acao === "enviada" && m.estado === "rascunho") {
+      await exigirAlcadaDaProposta(eu, m.origem);
+      await travasDoEnvio(eu, m, String(m.destinatario ?? "").trim().toLowerCase() || null, true);
+    }
     return await rpc("mensagem_marcar", { p_id: id, p_estado: acao, p_usuario: eu.user_id, p_motivo: txt(corpo.motivo, 500) });
   }
   throw new HttpError(404, "rota inexistente");

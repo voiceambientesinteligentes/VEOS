@@ -170,7 +170,8 @@ export async function rotearProspeccao(req: Request, partes: string[], eu: Membr
     if (e.lead_registro_id && !teste) return { cnpj: b, registro_id: e.lead_registro_id, repetido: true, nota: "Este escritório já virou parceiro." };
     const campanha = await campanhaDe(eu, corpo.campanha_id);
     const [bloqueados, restante] = await Promise.all([bloqueadosDe([e]), restanteHoje(eu)]);
-    const plano = planejarLote([e], { hoje: hojeSP(), bloqueados, restante, ignorarConvertidos: teste });
+    // um escritorio escolhido a mao: vale mesmo com arquitetura/interiores so como atividade secundaria (o lote exige a principal)
+    const plano = planejarLote([e], { hoje: hojeSP(), bloqueados, restante, ignorarConvertidos: teste, exigirPrincipal: false });
     if (!plano.criar.length) throw new HttpError(plano.pulados[0]?.motivo?.includes("bloqueio") ? 409 : plano.pulados[0]?.motivo?.includes("limite") ? 429 : 400, plano.pulados[0]?.motivo ?? "não foi possível criar o parceiro");
     const r = await criarParceiros(eu, plano.criar, chave, campanha);
     const feito = r.criados[0] ?? r.pulados[0];
@@ -210,7 +211,8 @@ export async function rotearProspeccao(req: Request, partes: string[], eu: Membr
     if (!UUID_RE.test(b)) throw new HttpError(404, "campanha não encontrada");
     const [camp] = await servico(`/rest/v1/registros?id=eq.${b}&setor_id=eq.marketing&tipo=eq.campanha${await filtroAutor(eu)}&select=id,titulo,estado,dados`);
     if (!camp) throw new HttpError(404, "campanha não encontrada");
-    if (["analisada", "cancelada"].includes(camp.estado)) throw new HttpError(409, `a campanha está ${camp.estado}`);
+    // fechada (encerrada, analisada ou cancelada) nao envia mais: aprovar o material dela nao teria efeito
+    if (CAMPANHA_ENCERRADA.includes(camp.estado)) throw new HttpError(409, `a campanha está ${camp.estado}: nenhuma mensagem sai mais por ela`);
     const agora = new Date().toISOString();
     const hoje = hojeSP();
     const dados = { ...(camp.dados ?? {}), material_revisado_por: String(eu.nome ?? "Direção").slice(0, 200), data_revisao_material: hoje, aprovacao_material: { por: eu.user_id, nome: eu.nome ?? null, em: agora } };

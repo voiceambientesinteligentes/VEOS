@@ -28,6 +28,19 @@ export function contatoDoRegistro(r: { tipo: string; titulo: string; dados: Reco
   return { nome, empresa, email: so(d.email).toLowerCase(), telefone: fone(d.telefone) };
 }
 
+/** Quem assina o rascunho da cadencia: o nome de quem cadastrou SO se e do Comercial ou da direcao (a recepcao cadastra e
+ * passa adiante); senao "Equipe VOICE". Sem autor_papel (banco antes de 20261223030100), o nome do autor como antes. */
+export const PAPEIS_QUE_ASSINAM = ["vendas", "direcao"];
+export const EQUIPE = "Equipe VOICE";
+export function vendedorDoRegistro(r: { autor?: string | null; autor_papel?: string | null }) {
+  const nome = so(r.autor);
+  if (!nome) return EQUIPE;
+  if (r.autor_papel === undefined) return nome;
+  return PAPEIS_QUE_ASSINAM.includes(String(r.autor_papel ?? "")) ? nome : EQUIPE;
+}
+/** "Aqui é Equipe VOICE, da VOICE" / "Sou Equipe VOICE, da VOICE" -> frase natural quando ninguem assina pelo nome. */
+export const semVendedorNomeado = (t: string) => t.replace(/\bAqui é Equipe VOICE, da VOICE/g, "Aqui é a equipe da VOICE").replace(/\bSou Equipe VOICE, da VOICE/g, "Somos a equipe da VOICE");
+
 export async function vigiarCadencias(agora = Date.now(), registroId: string | null = null) {
   const hoje = new Date(agora).toISOString().slice(0, 10);
   const limite = new Date(agora - ATRASO_MAX * DIA).toISOString().slice(0, 10);
@@ -45,7 +58,7 @@ export async function vigiarCadencias(agora = Date.now(), registroId: string | n
     if (!cad) continue;
     ativas.set(r.id, cad.id);
     const c = contatoDoRegistro(r);
-    const vars = { nome: c.nome, empresa: c.empresa || c.nome, vendedor: r.autor || "Equipe VOICE", cliente_nome: c.nome };
+    const vars = { nome: c.nome, empresa: c.empresa || c.nome, vendedor: vendedorDoRegistro(r), cliente_nome: c.nome };
     for (const p of agendaCadencia(cad, r.desde) as any[]) {
       if (p.data > hoje || p.data < limite) continue;
       const chave = `CAD:${r.id}:${cad.id}:${p.ordem}`;
@@ -57,8 +70,11 @@ export async function vigiarCadencias(agora = Date.now(), registroId: string | n
       if (!corpo || !canal) continue;
       const destino = canal === "email" ? c.email : c.telefone;
       if (destino && bloqueados.has(destino)) continue;
+      // cadencia de parceiro e prospeccao (e-mail frio): entra no limite do dia, na linha de "sair" e na trava da campanha
+      // do parceiro; registro_id liga o rascunho ao parceiro (campanha herdada e a ficha do registro)
       mensagens.push({ chave, canal, destinatario: destino || null, assunto: canal === "email" ? preencher(p.assunto ?? modelo?.assunto ?? cad.nome, vars) : null,
-        corpo: preencher(corpo, vars).slice(0, 5000), setor_id: "vendas", origem: `cadencia:${r.id}:${cad.id}`, estado: "rascunho", criado_por: r.criado_por });
+        corpo: semVendedorNomeado(preencher(corpo, vars)).slice(0, 5000), setor_id: "vendas", origem: `cadencia:${r.id}:${cad.id}`, estado: "rascunho", criado_por: r.criado_por,
+        tipo: cad.id === "parceiro_prospeccao" ? "prospeccao" : "avulsa", registro_id: r.id });
     }
   }
   if (tarefas.length) await servico("/rest/v1/tarefas?on_conflict=chave", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates" }, body: JSON.stringify(tarefas) });

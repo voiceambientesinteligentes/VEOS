@@ -168,33 +168,67 @@ export const ULTIMO_DIA_ZOHO = "2026-12-23";
 const PRIMEIRO_DIA_VEOS = "2026-12-24";
 
 export type VendaFechada = { total: number; data: string; cliente: string; codigo: string | null; origem: "zoho" | "veos"; id: string };
+/** Lista de vendas; `incompleto` diz que alguma fonte do VEOS falhou (a soma esta MENOR do que a real: nao use como se fosse completa). */
+export type VendasFechadas = VendaFechada[] & { incompleto?: string[] };
 
 /** Data AAAA-MM-DD no fuso de Sao Paulo de um instante ISO. */
 const diaSP = (iso: string) => new Date(Date.parse(iso) - 3 * 3600_000).toISOString().slice(0, 10);
 
 /**
  * VENDAS FECHADAS de um periodo (mesmo criterio do RBT12, do painel e dos indicadores): orcamentos aceitos e faturados no
- * Zoho Books ate 23/12/2026 (espelho) + orcamentos aceitos no VEOS a partir de 24/12/2026 (dia da decisao, versao vigente,
- * robos de teste fora). O corte evita contar duas vezes o orcamento retomado do Zoho no VEOS.
+ * Zoho Books ate 23/12/2026 (espelho) + vendas do VEOS a partir de 24/12/2026, robos de teste fora:
+ *   - orcamentos aceitos no VEOS (dia da decisao, versao vigente);
+ *   - pedidos criados no VEOS sem orcamento do VEOS ("Fechar negociacao" e pedido de orcamento do Zoho datado depois do corte),
+ *     pelo dia da criacao, fora os cancelados (varredura F7);
+ *   - o orcamento do Zoho retomado no VEOS ("Zoho <numero>" na referencia) e aceito aqui conta so uma vez: pelo VEOS.
+ * Fonte do VEOS que falhar nao vira "zero vendas" em silencio: a lista volta com `incompleto` (quem calcula imposto recusa).
  */
-export async function vendasFechadas(de: string, ate = "9999-12-31"): Promise<VendaFechada[]> {
+export async function vendasFechadas(de: string, ate = "9999-12-31"): Promise<VendasFechadas> {
   const ateZoho = ate < ULTIMO_DIA_ZOHO ? ate : ULTIMO_DIA_ZOHO;
   const deVeos = de > PRIMEIRO_DIA_VEOS ? de : PRIMEIRO_DIA_VEOS;
-  const [zoho, testes] = await Promise.all([
+  const incompleto: string[] = [];
+  const falhou = (fonte: string) => (e: unknown) => { console.error("vendas fechadas", fonte, e); incompleto.push(fonte); return []; };
+  const testes = await idsTeste();
+  const semRobo = testes.length ? `&criado_por=not.in.(${testes.join(",")})` : "";
+  const inicioVeos = encodeURIComponent(`${PRIMEIRO_DIA_VEOS}T03:00:00Z`); // 24/12 00:00 em Sao Paulo
+  const [zoho, aceitos, pedidos, ligados] = await Promise.all([
     de <= ateZoho
-      ? servico(`/rest/v1/zoho_registros?produto=eq.books&modulo=eq.estimates&excluido=is.false&dados->>status=in.(accepted,invoiced)&dados->>date=gte.${de}&dados->>date=lte.${ateZoho}&select=zoho_id,total:dados->>total,data:dados->>date,cliente:dados->>customer_id,codigo:dados->>contact_number&limit=10000`)
+      ? servico(`/rest/v1/zoho_registros?produto=eq.books&modulo=eq.estimates&excluido=is.false&dados->>status=in.(accepted,invoiced)&dados->>date=gte.${de}&dados->>date=lte.${ateZoho}&select=zoho_id,numero:dados->>estimate_number,total:dados->>total,data:dados->>date,cliente:dados->>customer_id,codigo:dados->>contact_number&limit=10000`)
       : [],
-    idsTeste(),
+    // todos os aceitos desde o corte (tambem para saber quais orcamentos do Zoho foram retomados e aceitos aqui)
+    servico(`/rest/v1/comercial_orcamentos?estado=eq.aceito&decidido_em=gte.${inicioVeos}${semRobo}&select=id,numero,valor_total,decidido_em,cliente_zoho_id,cliente_nome,referencia,pedido_id&limit=10000`).catch(falhou("orçamentos aceitos do VEOS")),
+    deVeos <= ate
+      ? servico(`/rest/v1/pedidos?criado_em=gte.${inicioVeos}&estado=neq.cancelado${semRobo}&select=id,numero,valor_total,criado_em,cliente_zoho_id,cliente_nome,orcamento_zoho_id&limit=10000`).catch(falhou("pedidos do VEOS"))
+      : [],
+    servico("/rest/v1/comercial_orcamentos?pedido_id=not.is.null&select=pedido_id&limit=20000").catch(falhou("pedidos ligados a orçamento do VEOS")),
   ]);
-  const veos = deVeos <= ate
-    ? await servico(`/rest/v1/comercial_orcamentos?estado=eq.aceito&decidido_em=gte.${encodeURIComponent(`${deVeos}T03:00:00Z`)}${testes.length ? `&criado_por=not.in.(${testes.join(",")})` : ""}&select=id,numero,valor_total,decidido_em,cliente_zoho_id,cliente_nome&limit=10000`).catch(() => [])
-    : [];
-  const vendas: VendaFechada[] = zoho.map((z: Record<string, string>) => ({ id: z.zoho_id, total: Number(z.total) || 0, data: z.data, cliente: String(z.cliente ?? ""), codigo: z.codigo || null, origem: "zoho" as const }));
-  for (const o of veos) {
+  // retomado do Zoho e aceito no VEOS: conta pelo VEOS (nao duas vezes)
+  const retomados = new Set(aceitos.map((o: { referencia: string | null }) => /^Zoho\s+(.+)$/.exec(String(o.referencia ?? ""))?.[1]?.trim()).filter(Boolean));
+  const vendas: VendasFechadas = zoho.filter((z: Record<string, string>) => !retomados.has(String(z.numero ?? "")))
+    .map((z: Record<string, string>) => ({ id: z.zoho_id, total: Number(z.total) || 0, data: z.data, cliente: String(z.cliente ?? ""), codigo: z.codigo || null, origem: "zoho" as const }));
+  for (const o of aceitos) {
     const data = diaSP(o.decidido_em);
     if (data < deVeos || data > ate) continue;
     vendas.push({ id: o.id, total: Number(o.valor_total) || 0, data, cliente: String(o.cliente_zoho_id || o.cliente_nome || ""), codigo: null, origem: "veos" });
   }
+  // pedidos sem orcamento do VEOS; o de orcamento do Zoho so quando o orcamento e de depois do corte (antes, ja conta pelo Zoho)
+  const doOrcamento = new Set(ligados.map((x: { pedido_id: string }) => x.pedido_id));
+  const candidatos = pedidos.filter((p: { id: string }) => !doOrcamento.has(p.id));
+  const zids = [...new Set(candidatos.map((p: { orcamento_zoho_id: string | null }) => p.orcamento_zoho_id).filter(Boolean))] as string[];
+  const datasZoho = zids.length
+    ? new Map((await servico(`/rest/v1/zoho_registros?produto=eq.books&modulo=eq.estimates&zoho_id=in.(${zids.map((x) => `"${x.replace(/"/g, "")}"`).join(",")})&select=zoho_id,data:dados->>date`)
+      .catch(falhou("datas dos orçamentos do Zoho dos pedidos"))).map((z: { zoho_id: string; data: string | null }) => [z.zoho_id, z.data]))
+    : new Map();
+  for (const p of candidatos) {
+    if (p.orcamento_zoho_id) {
+      const dz = datasZoho.get(p.orcamento_zoho_id);
+      if (dz === undefined || (dz && dz <= ULTIMO_DIA_ZOHO)) continue; // sem a data ou do Zoho antes do corte: ja contado pelo Zoho
+    }
+    const data = diaSP(p.criado_em);
+    if (data < deVeos || data > ate) continue;
+    vendas.push({ id: p.id, total: Number(p.valor_total) || 0, data, cliente: String(p.cliente_zoho_id || p.cliente_nome || ""), codigo: null, origem: "veos" });
+  }
+  if (incompleto.length) vendas.incompleto = incompleto;
   return vendas;
 }
 
@@ -217,18 +251,21 @@ export async function rbt12(hoje = new Date()) {
   const fim = new Date(Date.UTC(hoje.getUTCFullYear(), hoje.getUTCMonth(), 0));
   const anoIni = `${hoje.getUTCFullYear()}-01-01`;
   const [lista, informado] = await Promise.all([vendasFechadas(dia(ini) < anoIni ? dia(ini) : anoIni), informadoNoFormulario()]);
+  // soma incompleta deixaria o RBT12 (e a aliquota simulada) menor e a margem inflada: sem o valor do contador, recusa.
+  // Quem chama cai no caminho seguro (parametrosPolitica: alcada exige a direcao; caixa: imposto como LACUNA).
+  if (lista.incompleto?.length && informado === null) throw new Error(`RBT12 indisponível: falhou a leitura de ${lista.incompleto.join(", ")}`);
   const soma = (f: (d: string) => boolean) => lista.filter((x) => f(x.data)).reduce((a: bigint, x) => a + BigInt(Math.round(x.total * 100)), 0n);
   const fmt = (c: bigint) => `${c / 100n}.${String(c % 100n).padStart(2, "0")}`;
   const noPeriodo = lista.filter((x) => x.data >= dia(ini) && x.data <= dia(fim));
   const calculado = fmt(soma((d) => d >= dia(ini) && d <= dia(fim)));
   const doVeos = noPeriodo.filter((x) => x.origem === "veos").length;
   const fonteCalculo = `Vendas fechadas: orçamentos aceitos e faturados no Zoho Books até ${ULTIMO_DIA_ZOHO.split("-").reverse().join("/")}` +
-    ` + orçamentos aceitos no VEOS depois disso (${doVeos} no período), sem os robôs de teste`;
+    ` + vendas do VEOS depois disso (orçamentos aceitos e pedidos sem orçamento do VEOS: ${doVeos} no período), sem os robôs de teste`;
   return {
     valor: informado !== null ? informado.toFixed(2) : calculado, faturas: noPeriodo.length, quantidade: noPeriodo.length,
     inicio: dia(ini), fim: dia(fim), ano_valor: fmt(soma((d) => d >= anoIni)), ano: hoje.getUTCFullYear(),
     origem: informado !== null ? "informado" : "calculado", calculado, vendas_veos: doVeos,
-    fonte: informado !== null ? "Informado no Formulário do CFO (RBT12 da guia do DAS, dado pelo contador)" : fonteCalculo, completo: true,
+    fonte: informado !== null ? "Informado no Formulário do CFO (RBT12 da guia do DAS, dado pelo contador)" : fonteCalculo, completo: !lista.incompleto?.length,
   };
 }
 

@@ -1,6 +1,6 @@
 import { api } from "../js/data/api.js";
 import { telaCompra, telaCompras, telaContasPagar, telaNovaCompra } from "../js/ui/views/compras.js";
-import { telaPedido, telaRecebimentos } from "../js/ui/views/fluxo.js";
+import { telaEstoque, telaPedido, telaRecebimentos } from "../js/ui/views/fluxo.js";
 import { rodar } from "./_kit.js";
 
 const caso = location.hash.slice(1);
@@ -80,5 +80,64 @@ rodar(async (v) => {
     await telaPedido(v, PED, { papel: "direcao" });
     const t = v.textContent;
     if (!t.includes("Caixa do pedido (Política V1.1)") || !t.includes("exige autorização expressa da direção") || !t.includes("Comprar o que falta")) throw new Error("caixa do pedido ausente");
+  }
+  if (caso === "estoque") {
+    // L2: comprar para o estoque (sem pedido) pela busca do catalogo
+    api.comprasFaltas = async () => ({ faltas: [] });
+    api.fluxoEstoque = async () => ({ itens: [{ zoho_id: "PRD-0042", codigo: "PRD-0042", nome: "Módulo TESTE", compra: "75.5", saldo: { fisico: "1" } }] });
+    await telaNovaCompra(v);
+    if (!v.textContent.includes("Nenhum item ainda")) throw new Error("sem aviso de itens vazios");
+    const busca = v.querySelector("#nc-busca");
+    busca.value = "modulo";
+    busca.dispatchEvent(new Event("input"));
+    await espera(450);
+    [...v.querySelectorAll("button")].find((x) => x.textContent === "Adicionar").click();
+    v.querySelector("#nc-forn").value = "Fornecedor TESTE";
+    const venc = v.querySelector("#nc-venc");
+    venc.value = "2026-10-20";
+    venc.dispatchEvent(new Event("input"));
+    if (!v.textContent.includes("R$ 75,50")) throw new Error("total 1 x 75,50 ausente");
+    v.querySelector("form").requestSubmit();
+    await espera();
+    const d = enviados.at(-1);
+    if (!d || d.pedido_id !== null || d.itens.length !== 1 || d.itens[0].item_id !== "PRD-0042" || d.itens[0].custo_unit !== "75.50") throw new Error(JSON.stringify(d));
+  }
+  if (caso === "estoque_tela") {
+    // F17/L3: inventario em lote so para direcao e operacoes; coluna Codigo e o modelo da planilha
+    api.fluxoEstoque = async () => ({ pagina: 1, itens: [{ zoho_id: "PRD-0042", codigo: "PRD-0042", nome: "Módulo TESTE", sku: "M1", compra: "75.5", saldo: { fisico: "2", reservado: "0", custo_medio: "70" } }] });
+    await telaEstoque(v, { papel: "vendas" });
+    if (v.textContent.includes("Inventário inicial em lote")) throw new Error("vendas nao lanca inventario (a rota recusa)");
+    if (!v.textContent.includes("PRD-0042")) throw new Error("coluna Código ausente");
+    v.replaceChildren();
+    await telaEstoque(v, { papel: "operacoes" });
+    if (!v.textContent.includes("Inventário inicial em lote") || !v.textContent.includes("Baixar modelo de inventário")) throw new Error("operacoes sem o inventario e o modelo");
+  }
+  if (caso === "parcelas") {
+    // V3/L1: receber com o valor do titulo e estornar o recebido (financas)
+    const base = await api.fluxoPedido();
+    api.fluxoPedido = async () => ({ ...base, pedido: { ...base.pedido, estado: "faturado" },
+      parcelas: [{ id: "p1", numero: 1, descricao: "Entrada", vencimento: "2026-09-01", valor: "2000", estado: "recebida", recebido_em: "2026-09-01", valor_recebido: "2000" },
+        { id: "p2", numero: 2, descricao: null, vencimento: "2026-10-01", valor: "3000", estado: "aberta" }] });
+    api.fluxoReceber = async (id, d) => { enviados.push(["receber", id, d]); return {}; };
+    api.fluxoEstornarParcela = async (id, d) => { enviados.push(["estorno", id, d]); return {}; };
+    await telaPedido(v, PED, { papel: "financas" });
+    [...v.querySelectorAll("button")].find((x) => x.textContent === "Registrar recebimento").click();
+    await espera();
+    const r = enviados.find((x) => x[0] === "receber");
+    if (!r || r[1] !== "p2" || r[2].valor !== "3000.00" || r[2].modo) throw new Error(JSON.stringify(enviados));
+    [...v.querySelectorAll("button")].find((x) => x.textContent === "Estornar").click();
+    await espera();
+    const e = enviados.find((x) => x[0] === "estorno");
+    if (!e || e[1] !== "p1" || e[2].motivo !== "TESTE") throw new Error(JSON.stringify(enviados));
+  }
+  if (caso === "encerrar") {
+    // V13: compra recebida em parte encerra o saldo
+    await telaCompra(v, COM);
+    const b = [...v.querySelectorAll("button")].find((x) => x.textContent.startsWith("Encerrar saldo"));
+    if (!b) throw new Error("sem botao de encerrar saldo");
+    api.compraAcao = async (id, acao, d) => { enviados.push([acao, d]); return { estado: "recebida", total_recebido: "1440.00", contas_reduzidas_em: "960.00" }; };
+    b.click();
+    await espera();
+    if (JSON.stringify(enviados.at(-1)) !== JSON.stringify(["encerrar", { motivo: "TESTE" }])) throw new Error(JSON.stringify(enviados));
   }
 });

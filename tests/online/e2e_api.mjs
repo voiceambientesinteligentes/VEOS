@@ -48,6 +48,9 @@ assert.equal((await req("/functions/v1/api/me", { token })).status, 403); ok("us
 // 3. cadastra como membro TESTE
 const ins = await fetch(`${URL_BASE}/rest/v1/membros`, { method: "POST", headers: { ...admin, Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ user_id: user.id, nome: "Usuario TESTE automatizado", papel: "vendas", ativo: true }) });
 assert.ok(ins.ok, "inserir membro");
+// no fim (passando ou falhando) o membro robo e desativado: nao conta como pessoa ativa na Saude e em Usuarios (V30)
+const desativarRobo = () => fetch(`${URL_BASE}/rest/v1/membros?user_id=eq.${user.id}`, { method: "PATCH", headers: { ...admin, Prefer: "return=minimal" }, body: JSON.stringify({ ativo: false }) }).catch(() => null);
+try {
 
 const me = await req("/functions/v1/api/me", { token });
 assert.equal(me.status, 200); assert.equal(me.dados.papel, "vendas"); ok("GET /api/me com membro -> 200");
@@ -64,6 +67,11 @@ const orc = {
   itens: [{ codigo: "CENTRAL", quantidade: "2", preco_unitario: "50000.00", custo_unitario: "25000.00" },
           { codigo: "REDE", quantidade: "1", preco_unitario: "20000.00", custo_unitario: "12000.00" }],
 };
+// a vigia do CFO (gravar e listar) e so da direcao e do financeiro: o vendedor recebe 403 (V29)
+assert.equal((await req("/functions/v1/api/orcamentos", { method: "POST", token, body: { entrada: orc }, headers: { "Idempotency-Key": randomUUID() } })).status, 403); ok("POST /api/orcamentos recusado ao vendedor (so direcao e financas)");
+assert.equal((await req("/functions/v1/api/orcamentos", { token })).status, 403); ok("GET /api/orcamentos recusado ao vendedor (so direcao e financas)");
+const virou = await fetch(`${URL_BASE}/rest/v1/membros?user_id=eq.${user.id}`, { method: "PATCH", headers: { ...admin, Prefer: "return=minimal" }, body: JSON.stringify({ papel: "financas" }) });
+assert.ok(virou.ok, "robo passa a financas");
 const chave = randomUUID();
 const g1 = await req("/functions/v1/api/orcamentos", { method: "POST", token, body: { entrada: orc }, headers: { "Idempotency-Key": chave } });
 assert.equal(g1.status, 200, JSON.stringify(g1.dados)); assert.equal(g1.dados.situacao, "BLOQUEAR_ENVIO"); assert.equal(g1.dados.repetido, false);
@@ -73,8 +81,7 @@ assert.equal(g2.dados.repetido, true); assert.equal(g2.dados.orcamento_id, g1.da
 assert.equal((await req("/functions/v1/api/orcamentos", { method: "POST", token, body: { entrada: orc } })).status, 400); ok("sem Idempotency-Key -> 400");
 assert.equal((await req("/functions/v1/api/orcamentos", { method: "POST", token, body: { entrada: { ...orc, ambiente: "PRODUCAO" } }, headers: { "Idempotency-Key": randomUUID() } })).status, 400); ok("PRODUCAO recusado -> 400");
 
-// a lista da vigia do CFO (margem e avisos) e so da direcao e do financeiro: o vendedor recebe 403
-assert.equal((await req("/functions/v1/api/orcamentos", { token })).status, 403); ok("GET /api/orcamentos recusado ao vendedor (so direcao e financas)");
+assert.equal((await req("/functions/v1/api/orcamentos", { token })).status, 200); ok("GET /api/orcamentos liberado a financas");
 const [salvo] = await (await fetch(`${URL_BASE}/rest/v1/orcamentos?id=eq.${g1.dados.orcamento_id}&select=id,avisos(codigo)`, { headers: admin })).json();
 assert.ok(salvo); assert.equal(salvo.avisos.length, g1.dados.avisos.length); ok(`orcamento gravado com ${salvo.avisos.length} avisos`);
 
@@ -88,6 +95,9 @@ const cad = await req("/auth/v1/signup", { method: "POST", body: { email: `intru
 assert.ok(cad.status >= 400, `signup: ${cad.status}`); ok(`cadastro publico desligado -> ${cad.status}`);
 const upd = await fetch(`${URL_BASE}/rest/v1/avisos?orcamento_id=eq.${g1.dados.orcamento_id}`, { method: "DELETE", headers: admin });
 assert.ok(!upd.ok, "apagar aviso deveria falhar"); ok("avisos sao append-only (DELETE recusado ate pelo service role)");
+} finally {
+  await desativarRobo();
+}
 
 console.log(resultados.join("\n"));
 console.log(`\n${resultados.length} verificacoes OK`);

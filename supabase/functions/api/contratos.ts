@@ -7,6 +7,7 @@
 import { comQuem, HttpError, type Membro, servico } from "../_shared/banco.ts";
 import { indicadoresRecorrencia, normalizarContrato } from "../_shared/dominio/contratos.js";
 import { ehTeste, filtroAutor, idsTeste } from "../_shared/teste.ts";
+import { dataReal } from "./compras.ts";
 
 const VER = ["direcao", "financas", "posvenda", "vendas"];
 const EDITAR = ["direcao", "financas", "posvenda"];
@@ -20,7 +21,6 @@ export function camposProibidos(papel: string, dados: Record<string, unknown>): 
 }
 const podeDe = (eu: Membro) => ({ criar: EDITAR.includes(eu.papel), editar_tudo: ["direcao", "financas"].includes(eu.papel), editar_texto: EDITAR.includes(eu.papel), receber: RECEBER.includes(eu.papel) });
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const DATA_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MONEY_RE = /^\d{1,12}(\.\d{1,2})?$/;
 const COLS = "id,codigo,cliente_id,cliente_nome,descricao,valor_mensal,dia_vencimento,inicio,fim,estado,observacao,criado_por,criado_em,atualizado_em";
 const rpc = (fn: string, corpo: unknown) => servico(`/rest/v1/rpc/${fn}`, { method: "POST", body: JSON.stringify(corpo) });
@@ -79,7 +79,8 @@ export async function rotearContratos(req: Request, partes: string[], eu: Membro
     exigir(eu, RECEBER);
     await contratoVisivel(eu, b);
     if (!UUID_RE.test(d)) throw new HttpError(400, "cobrança inválida");
-    if (!DATA_RE.test(String(corpo.data))) throw new HttpError(400, "data do recebimento inválida");
+    // data que existe no calendario (30/02 nao passa com a mensagem crua do banco)
+    if (!dataReal(String(corpo.data))) throw new HttpError(400, "data do recebimento inválida");
     if (!MONEY_RE.test(String(corpo.valor)) || Number(corpo.valor) <= 0) throw new HttpError(400, "valor recebido inválido");
     const [cb] = await servico(`/rest/v1/contrato_cobrancas?id=eq.${d}&contrato_id=eq.${b}&select=id`);
     if (!cb) throw new HttpError(404, "cobrança inexistente neste contrato");

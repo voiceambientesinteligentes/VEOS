@@ -141,7 +141,7 @@ function controle(c, valor, id) {
   if (c.tipo === "texto_longo") return h("textarea", { class: "input", id, rows: "3" }, String(v));
   if (c.tipo === "data") return h("input", { class: "input", id, type: "date", value: v });
   if (c.tipo === "dinheiro") return h("input", { class: "input num", id, type: "text", inputmode: "decimal", value: v ? formatBRL(String(v)).replace("R$ ", "") : "" });
-  if (c.tipo === "numero") return h("input", { class: "input num", id, type: "number", step: "any", value: String(v), ...(typeof c.min === "number" ? { min: String(c.min) } : {}), ...(typeof c.max === "number" ? { max: String(c.max) } : {}) });
+  if (c.tipo === "numero") return h("input", { class: "input num", id, type: "number", step: c.inteiro ? "1" : "any", value: String(v), ...(typeof c.min === "number" ? { min: String(c.min) } : {}), ...(typeof c.max === "number" ? { max: String(c.max) } : {}) });
   const tipos = { email: "email", telefone: "tel" };
   return h("input", { class: "input", id, type: tipos[c.tipo] || "text", value: String(v), autocomplete: "off" });
 }
@@ -153,6 +153,7 @@ function lerControle(c, el, problemas) {
   if (c.tipo === "numero") {
     const n = Number(bruto.replace(",", "."));
     if (!Number.isFinite(n)) problemas.push(`${c.rotulo}: número`);
+    else if (c.inteiro && !Number.isInteger(n)) problemas.push(`${c.rotulo}: número inteiro`);
     else if ((typeof c.min === "number" && n < c.min) || (typeof c.max === "number" && n > c.max)) problemas.push(`${c.rotulo}: ${typeof c.min === "number" && typeof c.max === "number" ? `de ${c.min} a ${c.max}` : typeof c.min === "number" ? `no mínimo ${c.min}` : `no máximo ${c.max}`}`);
     return bruto;
   }
@@ -178,17 +179,41 @@ export function formularioRegistro(setor, tipo, existente, aoSalvar, prefill = n
   const prazo = h("input", { class: "input", id: `${pre}-prazo`, type: "date", value: base?.prazo ?? "" });
   const valor = h("input", { class: "input num", id: `${pre}-valor`, type: "text", inputmode: "decimal", value: base?.valor ? formatBRL(base.valor).replace("R$ ", "") : "" });
   const controles = campos.map((c) => [c, controle(c, c.base ? base?.titulo : base?.dados?.[c.id], `${pre}-${c.id}`)]);
-  // sair de estado final: so a direcao reabre, explicando o motivo (o servidor confere e guarda no historico)
+  // campo derivado (ex.: classificacao NPS pela nota): o servidor calcula; no formulario, so leitura
+  for (const [c, el] of controles) if (tipo.derivados?.[c.id]) el.disabled = true;
+  // registro em estado final: so a direcao reabre ou altera, explicando o motivo (o servidor confere e guarda no historico).
+  // Para os outros papeis o formulario fica so de leitura (aviso no lugar do motivo); libera quando a sessao e da direcao.
   const finalAntes = existente && (tipo.estados_finais ?? []).includes(existente.estado);
-  const motivo = h("input", { class: "input", id: `${pre}-motivo`, maxlength: "500", placeholder: "Só ao reabrir: por que sai do estado final?" });
-  const campoMotivo = finalAntes ? field(motivo.id, `Motivo para reabrir (estava "${existente.estado}")`, motivo) : "";
+  const motivo = h("input", { class: "input", id: `${pre}-motivo`, maxlength: "500", placeholder: "Por que reabre ou altera um registro em estado final?" });
+  const campoMotivo = finalAntes ? h("div", { hidden: true }, field(motivo.id, `Motivo para reabrir ou alterar (estava "${existente.estado}")`, motivo)) : "";
+  const avisoFinal = finalAntes ? h("p", { class: "muted" }, `Estado final ("${existente.estado}"): só a direção reabre ou altera este registro. Você pode completar os campos vazios.`) : "";
   const erro = h("div", { role: "alert" });
   const botao = h("button", { class: "btn btn-primary", type: "submit" }, existente ? "Salvar alterações" : `Criar ${tipo.nome.toLowerCase()}`);
+  // ate saber o papel: campos so_direcao travados; em estado final, so os campos VAZIOS ficam abertos (completar o que
+  // a regra viva pede e permitido a todos; trocar um valor ja preenchido e com a direcao, com motivo)
+  const travados = controles.filter(([c]) => c.so_direcao).map(([, el]) => el);
+  if (finalAntes) {
+    travados.push(estado, resp, prazo, valor);
+    for (const [c, el] of controles) {
+      const atual = c.base ? existente.titulo : existente.dados?.[c.id];
+      if (!(atual === null || atual === undefined || (typeof atual === "string" && !atual.trim()))) travados.push(el);
+    }
+  }
+  for (const el of travados) el.disabled = true;
+  if (travados.length) {
+    api.me().then((m) => {
+      if (m?.papel !== "direcao") return;
+      for (const el of travados) el.disabled = false;
+      for (const [c, el] of controles) if (tipo.derivados?.[c.id]) el.disabled = true;
+      if (finalAntes) { campoMotivo.hidden = false; avisoFinal.remove(); }
+    }).catch(() => {});
+  }
   const form = h("form", { class: "stack-s", novalidate: true },
     h("div", { class: "form-grid" },
-      controles.map(([c, el]) => field(el.id, `${c.rotulo}${c.obrigatorio ? " *" : ""}`, el)),
+      // so_direcao (ex.: revisao do material da campanha): para os outros papeis o servidor ignora o valor; o rotulo avisa
+      controles.map(([c, el]) => field(el.id, `${c.rotulo}${c.obrigatorio ? " *" : ""}${c.so_direcao ? " (só a direção grava)" : ""}`, el)),
       field(estado.id, "Estado", estado), field(resp.id, "Responsável", resp), field(prazo.id, "Prazo", prazo), field(valor.id, "Valor (R$)", valor), campoMotivo),
-    h("div", { class: "row" }, botao), erro);
+    avisoFinal, h("div", { class: "row" }, botao), erro);
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     clear(erro);
@@ -207,7 +232,9 @@ export function formularioRegistro(setor, tipo, existente, aoSalvar, prefill = n
     if (problemas.length) return erro.append(h("ul", { class: "list-plain" }, problemas.map((p) => h("li", { class: "field-error" }, p))));
     botao.disabled = true;
     try {
-      const corpo = { setor: setor.id, titulo, estado: estado.value, responsavel: resp.value, prazo: prazo.value, valor: valorLido, dados, ...(reabre ? { motivo: motivo.value.trim() } : {}) };
+      // estado final: o motivo vai junto (reabrir ou alterar); o servidor recusa a alteracao sem motivo
+      const comMotivo = finalAntes && motivo.value.trim();
+      const corpo = { setor: setor.id, titulo, estado: estado.value, responsavel: resp.value, prazo: prazo.value, valor: valorLido, dados, ...(comMotivo ? { motivo: motivo.value.trim() } : {}) };
       const r = existente ? await api.alterarRegistro(existente.id, corpo) : await api.criarRegistro({ ...corpo, tipo: tipo.tipo });
       aoSalvar(r);
     } catch (err) {

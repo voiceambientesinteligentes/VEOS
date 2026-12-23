@@ -4,8 +4,9 @@
 import { api } from "../../data/api.js";
 import { parseMoneyInput } from "../../domain/controls.js";
 import { formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
-import { dividirParcelas, totalCompra } from "../../domain/compras.js";
+import { dividirParcelas, numeroDigitado, totalCompra } from "../../domain/compras.js";
 import { clear, errorNotice, field, h, method, panel, stamp, stat, table } from "../dom.js";
+import { perguntarBaixa, perguntarEstorno } from "../baixa.js";
 
 const ESTADOS = { aberta: ["Aberta", "live"], parcial: ["Recebida em parte", "warn"], recebida: ["Recebida", "ok"], cancelada: ["Cancelada", "risk"] };
 const CONTA = { aberta: ["Aberta", "live"], paga: ["Paga", "ok"], cancelada: ["Cancelada", "neutral"] };
@@ -16,7 +17,7 @@ const hoje = () => new Date().toISOString().slice(0, 10);
 const inp = (attrs = {}) => h("input", { class: "input", type: "text", autocomplete: "off", ...attrs });
 const dinheiro = (v) => (v === null || v === undefined || v === "" ? "" : formatBRL(String(Number(v).toFixed(2))).replace("R$ ", ""));
 const lerDinheiro = (el) => parseMoneyInput(el.value.trim());
-const numero = (s) => s.trim().replace(/\./g, "").replace(",", ".");
+const numero = (s) => numeroDigitado(s); // "1.500" = milhar, "1,5" e "1.5" = um e meio
 
 // ---------------------------------------------------------------- lista + faltas
 export async function telaCompras(root) {
@@ -73,25 +74,55 @@ export async function telaNovaCompra(root) {
     clear(corpoParc).append(...(parcelas.length ? parcelas.map((p, i) => h("tr", null, h("td", null, String(i + 1)), h("td", null, formatDate(p.vencimento)), h("td", { class: "r num" }, brl(p.valor))))
       : [h("tr", null, h("td", { colspan: "3", class: "muted" }, "Informe o vencimento da primeira parcela."))]));
   }
-  for (const f of doPedido) {
+  const semItens = h("tr", null, h("td", { colspan: "4", class: "muted" }, "Nenhum item ainda: busque um produto do catálogo abaixo."));
+  /** Linha de item: falta de pedido (f.pedido_id) ou produto do catalogo para o estoque (sem pedido). */
+  function adicionar(f, quantidade, custo) {
+    semItens.remove();
     const usar = h("input", { type: "checkbox", checked: true, "aria-label": `Comprar ${f.nome}` });
-    const q = h("input", { class: "input num", value: qtd(Number(f.falta) - Number(f.em_compra)), inputmode: "decimal", "aria-label": `Quantidade de ${f.nome}` });
-    const c = h("input", { class: "input num", value: dinheiro(f.custo_zoho), inputmode: "decimal", "aria-label": `Custo unitário de ${f.nome}` });
+    const q = h("input", { class: "input num", value: qtd(quantidade), inputmode: "decimal", "aria-label": `Quantidade de ${f.nome}` });
+    const c = h("input", { class: "input num", value: dinheiro(custo), inputmode: "decimal", "aria-label": `Custo unitário de ${f.nome}` });
     for (const el of [usar, q, c]) el.addEventListener("input", recalcular);
     linhas.push({ f, usar, q, c });
     corpoItens.append(h("tr", null, h("td", null, usar), h("td", null, `${f.nome}`, h("span", { class: "field-hint" }, ` · ${f.numero}`)), h("td", null, q), h("td", null, c)));
+    recalcular();
   }
+  for (const f of doPedido) adicionar(f, Number(f.falta) - Number(f.em_compra), f.custo_zoho);
+  if (!doPedido.length) corpoItens.append(semItens);
   for (const el of [nParc, primeiro, intervalo]) el.addEventListener("input", recalcular);
   recalcular();
+
+  // comprar para o ESTOQUE (sem pedido): produto do catalogo do VEOS, com quantidade e custo; vira conta a pagar e, ao receber,
+  // entra no estoque e atualiza o custo (antes so dava para lancar a entrada direto no Estoque, sem conta nem custo)
+  const busca = h("input", { class: "input", id: "nc-busca", type: "search", autocomplete: "off", placeholder: "Nome, marca, modelo ou código PRD" });
+  const achados = h("div", { "aria-live": "polite" });
+  let tBusca;
+  busca.addEventListener("input", () => {
+    clearTimeout(tBusca);
+    tBusca = setTimeout(async () => {
+      const termo = busca.value.trim();
+      if (termo.length < 2) return clear(achados);
+      try {
+        const { itens } = await api.fluxoEstoque(termo, 1);
+        clear(achados).append(itens.length
+          ? h("ul", { class: "list-plain stack-s" }, itens.slice(0, 10).map((i) => {
+              const b = h("button", { class: "btn btn-ghost", type: "button" }, "Adicionar");
+              const ja = () => linhas.some((l) => l.f.item_id === i.zoho_id && !l.f.pedido_id);
+              b.addEventListener("click", () => { if (!ja()) adicionar({ item_id: i.zoho_id, nome: i.nome, numero: i.codigo ?? "estoque", pedido_id: null }, 1, i.compra); b.disabled = true; });
+              if (ja()) b.disabled = true;
+              return h("li", { class: "row" }, b, h("span", null, `${i.codigo ?? ""} ${i.nome}`, h("span", { class: "field-hint" }, ` · estoque ${qtd(i.saldo?.fisico ?? 0)} · custo ${i.compra ? brl(i.compra) : "sem custo"}`)));
+            }))
+          : h("p", { class: "result-empty" }, "Nenhum produto com esse termo no catálogo."));
+      } catch (e) { clear(achados).append(errorNotice(e.message)); }
+    }, 300);
+  });
 
   const salvar = h("button", { class: "btn btn-primary", type: "submit" }, "Registrar compra");
   const form = h("form", { class: "stack", novalidate: true },
     panel({ title: "Fornecedor e entrega" }, lista,
       h("div", { class: "form-grid" }, field(fornecedor.id, "Fornecedor *", fornecedor, "Escolha do cadastro de fornecedores ou digite outro nome."), field(previsao.id, "Previsão de entrega", previsao), field(obs.id, "Observação", obs))),
-    panel({ title: "Itens", subtitle: doPedido.length ? "Faltas dos pedidos confirmados. Ajuste quantidade e custo (o custo sugerido vem do preço de compra no Zoho)." : "" },
-      doPedido.length
-        ? h("div", { class: "table-wrap" }, h("table", { class: "table" }, h("thead", null, h("tr", null, ["Comprar", "Produto", "Quantidade", "Custo unit. (R$)"].map((x) => h("th", { scope: "col" }, x)))), corpoItens))
-        : h("p", { class: "result-empty" }, "Nenhuma falta sem compra. Para comprar para estoque, registre a entrada direto em Estoque."),
+    panel({ title: "Itens", subtitle: doPedido.length ? "Faltas dos pedidos confirmados. Ajuste quantidade e custo (o custo sugerido vem do cadastro do produto). Para repor o estoque, acrescente produtos do catálogo abaixo." : "Nenhuma falta de pedido sem compra. Para repor o estoque, busque os produtos do catálogo abaixo." },
+      h("div", { class: "table-wrap" }, h("table", { class: "table" }, h("thead", null, h("tr", null, ["Comprar", "Produto", "Quantidade", "Custo unit. (R$)"].map((x) => h("th", { scope: "col" }, x)))), corpoItens)),
+      field(busca.id, "Comprar para o estoque (produto do catálogo)", busca, "A compra fica sem pedido: ao receber, entra no estoque e atualiza o custo."), achados,
       h("p", null, "Total da compra: ", total)),
     panel({ title: "Pagamento ao fornecedor", subtitle: "As parcelas viram contas a pagar e entram na previsão de caixa. Devem somar o total." },
       h("div", { class: "form-grid" }, field(nParc.id, "Parcelas", nParc), field(primeiro.id, "1º vencimento *", primeiro), field(intervalo.id, "Intervalo (dias)", intervalo)),
@@ -115,7 +146,9 @@ export async function telaNovaCompra(root) {
     if (problemas.length) return erro.append(errorNotice(`Confira: ${problemas.join(", ")}.`));
     salvar.disabled = true;
     try {
-      const pedidos = [...new Set(linhas.filter((x) => x.usar.checked).map((x) => x.f.pedido_id))];
+      // um pedido so: a compra fica ligada a ele; produto para o estoque (sem pedido) ou varios pedidos: compra sem pedido
+      const marcadas = linhas.filter((x) => x.usar.checked);
+      const pedidos = marcadas.some((x) => !x.f.pedido_id) ? [] : [...new Set(marcadas.map((x) => x.f.pedido_id))];
       const escolhido = fornecedores.find((f) => f.nome === fornecedor.value.trim());
       let fornecedorId = escolhido?.id ?? null;
       if (!fornecedorId && escolhido?.zoho_id) { try { fornecedorId = (await api.fornecedorDoZoho(escolhido.zoho_id)).id; } catch { fornecedorId = null; } }
@@ -161,6 +194,20 @@ export async function telaCompra(root, id) {
         saida.append(errorNotice(e.message));
       }
     });
+    // recebida em parte e o resto nao vem: encerra o saldo (as contas abertas diminuem o que nao chegou)
+    const encerrar = h("button", { class: "btn btn-ghost", type: "button" }, "Encerrar saldo (o resto não vem)");
+    encerrar.addEventListener("click", async () => {
+      clear(saida);
+      if (!confirm("Encerrar o saldo desta compra? O que não chegou sai das compras em andamento e as parcelas em aberto diminuem o valor não recebido.")) return;
+      const motivo = prompt("Motivo (ex.: fornecedor sem estoque):");
+      if (!motivo || !motivo.trim()) return;
+      try {
+        const r = await api.compraAcao(id, "encerrar", { motivo: motivo.trim() });
+        await desenhar(`Saldo encerrado. Total da compra: ${brl(r.total_recebido)}; contas em aberto reduzidas em ${brl(r.contas_reduzidas_em)}.${r.credito_fornecedor ? ` Já foi pago ${brl(r.credito_fornecedor)} a mais que o recebido: combine o crédito ou a devolução com o fornecedor.` : ""}`);
+      } catch (e) { saida.append(errorNotice(e.message)); }
+    });
+    const emAndamento = ["aberta", "parcial"].includes(c.estado);
+    const algoRecebido = d.itens.some((i) => Number(i.recebido) > 0);
     clear(root).append(...[
       h("p", null, h("a", { href: "#/compras" }, "‹ Compras")),
       msg ? h("p", { class: "notice notice-ok", role: "status" }, msg) : null,
@@ -168,12 +215,13 @@ export async function telaCompra(root, id) {
         h("div", { class: "grid-4" }, stat("Total", brl(c.valor_total)), stat("Previsão de entrega", c.previsao_entrega ? formatDate(c.previsao_entrega) : "—"),
           stat("Itens", String(d.itens.length), `${pendentes.length} com recebimento pendente`), stat("A pagar em aberto", brl(d.contas.filter((k) => k.estado === "aberta").reduce((s, k) => s + Number(k.valor), 0)))),
         c.observacao ? h("p", null, c.observacao) : null,
-        c.estado === "aberta" ? h("div", { class: "row" }, cancelar) : null, saida),
-      panel({ title: "Itens e recebimento", subtitle: pendentes.length ? "Informe o que chegou. Entra no estoque pelo custo da compra." : "Tudo recebido." },
-        table({ caption: "Itens", head: ["Produto", "Comprado", "Recebido", "Custo unit.", "Subtotal", ...(pendentes.length && c.estado !== "cancelada" ? ["Chegou agora"] : [])], align: ["", "r", "r", "r", "r", "r"],
+        c.estado === "aberta" && !algoRecebido ? h("div", { class: "row" }, cancelar) : null,
+        emAndamento && algoRecebido && pendentes.length ? h("div", { class: "row" }, encerrar) : null, saida),
+      panel({ title: "Itens e recebimento", subtitle: pendentes.length && emAndamento ? "Informe o que chegou. Entra no estoque pelo custo da compra." : pendentes.length ? "Saldo encerrado: o que faltou não vem mais." : "Tudo recebido." },
+        table({ caption: "Itens", head: ["Produto", "Comprado", "Recebido", "Custo unit.", "Subtotal", ...(pendentes.length && emAndamento ? ["Chegou agora"] : [])], align: ["", "r", "r", "r", "r", "r"],
           rows: d.itens.map((i) => [h("a", { href: `#/estoque/${encodeURIComponent(i.item_id)}` }, i.nome), qtd(i.quantidade), qtd(i.recebido), brl(i.custo_unit), brl(Number(i.quantidade) * Number(i.custo_unit)),
-            ...(pendentes.length && c.estado !== "cancelada" ? [campos.find(([x]) => x.id === i.id)?.[1] ?? "—"] : [])]) }),
-        pendentes.length && c.estado !== "cancelada" ? h("div", { class: "row" }, receber) : null),
+            ...(pendentes.length && emAndamento ? [campos.find(([x]) => x.id === i.id)?.[1] ?? "—"] : [])]) }),
+        pendentes.length && emAndamento ? h("div", { class: "row" }, receber) : null),
       panel({ title: "Parcelas a pagar", subtitle: "Pagamento registrado em Contas a pagar." },
         table({ caption: "Parcelas", head: ["#", "Vencimento", "Valor", "Situação"], align: ["", "", "r", ""],
           rows: d.contas.map((k) => [String(k.numero), formatDate(k.vencimento), brl(k.valor), stamp(...(CONTA[k.estado] ?? [k.estado, "neutral"]))]) })),
@@ -204,13 +252,13 @@ export async function telaContasPagar(root) {
       if (k.estado === "aberta") {
         const pagar = h("button", { class: "btn btn-ghost", type: "button" }, "Pagar");
         pagar.addEventListener("click", async () => {
-          const data = prompt("Data do pagamento (AAAA-MM-DD):", hoje());
-          if (!data) return;
-          const valor = prompt("Valor pago (R$):", dinheiro(k.valor));
-          if (!valor) return;
+          clear(saida);
           try {
-            await api.contaPagarAcao(k.id, "pagar", { data, valor: parseMoneyInput(valor) });
-            await desenhar("Pagamento registrado.");
+            // valor diferente: quitar (desconto/juros) ou pagamento parcial (o saldo vira nova conta), com o motivo
+            const baixa = perguntarBaixa({ devido: k.valor, titulo: "conta", rotulo: "pagamento", lerValor: parseMoneyInput });
+            if (!baixa) return;
+            const r = await api.contaPagarAcao(k.id, "pagar", baixa);
+            await desenhar(r?.saldo ? `Pagamento parcial registrado. O saldo de ${brl(r.saldo)} ficou em aberto como nova conta.` : "Pagamento registrado.");
           } catch (e) { saida.append(errorNotice(e.message)); }
         });
         acoes.append(pagar);
@@ -223,6 +271,19 @@ export async function telaContasPagar(root) {
           });
           acoes.append(canc);
         }
+      } else if (k.estado === "paga") {
+        // estorno (so direcao e financas veem Contas a pagar): reabre a conta e desfaz a conciliacao ligada
+        const est = h("button", { class: "btn btn-ghost", type: "button" }, "Estornar");
+        est.addEventListener("click", async () => {
+          clear(saida);
+          try {
+            const motivo = perguntarEstorno(`o pagamento de "${k.descricao}"`);
+            if (!motivo) return;
+            await api.contaPagarAcao(k.id, "estorno", { motivo });
+            await desenhar("Pagamento estornado: a conta voltou para Em aberto.");
+          } catch (e) { saida.append(errorNotice(e.message)); }
+        });
+        acoes.append(est);
       }
       return [formatDate(k.vencimento), k.descricao, k.fornecedor, CATEGORIAS[k.categoria] ?? k.categoria,
         k.compra ? h("a", { href: `#/compras/${k.compra.id}` }, k.compra.numero) : k.pedido ? h("a", { href: `#/pedidos/${k.pedido.id}` }, k.pedido.numero) : "—",
@@ -256,7 +317,7 @@ export async function telaContasPagar(root) {
         contas.length ? table({ caption: "Contas", head: ["Vencimento", "Descrição", "Fornecedor", "Categoria", "Origem", "Valor", "", ""], align: ["", "", "", "", "", "r", "", ""], rows: contas.map(linha) })
           : h("p", { class: "result-empty" }, "Nenhuma conta nesta situação.")),
       panel({ title: "Lançar conta avulsa", subtitle: "Frete, serviço de terceiro, imposto, despesa fixa. Parcelas de compra nascem em Compras." }, form,
-        method("Regras", "Pagamento não pode ter data futura; conta paga não volta. Cancelar exige motivo; parcela de compra só se cancela cancelando a compra.", "Tudo fica no histórico, que não pode ser alterado.")),
+        method("Regras", "Pagamento não pode ter data futura. Valor diferente da conta exige o motivo: quitar (desconto, juros) ou pagamento parcial (o saldo vira nova conta). Pagamento errado se corrige pelo estorno, com motivo. Cancelar exige motivo; parcela de compra só se cancela cancelando ou encerrando a compra.", "Tudo fica no histórico, que não pode ser alterado.")),
     ].filter(Boolean));
   };
   await desenhar();

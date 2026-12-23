@@ -102,7 +102,11 @@ try {
   assert.ok(comFoto); assert.equal((await fetch(comFoto.foto)).status, 200); ok(`catalogo: ${cat.dados.total} produtos; foto abre pela URL assinada`);
   const ficha = await req(`/functions/v1/api/produtos/${comFoto.id}`, { token });
   assert.equal(ficha.status, 200); assert.ok(Array.isArray(ficha.dados.fontes) && ficha.dados.pode.preco); ok("ficha do produto com fontes, compras e vinculos");
-  assert.equal((await req(`/functions/v1/api/produtos/${comFoto.id}/preco`, { method: "POST", token, headers: chave(), body: { campo: "preco_venda", valor: "0.00", motivo: "TESTE" } })).status, 400); ok("preco zero recusado (sem valor = lacuna)");
+  // robo de teste nao mexe em produto real (mundo separado): 403 antes de qualquer gravacao
+  // (corpos invalidos de proposito: se a trava falhar, a validacao recusa com 400 e nada muda no produto real)
+  assert.equal((await req(`/functions/v1/api/produtos/${comFoto.id}/preco`, { method: "POST", token, headers: chave(), body: { campo: "preco_venda", valor: "abc", motivo: "TESTE" } })).status, 403); ok("robo nao muda preco de produto real -> 403");
+  assert.equal((await req(`/functions/v1/api/produtos/${comFoto.id}`, { method: "POST", token, headers: chave(), body: {} })).status, 403); ok("robo nao edita produto real -> 403");
+  assert.equal((await req(`/functions/v1/api/produtos/${comFoto.id}`, { token })).dados.produto.nome, ficha.dados.produto.nome); ok("produto real sem mudanca depois das recusas");
   const rev = await req("/functions/v1/api/produtos/revisao", { token });
   assert.equal(rev.status, 200); ok(`revisao: ${rev.dados.vinculos.length} possivel(is) duplicado(s), ${rev.dados.agrupamentos.length} agrupamento(s) a conferir`);
 

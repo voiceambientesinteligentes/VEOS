@@ -8,6 +8,9 @@ const URL_BASE = process.env.SUPABASE_URL, ANON = process.env.SUPABASE_ANON_KEY,
 if (!URL_BASE || !ANON || !SERVICE) throw new Error("defina SUPABASE_URL, SUPABASE_ANON_KEY e SUPABASE_SERVICE_ROLE_KEY");
 const admin = { apikey: SERVICE, Authorization: `Bearer ${SERVICE}`, "Content-Type": "application/json" };
 const ok = [];
+// membros robos ativados aqui: desativados no fim (passando ou falhando), para nao contarem como pessoas ativas (V30)
+const robos = [];
+const desativarRobos = () => Promise.all(robos.map((id) => fetch(`${URL_BASE}/rest/v1/membros?user_id=eq.${id}`, { method: "PATCH", headers: { ...admin, Prefer: "return=minimal" }, body: JSON.stringify({ ativo: false }) }).catch(() => null)));
 
 async function usuario(email, papel) {
   const senha = randomBytes(24).toString("base64url");
@@ -16,6 +19,7 @@ async function usuario(email, papel) {
   if (!u) u = await (await fetch(`${URL_BASE}/auth/v1/admin/users`, { method: "POST", headers: admin, body: JSON.stringify({ email, password: senha, email_confirm: true }) })).json();
   else await fetch(`${URL_BASE}/auth/v1/admin/users/${u.id}`, { method: "PUT", headers: admin, body: JSON.stringify({ password: senha }) });
   await fetch(`${URL_BASE}/rest/v1/membros`, { method: "POST", headers: { ...admin, Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ user_id: u.id, nome: `Usuario TESTE ${papel}`, papel, ativo: true }) });
+  robos.push(u.id);
   const t = await (await fetch(`${URL_BASE}/auth/v1/token?grant_type=password`, { method: "POST", headers: { apikey: ANON, "Content-Type": "application/json" }, body: JSON.stringify({ email, password: senha }) })).json();
   assert.ok(t.access_token, `login ${papel}`);
   return t.access_token;
@@ -30,6 +34,7 @@ async function api(token, metodo, rota, body, chave = randomUUID()) {
   return { status: r.status, dados: await r.json() };
 }
 
+try {
 const vendas = await usuario(`teste-automatizado${process.env.CI ? "-ci" : ""}@veos-teste.invalid`, "vendas");
 const fin = await usuario(`teste-financas${process.env.CI ? "-ci" : ""}@veos-teste.invalid`, "financas");
 
@@ -82,6 +87,9 @@ const apagar = await fetch(`${URL_BASE}/rest/v1/recebimentos?id=eq.${r1.dados.id
 assert.ok(!apagar.ok); ok.push("recebimentos sao append-only (DELETE recusado ate pelo service role)");
 const direto = await fetch(`${URL_BASE}/rest/v1/projetos?select=id`, { headers: { apikey: ANON, Authorization: `Bearer ${fin}` } });
 assert.deepEqual(await direto.json(), []); ok.push("usuario nao le tabelas financeiras direto (RLS)");
+} finally {
+  await desativarRobos();
+}
 
 console.log(ok.map((x) => `ok  ${x}`).join("\n"));
 console.log(`\n${ok.length} verificacoes OK`);

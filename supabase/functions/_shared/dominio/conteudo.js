@@ -5,6 +5,8 @@
 // formatos, e coloca produtos reais do catalogo nas pautas de produto. Tudo e RASCUNHO: a pessoa
 // revisa, grava/fotografa e publica (o VEOS nao publica nada). Regras: imagem de cliente so com
 // autorizacao (registro "case"); nada de numeros inventados; credito ao arquiteto so autorizado.
+// O registro guarda a legenda, o roteiro e o codigo do produto (L8 de 23/12/2026), conferidos contra vazamento de custo.
+import { vazamentosDeCusto } from "./campanha.js";
 
 export const PILARES = [
   ["tecnologia_invisivel", "Tecnologia invisível"], ["conforto_e_experiencia", "Conforto e experiência"], ["seguranca_e_tranquilidade", "Segurança e tranquilidade"],
@@ -117,11 +119,12 @@ export function gerarCalendario({ inicio, semanas = 4, dias = DIAS_PADRAO, cidad
       if (!pauta) continue;
       usadas.add(pauta);
       if (doPilar.every((p) => usadas.has(p))) for (const p of doPilar) usadas.delete(p);
-      const produto = pauta.produto ? produtos[prod++ % produtos.length]?.nome : null;
+      const escolhido = pauta.produto ? produtos[prod++ % produtos.length] : null;
+      const produto = escolhido?.nome ?? null;
       const vars = { produto: produto ?? "", cidade: cidade || "[cidade]" };
       posts.push({
         data: iso(data), pilar, formato: pauta.formato, titulo: preencher(pauta.titulo, vars), legenda: preencher(pauta.legenda, vars), roteiro: pauta.roteiro.map((r) => preencher(r, vars)),
-        cta: pauta.cta, hashtags: [...TAGS_BASE, tagCidade(cidade)].filter(Boolean).join(" "), produto, exigeAutorizacao: pauta.pilar === "cases",
+        cta: pauta.cta, hashtags: [...TAGS_BASE, tagCidade(cidade)].filter(Boolean).join(" "), produto, produto_codigo: escolhido?.codigo ?? null, exigeAutorizacao: pauta.pilar === "cases",
       });
     }
   }
@@ -131,11 +134,29 @@ export function gerarCalendario({ inicio, semanas = 4, dias = DIAS_PADRAO, cidad
 /** Texto pronto para copiar (legenda + chamada + hashtags). */
 export const textoPost = (p) => `${p.legenda}\n\n${p.cta}\n\n${p.hashtags}`;
 
-/** Registro "conteudo" do setor Marketing a partir de um post do calendario (estado ideia). */
-export const registroConteudo = (p) => ({
-  setor: "marketing", tipo: "conteudo", titulo: p.titulo.slice(0, 200), estado: "ideia", prazo: p.data,
-  dados: { formato: p.formato, canal: "instagram", pilar: p.pilar, data_publicacao: p.data, imagem_de_cliente: "nao" },
-});
+/** Roteiro numerado (uma linha por cena) para guardar no registro. */
+export const textoRoteiro = (p) => (p.roteiro ?? []).map((r, i) => `${i + 1}. ${r}`).join("\n");
+
+/**
+ * Registro "conteudo" do setor Marketing a partir de um post do calendario (estado ideia), com a legenda pronta
+ * (legenda + chamada + hashtags), o roteiro e o codigo do produto do catalogo (quando a pauta e de produto).
+ */
+export const registroConteudo = (p) => {
+  const dados = { formato: p.formato, canal: "instagram", pilar: p.pilar, data_publicacao: p.data, imagem_de_cliente: "nao", legenda: textoPost(p).slice(0, 5000) };
+  const roteiro = textoRoteiro(p);
+  if (roteiro) dados.roteiro = roteiro.slice(0, 5000);
+  if (p.produto_codigo) dados.produto_codigo = String(p.produto_codigo).slice(0, 40);
+  return { setor: "marketing", tipo: "conteudo", titulo: p.titulo.slice(0, 200), estado: "ideia", prazo: p.data, dados };
+};
+
+/**
+ * Conteudo vai para o publico (Instagram): custo, margem ou preco de compra no titulo, na legenda ou no roteiro
+ * nao podem sair. Devolve os trechos achados (vazio = pode seguir). Usado na tela e no servidor.
+ */
+export function vazamentosDoConteudo(registro) {
+  const d = registro?.dados ?? {};
+  return vazamentosDeCusto([registro?.titulo, d.legenda, d.roteiro].filter(Boolean).join("\n"));
+}
 
 /** Rotina do Instagram (quem faz o que). Proposta para a direcao aprovar com a estrutura do Marketing. */
 export const ROTINA_INSTAGRAM = [

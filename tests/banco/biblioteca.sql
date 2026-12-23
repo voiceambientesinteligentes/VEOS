@@ -103,6 +103,14 @@ begin
   insert into resultado (passo, ok, detalhe) values ('5. rejeição exige e preserva o motivo; consulta diz que não é proibição permanente',
     erro like '%motivo%' and exists (select 1 from jsonb_array_elements(c -> 'considerados') e where e ->> 'id' = r ->> 'id' and e ->> 'motivo' like '%custo de frete alto%' and e ->> 'motivo' like '%não é proibição permanente%'), c::text);
 
+  -- 5b. busca "qualquer palavra": a decisao vigente que so bate numa palavra solta nao e aplicavel nem entra no conflito (F11)
+  c := public.bib_consultar(jsonb_build_object('usuario', vend, 'termos', 'desconto garantia estendida', 'setor', 'vendas'));
+  insert into resultado (passo, ok, detalhe) values ('5b. correspondência parcial (palavra solta) sai como não aplicável, para conferir, e fora do conflito',
+    c ->> 'busca' = 'qualquer palavra'
+    and exists (select 1 from jsonb_array_elements(c -> 'considerados') e where (e ->> 'id')::uuid = dec2 and e ->> 'correspondencia' = 'parcial'
+                and not (e ->> 'aplicavel')::boolean and e ->> 'motivo' like 'relacionado por palavra solta: conferir antes de aplicar%')
+    and jsonb_array_length(c -> 'conflitos') = 0, c::text);
+
   -- 13. erro, correcao e verificacao; 14. aprendizado recuperado em nova situacao
   r := public.bib_criar(jsonb_build_object('usuario', secr, 'tipo', 'incidente', 'titulo', 'TESTE regime tributário deduzido sem consulta', 'conteudo', 'TESTE alíquota errada usada na negociação',
     'assuntos', jsonb_build_array('imposto', 'regime'), 'dados', jsonb_build_object('impacto', 'TESTE margens erradas', 'causa', 'TESTE inferência sem fonte', 'causa_confirmada', true)));

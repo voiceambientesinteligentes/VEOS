@@ -6,8 +6,9 @@
 // Limite do Google para contas gratuitas: cerca de 100 destinatarios por dia.
 // Versao 2 (11/11/2026): o vigia tambem acha a resposta de um e-mail que saiu pela BREVO (a resposta chega no Gmail,
 // numa conversa nova): busca do remetente depois da data do envio.
+// Versao 3 (23/12/2026): remarcar e cancelar compromisso da agenda pelo VEOS (so os sem convidados).
 
-export const VERSAO_PONTE = 2;
+export const VERSAO_PONTE = 3;
 
 const WEBMAIL = /^(gmail|googlemail|hotmail|outlook|live|msn|yahoo|ymail|bol|uol|terra|ig|icloud|me|globo|globomail|r7|zipmail|protonmail|proton)\.(com|com\.br|me)$/i;
 
@@ -176,7 +177,31 @@ var ACOES = {
     var ev = CalendarApp.getDefaultCalendar().createEvent(r.titulo, new Date(r.inicio), new Date(r.fim), op);
     return { id: ev.getId() };
   },
+
+  // remarcar e cancelar (versao 3): so compromisso SEM convidados (assim ninguem recebe aviso do Google)
+  remarcar: function (r) {
+    var ev = eventoSemConvidados(r.id);
+    var inicio = new Date(r.inicio);
+    var fim = r.fim ? new Date(r.fim) : new Date(inicio.getTime() + (ev.getEndTime().getTime() - ev.getStartTime().getTime()));
+    if (!(fim > inicio)) throw new Error("o fim precisa ser depois do início");
+    ev.setTime(inicio, fim);
+    if (r.titulo) ev.setTitle(r.titulo);
+    return { id: ev.getId(), inicio: ev.getStartTime().toISOString(), fim: ev.getEndTime().toISOString() };
+  },
+
+  cancelar: function (r) {
+    var ev = eventoSemConvidados(r.id);
+    ev.deleteEvent();
+    return { id: r.id };
+  },
 };
+
+function eventoSemConvidados(id) {
+  var ev = id ? CalendarApp.getDefaultCalendar().getEventById(id) : null;
+  if (!ev) throw new Error("compromisso não encontrado");
+  if (ev.getGuestList().length) throw new Error("compromisso com convidados: mude pelo Google Agenda");
+  return ev;
+}
 `;
 }
 

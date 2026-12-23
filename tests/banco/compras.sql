@@ -50,12 +50,53 @@ begin
   begin perform public.conta_pagar_criar(jsonb_build_object('chave', 'TESTE-K0', 'usuario', u, 'descricao', 'x', 'fornecedor', 'y', 'categoria', 'compra', 'vencimento', current_date, 'valor', 10)); erro := null; exception when others then erro := sqlerrm; end;
   insert into resultado (passo, ok, detalhe) values ('11. conta avulsa não pode ser da categoria compra', erro like '%nasce da compra%', erro);
   k := (public.conta_pagar_criar(jsonb_build_object('chave', 'TESTE-K1', 'usuario', u, 'descricao', 'Frete TESTE', 'fornecedor', 'Transportadora TESTE', 'categoria', 'frete', 'vencimento', current_date, 'valor', 150, 'pedido_id', ped)) ->> 'id')::uuid;
-  begin perform public.conta_pagar_pagar(k, current_date + 1, 150, u); erro := null; exception when others then erro := sqlerrm; end;
-  r := public.conta_pagar_pagar(k, current_date, 150, u);
-  insert into resultado (passo, ok, detalhe) values ('12. pagamento com data futura recusado; pagar registra e repetir não duplica',
-    erro like '%futuro%' and r ->> 'estado' = 'paga' and (public.conta_pagar_pagar(k, current_date, 150, u) ->> 'repetido')::boolean, erro);
+  begin perform public.conta_pagar_pagar(k, public.hoje_sp() + 1, 150, u); erro := null; exception when others then erro := sqlerrm; end;
+  r := public.conta_pagar_pagar(k, public.hoje_sp(), 150, u);
+  insert into resultado (passo, ok, detalhe) values ('12. pagamento com data futura (fuso de SP) recusado; pagar registra e repetir não duplica',
+    erro like '%futuro%' and r ->> 'estado' = 'paga' and (public.conta_pagar_pagar(k, public.hoje_sp(), 150, u) ->> 'repetido')::boolean, erro);
+  begin perform public.conta_pagar_pagar(k, public.hoje_sp(), 1, u); erro := null; exception when others then erro := sqlerrm; end;
+  insert into resultado (passo, ok, detalhe) values ('12b. pagar de novo com outro valor não devolve repetido: pede o estorno', erro like '%estorne%', erro);
   begin perform public.conta_pagar_cancelar(k, u, 'x'); erro := null; exception when others then erro := sqlerrm; end;
   insert into resultado (passo, ok, detalhe) values ('13. conta paga não pode ser cancelada', erro like '%so conta aberta%', erro);
+
+  -- valor diferente, pagamento parcial e estorno (20261223020000)
+  k := (public.conta_pagar_criar(jsonb_build_object('chave', 'TESTE-K2', 'usuario', u, 'descricao', 'Serviço TESTE', 'fornecedor', 'Terceiro TESTE', 'categoria', 'servico_terceiro', 'vencimento', current_date, 'valor', 100)) ->> 'id')::uuid;
+  begin perform public.conta_pagar_pagar(k, public.hoje_sp(), 1, u); erro := null; exception when others then erro := sqlerrm; end;
+  insert into resultado (passo, ok, detalhe) values ('13a. pagar 1,00 numa conta de 100,00 sem dizer o modo é recusado', erro like '%diferente do valor da conta%', erro);
+  begin perform public.conta_pagar_pagar(k, public.hoje_sp(), 40, u, 'parcial', ' '); erro := null; exception when others then erro := sqlerrm; end;
+  insert into resultado (passo, ok, detalhe) values ('13b. valor diferente exige o motivo', erro like '%motivo%', erro);
+  r := public.conta_pagar_pagar(k, public.hoje_sp(), 40, u, 'parcial', 'fornecedor aceitou em duas vezes');
+  insert into resultado (passo, ok, detalhe) values ('13c. pagamento parcial: a conta fica com 40 paga e nasce a conta do saldo (60, aberta, mesmo vencimento)',
+    (select estado = 'paga' and valor = 40 and valor_pago = 40 from public.contas_pagar where id = k)
+    and (select estado = 'aberta' and valor = 60 and origem_id = k and vencimento = current_date from public.contas_pagar where id = (r ->> 'conta_saldo_id')::uuid), r::text);
+  begin perform public.conta_pagar_estornar(k, u, ''); erro := null; exception when others then erro := sqlerrm; end;
+  insert into resultado (passo, ok, detalhe) values ('13d. estorno exige motivo', erro like '%motivo%', erro);
+  r := public.conta_pagar_estornar(k, u, 'TESTE digitado errado');
+  insert into resultado (passo, ok, detalhe) values ('13e. estorno reabre a conta com o valor cheio, cancela o saldo aberto e grava no histórico',
+    (select estado = 'aberta' and valor = 100 and pago_em is null and valor_pago is null from public.contas_pagar where id = k)
+    and not exists (select 1 from public.contas_pagar where origem_id = k and estado <> 'cancelada')
+    and exists (select 1 from public.compras_historico where conta_id = k and acao = 'pagamento_estornado'), r::text);
+  r := public.conta_pagar_pagar(k, public.hoje_sp(), 95, u, 'quitar', 'desconto TESTE');
+  insert into resultado (passo, ok, detalhe) values ('13f. quitar com desconto: conta paga pelo valor efetivo e o valor original fica', (select estado = 'paga' and valor = 100 and valor_pago = 95 from public.contas_pagar where id = k), r::text);
+  begin perform public.conta_pagar_estornar(k, u, 'x'); perform public.conta_pagar_estornar(k, u, 'x'); erro := null; exception when others then erro := sqlerrm; end;
+  insert into resultado (passo, ok, detalhe) values ('13g. conta aberta não é estornada', erro like '%so conta paga%', erro);
+  perform public.conta_pagar_estornar(k, u, 'TESTE fim');
+  perform public.conta_pagar_cancelar(k, u, 'TESTE fim'); -- fora da previsao do passo 14
+
+  -- compra recebida em parte: encerrar o saldo (20261223020200)
+  c2 := public.compra_criar(jsonb_build_object('chave', 'TESTE-C3', 'usuario', u, 'fornecedor_nome', 'Fornecedor TESTE', 'itens', jsonb_build_array(jsonb_build_object('item_id', it, 'nome', 'Central TESTE', 'quantidade', 10, 'custo_unit', 100)),
+    'parcelas', jsonb_build_array(jsonb_build_object('vencimento', current_date + 60, 'valor', 500), jsonb_build_object('vencimento', current_date + 90, 'valor', 500))));
+  begin perform public.compra_encerrar_saldo((c2 ->> 'id')::uuid, u, 'TESTE'); erro := null; exception when others then erro := sqlerrm; end;
+  insert into resultado (passo, ok, detalhe) values ('13h. compra sem nada recebido não encerra (use cancelar)', erro like '%Cancelar compra%', erro);
+  perform public.compra_receber(jsonb_build_object('compra_id', c2 ->> 'id', 'usuario', u, 'chave', 'TESTE-R4', 'itens', jsonb_build_array(jsonb_build_object('ordem', 1, 'quantidade', 4))));
+  r := public.compra_encerrar_saldo((c2 ->> 'id')::uuid, u, 'fornecedor sem estoque TESTE');
+  insert into resultado (passo, ok, detalhe) values ('13i. encerrar o saldo: compra recebida com total 400, última parcela cancelada e a primeira reduzida a 400',
+    (select estado = 'recebida' and valor_total = 400 from public.compras where id = (c2 ->> 'id')::uuid)
+    and (select string_agg(estado || ':' || valor, ',' order by vencimento) = 'aberta:400.00,cancelada:500.00' from public.contas_pagar where compra_id = (c2 ->> 'id')::uuid)
+    and not exists (select 1 from public.fluxo_faltas_compra() where compras like '%' || (c2 ->> 'numero') || '%')
+    and exists (select 1 from public.compras_historico where compra_id = (c2 ->> 'id')::uuid and acao = 'saldo_encerrado'), r::text);
+  begin perform public.compra_encerrar_saldo((c2 ->> 'id')::uuid, u, 'de novo'); erro := null; exception when others then erro := sqlerrm; end;
+  insert into resultado (passo, ok, detalhe) values ('13j. compra já encerrada não encerra de novo', erro like '%nada a encerrar%', erro);
 
   m := public.caixa_previsao(current_date, current_date) -> 'meses' -> 0;
   insert into resultado (passo, ok, detalhe) values ('14. previsão de caixa do mês: saída prevista (parcela 1.200 da compra) e realizada (frete 150)',

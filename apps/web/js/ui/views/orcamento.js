@@ -41,6 +41,8 @@ async function contextoPreco() {
     const ptax = cb.serie?.length ? cb.serie[cb.serie.length - 1] : null;
     ctx.cfo = { produtos, p, serie: cb.serie ?? [], cambio: ptax ? Math.round(ptax.venda * (1 + (p.margemCambial ?? 0) / 100) * 10000) / 10000 : null, tProduto: ctx.imp.produto, v: ctx.v, ptax };
   } catch { /* perfil sem acesso ao CFO: preco de tabela e custo do catalogo */ }
+  // sem acesso ao CFO (vendas): so os nomes dos canais, para o orcamento levar o canal certo (o servidor calcula a alcada)
+  if (!ctx.canais.length) { try { ctx.canais = (await api.comercialCanais()).canais.map((c) => ({ nome: c.nome, v: null })); } catch { /* sem canais */ } }
   return ctx;
 }
 
@@ -59,7 +61,25 @@ export async function telaOrcamentos(root, aba = "veos") {
   const busca = h("input", { class: "input", type: "search", id: "orc-busca", placeholder: "Cliente ou número", "aria-label": "Buscar orçamento" });
   estado.value = new URLSearchParams(location.hash.split("?")[1] ?? "").get("estado") ?? "";
   const lista = h("div", { "aria-live": "polite" });
+  const fila = h("div", { class: "stack-s", "aria-live": "polite" });
+  const eu = await api.me().catch(() => null);
   let t;
+  // fila "Aguardando a direção": orcamentos que exigem a alcada da direcao (a direcao aprova ou devolve com motivo)
+  async function desenharFila() {
+    try {
+      const { orcamentos } = await api.comercialOrcamentosAguardando();
+      clear(fila);
+      if (!orcamentos.length) return;
+      const direcao = eu?.papel === "direcao";
+      const acao = (o, texto, cls, fn) => { const b = h("button", { class: `btn ${cls} btn-mini`, type: "button" }, texto); b.addEventListener("click", async () => { b.disabled = true; try { if (await fn(o) !== false) { await desenharFila(); await desenhar(); } } catch (e) { fila.append(errorNotice(e.message)); } finally { b.disabled = false; } }); return b; };
+      const aprovar = async (o) => { const obs = prompt(`Aprovar ${o.numero} v${o.versao} fora da alçada comercial? Observação (opcional):`, ""); if (obs === null) return false; await api.orcamentoAprovar(o.id, obs.trim() || null); };
+      const devolver = async (o) => { const m = prompt(`Devolver ${o.numero} v${o.versao} para quem montou. Motivo (o que mudar: desconto, custo, canal...):`, ""); if (!m || !m.trim()) return false; await api.orcamentoDevolver(o.id, m.trim()); };
+      fila.append(panel({ title: `Aguardando a direção (${orcamentos.length})`, subtitle: direcao ? "Fora da alçada comercial: aprove ou devolva com o motivo. A tarefa da direção fecha sozinha." : "Estes orçamentos só vão ao cliente e viram pedido depois da aprovação da direção." },
+        table({ head: ["Número", "Cliente", "Valor", "Alçada", "Desde", ...(direcao ? [""] : [])], align: ["", "", "r", "", "", ""],
+          rows: orcamentos.map((o) => [h("a", { href: `#/orcamentos/${o.id}` }, `${o.numero} v${o.versao}`), o.cliente_nome, brl(o.valor_total), stamp(ALCADA_TXT[o.alcada] ?? String(o.alcada ?? "margem não resolvida").toLowerCase(), ALCADA_TOM[o.alcada] ?? "warn"), formatDateTime(o.criado_em),
+            ...(direcao ? [h("div", { class: "row" }, acao(o, "Aprovar", "btn-primary", aprovar), acao(o, "Devolver", "btn-ghost", devolver))] : [])]) })));
+    } catch (e) { clear(fila).append(errorNotice(`Fila da direção: ${e.message}`)); }
+  }
   async function desenhar() {
     clear(lista).append(h("p", { class: "muted" }, "Carregando…"));
     try {
@@ -70,15 +90,17 @@ export async function telaOrcamentos(root, aba = "veos") {
           stat("Aceitos", String(orcamentos.filter((o) => o.estado === "aceito").length), brl(soma((o) => o.estado === "aceito"))),
           stat("Recusados", String(orcamentos.filter((o) => o.estado === "recusado").length), "registre o motivo: é o aprendizado")),
         orcamentos.length
-          ? table({ head: ["Número", "Cliente", "Situação", "Valor", "Validade", "Próximo passo"], align: ["", "", "", "r", "", ""],
-            rows: orcamentos.map((o) => [h("a", { href: `#/orcamentos/${o.id}` }, `${o.numero} v${o.versao}`), o.cliente_id ? h("a", { href: `#/clientes/${o.cliente_id}` }, o.cliente_nome) : o.cliente_nome, situacao(o.estado), brl(o.valor_total), o.validade ? formatDate(o.validade) : "—", proximoPasso(o)]) })
+          ? table({ head: ["Número", "Cliente", "Situação", "Valor", "Alçada", "Validade", "Próximo passo"], align: ["", "", "", "r", "", "", ""],
+            rows: orcamentos.map((o) => [h("a", { href: `#/orcamentos/${o.id}` }, `${o.numero} v${o.versao}`), o.cliente_id ? h("a", { href: `#/clientes/${o.cliente_id}` }, o.cliente_nome) : o.cliente_nome, situacao(o.estado), brl(o.valor_total),
+              o.alcada ? stamp(o.aprovado_em ? "aprovado pela direção" : ALCADA_TXT[o.alcada] ?? String(o.alcada).toLowerCase(), o.aprovado_em ? "ok" : ALCADA_TOM[o.alcada] ?? "neutral") : "—",
+              o.validade ? formatDate(o.validade) : "—", proximoPasso(o)]) })
           : h("p", { class: "result-empty" }, "Nenhum orçamento ainda. Clique em \"+ Novo orçamento\" ou retome um antigo do Zoho."));
     } catch (e) { clear(lista).append(errorNotice(e.message)); }
   }
   estado.addEventListener("change", desenhar);
   busca.addEventListener("input", () => { clearTimeout(t); t = setTimeout(desenhar, 300); });
-  corpo.append(panel({ title: "Orçamentos", subtitle: "Do rascunho ao pedido. Cada nova versão substitui a anterior; o histórico fica guardado.", actions: h("div", { class: "row" }, busca, estado) }, lista));
-  await desenhar();
+  corpo.append(fila, panel({ title: "Orçamentos", subtitle: "Do rascunho ao pedido. Cada nova versão substitui a anterior; o histórico fica guardado.", actions: h("div", { class: "row" }, busca, estado) }, lista));
+  await Promise.all([desenharFila(), desenhar()]);
 }
 
 async function listaZoho(corpo) {
@@ -280,14 +302,18 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
   // ---- condicoes
   const descModo = h("select", { class: "select", id: "orc-desc-modo" }, h("option", { value: "pct" }, "%"), h("option", { value: "rs" }, "R$"));
   const descValor = h("input", { class: "input num", id: "orc-desc", inputmode: "decimal", autocomplete: "off", placeholder: "0" });
-  const canal = h("select", { class: "select", id: "orc-canal" }, h("option", { value: "" }, `Venda direta${ctx.v ? ` (${pct(ctx.v)} sobre o preço)` : ""}`), ctx.canais.map((c) => h("option", { value: c.nome }, `${c.nome} · ${pct(c.v)} (comissão, RT, cartão)`)));
+  // sem canal escolhido o servidor conta o canal mais caro (o principal e o arquiteto, com RT): escolha o canal certo
+  const vMaisCaro = ctx.canais.reduce((m, c) => Math.max(m, Number(c.v) || 0), Number(ctx.v) || 0);
+  const canal = h("select", { class: "select", id: "orc-canal" },
+    h("option", { value: "" }, ctx.canais.length ? `Canal não informado (conta o mais caro${ctx.p ? `: ${pct(vMaisCaro)}` : ""})` : `Venda direta${ctx.v ? ` (${pct(ctx.v)} sobre o preço)` : ""}`),
+    ctx.canais.map((c) => h("option", { value: c.nome }, c.v === null || c.v === undefined ? c.nome : `${c.nome} · ${pct(c.v)} (comissão, RT, cartão)`)));
   if (canalInicial && ctx.canais.some((c) => c.nome === canalInicial)) canal.value = canalInicial;
   const condicao = h("input", { class: "input", id: "orc-condicao", autocomplete: "off", value: condicaoInicial, placeholder: "Ex.: 40% na assinatura, 60% na entrega dos equipamentos" });
   const sugerir = h("button", { class: "btn btn-ghost btn-mini", type: "button" }, "Sugestão do CFO");
   const validade = h("input", { class: "input", id: "orc-validade", type: "date", value: validadeInicial });
   const prazo = h("input", { class: "input", id: "orc-prazo", autocomplete: "off", value: prazoInicial, placeholder: "Ex.: 30 dias após a liberação da obra" });
   const obs = h("textarea", { class: "input", id: "orc-obs", rows: 3 }, observacaoInicial || "Garantia de 12 meses para a instalação e conforme o fabricante para os equipamentos. Infraestrutura elétrica e civil por conta da obra, salvo quando listada.");
-  const vCanal = () => (canal.value ? ctx.canais.find((c) => c.nome === canal.value)?.v ?? ctx.v : ctx.v);
+  const vCanal = () => (canal.value ? ctx.canais.find((c) => c.nome === canal.value)?.v ?? ctx.v : ctx.canais.length ? vMaisCaro : ctx.v);
   sugerir.addEventListener("click", () => {
     const t = totais(linhas, { modo: descModo.value, valor: n(descValor.value) ?? 0 });
     const custoProd = linhas.filter((l) => l.tipo !== "servico").reduce((a, l) => a + (n(l.custo_unit) ?? 0) * (n(l.quantidade) ?? 0), 0);
@@ -344,7 +370,7 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
           corpoLinhas),
         panel({ title: "3. Condições" },
           h("div", { class: "form-grid" }, field("orc-desc", "Desconto", h("div", { class: "row" }, descValor, descModo), "Política V1: até 2% com MC ≥ 32% é do vendedor; acima, direção."),
-            field("orc-canal", "Canal de venda", canal, "Comissão e RT entram como custo sobre o preço."),
+            field("orc-canal", "Canal de venda", canal, "Comissão e RT entram como custo sobre o preço. Sem canal, a alçada conta o canal mais caro."),
             field("orc-condicao", "Condição de pagamento", condicao, sugerir), field("orc-validade", "Validade", validade, "Curta para importados (dólar)."), field("orc-prazo", "Prazo de execução", prazo)),
           field("orc-obs", "Observações e garantias (vão para a proposta)", obs))),
       h("div", { class: "stack orc-dir" },
@@ -379,15 +405,21 @@ export async function telaOrcamentoFicha(root, id) {
       ? h("p", { class: "notice notice-ok" }, `Aprovado pela direção${ap.aprovado_por ? ` (${ap.aprovado_por})` : ""} em ${formatDateTime(ap.aprovado_em)}. Alçada: ${nivel}.`)
       : h("div", { class: "stack-s" },
         h("p", { class: "notice notice-warn" }, `Precisa de aprovação da direção (alçada: ${nivel}${a.pendente ? `; ${a.pendente}` : ""}) antes de ir ao cliente e de virar pedido.`),
+        o.devolvido_em ? h("p", { class: "notice notice-warn" }, `Devolvido pela direção em ${formatDateTime(o.devolvido_em)}${o.motivo_devolucao ? `: ${o.motivo_devolucao}` : ""}. Ajuste e salve uma nova versão.`) : null,
         ap.pode_aprovar ? h("div", { class: "row" }, btn("Aprovar (direção)", "btn-primary", async () => {
           const obs = prompt("Aprovar este orçamento fora da alçada comercial? Observação (opcional):", "");
           if (obs === null) return;
           await api.orcamentoAprovar(id, obs.trim() || null);
           location.reload();
+        }), o.devolvido_em ? null : btn("Devolver (direção)", "btn-ghost", async () => {
+          const motivo = prompt("Devolver para quem montou o orçamento. Motivo (o que mudar: desconto, custo, canal...):", "");
+          if (!motivo || !motivo.trim()) return;
+          await api.orcamentoDevolver(id, motivo.trim());
+          location.reload();
         })) : null);
   }
   if (["rascunho", "enviado", "expirado"].includes(o.estado)) {
-    acoes.append(h("a", { class: "btn btn-primary", href: `#/propostas/orcamento/${id}` }, "Proposta em PDF e envio"));
+    acoes.append(h("a", { class: "btn btn-primary", href: `#/propostas/orcamento/${id}` }, livre ? "Proposta em PDF e envio" : "Proposta em PDF (só conferência: aguardando aprovação)"));
     if (o.estado !== "enviado" && livre) acoes.append(btn("Marcar como enviado", "btn-ghost", () => mudar("enviado")));
     acoes.append(h("a", { class: "btn btn-ghost", href: `#/orcamentos/novo?editar=${id}` }, "Nova versão (editar)"));
     if (livre) acoes.append(btn("Cliente aceitou → gerar pedido", "btn-ghost", async () => {
@@ -426,6 +458,6 @@ export async function telaOrcamentoFicha(root, id) {
         rows: d.itens.map((i) => [i.secao ?? "Geral", h("span", null, h("strong", null, i.nome), i.descricao ? h("span", { class: "field-hint" }, ` ${i.descricao}`) : null), `${Number(i.quantidade).toLocaleString("pt-BR")} ${i.unidade ?? ""}`, brl(i.preco_unit), brl(Number(i.quantidade) * Number(i.preco_unit)), i.custo_unit === null ? "—" : brl(i.custo_unit)]) })),
     panel({ title: "Versões" }, table({ head: ["Versão", "Situação", "Valor", "Criada"], align: ["", "", "r", ""],
       rows: d.versoes.map((v) => [v.id === id ? `v${v.versao} (esta)` : h("a", { href: `#/orcamentos/${v.id}` }, `v${v.versao}`), situacao(v.estado), brl(v.valor_total), formatDateTime(v.criado_em)]) })),
-    panel({ title: "Histórico" }, h("ul", { class: "list-plain stack-s" }, d.historico.map((x) => h("li", { class: "field-hint" }, `${formatDateTime(x.em)}${x.quem ? ` · ${x.quem}` : ""} · ${{ aprovado_direcao: "aprovado pela direção", nova_versao: "nova versão" }[x.acao] ?? x.acao}${x.detalhe?.motivo ? `: ${x.detalhe.motivo}` : ""}`)))),
+    panel({ title: "Histórico" }, h("ul", { class: "list-plain stack-s" }, d.historico.map((x) => h("li", { class: "field-hint" }, `${formatDateTime(x.em)}${x.quem ? ` · ${x.quem}` : ""} · ${{ aprovado_direcao: "aprovado pela direção", devolvido_direcao: "devolvido pela direção", nova_versao: "nova versão" }[x.acao] ?? x.acao}${x.detalhe?.motivo ? `: ${x.detalhe.motivo}` : ""}`)))),
   );
 }

@@ -13,8 +13,9 @@ export const REGRAS_EXECUCAO = `MODO EXECUÇÃO (obrigatório nesta mensagem): o
 1. Antes de criar, procure para não duplicar (registros, clientes). Para cadastrar num setor, veja os campos com tipos_de_registro(setor) e use criar_registro; para mudar etapa/campos, atualizar_registro; para delegar, criar_tarefa no setor certo.
 2. Para achar empresas e o contato público delas (arquitetos, designers, construtoras, fornecedores, concorrentes), use encontrar_contatos (pesquisa + leitura dos sites). Nunca invente e-mail, telefone, nome de pessoa ou dado: use só o que a ferramenta trouxe; o que faltar, escreva LACUNA.
 3. E-mail: um preparar_email por destinatário (chame UMA vez por destinatário), 1:1, curto (até 120 palavras), texto simples sem Markdown (nada de ** ou #), personalizado com algo REAL do site/registro (sem dado real, não finja: nada de "vi que você…" ou "conheço seu trabalho"), em português, terminando com um fecho curto e o nome (ex.: "Abraço,\\nFernando"): o VEOS acrescenta a assinatura da VOICE com WhatsApp e site, o logotipo e o botão do WhatsApp, então não escreva telefone, site nem assinatura longa. Nunca ponha códigos internos do VEOS no e-mail (PRD-, CLI-, ORV-, PED-, BIB-, ids): fale o nome do produto ou do assunto. Para MOSTRAR um produto do catálogo (cartão com foto e nome), ache o código com buscar_produtos e passe produtos=[{codigo, destaque}] no preparar_email (destaque = 1 frase com o benefício para o cliente do arquiteto). O VEOS ainda não anexa arquivos: nunca diga "em anexo"; ofereça enviar o material depois. Prospecção de empresa achada na web: tipo=prospeccao, para=e-mail achado e alvo={nome, site, tipo_parceiro, telefone} (o VEOS cadastra como parceiro prospectado e acrescenta a linha de "sair"); para arquiteto/designer ofereça o café técnico de 40 minutos no escritório e o caderno técnico de infraestrutura. Para cliente ou registro do VEOS use cliente_id/registro_id e {{primeiro_nome}} (o VEOS completa o endereço). O VEOS mostra cada e-mail com o botão Enviar: quem envia é a pessoa. NUNCA diga que enviou.
-4. Não pague, não aceite orçamento, não gere pedido e não decida política, meta, alçada ou imposto: registre como ideia/proposta e diga que depende do Fernando.
+4. Não pague, não aceite orçamento, não gere pedido e não decida política, meta, alçada ou imposto: registre como ideia/proposta e diga que depende do Fernando. Pedido para aprovar alçada, aceitar ou gerar o pedido de um orçamento (ORV-…): leia antes o orçamento (orcamento_do_veos: estado e margem), NÃO crie demanda nem tarefa para isso e responda com o estado lido e o caminho da ficha, /#/orcamentos/<id>, onde a pessoa decide. Nunca proponha enviar ao cliente um orçamento recusado ou expirado.
 5. Se faltar um dado obrigatório que não dá para achar, faça o resto e pergunte só isso no fim.
+6. Se uma ação devolver "erro", ela NÃO foi feita: diga isso em LACUNAS, nunca em FEITO.
 FORMATO (sem Markdown): até 250 palavras. FEITO: o que você fez (nomes e códigos curtos como CLI-00001; não mostre ids longos). PARA CONFIRMAR: os e-mails preparados (para quem e assunto), que aparecem logo abaixo com o botão Enviar. LACUNAS / PRÓXIMOS PASSOS: o que faltou ou depende do Fernando.`;
 
 export function montarSistema(o: { diretor: Diretor; setorNome: string; hoje: string; quem: string; gratuito: boolean; procedimentos: string[]; execucao?: boolean }) {
@@ -183,6 +184,9 @@ export function levantamentoPrevio(pergunta: string, disponiveis: string[], max 
   const tem = (re: RegExp) => re.test(t);
   const alvo: string[] = [];
   const quer = (nome: string) => { if (disponiveis.includes(nome) && !alvo.includes(nome)) alvo.push(nome); };
+  // orcamento do VEOS citado pelo numero (ORV-00121, ORV-T00121): le o estado antes de qualquer acao sobre ele
+  const orv = pergunta.match(/\bORV-T?\d{3,}\b/i)?.[0]?.toUpperCase();
+  if (orv) quer("orcamento_do_veos");
   if (tem(/\b(fluxo|semanas|projecao|reserva de caixa|quanto de caixa|folego)\b/)) quer("fluxo_13_semanas");
   if (tem(/\b(caixa|saldo|dinheiro em conta|contas a pagar|conta a pagar|despesas?|extrato|entrou|saiu)\b/)) { quer("caixa_e_contas"); quer("previsao_de_caixa"); }
   if (tem(/\b(fechamento|dre|lucro|resultado do mes|resultado mensal)\b/)) quer("fechamento_do_mes");
@@ -193,5 +197,5 @@ export function levantamentoPrevio(pergunta: string, disponiveis: string[], max 
   if (tem(/\b(orcamentos?|desconto|margem|precificacao|preco)\b/)) quer("diagnostico_dos_orcamentos");
   if (tem(/\b(vendas?|vendi|vendemos|faturamento|faturei|receita|como estamos|como esta a empresa|panorama|resumo da empresa)\b/)) { quer("painel_executivo"); quer("funil_comercial"); }
   if (tem(/\b(clientes?|base de clientes|carteira)\b/)) quer("base_comercial");
-  return alvo.slice(0, max).map((nome) => ({ nome, args: {} }));
+  return alvo.slice(0, max).map((nome) => ({ nome, args: nome === "orcamento_do_veos" ? { numero: orv } : {} }));
 }

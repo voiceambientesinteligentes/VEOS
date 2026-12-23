@@ -26,7 +26,8 @@ export const PRIORIDADES = { baixa: "Baixa", normal: "Normal", alta: "Alta" };
 
 /**
  * Fluxo permitido: triagem → atribuição → aceite → andamento (→ bloqueio justificado) → revisão → encerramento → reabertura.
- * Cancelamento (estado final, com motivo) antes da revisão: a demanda deixou de fazer sentido.
+ * Cancelamento (estado final, com motivo) até a revisão: a demanda deixou de fazer sentido (inclusive aberta por engano
+ * ou no setor errado; o solicitante pode cancelar a própria demanda).
  */
 export const TRANSICOES = {
   triagem: ["atribuida", "cancelada"],
@@ -34,7 +35,7 @@ export const TRANSICOES = {
   aceita: ["andamento", "bloqueada", "cancelada"],
   andamento: ["bloqueada", "revisao", "cancelada"],
   bloqueada: ["andamento", "cancelada"],
-  revisao: ["encerrada", "andamento"],
+  revisao: ["encerrada", "andamento", "cancelada"],
   encerrada: ["reaberta"],
   reaberta: ["atribuida", "andamento", "cancelada"],
   cancelada: [],
@@ -122,7 +123,8 @@ export function tendencia(revisoes) {
 }
 
 /** Texto do resumo diário ao fundador a partir de contagens já calculadas (só leitura; nada é enviado). */
-export function montarResumoDiario({ hoje, demandas, exc, metasAtrasadas, pareceres, alertas, dependeDeSecao5 = true }) {
+// dependeDeSecao5: a frase das "jornadas adiadas" so quando quem chama pede (vendas, caixa e obras ja estao no VEOS).
+export function montarResumoDiario({ hoje, demandas, exc, metasAtrasadas, pareceres, alertas, dependeDeSecao5 = false }) {
   const l = [`Resumo do dia ${hoje.split("-").reverse().join("/")} (dados lidos agora; nada foi enviado).`];
   l.push(`Demandas abertas: ${demandas.abertas} · sem responsável: ${exc.sem_responsavel} · bloqueadas: ${exc.bloqueada} · vencidas: ${exc.vencida}.`);
   l.push(`Metas sem atualização há mais de 7 dias: ${metasAtrasadas}.`);

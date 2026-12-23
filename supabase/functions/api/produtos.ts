@@ -41,7 +41,8 @@ const dinheiro = (v: unknown): number | null | undefined => {
   if (v === undefined) return undefined;
   if (v === null || v === "") return null;
   const s = String(v).trim();
-  const n = /,\d{1,2}$/.test(s) ? Number(s.replace(/\./g, "").replace(",", ".")) : Number(s);
+  // "1.500" (sem virgula, grupos de 3) e milhar no padrao brasileiro: R$ 1.500,00, nunca R$ 1,50
+  const n = /,\d{1,2}$/.test(s) ? Number(s.replace(/\./g, "").replace(",", ".")) : /^\d{1,3}(\.\d{3})+$/.test(s) ? Number(s.replace(/\./g, "")) : Number(s);
   return Number.isFinite(n) && /^[\d.,]+$/.test(s) ? Math.round(n * 100) / 100 : NaN;
 };
 
@@ -99,6 +100,18 @@ async function semTeste(eu: Membro) {
   if (ehTeste(eu)) return "";
   const ids = await idsTeste();
   return ids.length ? `&or=(criado_por.is.null,criado_por.not.in.(${ids.join(",")}))` : "";
+}
+/**
+ * Escrita num produto por id conferindo o mundo (robo de teste x real): o robo so mexe no produto que ele mesmo cadastrou
+ * (403, a mesma regra da foto); produto de robo nao existe para quem usa de verdade (404).
+ */
+async function produtoDoMundo(eu: Membro, id: string) {
+  const [p] = await servico(`/rest/v1/produtos?id=eq.${id}&select=id,criado_por`);
+  if (!p) throw new HttpError(404, "produto inexistente");
+  if (ehTeste(eu)) {
+    if (p.criado_por !== eu.user_id) throw new HttpError(403, "usuário de teste só altera produto que ele mesmo cadastrou");
+  } else if (p.criado_por && (await idsTeste()).includes(p.criado_por)) throw new HttpError(404, "produto inexistente");
+  return p;
 }
 const PALAVRAS_VAZIAS = new Set(["de", "da", "do", "das", "dos", "e", "com", "para", "em", "no", "na", "um", "uma", "o", "a", "os", "as"]);
 const CUSTO = ["direcao", "financas", "operacoes"];
@@ -278,7 +291,8 @@ export async function rotearProdutos(req: Request, partes: string[], eu: Membro)
       servico(`/rest/v1/produto_vinculos_zoho?produto_id=eq.${a}&select=*`),
       servico(`/rest/v1/produto_precos_historico?produto_id=eq.${a}&select=campo,de,para,motivo,origem,em,usuario&order=id.desc&limit=100`),
     ]);
-    if (!p) throw new HttpError(404, "produto inexistente");
+    // produto cadastrado por robo de teste nao existe para quem usa de verdade (o robo ve tudo, como na lista)
+    if (!p || (!ehTeste(eu) && p.criado_por && (await idsTeste()).includes(p.criado_por))) throw new HttpError(404, "produto inexistente");
     const zids = vinculos.map((v: { zoho_item_id: string }) => v.zoho_item_id);
     const [zoho, fotos, membros] = await Promise.all([
       zids.length ? servico(`/rest/v1/zoho_registros?produto=eq.books&modulo=eq.items&zoho_id=in.(${zids.map((x: string) => `"${x}"`).join(",")})&select=zoho_id,nome,sku:dados->>sku,compra:dados->>purchase_rate,venda:dados->>rate`) : [],
@@ -298,6 +312,8 @@ export async function rotearProdutos(req: Request, partes: string[], eu: Membro)
   }
   if (post && a === "vinculos" && b && /^\d{1,12}$/.test(b)) {
     exigir(eu, ["direcao"]);
+    // decidir duplicado de produto real e coisa de gente: robo de teste nao decide
+    if (ehTeste(eu)) throw new HttpError(403, "usuário de teste não decide duplicados do catálogo");
     return await servico("/rest/v1/rpc/produto_vinculo_decidir", { method: "POST", body: JSON.stringify({ p_vinculo: Number(b), p_situacao: txt(corpo.situacao, 20), p_preferencia: txt(corpo.preferencia, 10), p_usuario: eu.user_id }) });
   }
   if (post && a && UUID_RE.test(a) && b === "preco") {
@@ -305,11 +321,13 @@ export async function rotearProdutos(req: Request, partes: string[], eu: Membro)
     if (campo === "preco_venda") exigir(eu, ["direcao"]);
     else if (campo === "custo_ultimo") exigir(eu, CUSTO);
     else throw new HttpError(400, "campo: custo_ultimo ou preco_venda");
+    await produtoDoMundo(eu, a); // antes de validar o valor: robo nao toca produto real
     if (corpo.valor !== null && !MONEY_RE.test(String(corpo.valor))) throw new HttpError(400, "valor inválido (use 1234.56; vazio = sem valor)");
     return await servico("/rest/v1/rpc/produto_preco", { method: "POST", body: JSON.stringify({ p_produto: a, p_campo: campo, p_valor: corpo.valor, p_motivo: txt(corpo.motivo, 500), p_usuario: eu.user_id }) });
   }
   if (post && a && UUID_RE.test(a) && !b) {
     exigir(eu, ["direcao", "operacoes"]);
+    await produtoDoMundo(eu, a); // antes de validar: robo nao renomeia nem exclui produto real
     const campos: Record<string, unknown> = {};
     for (const [k, max] of [["nome", 200], ["marca", 120], ["modelo", 120], ["descricao", 5000], ["categoria", 80], ["unidade", 20], ["observacao", 2000]] as const) if (k in corpo) campos[k] = txt(corpo[k], max);
     if ("situacao" in corpo) {

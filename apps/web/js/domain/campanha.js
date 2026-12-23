@@ -12,7 +12,8 @@
 const REGRAS = [
   [/\bmarge(m|ns)\b/g, "margem"],
   [/\bmark[\s-]?ups?\b/g, "markup"],
-  [/\blucr(o|os|atividade)\b/g, "lucro"],
+  [/\blucr\w*/g, "lucro"], // lucro, lucros, lucramos, lucrar, lucratividade
+  [/\b(valor|valores|preco|precos) de nota\b/g, "valor de nota"],
   [/\bprecos? (de|do|da) (compra|custo|fabrica|fornecedor|distribuidor|importacao)\b/g, "preço de compra"],
   [/\bcustos? (unitario|medio|real|interno|fob|cif|landed|de (compra|aquisicao|importacao|fabrica)|(do|dos|da|das) (produtos?|equipamentos?|itens?|item|materia(l|is)|fornecedor(es)?|fabricante|importacao))\b/g, "custo interno"],
   [/\b(nossos?|meus?) custos?\b/g, "custo interno"],
@@ -29,13 +30,18 @@ const REGRAS = [
 // so a direcao manda mensagem externa que toque no assunto.
 const REGRAS_RT = [
   [/\brts?\b/g, "RT"],
+  // "R.T.", "R. T." (sem pegar "Dr. Tiago": o r tem que comecar a palavra e o t nao pode seguir com letra)
+  [/\br\.\s?t\.?(?![a-z0-9])/g, "RT"],
   [/\breservas? tecnicas?\b/g, "reserva técnica"],
   // "comissionamento" (entrega tecnica do sistema) nao conta
   [/\bcomiss(ao|oes)\b/g, "comissão"],
+  [/\bbonifica\w*/g, "bonificação"],
+  [/\brepass\w* (ao|aos|a|as|para o|para os|para a|para as|do|dos) (escrit|arquit|designer|especific|profission)\w*/g, "repasse ao escritório"],
 ];
 
-// Tipos de mensagem que nao saem para fora da VOICE (a trava de custo nao se aplica).
-const TIPOS_INTERNOS = new Set(["interna"]);
+// O tipo NAO decide se a mensagem e interna (um "interna" para arq@... vai para fora): so o destino decide. Sem destino,
+// so o e-mail avulso/interno ainda em rascunho passa (ex.: o resumo do dia); WhatsApp sem numero escolhe o contato no app.
+const TIPOS_SEM_DESTINO = new Set(["avulsa", "interna"]);
 export const DOMINIOS_VOICE = ["voiceambientesinteligentes.com"];
 
 /** Mesma posicao de cada letra, sem acento e minuscula (o trecho devolvido sai do texto original). */
@@ -87,15 +93,17 @@ export function destinoInterno(destino, { dominios = DOMINIOS_VOICE, emails = []
 
 /**
  * Trava de material externo (preparo e envio de TODA mensagem para fora, nao so prospeccao):
- *   { tipo, destinatario, textos: [assunto, corpo, destaques...] }, { emails: [e-mail de quem manda] }
+ *   { tipo, canal, destinatario, textos: [assunto, corpo, destaques...] }, { emails: [e-mail de quem manda], enviando }
  *   -> { externa, custo: [...], rt: [...] }   custo bloqueia; rt bloqueia para quem nao e a direcao
- * Interna (passa sem conferencia): tipo "interna", destino no dominio da VOICE ou o proprio remetente, e a avulsa ainda
- * sem destino (ex.: o resumo do dia; o envio pelo VEOS exige destino e confere de novo). Os tipos que sempre vao para
- * fora (prospeccao, cobranca, proposta, pos-venda, resposta) sao conferidos mesmo sem destino.
+ * Interna (passa sem conferencia): destino no dominio da VOICE ou o e-mail de quem manda/dos membros, e o e-mail avulso
+ * ou interno ainda sem destino (ex.: o resumo do dia; o envio pelo VEOS exige destino e confere de novo). O tipo
+ * "interna" com destino de fora e conferido como externo; WhatsApp e sempre conferido (o wa.me sem numero deixa
+ * escolher qualquer contato). enviando=true (marcar como enviada): sem destino tambem e conferido (saiu para alguem).
  */
-export function conferirMensagemExterna({ tipo = "avulsa", destinatario = null, textos = [] } = {}, opcoes = {}) {
+export function conferirMensagemExterna({ tipo = "avulsa", canal = "email", destinatario = null, textos = [] } = {}, opcoes = {}) {
   const semDestino = !String(destinatario ?? "").trim();
-  const externa = !TIPOS_INTERNOS.has(String(tipo)) && !destinoInterno(destinatario, opcoes) && !(semDestino && String(tipo) === "avulsa");
+  const livreSemDestino = semDestino && !opcoes.enviando && String(canal) === "email" && TIPOS_SEM_DESTINO.has(String(tipo));
+  const externa = String(canal) === "whatsapp" || (!destinoInterno(destinatario, opcoes) && !livreSemDestino);
   if (!externa) return { externa, custo: [], rt: [] };
   const texto = (Array.isArray(textos) ? textos : [textos]).map((t) => String(t ?? "")).join("\n");
   return { externa, custo: vazamentosDeCusto(texto), rt: mencoesDeRT(texto) };

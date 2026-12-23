@@ -3,7 +3,7 @@
 // setor e devolve alertas com as acoes resolvidas (tarefas, rascunhos, notificacoes).
 // Puro e deterministico: recebe "hoje"; nao grava nada, nao envia nada.
 
-export type Campo = { id: string; rotulo: string; tipo: string; opcoes?: string[]; obrigatorio?: boolean; min?: number; max?: number; so_direcao?: boolean };
+export type Campo = { id: string; rotulo: string; tipo: string; opcoes?: string[]; obrigatorio?: boolean; min?: number; max?: number; inteiro?: boolean; so_direcao?: boolean };
 /** Campo exigido ao entrar num estado; com "quando", so se o registro passar no filtro (ex.: prazo da ANPD se houver dado pessoal). */
 export type Exigencia = string | { campo: string; quando?: Filtro };
 /** Estados de decisao que so certos papeis gravam; o autorizador e a data sao preenchidos pelo servidor com quem decidiu. */
@@ -14,6 +14,8 @@ export type TipoRegistro = {
   tipo: string; nome: string; descricao?: string; responsavel?: string;
   estados: string[]; estado_inicial: string; estados_finais: string[]; campos: Campo[];
   exige_por_estado?: Record<string, Exigencia[]>; decide?: Decide; derivados?: Record<string, Derivado>;
+  /** Pares [inicio, fim] de campos data em que o fim nao pode vir antes do inicio (padrao: data_inicio x data_fim). */
+  periodos?: [string, string][];
 };
 export type Filtro = { campo: string; igual?: unknown; em?: unknown[]; diferente?: unknown; nao_em?: unknown[]; vazio?: boolean };
 export type Gatilho = {
@@ -60,12 +62,18 @@ const vazio = (v: unknown) => v === null || v === undefined || (typeof v === "st
 
 function data(v: unknown): number | null {
   if (typeof v !== "string" || !v) return null;
-  const t = Date.parse(v.length === 10 ? `${v}T00:00:00Z` : v);
+  // data sem hora (AAAA-MM-DD) e um dia do calendario de Brasilia: meia-noite de Brasilia
+  const t = Date.parse(v.length === 10 ? `${v}T00:00:00-03:00` : v);
   return Number.isNaN(t) ? null : t;
 }
 
-/** Dia (UTC, meia-noite) de um instante. */
-const diaDe = (t: number) => Math.floor(t / DIA) * DIA;
+/** Brasilia (sem horario de verao desde 2019): UTC-3. */
+const FUSO_SP = 3 * 3_600_000;
+/**
+ * Dia de Brasilia de um instante, como meia-noite UTC daquele dia (isoDia devolve o AAAA-MM-DD de Brasilia). Depois das
+ * 21h de Brasilia o UTC ja esta no dia seguinte: sem o deslocamento, a tarefa de hoje virava atrasada (V18).
+ */
+export const diaDe = (t: number) => Math.floor((t - FUSO_SP) / DIA) * DIA;
 
 function centavos(v: unknown): number | null {
   if (typeof v === "number" && Number.isFinite(v)) return Math.round(v * 100);
@@ -133,7 +141,9 @@ export function avaliarSetor(setor: Setor, registros: Registro[], hoje: number):
 
     const emitir = (r: Registro | null, vars: Record<string, unknown>) => {
       const base = { setor: setor.nome, sigla: setor.sigla, hoje: isoDia(hojeDia), ...vars };
-      const v = r ? { ...base, ...r.dados, titulo: r.titulo, estado: r.estado, responsavel: nomeResponsavel(setor, r.responsavel), valor: r.valor ?? "", prazo: r.prazo ?? "" } : base;
+      const responsavel = r ? nomeResponsavel(setor, r.responsavel) : "";
+      // {{gestor}}: o lider imediato do registro (ex.: roteiro de 1:1); sem ele, o cargo responsavel (V42 de 23/12/2026)
+      const v = r ? { ...base, ...r.dados, titulo: r.titulo, estado: r.estado, responsavel, gestor: vazio(r.dados?.gestor) ? responsavel : r.dados!.gestor, valor: r.valor ?? "", prazo: r.prazo ?? "" } : base;
       const acoes = s.acoes ?? [];
       alertas.push({
         chave: r ? `${s.id}:${r.id}` : s.id,
@@ -153,7 +163,7 @@ export function avaliarSetor(setor: Setor, registros: Registro[], hoje: number):
 
     if (g.tipo === "contagem" || g.tipo === "soma") {
       const campoData = g.data_campo ?? "criado_em";
-      const desde = hojeDia - (g.janela_dias ?? 30) * DIA;
+      const desde = hojeDia + FUSO_SP - (g.janela_dias ?? 30) * DIA; // meia-noite de Brasilia de N dias atras
       const naJanela = doTipo.filter((r) => {
         const t = data(valorDe(r, campoData));
         return t !== null && t >= desde && t <= hoje;
@@ -221,6 +231,7 @@ export function validarCatalogo(setores: Setor[]): string[] {
           if (typeof c[k] !== "number" || !Number.isFinite(c[k])) e(`${t.tipo}.${c.id}: ${k} deve ser número`);
         }
         if (typeof c.min === "number" && typeof c.max === "number" && c.min > c.max) e(`${t.tipo}.${c.id}: min maior que max`);
+        if (c.inteiro !== undefined && (c.tipo !== "numero" || typeof c.inteiro !== "boolean")) e(`${t.tipo}.${c.id}: inteiro só vale (true/false) para campo numero`);
       }
       if (t.responsavel && !papeis.has(t.responsavel)) e(`${t.tipo}: responsavel ${t.responsavel} não está na equipe`);
       const campoDe = (id: string) => (t.campos ?? []).find((c) => c.id === id);
@@ -239,6 +250,10 @@ export function validarCatalogo(setores: Setor[]): string[] {
         if (!Array.isArray(d.papeis) || !d.papeis.length) e(`${t.tipo}: decide.papeis vazio`);
         if (d.campo_autorizador && campoDe(d.campo_autorizador)?.tipo !== "texto") e(`${t.tipo}: decide.campo_autorizador deve ser campo texto`);
         if (d.campo_data && campoDe(d.campo_data)?.tipo !== "data") e(`${t.tipo}: decide.campo_data deve ser campo data`);
+      }
+      if (t.periodos !== undefined) {
+        if (!Array.isArray(t.periodos)) e(`${t.tipo}: periodos deve ser lista de pares`);
+        else for (const p of t.periodos) if (!Array.isArray(p) || p.length !== 2 || p.some((id) => campoDe(String(id))?.tipo !== "data")) e(`${t.tipo}: periodo inválido ${JSON.stringify(p)} (dois campos data)`);
       }
       for (const [alvo, d] of Object.entries(t.derivados ?? {})) {
         const ca = campoDe(alvo), cd = campoDe(d?.de);

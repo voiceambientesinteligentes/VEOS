@@ -86,6 +86,17 @@ test("vencido e faltando ignoram registros em estado final", () => {
   assert.deepEqual(por(a, "COM_SEM_PROXIMO_PASSO").map((x) => x.registro_id), ["D"]);
 });
 
+test("dia de Brasilia: depois das 21h o prazo de hoje nao vira atrasado e a tarefa nao vai para amanha (V18)", () => {
+  const noite = Date.parse("2026-09-30T23:30:00-03:00"); // 02:30 UTC do dia 01/10
+  const a = avaliarSetor(SETOR, [reg("A", "proposta", { prazo: "2026-09-30" }), reg("B", "proposta", { prazo: "2026-09-29", atualizado_em: "2026-09-20T09:00:00Z" })], noite);
+  assert.deepEqual(por(a, "COM_PRAZO_VENCIDO").map((x) => [x.registro_id, x.mensagem]), [["B", "venceu há 1 dias"]]);
+  assert.equal(por(a, "COM_PROPOSTA_PARADA")[0].tarefas[0].prazo, "2026-09-30"); // prazo_dias 0 = hoje (Brasilia)
+  const s = structuredClone(SETOR);
+  s.sentinelas = [{ id: "COM_PRAZO_PROXIMO", titulo: "{{titulo}}", severidade: "MEDIO", mensagem: "em {{dias}} dia(s)", gatilho: { tipo: "vencido", registro: "oportunidade", campo: "prazo", antecedencia_dias: 2 } }];
+  const b = avaliarSetor(s, [reg("C", "proposta", { prazo: "2026-10-01" })], noite);
+  assert.equal(b[0].mensagem, "em 1 dia(s)"); // amanha continua "em 1 dia", nao "em 0"
+});
+
 test("filtro explicito de estado permite vigiar estado final", () => {
   const s = structuredClone(SETOR);
   s.sentinelas = [{ id: "COM_GANHA_SEM_PASSAGEM", titulo: "{{titulo}} sem passagem", severidade: "ALTO", mensagem: "x",

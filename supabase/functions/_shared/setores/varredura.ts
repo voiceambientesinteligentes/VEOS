@@ -4,24 +4,42 @@
 import { servico } from "../banco.ts";
 import { type Alerta, avaliarSetor, type Registro, type Setor } from "./motor.ts";
 
-type Linha = { id: string; chave: string; estado: string; titulo: string; mensagem: string };
+type Linha = { id: string; chave: string; estado: string; titulo: string; mensagem: string; registro_id?: string | null; resolvido_em?: string | null };
 
-const dia = (t: number) => new Date(t).toISOString().slice(0, 10);
+// dia de Brasilia (UTC-3): depois das 21h o UTC ja esta no dia seguinte (V18)
+const dia = (t: number) => new Date(t - 3 * 3_600_000).toISOString().slice(0, 10);
 
 /**
- * Alerta resolvido: as tarefas abertas que ele gerou (chave "<chave do alerta>:<i>:<dia>") fecham juntas,
- * como feitas pelo sistema (sem concluida_por). Usado aqui e nas vigias proprias (fluxo, Biblioteca, caixa).
+ * Alerta resolvido: as tarefas abertas que ele gerou (chave "<chave do alerta>:<i>:<dia>[:r<n>]") fecham juntas,
+ * pelo sistema (sem concluida_por): "feita" quando a causa foi tratada; "cancelada" quando a causa sumiu porque o
+ * registro foi cancelado, desligado ou descartado (V19 de 23/12/2026). Usado aqui e nas vigias proprias.
  */
-export async function fecharTarefasDosAlertas(chaves: string[], agoraIso: string) {
+export async function fecharTarefasDosAlertas(chaves: string[], agoraIso: string, estado: "feita" | "cancelada" = "feita") {
   // so caracteres seguros no filtro (chaves sao SENTINELA:uuid ou SENTINELA:codigo)
   const seguras = chaves.filter((c) => /^[A-Za-z0-9_:.\-]{1,200}$/.test(c));
   for (let i = 0; i < seguras.length; i += 40) {
     const ou = seguras.slice(i, i + 40).map((c) => `chave.like."${c}:*"`).join(",");
     await servico(`/rest/v1/tarefas?estado=eq.aberta&or=(${encodeURIComponent(ou)})`, {
-      method: "PATCH", body: JSON.stringify({ estado: "feita", concluida_em: agoraIso }),
+      method: "PATCH", body: JSON.stringify({ estado, concluida_em: agoraIso }),
     });
   }
 }
+
+/** Estados finais em que a causa do alerta some sem ter sido tratada: a tarefa da regra fecha como cancelada. */
+export const FINAIS_SEM_ENTREGA = new Set(["cancelada", "cancelado", "descartada", "descartado", "desligado", "desqualificado", "perdida", "recusada", "reprovada", "reprovado", "arquivado", "dispensado", "substituido", "inativo", "obsoleto"]);
+/** Separa as chaves dos alertas que saem: tarefas feitas x canceladas (registro num final sem entrega). */
+export function comoFechar(saindo: { chave: string; registro_id?: string | null }[], estadoDoRegistro: Map<string, string>) {
+  const feitas: string[] = [], canceladas: string[] = [];
+  for (const e of saindo) {
+    // registro fora da leitura (limite) nao conta como apagado: so cancela com o estado conhecido
+    const cancela = !!e.registro_id && FINAIS_SEM_ENTREGA.has(estadoDoRegistro.get(e.registro_id) ?? "");
+    (cancela ? canceladas : feitas).push(e.chave);
+  }
+  return { feitas, canceladas };
+}
+/** Chave da tarefa da regra: na reativacao, o ciclo (quando o alerta foi resolvido) entra na chave e a tarefa nasce de novo. */
+export const chaveDaTarefa = (alerta: string, i: number, diaIso: string, resolvidoEm?: string | null) =>
+  `${alerta}:${i}:${diaIso}${resolvidoEm && !Number.isNaN(Date.parse(resolvidoEm)) ? `:r${Date.parse(resolvidoEm)}` : ""}`;
 
 /** Alertas que deixam de valer: ativos e tambem os dispensados (se a condicao voltar, o alerta reativa e avisa de novo). */
 export const paraResolver = <T extends { estado: string; chave: string }>(existentes: T[], valem: (chave: string) => boolean) =>
@@ -36,7 +54,7 @@ export async function varrer(catalogo: Setor[], setores: string[] | null, origem
   const [registros, existentes]: [Registro[], (Linha & { setor_id: string })[]] = await Promise.all([
     servico(`/rest/v1/registros?setor_id=in.(${lista})&select=id,setor_id,tipo,titulo,estado,responsavel,prazo,valor::text,criado_em,atualizado_em,dados&limit=5000`),
     // alertas do fluxo (FLX_*), da Biblioteca (BIB_*), da saude do sistema (SIS_*) e do caixa (CAIXA_*) sao das vigias proprias, nao do catalogo: ficam fora desta varredura
-    servico(`/rest/v1/alertas?setor_id=in.(${lista})&and=(sentinela.not.like.FLX_*,sentinela.not.like.BIB_*,sentinela.not.like.SIS_*,sentinela.not.like.CAIXA_*,sentinela.not.like.agente_*)&select=id,chave,estado,titulo,mensagem,setor_id&limit=5000`),
+    servico(`/rest/v1/alertas?setor_id=in.(${lista})&and=(sentinela.not.like.FLX_*,sentinela.not.like.BIB_*,sentinela.not.like.SIS_*,sentinela.not.like.CAIXA_*,sentinela.not.like.agente_*)&select=id,chave,estado,titulo,mensagem,setor_id,registro_id,resolvido_em&limit=5000`),
   ]);
 
   const desejados = new Map<string, Alerta>();
@@ -50,10 +68,11 @@ export async function varrer(catalogo: Setor[], setores: string[] | null, origem
   const reativar: [Linha, Alerta][] = [];
   const atualizar: [Linha, Alerta][] = [];
   const tarefas: Record<string, unknown>[] = [];
-  const tarefasDe = (a: Alerta) =>
+  // reativado no mesmo dia: a chave leva o ciclo (resolvido_em), senao a tarefa ja fechada bloquearia a nova
+  const tarefasDe = (a: Alerta, resolvidoEm?: string | null) =>
     a.tarefas.forEach((t, i) => tarefas.push({
       setor_id: a.setor, titulo: t.titulo.slice(0, 240), papel: t.papel, prazo: t.prazo, origem: a.sentinela,
-      registro_id: a.registro_id, chave: `${a.chave}:${i}:${dia(agora)}`,
+      registro_id: a.registro_id, chave: chaveDaTarefa(a.chave, i, dia(agora), resolvidoEm),
     }));
   const linha = (a: Alerta) => ({
     chave: a.chave, setor_id: a.setor, sentinela: a.sentinela, severidade: a.severidade, titulo: a.titulo.slice(0, 300),
@@ -63,7 +82,7 @@ export async function varrer(catalogo: Setor[], setores: string[] | null, origem
   for (const a of desejados.values()) {
     const e = porChave.get(a.chave);
     if (!e) { inserir.push(linha(a)); tarefasDe(a); }
-    else if (e.estado === "resolvido") { reativar.push([e, a]); tarefasDe(a); }
+    else if (e.estado === "resolvido") { reativar.push([e, a]); tarefasDe(a, e.resolvido_em); }
     else if (e.estado === "ativo" && (e.titulo !== a.titulo || e.mensagem !== a.mensagem)) atualizar.push([e, a]);
   }
   const saindo = paraResolver(existentes, (k) => desejados.has(k));
@@ -83,7 +102,10 @@ export async function varrer(catalogo: Setor[], setores: string[] | null, origem
     await servico(`/rest/v1/alertas?id=in.(${resolver.join(",")})`, {
       method: "PATCH", body: JSON.stringify({ estado: "resolvido", resolvido_em: agoraIso, atualizado_em: agoraIso }),
     });
-    await fecharTarefasDosAlertas(saindo.map((e) => e.chave), agoraIso);
+    const estadoDoRegistro = new Map(registros.map((r) => [r.id, r.estado]));
+    const { feitas, canceladas } = comoFechar(saindo, estadoDoRegistro);
+    await fecharTarefasDosAlertas(feitas, agoraIso);
+    await fecharTarefasDosAlertas(canceladas, agoraIso, "cancelada");
   }
   if (tarefas.length) {
     await servico("/rest/v1/tarefas?on_conflict=chave", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates" }, body: JSON.stringify(tarefas) });

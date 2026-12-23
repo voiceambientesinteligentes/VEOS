@@ -85,11 +85,19 @@ test("por onde sai: pedido, resposta no Gmail, padrao, Brevo antes do Gmail, nad
   assert.equal(escolherViaEmail({}), null);
 });
 
-test("ponte v2: busca da resposta de e-mail que saiu pela Brevo (webmail = endereco; empresa = dominio)", () => {
-  assert.equal(VERSAO_PONTE, 2);
+test("ponte v2+: busca da resposta de e-mail que saiu pela Brevo (webmail = endereco; empresa = dominio)", () => {
+  assert.equal(VERSAO_PONTE, 3);
   assert.equal(buscaDeResposta("Studio@Gmail.com", "2026-11-11T12:00:00Z"), "from:(studio@gmail.com) after:2026/11/10 -in:sent -in:chats");
   assert.equal(buscaDeResposta("contato@studiolima.com.br", "2026-11-11T12:00:00Z"), "from:(studiolima.com.br) after:2026/11/10 -in:sent -in:chats");
   assert.equal(buscaDeResposta("sem-arroba", "2026-11-11T12:00:00Z"), null);
   const c = codigoDaPonte("B".repeat(40));
   assert.ok(c.includes("x.busca") && c.includes("GmailApp.search(String(x.busca)") && c.includes("chave: x.chave"));
+});
+
+test("ponte v3: remarcar e cancelar compromisso só sem convidados (ninguém recebe aviso do Google)", () => {
+  const c = codigoDaPonte("B".repeat(40));
+  assert.ok(c.includes("remarcar: function") && c.includes("cancelar: function") && c.includes("ev.setTime(inicio, fim)") && c.includes("ev.deleteEvent()"));
+  assert.ok(c.includes("getGuestList().length) throw new Error(\"compromisso com convidados"));
+  // o codigo gerado e JavaScript valido (Apps Script)
+  assert.doesNotThrow(() => new Function(c));
 });

@@ -1,7 +1,8 @@
-// AGENDA (direcao e secretaria): compromissos da agenda do Google da VOICE (pela ponte do Gmail), por dia ou por semana,
-// e "Novo compromisso". Rotas que ja existiam em acoes.ts: GET/POST agenda/eventos. A tela NUNCA manda convidados:
-// o evento entra so na agenda da VOICE (o Google nao envia e-mail a ninguem). Convite para outras pessoas continua pela
-// IA do VEOS, que mostra os dados e so cria com a confirmacao do dono.
+// AGENDA (direcao, secretaria, vendas e pos-venda): compromissos da agenda do Google da VOICE (pela ponte do Gmail), por
+// dia ou por semana, "Novo compromisso" e, em cada compromisso sem convidados, "Remarcar" e "Cancelar". Rotas em
+// acoes.ts: GET/POST agenda/eventos e POST agenda/eventos/:id. A tela NUNCA manda convidados: o evento entra so na
+// agenda da VOICE (o Google nao envia e-mail a ninguem). Compromisso com convidados muda so pelo Google Agenda. Convite
+// para outras pessoas continua pela IA do VEOS, que mostra os dados e so cria com a confirmacao do dono.
 import { api } from "../../data/api.js";
 import { clear, errorNotice, field, h, panel, stamp } from "../dom.js";
 
@@ -46,6 +47,40 @@ export function porDia(eventos, de, ate) {
 export const diaInteiro = (ev) => horaSP(ev.inicio) === "00:00" && (Date.parse(ev.fim) - Date.parse(ev.inicio)) % 86_400_000 === 0 && Date.parse(ev.fim) > Date.parse(ev.inicio);
 
 const criarEvento = (dados) => api.agendaCriarEvento(dados);
+/** Papeis que usam a agenda (os mesmos que a rota agenda/eventos aceita). */
+export const PAPEIS_AGENDA = ["direcao", "secretaria", "vendas", "posvenda"];
+/** Compromisso que pode ser remarcado ou cancelado pelo VEOS: sem convidados (ninguem recebe aviso do Google). */
+export const podeMudar = (ev) => Boolean(ev?.id) && !(ev.convidados?.length);
+/** Duracao do compromisso em minutos (padrao 60). */
+export const duracaoMin = (ev) => {
+  const m = Math.round((Date.parse(ev?.fim) - Date.parse(ev?.inicio)) / 60_000);
+  return Number.isFinite(m) && m > 0 ? m : 60;
+};
+
+/** Formulario curto de "Remarcar": novo dia e horario, mantendo a duracao. */
+function formularioRemarcar(ev, aoMudar) {
+  const sufixo = Math.random().toString(36).slice(2, 8);
+  const data = h("input", { class: "input", id: `ag-rd-${sufixo}`, type: "date", value: diaSP(ev.inicio) });
+  const hora = h("input", { class: "input", id: `ag-rh-${sufixo}`, type: "time", value: horaSP(ev.inicio), step: "300" });
+  const erro = h("div", { role: "alert" });
+  const botao = h("button", { class: "btn btn-primary", type: "submit" }, "Remarcar");
+  const form = h("form", { class: "stack-s agenda-remarcar", novalidate: true },
+    h("div", { class: "form-grid" }, field(data.id, "Novo dia", data), field(hora.id, "Novo início", hora, `Horário de Brasília; mantém a duração (${duracaoMin(ev)} min).`)),
+    h("div", { class: "row" }, botao), erro);
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    clear(erro);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data.value) || !/^\d{2}:\d{2}$/.test(hora.value)) return erro.append(errorNotice("Informe o dia e o horário."));
+    const inicio = new Date(`${data.value}T${hora.value}:00-03:00`);
+    const fim = new Date(inicio.getTime() + duracaoMin(ev) * 60_000);
+    botao.disabled = true;
+    try {
+      const r = await api.agendaRemarcarEvento(ev.id, { inicio: `${data.value}T${hora.value}`, fim: fim.toISOString() });
+      aoMudar(r, r.simulado ? "Remarcação simulada (usuário de teste): nada mudou no Google." : "Compromisso remarcado na agenda do Google.", data.value);
+    } catch (x) { erro.append(errorNotice(x.message)); } finally { botao.disabled = false; }
+  });
+  return form;
+}
 
 function formularioNovo(aoCriar, diaPadrao) {
   const inp = (id, attrs = {}) => h("input", { class: "input", id, autocomplete: "off", ...attrs });
@@ -105,7 +140,26 @@ export async function telaAgenda(root, eu) {
   }, "primary");
   const acoes = h("div", { class: "row agenda-acoes" },
     btn("‹", () => { dia = somarDias(dia, -passo()); desenhar(); }), btn("Hoje", () => { dia = diaSP(); desenhar(); }), btn("›", () => { dia = somarDias(dia, passo()); desenhar(); }),
-    modoSel, ["direcao", "secretaria"].includes(eu?.papel) ? novo : null);
+    modoSel, PAPEIS_AGENDA.includes(eu?.papel) ? novo : null);
+
+  const aposMudar = (msg, d) => { clear(aviso).append(h("p", { class: "notice notice-ok" }, msg)); if (d) dia = d; desenhar(); };
+  function botoesDoEvento(ev) {
+    if (!PAPEIS_AGENDA.includes(eu?.papel) || !podeMudar(ev) || Date.parse(ev.fim) < Date.now()) return null;
+    const area = h("div");
+    const remarcar = btn("Remarcar", () => {
+      if (area.firstChild) return clear(area);
+      area.append(formularioRemarcar(ev, (_r, msg, d) => aposMudar(msg, d)));
+    });
+    const cancelar = btn("Cancelar", async () => {
+      if (!confirm(`Cancelar "${ev.titulo || "(sem título)"}" na agenda do Google? Ninguém é avisado por aqui.`)) return;
+      cancelar.disabled = true;
+      try {
+        const r = await api.agendaCancelarEvento(ev.id);
+        aposMudar(r.simulado ? "Cancelamento simulado (usuário de teste): nada mudou no Google." : "Compromisso cancelado na agenda do Google.");
+      } catch (x) { clear(area).append(errorNotice(x.message)); cancelar.disabled = false; }
+    });
+    return h("div", { class: "stack-s" }, h("div", { class: "row" }, remarcar, cancelar), area);
+  }
 
   async function desenhar() {
     const { de, ate } = periodo(modo, dia);
@@ -132,7 +186,8 @@ export async function telaAgenda(root, eu) {
             h("span", { class: "agenda-hora" }, diaInteiro(ev) ? "dia inteiro" : `${horaSP(ev.inicio)}–${horaSP(ev.fim)}`),
             h("div", { class: "agenda-texto" }, h("strong", null, ev.titulo || "(sem título)"),
               ev.local ? h("span", { class: "field-hint" }, ev.local) : null,
-              ev.convidados?.length ? h("span", { class: "field-hint" }, `${ev.convidados.length} convidado(s)`) : null))))
+              ev.convidados?.length ? h("span", { class: "field-hint" }, `${ev.convidados.length} convidado(s) · remarque ou cancele pelo Google Agenda`) : null,
+              botoesDoEvento(ev)))))
           : h("p", { class: "field-hint agenda-livre" }, "Livre.")))));
   }
 

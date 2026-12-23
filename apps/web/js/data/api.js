@@ -71,6 +71,8 @@ export const api = {
   fluxoCriarPedido: (dados) => request("POST", "fluxo/pedidos", dados, { "Idempotency-Key": crypto.randomUUID() }),
   fluxoAcao: (id, acao, dados = {}) => request("POST", `fluxo/pedidos/${encodeURIComponent(id)}/${acao}`, dados, { "Idempotency-Key": crypto.randomUUID() }),
   fluxoReceber: (parcelaId, dados) => request("POST", `fluxo/parcelas/${encodeURIComponent(parcelaId)}/receber`, dados, { "Idempotency-Key": crypto.randomUUID() }),
+  fluxoEstoqueModelo: () => request("GET", "fluxo/estoque/modelo"),
+  fluxoEstornarParcela: (parcelaId, dados) => request("POST", `fluxo/parcelas/${encodeURIComponent(parcelaId)}/estorno`, dados, { "Idempotency-Key": crypto.randomUUID() }),
   fluxoAnexo: (pedidoId, dados) => request("POST", `fluxo/pedidos/${encodeURIComponent(pedidoId)}/anexos`, dados, { "Idempotency-Key": crypto.randomUUID() }),
   fluxoAnexoLink: (anexoId) => request("POST", `fluxo/anexos/${encodeURIComponent(anexoId)}/link`, {}, { "Idempotency-Key": crypto.randomUUID() }),
   produtos: (f = {}) => request("GET", `produtos?${new URLSearchParams(Object.entries(f).filter(([, v]) => v !== "" && v !== null && v !== undefined))}`),
@@ -100,6 +102,11 @@ export const api = {
   clienteDoZohoComNome: (zid, nome) => request("POST", `comercial/clientes/zoho/${encodeURIComponent(zid)}`, { nome }, { "Idempotency-Key": crypto.randomUUID() }),
   orcamentoAprovar: (id, observacao = null) => request("POST", `comercial/orcamentos/${encodeURIComponent(id)}/aprovar`, { observacao }, { "Idempotency-Key": crypto.randomUUID() }),
   comercialNegocios: (busca = "") => request("GET", `comercial/negocios${busca ? `?busca=${encodeURIComponent(busca)}` : ""}`),
+  // so os nomes dos canais de venda (sem percentuais): quem nao ve o CFO tambem escolhe o canal do orcamento
+  comercialCanais: () => request("GET", "comercial/canais"),
+  // fila da direcao: orcamentos que exigem a alcada dela, sem aprovacao nem devolucao
+  comercialOrcamentosAguardando: () => request("GET", "comercial/orcamentos?aguardando=direcao"),
+  orcamentoDevolver: (id, motivo) => request("POST", `comercial/orcamentos/${encodeURIComponent(id)}/devolver`, { motivo }, { "Idempotency-Key": crypto.randomUUID() }),
   // inventario inicial em lote: a mesma chave em nova tentativa nao duplica as linhas
   fluxoEstoqueLote: (dados, chave = crypto.randomUUID()) => request("POST", "fluxo/estoque/lote", dados, { "Idempotency-Key": chave }),
   retomarLista: (busca = "") => request("GET", `comercial/retomar${busca ? `?busca=${encodeURIComponent(busca)}` : ""}`),
@@ -154,6 +161,8 @@ export const api = {
   pesquisaContatos: (busca, quantidade = 5) => request("POST", "pesquisa/contatos", { busca, quantidade }, { "Idempotency-Key": crypto.randomUUID() }),
   agendaEventos: (de = "", ate = "") => request("GET", `agenda/eventos?${new URLSearchParams(Object.entries({ de, ate }).filter(([, v]) => v))}`),
   agendaCriarEvento: (dados) => request("POST", "agenda/eventos", dados, { "Idempotency-Key": crypto.randomUUID() }),
+  agendaRemarcarEvento: (id, dados) => request("POST", `agenda/eventos/${encodeURIComponent(id)}`, dados, { "Idempotency-Key": crypto.randomUUID() }),
+  agendaCancelarEvento: (id) => request("POST", `agenda/eventos/${encodeURIComponent(id)}`, { cancelar: true }, { "Idempotency-Key": crypto.randomUUID() }),
   resumo: () => request("GET", "resumo"),
   perguntasDiretores: (f = {}) => request("GET", `diretores/perguntas?${new URLSearchParams(Object.entries(f).filter(([, v]) => v))}`),
   perguntarDiretor: (dados) => request("POST", "diretores/perguntas", dados, { "Idempotency-Key": crypto.randomUUID() }),
@@ -260,6 +269,10 @@ export const api = {
   sistemaExportar: (conjunto = "") => request("GET", `sistema/exportar${conjunto ? `/${encodeURIComponent(conjunto)}` : ""}`),
   sistemaConvidar: (dados) => request("POST", "sistema/membros", dados, { "Idempotency-Key": crypto.randomUUID() }),
   sistemaMembro: (id, dados) => request("POST", `sistema/membros/${encodeURIComponent(id)}`, dados, { "Idempotency-Key": crypto.randomUUID() }),
+  // registros de um setor com filtro (?tipo=&estado=&busca=&limite=; ex.: os leads do Comercial no Contato rapido)
+  setorFiltrado: (id, filtros = {}) => request("GET", `setor/${encodeURIComponent(id)}?${new URLSearchParams(Object.entries(filtros).filter(([, v]) => v !== "" && v != null))}`),
+  // pos-venda: pedidos entregues com aceite, garantia e itens, sem valores (L5 de 23/12/2026)
+  posvendaEntregas: () => request("GET", "setor/posvenda/entregas"),
   // Salvar = vigia avalia e o servidor grava orcamento + avisos. Uma chave por clique:
   // se a rede repetir o envio, o servidor nao duplica o registro.
   vigiaOrcamento: (entrada) =>

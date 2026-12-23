@@ -187,7 +187,11 @@ export function telaNegociacao(root, fontes = null) {
     pFormulario = parametros(respostas);
     canais = pFormulario.canais;
     for (const c of canais) canal.append(h("option", { value: c.nome }, `${c.nome} · comissão ${String(c.comissao).replace(".", ",")}% + RT ${String(c.rt).replace(".", ",")}%`));
-  }).catch(() => { /* sem acesso ao formulario: canal manual */ });
+  }).catch(async () => {
+    // sem acesso ao formulario (vendas): so os nomes dos canais; o servidor aplica comissao e RT do canal na alcada
+    // (sem canal, a alcada conta o canal mais caro)
+    try { for (const c of (await api.comercialCanais()).canais) canal.append(h("option", { value: c.nome }, c.nome)); } catch { /* sem canais: lancar a mao */ }
+  });
   canal.addEventListener("change", () => {
     for (const tr of [...linhasExtra.rows]) if (tr.dataset.canal) tr.remove();
     const c = canais.find((x) => x.nome === canal.value);
@@ -215,6 +219,19 @@ export function telaNegociacao(root, fontes = null) {
     condicao.value = c.texto;
     calcular();
   });
+
+  /** Custos adicionais lancados a mao (fora das linhas do canal), em % do negociado: vao ao servidor para a alcada. */
+  function extrasManuaisPct(liquido) {
+    let soma = 0;
+    for (const tr of [...linhasExtra.rows]) {
+      if (tr.dataset.canal) continue;
+      const [, modo, valor] = tr.querySelectorAll("select, input");
+      const x = valor.value.trim() ? (modo.value === "pct" ? numero(valor.value) : money(valor.value)) : 0n;
+      if (!x) continue;
+      soma += modo.value === "pct" ? Number(x) / 100 : (liquido > 0n ? (Number(x) / Number(liquido)) * 100 : 0);
+    }
+    return Math.min(100, Math.round(soma * 100) / 100);
+  }
 
   function lerLinhas(erros) {
     const semCusto = [];
@@ -331,7 +348,7 @@ export function telaNegociacao(root, fontes = null) {
       if (!cliente.value.trim()) return saida.append(h("p", { class: "field-error" }, "Informe o cliente."));
       if (!ultimo?.itensPedido.length) return saida.append(h("p", { class: "field-error" }, "Inclua os itens do orçamento."));
       let payload;
-      try { payload = paraOrcamentoVeos(r, ultimo.itensPedido, { cliente: cliente.value, clienteZohoId: orcamento?.cliente_zoho_id, referencia: referencia.value, condicao: condicao.value, substitui: orcamentoVeos?.id }); }
+      try { payload = paraOrcamentoVeos(r, ultimo.itensPedido, { cliente: cliente.value, clienteZohoId: orcamento?.cliente_zoho_id, referencia: referencia.value, condicao: condicao.value, substitui: orcamentoVeos?.id, canal: canal.value || null, extrasPct: extrasManuaisPct(r.liquido) }); }
       catch (e) { return saida.append(h("p", { class: "field-error" }, e.message)); }
       salvarOrc.disabled = true;
       try {
@@ -357,7 +374,9 @@ export function telaNegociacao(root, fontes = null) {
         const aplicaveis = (antes?.considerados ?? []).filter((x) => x.aplicavel).map((x) => x.codigo);
         const res = await fontes.criarPedido({ negociacao: {
           cliente: cliente.value.trim(), cliente_zoho_id: orcamento?.cliente_zoho_id ?? null, orcamento_zoho_id: orcamento?.zoho_id ?? null, orcamento_numero: referencia.value.trim() || orcamento?.numero || null,
-          valor_total: fixo2(r.liquido), condicao: condicao.value.trim() || null, itens: ultimo.itensPedido,
+          valor_total: fixo2(r.liquido), tabela: fixo2(r.tabela), condicao: condicao.value.trim() || null, itens: ultimo.itensPedido,
+          // canal (nome) e custos adicionais a mao: o servidor confere a alcada com eles (sem canal: o mais caro)
+          canal: canal.value || null, extras_pct: extrasManuaisPct(r.liquido),
           ...(() => { const c = canais.find((x) => x.nome === canal.value); return c ? { rt_pct: c.rt, comissao_pct: c.comissao } : {}; })(),
           resumo: { precedentes: aplicaveis, consulta: antes?.consulta_id ?? null, tabela: fixo2(r.tabela), desconto: fixo2(r.descontoRs), impostos: r.comNota.impostos === null ? null : fixo2(r.comNota.impostos), custo_total: fixo2(r.custoTotal), margem_com_nota: pctH(r.comNota.margemH), mc_politica: pctH(r.pctH), alcada: r.alcada.nivel },
         } });

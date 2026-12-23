@@ -85,8 +85,25 @@ export async function telaSetor(root, id, signal, aba = "painel") {
       panel({ title: "Números do setor" },
         table({ caption: "Registros por tipo", head: ["Tipo", "Total", "Em aberto", "Por estado"], rows: porTipo, align: ["", "r", "r", ""] })),
       painelIndicadores(),
-      ...(id === "posvenda" ? [painelRecorrentePosVenda()] : []),
+      ...(id === "posvenda" ? [painelEntregasPosVenda(), painelRecorrentePosVenda()] : []),
     );
+  }
+
+  // Pos-venda (L5 de 23/12/2026): pedidos entregues, aceite e fim da garantia, com os itens instalados. Sem valores.
+  function painelEntregasPosVenda() {
+    const area = h("div", { "aria-live": "polite" }, h("p", { class: "muted" }, "Carregando as entregas…"));
+    const hoje = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
+    const garantia = (g) => (!g ? "—" : g < hoje ? stamp(`encerrada em ${formatDate(g)}`, "neutral") : stamp(`até ${formatDate(g)}`, g <= new Date(Date.now() + 60 * 86_400_000).toISOString().slice(0, 10) ? "warn" : "ok"));
+    api.posvendaEntregas().then((d) => {
+      if (signal.aborted) return;
+      const lista = d.pedidos ?? [];
+      clear(area).append(lista.length
+        ? table({ caption: `Entregas (${lista.length})`, head: ["Pedido", "Cliente", "Entregue", "Aceite", "Garantia", "Itens"],
+          rows: lista.map((p) => [p.numero, p.cliente_nome, p.entregue_em ? formatDate(p.entregue_em) : "—", p.aceite_em ? formatDate(p.aceite_em) : stamp("sem aceite", "warn"), garantia(p.garantia_ate),
+            p.itens.length ? p.itens.slice(0, 6).map((i) => `${i.quantidade > 1 ? `${i.quantidade}× ` : ""}${i.nome}`).join("; ") + (p.itens.length > 6 ? ` e mais ${p.itens.length - 6}` : "") : "—"]) })
+        : h("p", { class: "result-empty" }, "Nenhum pedido entregue ainda."));
+    }).catch((e) => clear(area).append(e.status === 403 ? h("p", { class: "field-hint" }, "As entregas dos pedidos são vistas pelo pós-venda, operações e direção.") : errorNotice(e.message)));
+    return panel({ title: "Entregas e garantias", subtitle: "Pedidos entregues: aceite da obra, fim da garantia e o que foi instalado (sem valores)." }, area);
   }
 
   // Pos-venda: receita recorrente prevista dos contratos de suporte (mesma conta do Financeiro). Sem contrato: "sem dados".
@@ -135,9 +152,12 @@ export async function telaSetor(root, id, signal, aba = "painel") {
   function registros() {
     const escolha = h("div", { class: "segmented", role: "radiogroup", "aria-label": "Tipo de registro" });
     const area = h("div", { class: "stack" });
-    let tipoAtual = setor.registros[0];
-    setor.registros.forEach((t, i) => {
-      const r = h("input", { type: "radio", name: "tipo-registro", value: t.tipo, checked: i === 0 });
+    // #/setor/<id>/registros?registro=<id>: abre o registro pedido (ex.: link da ficha do cliente)
+    const pedido = new URLSearchParams(location.hash.split("?")[1] ?? "").get("registro");
+    const alvo = pedido ? dados.registros.find((r) => r.id === pedido) : null;
+    let tipoAtual = (alvo && setor.registros.find((t) => t.tipo === alvo.tipo)) || setor.registros[0];
+    setor.registros.forEach((t) => {
+      const r = h("input", { type: "radio", name: "tipo-registro", value: t.tipo, checked: t === tipoAtual });
       r.addEventListener("change", () => { tipoAtual = t; lista(); });
       escolha.append(h("label", null, r, t.nome));
     });
@@ -169,7 +189,7 @@ export async function telaSetor(root, id, signal, aba = "painel") {
       );
     }
     corpo.append(panel({ title: "Registros do setor", subtitle: "Cada registro é vigiado pelas regras vivas. Toda mudança fica no histórico." }, escolha), area);
-    lista();
+    lista(alvo);
   }
 
   // ------------------------------------------------ Processos, equipe, rotinas

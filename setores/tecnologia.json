@@ -644,7 +644,8 @@
             "quando": {
               "campo": "dados_pessoais",
               "nao_em": [
-                "Não"
+                "Não",
+                "Sim — sem risco relevante"
               ]
             }
           }

@@ -49,6 +49,7 @@ begin
     'itens', jsonb_build_array(jsonb_build_object('nome', 'Serviço TESTE', 'tipo', 'servico', 'quantidade', 1, 'preco_unit', 5000))));
   ped := (r ->> 'id')::uuid;
   perform public.pedido_parcelas(ped, jsonb_build_array(jsonb_build_object('vencimento', current_date - 4, 'valor', 2500), jsonb_build_object('vencimento', current_date + 30, 'valor', 2500)), u);
+  perform public.pedido_confirmar(ped, u); -- pedido em rascunho nao recebe parcela (20261223020000)
   select id into par from public.parcelas where pedido_id = ped and numero = 1;
   select id into m1 from public.movimentos_bancarios where conta_id = c1 and id_externo = 'F1';
   insert into resultado (passo, ok, detalhe) values ('7. sugestão única: PIX de 2.500 casa com a parcela 1 (1 dia de diferença)',

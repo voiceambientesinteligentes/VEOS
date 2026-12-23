@@ -5,6 +5,7 @@
 //   GET  /funil/atividades?registro=&cliente=     atividades de um lead/negocio ou de um cliente (todas as situacoes)
 //   GET  /funil/atividades/:id                    atividade + historico (quem mudou o que e quando)
 //   POST /funil/atividades                        cria {tipo, titulo, quando | data+hora, registro_id?, cliente_id?, responsavel?, lembrete_min?, duracao_min?, observacao?}
+//                                                 (registro_id: lead/negocio do Comercial ou chamado do pos-venda)
 //   POST /funil/atividades/:id                    altera/reagenda (parcial) ou conclui {acao: "feita", resultado?} / cancela {acao: "cancelar", motivo?}
 // Robos de teste ficam separados por autor (filtroAutor). O lembrete e enviado pela varredura de 10 min (_shared/atividades_vigia.ts).
 // deno-lint-ignore-file no-explicit-any
@@ -17,6 +18,8 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export const PODE_FUNIL = ["direcao", "financas", "vendas", "marketing", "posvenda"];
 const COLS = "id,registro_id,cliente_id,tipo,titulo,quando,duracao_min,responsavel,lembrete_min,lembrete_em,lembrete_enviado_em,estado,resultado,observacao,criado_por,criado_em,atualizado_em,concluida_em";
 const REG_COLS = "id,tipo,titulo,estado,responsavel,prazo,valor::text,dados,criado_em,atualizado_em";
+/** Setores cujo registro pode ser ligado a uma atividade: lead/negocio do Comercial e chamado do pos-venda (V26). */
+export const SETORES_DO_VINCULO = ["vendas", "posvenda"];
 const completo = { Prefer: "return=representation" };
 const minimo = { Prefer: "return=minimal" };
 
@@ -48,8 +51,9 @@ async function atividadeVisivel(eu: Membro, id: string) {
 async function conferirVinculos(eu: Membro, d: any) {
   const autor = await filtroMeu(eu);
   if (d.registro_id) {
-    const [r] = await servico(`/rest/v1/registros?id=eq.${d.registro_id}&setor_id=eq.vendas${autor}&select=id`);
-    if (!r) throw new HttpError(400, "lead ou negócio não encontrado");
+    // lead/negocio do Comercial ou chamado do pos-venda (visita tecnica marcada pela agenda do funil)
+    const [r] = await servico(`/rest/v1/registros?id=eq.${d.registro_id}&setor_id=in.(${SETORES_DO_VINCULO.join(",")})${autor}&select=id`);
+    if (!r) throw new HttpError(400, "lead, negócio ou chamado não encontrado");
   }
   if (d.cliente_id) {
     const [c] = await servico(`/rest/v1/clientes?id=eq.${d.cliente_id}${autor}&select=id`);

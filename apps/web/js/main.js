@@ -169,7 +169,7 @@ const TELAS = {
   "#/cfo": { fn: telaAvisos, titulo: ["Avisos de orçamento", "Vigia: orçamento salvo → avisos do CFO com regra e fonte"] },
   "#/projetos": { fn: telaProjetos, titulo: ["Projetos e caixa", "Setor Financeiro · exposição e cobertura por fase"] },
   "#/pedidos": { fn: telaPedidos, titulo: ["Pedidos", "Orçamento aceito → estoque → parcelas → nota fiscal → recebimento"] },
-  "#/estoque": { fn: (root) => telaEstoque(root), titulo: ["Estoque", "Saldo físico, reservas dos pedidos e custo médio"] },
+  "#/estoque": { fn: (root) => telaEstoque(root, eu), titulo: ["Estoque", "Saldo físico, reservas dos pedidos e custo médio"] },
   "#/sistema/acessos": { fn: telaAcessos, titulo: ["Acessos a dados pessoais", "LGPD: quem abriu fichas de clientes, pedidos e exportações"] },
   "#/produtos": { fn: telaProdutos, titulo: ["Catálogo de produtos", "Catálogo próprio do VEOS: fotos, ficha técnica, compras e preços"] },
   "#/produtos/revisao": { fn: telaRevisaoProdutos, titulo: ["Revisar produtos", "Possíveis duplicados com o Zoho e agrupamentos a conferir"] },
@@ -269,7 +269,8 @@ function montarMenu() {
 async function navegar() {
   if (!eu) return;
   const detalhe = /^#\/projetos\/([0-9a-f-]{36})$/.exec(location.hash);
-  const setorRota = /^#\/setor\/([a-z]+)(?:\/([a-z]+))?$/.exec(location.hash);
+  // ?registro=<id> abre o registro direto (ex.: item de pos-venda na ficha do cliente)
+  const setorRota = /^#\/setor\/([a-z]+)(?:\/([a-z]+))?$/.exec(rotaBase());
   const setor = setorRota && CATALOGO.find((s) => s.id === setorRota[1]);
   let rota, def;
   const zohoRota = /^#\/zoho\/(books|crm|projects)(?:\/([A-Za-z0-9_]+)(?:\/([0-9A-Za-z_-]+))?)?$/.exec(rotaBase());
@@ -406,7 +407,11 @@ async function iniciar(mensagem) {
 
 window.addEventListener("hashchange", navegar);
 // busca global: todas as telas do perfil (mapa de navegacao), atalhos de criacao e os setores
-const telasDaBusca = () => [...itensDeBusca(menu), ...NOVOS.map(([href, t]) => ({ titulo: `Novo: ${t}`, href, tipo: "Criar", extra: "novo" })), ...CATALOGO.map((s) => ({ titulo: `${s.sigla} · ${s.nome}`, href: `#/setor/${s.id}`, tipo: "Setor", extra: "setor" }))];
+// (V9 de 23/12/2026) so o que o perfil abre: "Novo:" pelos papeis do atalho e os setores que a API libera para o papel
+const SETOR_RESTRITO = { financas: ["direcao", "financas"], pessoas: ["direcao", "pessoas"] };
+const setorNaBusca = (id) => (eu?.papel === "secretaria" ? id === "secretaria" : !SETOR_RESTRITO[id] || SETOR_RESTRITO[id].includes(eu?.papel));
+const telasDaBusca = () => [...itensDeBusca(menu), ...NOVOS.filter(([, , , p]) => !p || p.includes(eu?.papel)).map(([href, t]) => ({ titulo: `Novo: ${t}`, href, tipo: "Criar", extra: "novo" })),
+  ...CATALOGO.filter((s) => setorNaBusca(s.id)).map((s) => ({ titulo: `${s.sigla} · ${s.nome}`, href: `#/setor/${s.id}`, tipo: "Setor", extra: "setor" }))];
 ligarAtalhos(telasDaBusca);
 document.getElementById("busca-botao")?.addEventListener("click", () => eu && abrirBusca(telasDaBusca));
 // PWA: instalavel no celular; o service worker so guarda os arquivos do site (nunca dados)

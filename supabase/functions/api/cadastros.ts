@@ -13,7 +13,13 @@ import { HttpError, lerCorpo, type Membro, servico } from "../_shared/banco.ts";
 import {
   AMBIENTES, aVencer, conflitosDeAgenda, descreverTipo, podeAcessarTipo, situacaoValidade, TIPOS_POR_ID, tiposVisiveis, validarCadastro,
 } from "../_shared/dominio/cadastros.js";
-import { filtroAutor } from "../_shared/teste.ts";
+import { ehTeste, filtroAutor, idsTeste } from "../_shared/teste.ts";
+
+/** Cadastro do mesmo "mundo" de quem pede (robo de teste x real); o autor sempre enxerga o que criou. */
+async function mesmoMundo(eu: Membro, criadoPor: string | null | undefined) {
+  if (!criadoPor || criadoPor === eu.user_id) return true;
+  return (await idsTeste()).includes(criadoPor) === ehTeste(eu);
+}
 
 const CHAVE_RE = /^[A-Za-z0-9-]{16,64}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -110,9 +116,9 @@ export async function rotearCadastros(req: Request, partes: string[], eu: Membro
 
   // ------------------------------------------------------------ historico de um cadastro (quem mudou o que e quando)
   if (a && UUID_RE.test(a) && b === "historico" && !escrita) {
-    const [atual] = await servico(`/rest/v1/cadastros?id=eq.${a}&select=id,tipo,titulo`);
+    const [atual] = await servico(`/rest/v1/cadastros?id=eq.${a}&select=id,tipo,titulo,criado_por`);
     const tipo = atual ? (TIPOS_POR_ID[atual.tipo] as any) : null;
-    if (!atual || !tipo || !podeAcessarTipo(tipo, eu)) throw new HttpError(404, "cadastro inexistente");
+    if (!atual || !tipo || !podeAcessarTipo(tipo, eu) || !(await mesmoMundo(eu, atual.criado_por))) throw new HttpError(404, "cadastro inexistente");
     const [hist, membros] = await Promise.all([
       servico(`/rest/v1/cadastros_historico?cadastro_id=eq.${a}&select=acao,dados_antes,dados_depois,usuario,nota,em&order=id.desc&limit=100`),
       servico("/rest/v1/membros?select=user_id,nome&limit=500"),
@@ -125,7 +131,8 @@ export async function rotearCadastros(req: Request, partes: string[], eu: Membro
   if (a && UUID_RE.test(a) && escrita) {
     const [atual] = await servico(`/rest/v1/cadastros?id=eq.${a}&select=*`);
     const tipo = atual ? (TIPOS_POR_ID[atual.tipo] as any) : null;
-    if (!atual || !tipo || !podeAcessarTipo(tipo, eu)) throw new HttpError(404, "cadastro inexistente");
+    // cadastro do outro mundo (robo x real) nao existe para quem pede: robo nao altera nem arquiva dado real
+    if (!atual || !tipo || !podeAcessarTipo(tipo, eu) || !(await mesmoMundo(eu, atual.criado_por))) throw new HttpError(404, "cadastro inexistente");
     if (atual.estado === "arquivado") throw new HttpError(400, "este cadastro está arquivado e não pode mais ser alterado");
 
     if (!b && (req.method === "PUT" || req.method === "POST")) {

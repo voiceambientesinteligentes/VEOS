@@ -6,6 +6,8 @@ import { parseMoneyInput } from "../../domain/controls.js";
 import { formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
 import { clear, errorNotice, field, h, method, panel, stamp, stat, table } from "../dom.js";
 import { barrasMensais } from "../grafico.js";
+import { perguntarBaixa, perguntarEstorno } from "../baixa.js";
+import { lerInventario, modeloInventarioCSV, numeroDigitado, previaInventario } from "../../domain/compras.js";
 import { painelAceite, painelHoras, painelMargem, painelObra } from "./obra.js";
 
 const ESTADOS = {
@@ -161,12 +163,19 @@ function painelParcelas(d, id, eu, recarregar) {
     ? table({ head: ["Nº", "Descrição", "Vencimento", "Valor", "Situação", ""], align: ["", "", "", "r", "", ""],
         rows: d.parcelas.map((x) => {
           const vencida = x.estado === "aberta" && x.vencimento < hoje();
-          const receber = x.estado === "aberta" && ["direcao", "financas"].includes(eu?.papel) && p.estado !== "rascunho"
+          const financeiro = ["direcao", "financas"].includes(eu?.papel);
+          const receber = x.estado === "aberta" && financeiro && !["rascunho", "cancelado"].includes(p.estado)
             ? acao(botao("Registrar recebimento"), saida, async () => {
-                const data = prompt("Data do recebimento (AAAA-MM-DD):", hoje()); if (!data) throw new Error("Cancelado.");
-                const valor = parseMoneyInput(prompt("Valor recebido (R$):", String(x.valor).replace(".", ",")) ?? ""); if (valor === null) throw new Error("Valor inválido.");
-                await api.fluxoReceber(x.id, { data, valor }); await recarregar();
-              }) : null;
+                // valor diferente: quitar (desconto/juros) ou baixa parcial (o saldo vira nova parcela), com o motivo
+                const baixa = perguntarBaixa({ devido: x.valor, titulo: "parcela", rotulo: "recebimento", lerValor: parseMoneyInput });
+                if (!baixa) throw new Error("Cancelado.");
+                await api.fluxoReceber(x.id, baixa); await recarregar();
+              })
+            : x.estado === "recebida" && financeiro
+              ? acao(botao("Estornar"), saida, async () => {
+                  const motivo = perguntarEstorno(`o recebimento da parcela ${x.numero}`); if (!motivo) throw new Error("Cancelado.");
+                  const r = await api.fluxoEstornarParcela(x.id, { motivo }); if (r?.aviso) alert(r.aviso); await recarregar();
+                }) : null;
           return [String(x.numero), x.descricao ?? "—", formatDate(x.vencimento), brl(x.valor),
             x.estado === "recebida" ? stamp(`Recebida ${formatDate(x.recebido_em)} · ${brl(x.valor_recebido)}`, "ok") : x.estado === "cancelada" ? stamp("Cancelada", "neutral") : vencida ? stamp("Vencida", "risk") : stamp("Aberta", "live"), receber];
         }) })
@@ -260,43 +269,37 @@ function painelNotas(d, id, eu, aoRegistrar) {
 }
 
 // ---------------------------------------------------------------- Estoque
-export async function telaEstoque(root) {
+export async function telaEstoque(root, eu) {
   const busca = h("input", { class: "input", type: "search", placeholder: "Buscar produto", autocomplete: "off", "aria-label": "Buscar produto" });
   const corpo = h("div", { "aria-live": "polite" });
   let t;
   async function carregar() {
     const d = await api.fluxoEstoque(busca.value.trim(), 1);
     clear(corpo).append(d.itens.length
-      ? table({ caption: "Produtos do catálogo (Zoho Books)", head: ["Produto", "SKU", "Físico", "Reservado", "Disponível", "Custo médio", "Compra (cadastro)"], align: ["", "", "r", "r", "r", "r", "r"],
+      ? table({ caption: "Produtos do catálogo do VEOS", head: ["Código", "Produto", "SKU", "Físico", "Reservado", "Disponível", "Custo médio", "Compra (cadastro)"], align: ["", "", "", "r", "r", "r", "r", "r"],
           rows: d.itens.map((i) => {
             const f = Number(i.saldo?.fisico ?? 0), r = Number(i.saldo?.reservado ?? 0);
-            return [h("a", { href: `#/estoque/${encodeURIComponent(i.zoho_id)}` }, i.nome), i.sku ?? "—", qtd(f), qtd(r), f - r < 0 ? stamp(qtd(f - r), "risk") : qtd(f - r), brl(i.saldo?.custo_medio), brl(i.compra)];
+            return [i.codigo ?? "—", h("a", { href: `#/estoque/${encodeURIComponent(i.zoho_id)}` }, i.nome), i.sku ?? "—", qtd(f), qtd(r), f - r < 0 ? stamp(qtd(f - r), "risk") : qtd(f - r), brl(i.saldo?.custo_medio), brl(i.compra)];
           }) })
       : h("p", { class: "result-empty" }, "Nenhum produto encontrado."));
   }
   busca.addEventListener("input", () => { clearTimeout(t); t = setTimeout(carregar, 300); });
   busca.placeholder = "Buscar por nome, marca, modelo ou código";
-  root.append(panel({ title: "Estoque", subtitle: "Saldo próprio do VEOS: entradas e ajustes aqui; reservas e baixas vêm dos pedidos. (O Zoho não controlava estoque: tudo começa em zero.)", actions: busca }, corpo), inventarioEmLote(carregar));
+  // inventario em lote so para quem a rota aceita (direcao e operacoes); os outros so consultam
+  const podeInventario = ["direcao", "operacoes"].includes(eu?.papel);
+  root.append(...[panel({ title: "Estoque", subtitle: "Saldo próprio do VEOS: entradas e ajustes aqui; reservas e baixas vêm dos pedidos. (O Zoho não controlava estoque: tudo começa em zero.)", actions: busca }, corpo),
+    podeInventario ? inventarioEmLote(carregar) : null].filter(Boolean));
   await carregar();
 }
 
-/** Numero digitado no padrao brasileiro (1.234,56) ou com ponto (1234.56) -> "1234.56". */
-const numeroTexto = (v) => { const s = String(v ?? "").trim().replace(/R\$|\s/g, ""); return s.includes(",") ? s.replace(/\./g, "").replace(",", ".") : s; };
-
-/** Linhas coladas "codigo;quantidade;custo" (ponto e virgula ou tabulacao; cabecalho opcional). */
-function lerInventario(texto) {
-  const linhas = [], erros = [];
-  String(texto ?? "").split(/\r?\n/).forEach((bruta, i) => {
-    const l = bruta.trim();
-    if (!l || (i === 0 && /c[oó]digo/i.test(l))) return;
-    const [codigo, quantidade, custo] = l.split(/[;\t]/).map((x) => x.trim());
-    const q = numeroTexto(quantidade), c = numeroTexto(custo);
-    if (!codigo) return erros.push(`Linha ${i + 1}: falta o código.`);
-    if (!/^\d+(\.\d{1,3})?$/.test(q) || Number(q) <= 0) return erros.push(`Linha ${i + 1} (${codigo}): quantidade inválida.`);
-    if (c && !/^\d+(\.\d{1,2})?$/.test(c)) return erros.push(`Linha ${i + 1} (${codigo}): custo inválido.`);
-    linhas.push({ codigo, quantidade: q, custo: c || null });
-  });
-  return { linhas, erros };
+/** Baixa o modelo de planilha do inventario (CSV com os codigos PRD do catalogo). */
+async function baixarModeloInventario() {
+  const { itens } = await api.fluxoEstoqueModelo();
+  const url = URL.createObjectURL(new Blob([modeloInventarioCSV(itens)], { type: "text/csv;charset=utf-8" }));
+  const a = h("a", { href: url, download: `modelo-inventario-${new Date().toISOString().slice(0, 10)}.csv` });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  return itens.length;
 }
 
 /** Inventario inicial: colar linhas do estoque fisico; cada uma vira um ajuste com o motivo (so direcao e operacoes). */
@@ -313,7 +316,8 @@ function inventarioEmLote(aoTerminar) {
     if (erros.length) return saida.append(h("ul", { class: "list-plain" }, erros.slice(0, 20).map((x) => h("li", { class: "field-error" }, x))));
     if (!linhas.length) return saida.append(h("p", { class: "field-error" }, "Cole ao menos uma linha: código; quantidade; custo."));
     if (!motivo.value.trim()) return saida.append(h("p", { class: "field-error" }, "Informe o motivo (ex.: Inventário inicial)."));
-    if (!confirm(`Lançar ${linhas.length} linha(s) de inventário como ajuste de estoque? Os ajustes ficam na trilha permanente.`)) return;
+    // previa do que sera lancado (confere milhar x decimal antes de gravar na trilha permanente)
+    if (!confirm(`Lançar ${linhas.length} linha(s) de inventário como ajuste de estoque? Os ajustes ficam na trilha permanente.\n\n${previaInventario(linhas)}`)) return;
     // mesma chave para o mesmo texto: clicar de novo depois de uma falha de rede nao duplica
     const assinatura = `${motivo.value.trim()}|${texto.value.trim()}`;
     if (assinatura !== enviado) { chave = crypto.randomUUID(); enviado = assinatura; }
@@ -325,10 +329,21 @@ function inventarioEmLote(aoTerminar) {
       await aoTerminar();
     } catch (e) { saida.append(errorNotice(e.message)); } finally { b.disabled = false; }
   });
+  // modelo da planilha: os codigos PRD do catalogo, quantidade em branco para preencher
+  const modelo = botao("Baixar modelo de inventário (CSV)");
+  modelo.addEventListener("click", async () => {
+    clear(saida);
+    modelo.disabled = true;
+    try {
+      const n = await baixarModeloInventario();
+      saida.append(h("p", { class: "notice notice-ok" }, `Modelo com ${n} produto(s). Preencha a coluna quantidade (linha em branco fica de fora), confira o custo e cole aqui a planilha inteira, com o cabeçalho.`));
+    } catch (e) { saida.append(errorNotice(e.message)); } finally { modelo.disabled = false; }
+  });
   return h("details", { class: "panel" },
     h("summary", null, h("strong", null, "Inventário inicial em lote (direção e operações)")),
     h("div", { class: "stack-s" },
-      h("p", { class: "field-hint" }, "Cole uma linha por produto: código do VEOS (PRD-…) ou id do item do Zoho; quantidade; custo unitário (opcional, entra no custo médio). Separe com ponto e vírgula ou cole direto da planilha."),
+      h("p", { class: "field-hint" }, "Cole uma linha por produto: código do VEOS (PRD-…) ou id do item do Zoho; quantidade; custo unitário (opcional, entra no custo médio). Separe com ponto e vírgula ou cole direto da planilha. Ou baixe o modelo com os códigos, preencha as quantidades e cole a planilha com o cabeçalho. \"1.500\" vale mil e quinhentos."),
+      h("div", { class: "row" }, modelo),
       field("inv-linhas", "Linhas (código; quantidade; custo)", texto), field("inv-motivo", "Motivo", motivo),
       h("div", { class: "row" }, b), saida));
 }
@@ -346,7 +361,7 @@ export async function telaItemEstoque(root, id, eu) {
     const erro = h("div", { role: "alert" });
     const b = botao("Registrar", "primary");
     acao(b, erro, async () => {
-      const quantidade = String(q.value).replace(/\./g, "").replace(",", ".");
+      const quantidade = numeroDigitado(q.value);
       if (!/^-?\d+(\.\d{1,3})?$/.test(quantidade)) throw new Error("Quantidade inválida.");
       const c = custo.value.trim() ? parseMoneyInput(custo.value) : null;
       if (custo.value.trim() && c === null) throw new Error("Custo inválido.");

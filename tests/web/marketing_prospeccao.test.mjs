@@ -68,12 +68,25 @@ test("trava: vale para TODA mensagem externa (avulsa com destino, proposta...), 
   assert.ok(avulsa.custo.length >= 2);
   assert.ok(conferirMensagemExterna({ tipo: "proposta", destinatario: null, textos: [corpo] }).custo.length, "proposta sem destino tambem");
   assert.ok(conferirMensagemExterna({ tipo: "prospeccao", destinatario: "x@y.com", textos: ["10% de RT"] }).rt.length);
-  // interna: tipo interna, dominio da VOICE, e-mail de membro e avulsa ainda sem destino (resumo do dia)
-  assert.equal(conferirMensagemExterna({ tipo: "interna", destinatario: "x@y.com", textos: [corpo] }).custo.length, 0);
+  // interna: dominio da VOICE, e-mail de membro e e-mail avulso/interno ainda sem destino (resumo do dia)
   assert.equal(conferirMensagemExterna({ tipo: "avulsa", destinatario: "fernando@voiceambientesinteligentes.com", textos: [corpo] }).externa, false);
+  assert.equal(conferirMensagemExterna({ tipo: "interna", destinatario: "fernando@voiceambientesinteligentes.com", textos: [corpo] }).externa, false);
   assert.equal(conferirMensagemExterna({ tipo: "avulsa", destinatario: "Diretor@Gmail.com", textos: [corpo] }, { emails: ["diretor@gmail.com"] }).externa, false);
   assert.equal(conferirMensagemExterna({ tipo: "avulsa", destinatario: "", textos: ["Margem do mês"] }).externa, false);
+  assert.equal(conferirMensagemExterna({ tipo: "interna", canal: "email", destinatario: null, textos: ["Margem do mês"] }).externa, false);
   assert.equal(destinoInterno("47999998888"), false);
+});
+
+test("trava (V1): o tipo 'interna' nao desliga a trava quando o destino e de fora, e WhatsApp e sempre conferido", () => {
+  const corpo = "trabalhamos com margem de 30%";
+  const t = conferirMensagemExterna({ tipo: "interna", destinatario: "arq@example.com", textos: [corpo] });
+  assert.equal(t.externa, true);
+  assert.ok(t.custo.length);
+  assert.ok(conferirMensagemExterna({ tipo: "interna", canal: "whatsapp", destinatario: "47999990000", textos: [corpo] }).custo.length, "WhatsApp interna com numero");
+  assert.ok(conferirMensagemExterna({ tipo: "avulsa", canal: "whatsapp", destinatario: "", textos: [corpo] }).custo.length, "WhatsApp avulsa sem numero (wa.me escolhe o contato)");
+  assert.ok(conferirMensagemExterna({ tipo: "interna", canal: "whatsapp", destinatario: null, textos: ["10% de RT"] }).rt.length);
+  // marcar como enviada: sem destino tambem conta como externa (saiu para alguem pelo mailto)
+  assert.ok(conferirMensagemExterna({ tipo: "avulsa", destinatario: "", textos: [corpo] }, { enviando: true }).custo.length);
 });
 
 // ---------------------------------------------------------------- modelo com nome vazio

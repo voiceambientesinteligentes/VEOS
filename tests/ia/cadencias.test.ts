@@ -71,3 +71,30 @@ test("contato do registro conforme o tipo", () => {
   // parceiro vindo da lista do CNPJ: "a descobrir" nao vira nome na saudacao
   assert.equal(contatoDoRegistro({ tipo: "parceiro", titulo: "Estudio TESTE", dados: { contato: "a descobrir", escritorio: "Estudio TESTE" } }).nome, "equipe do Estudio TESTE");
 });
+
+test("V37: rascunho assina com o Comercial; lead cadastrado pela recepcao sai como 'a equipe da VOICE'", async () => {
+  const lead = (autor_papel: string) => ({ id: "r5", tipo: "lead", estado: "novo", titulo: "Lead TESTE", dados: { nome_contato: "Ana TESTE", telefone: "(47) 99999-0000", origem: "site" },
+    criado_por: AUTOR, autor: "Secretária TESTE", autor_papel, desde: "2026-10-09T14:00:00Z" });
+  let ch = banco([lead("secretaria")]);
+  await vigiarCadencias(hoje);
+  let m = ch.find((c) => c.metodo === "POST" && c.caminho.startsWith("/rest/v1/mensagens_saida"))!.corpo as Record<string, unknown>[];
+  assert.match(String(m[0].corpo), /^Olá, Ana TESTE! Aqui é a equipe da VOICE\. /);
+  assert.doesNotMatch(String(m[0].corpo), /Secretária/);
+  ch = banco([lead("vendas")]);
+  await vigiarCadencias(hoje);
+  m = ch.find((c) => c.metodo === "POST" && c.caminho.startsWith("/rest/v1/mensagens_saida"))!.corpo as Record<string, unknown>[];
+  assert.match(String(m[0].corpo), /Aqui é Secretária TESTE, da VOICE/);
+  assert.equal(m[0].tipo, "avulsa");
+  assert.equal(m[0].registro_id, "r5");
+});
+
+test("V7: e-mail da cadencia de parceiro nasce como prospeccao, ligado ao parceiro (limite do dia e campanha)", async () => {
+  const ch = banco([{ id: "r6", tipo: "parceiro", estado: "prospectado", titulo: "Escritório TESTE", dados: { contato: "a descobrir", escritorio: "Arq TESTE", email: "arq@teste.invalid" },
+    criado_por: AUTOR, autor: "Recepção TESTE", autor_papel: "secretaria", desde: "2026-10-09T12:00:00Z" }]);
+  await vigiarCadencias(hoje);
+  const m = ch.find((c) => c.metodo === "POST" && c.caminho.startsWith("/rest/v1/mensagens_saida"))!.corpo as Record<string, unknown>[];
+  assert.equal(m[0].tipo, "prospeccao");
+  assert.equal(m[0].registro_id, "r6");
+  assert.match(String(m[0].corpo), /Somos a equipe da VOICE \(automação/);
+  assert.match(String(m[0].corpo), /\nEquipe VOICE\nVOICE Ambientes Inteligentes/);
+});

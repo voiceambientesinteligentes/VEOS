@@ -1,4 +1,20 @@
-# Estado atual — 22/12/2026 (as seções do topo são as mais recentes)
+# Estado atual — 23/12/2026 (as seções do topo são as mais recentes)
+
+## 23/12/2026 — Duas varreduras por setor (9 funcionários TESTE) e fiscalização técnica
+
+Pedido do Fernando: um agente com subagentes, um funcionário por setor, operando o VEOS como ele operaria, para achar o que falta; depois corrigir um problema por vez, repetir a varredura e colocar uma fiscalização técnica.
+
+- **Robô da varredura**: `varredura-<papel>@veos-teste.invalid` ("Funcionario TESTE <papel>"), desativado ao fim de cada rodada. Dados de robô ficam fora dos números reais (`_shared/teste.ts`, `usuarios_teste()` no SQL).
+- **1ª varredura** (41 bugs, 29 faltas) → commit 601160e: robôs fora dos números, ficha da compra, retomar orçamento do Zoho, alçada no servidor, tarefas das regras fecham com o alerta, IA não finge ação, RBT12 com vendas do VEOS, produto novo com foto, inventário em lote, virar parceiro, campanha com aprovação da direção, agenda, estorno e encerramento de projeto, custo médio por ciclo.
+- **2ª varredura + fiscalização** (44 + 20 bugs, 16 faltas), corrigidos em 5 frentes:
+  - **Alçada**: custo do catálogo no servidor (custo digitado abaixo dele, item livre, sem custo ou horas sem custo-hora = exige a direção; R$ 1 do Zoho = sem custo); desconto sobre a tabela; canal mais caro quando não informado; fila "Aguardando a direção" com tarefa e push, rota `comercial/orcamentos/:id/devolver`; proposta não vai ao cliente antes da aprovação; vigia do CFO (POST /orcamentos) só direção e finanças.
+  - **Financeiro e estoque**: parcela e conta a pagar com baixa parcial (`p_modo`), estorno (só direção/finanças, com motivo), sem data futura (`hoje_sp`); saldo e reservas por mundo (`saldo_item(item, p_teste)`); encerrar saldo de compra; exportação e catálogo sem dados de robô; escritas por id conferem o mundo; inventário aceita "1.500"; compra para estoque; modelo CSV do inventário.
+  - **Mensagens e campanhas**: tipo "interna" só para destino interno; "Marquei como enviada" repete as travas; uma só aprovação do material (cai se mensagem, canais ou público mudam); campanha encerrada descarta rascunhos; cadência assina pelo comercial.
+  - **Setores**: estado final só muda pela direção com motivo (completar campo VAZIO continua livre a todos); secretaria só vê o que precisa; NPS derivado da nota; pares de datas; ASO vencido; pós-venda vê entregas e garantias sem valores.
+  - **IA, agenda, gestão**: ação que falhou não conta como feita; agenda remarca e cancela (precisa da ponte do Google v3); demanda cancelada pelo solicitante; resumo no dia de Brasília; robôs fora da Saúde e de Usuários; LGPD registra leitura de dados de funcionários.
+- Migrations `20261223010000` a `20261223050100` aplicadas; 10 funções publicadas. Testes: regras 381/381, telas 258/258, 17 testes online OK (novos: `e2e_alcada_orcamento`, `e2e_isolamento`, incluídos no CI).
+- Cache do app `veos-v29`.
+- **Com o Fernando**: Formulário do CFO (RBT12, impostos, custo-hora — sem ele quase todo orçamento cai na fila da direção), tolerância de custo, regra do canal, desconto na baixa com valor diferente, RT no estorno, crédito com fornecedor, acesso da secretaria a e-mails e a outros setores, tabela SLA P1–P4, prazo do aviso de contrato de suporte (45 dias proposto), quem aprova férias, alerta de NR (precisa ligar treinamento ao colaborador), TOTP, ponte do Google v3.
 
 ## 22/12/2026 (tarde) — Catálogo único executado, escritórios pelo CNPJ, manuais e piloto de campanha
 

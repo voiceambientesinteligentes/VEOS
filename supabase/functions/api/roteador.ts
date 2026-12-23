@@ -78,6 +78,8 @@ export async function rotearComMembro(req: Request, rota: string, eu: Membro) {
     };
   }
   if (req.method === "POST" && rota === "orcamentos") {
+    // historico do CFO (nao pode ser alterado depois): so quem le a vigia grava nela
+    if (!["direcao", "financas"].includes(eu.papel)) throw new HttpError(403, "somente direção e finanças");
     const chave = req.headers.get("Idempotency-Key") ?? "";
     if (!CHAVE_RE.test(chave)) throw new HttpError(400, "Idempotency-Key obrigatorio (16-64 caracteres)");
     const entrada = (await lerCorpo(req))?.entrada;

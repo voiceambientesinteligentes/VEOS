@@ -3,7 +3,8 @@
 // Roda depois de cada acao do fluxo e na varredura automatica.
 import { servico } from "./banco.ts";
 import { CATALOGO } from "./setores/catalogo.ts";
-import { fecharTarefasDosAlertas, paraResolver } from "./setores/varredura.ts";
+import { chaveDaTarefa, fecharTarefasDosAlertas, paraResolver } from "./setores/varredura.ts";
+import { idsTeste } from "./teste.ts";
 import { exposicao } from "./regras/caixa.ts";
 import { centesimos, pctTexto } from "./regras/dinheiro.ts";
 
@@ -134,6 +135,19 @@ export async function vigiarFluxo(agora = Date.now()) {
       fonte: "Fluxo do VEOS · antecedência de 60 dias = Proposta (catálogo Pós-venda, CX_GARANTIA_TERMINANDO)",
       tarefas: [{ titulo: `Oferecer contrato de suporte ao cliente do pedido ${p.numero}`.slice(0, 240), papel: "gestor_contratos", prazo: dia(agora + 5 * DIA) }] });
   }
+  // 2g. contrato de suporte (SUP) ativo que termina em ate 45 dias ou ja passou do fim (V23 de 23/12/2026); contrato de
+  // robo de teste fica fora (o alerta da vigia nao tem autor e apareceria para todos)
+  const robos = await idsTeste();
+  const supVencendo: Obj[] = await servico(`/rest/v1/contratos_suporte?estado=eq.ativo&fim=not.is.null&fim=lte.${dia(agora + 45 * DIA)}${robos.length ? `&criado_por=not.in.(${robos.join(",")})` : ""}&select=id,codigo,cliente_nome,descricao,fim&limit=500`)
+    .catch((e) => { console.error("contratos de suporte vencendo", e); return []; });
+  for (const c of supVencendo) {
+    const venceu = c.fim < hoje;
+    add({ chave: `FLX_SUP_VENCENDO:${c.id}`, setor: "posvenda", sentinela: "FLX_SUP_VENCENDO", severidade: venceu ? "ALTO" : "MEDIO",
+      titulo: `Contrato de suporte ${c.codigo} ${venceu ? "venceu" : "termina"} em ${dataBR(c.fim)}`,
+      mensagem: `${c.cliente_nome} (${c.descricao}): ${venceu ? "o contrato passou do fim e continua ativo. Renove, encerre ou registre a prorrogação em Contratos de suporte." : "ofereça a renovação antes do fim e registre o resultado em Contratos de suporte."}`,
+      fonte: "Contratos de suporte do VEOS · antecedência de 45 dias = Proposta (varredura de 23/12/2026)",
+      tarefas: [{ titulo: `${venceu ? "Resolver o contrato vencido" : "Oferecer a renovação do contrato"} ${c.codigo} (${c.cliente_nome})`.slice(0, 240), papel: "gestor_contratos", prazo: dia(agora + (venceu ? 1 : 5) * DIA) }] });
+  }
   // 3. entregue sem nota fiscal ha mais de 2 dias
   for (const p of entregues) {
     add({ chave: `FLX_ENTREGUE_SEM_NF:${p.id}`, setor: "financas", sentinela: "FLX_ENTREGUE_SEM_NF", severidade: "MEDIO",
@@ -175,17 +189,18 @@ export async function vigiarFluxo(agora = Date.now()) {
 /** Sincroniza os alertas de um prefixo (FLX_, BIB_): cria, atualiza, reativa e resolve sozinho. */
 export async function sincronizarAlertas(prefixo: string, alvos: Map<string, Alvo>, agora = Date.now()) {
   const hoje = dia(agora);
-  const existentes: Obj[] = await servico(`/rest/v1/alertas?sentinela=like.${prefixo}*&select=id,chave,estado,titulo,mensagem&limit=5000`);
+  const existentes: Obj[] = await servico(`/rest/v1/alertas?sentinela=like.${prefixo}*&select=id,chave,estado,titulo,mensagem,resolvido_em&limit=5000`);
   const porChave = new Map(existentes.map((e) => [e.chave, e]));
   const linha = (a: Alvo) => ({ chave: a.chave, setor_id: a.setor, sentinela: a.sentinela, severidade: a.severidade, titulo: a.titulo.slice(0, 300), mensagem: a.mensagem.slice(0, 2000), fonte: a.fonte, registro_id: null, rascunhos: a.rascunhos, notificar: a.notificar });
   const inserir: unknown[] = [], tarefas: unknown[] = [];
   const agoraIso = new Date(agora).toISOString();
-  const tarefasDe = (a: Alvo) => a.tarefas.forEach((t, i) => tarefas.push({ setor_id: a.setor, titulo: t.titulo, papel: t.papel, prazo: t.prazo, origem: a.sentinela, chave: `${a.chave}:${i}:${hoje}` }));
+  // reativado no mesmo dia: o ciclo (resolvido_em) entra na chave e a tarefa nasce de novo (V19 de 23/12/2026)
+  const tarefasDe = (a: Alvo, resolvidoEm?: string | null) => a.tarefas.forEach((t, i) => tarefas.push({ setor_id: a.setor, titulo: t.titulo, papel: t.papel, prazo: t.prazo, origem: a.sentinela, chave: chaveDaTarefa(a.chave, i, hoje, resolvidoEm) }));
   let novos = 0;
   for (const a of alvos.values()) {
     const e = porChave.get(a.chave);
     if (!e) { inserir.push(linha(a)); tarefasDe(a); novos++; continue; }
-    if (e.estado === "resolvido") { tarefasDe(a); novos++; }
+    if (e.estado === "resolvido") { tarefasDe(a, e.resolvido_em); novos++; }
     if (e.estado === "resolvido" || (e.estado === "ativo" && (e.titulo !== a.titulo || e.mensagem !== a.mensagem))) {
       await servico(`/rest/v1/alertas?id=eq.${e.id}`, { method: "PATCH", body: JSON.stringify({ ...linha(a), estado: "ativo", atualizado_em: agoraIso, resolvido_em: null }) });
     }

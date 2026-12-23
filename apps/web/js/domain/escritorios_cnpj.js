@@ -201,6 +201,14 @@ export const TIPO_PARCEIRO_DA_AREA = { arquitetura: "arquiteto", interiores: "de
 /** Quantos escritorios por vez no "Adicionar a campanha" (= limite diario de e-mails de prospeccao). */
 export const LIMITE_LOTE = 30;
 
+/** E-mail da Receita que costuma ser da contabilidade (o e-mail frio da cadencia nao vai para o contador). */
+export const EMAIL_CONTABIL_RE = /contab|contabil|fiscal|financeiro|escritorio\.?\s?contabil/i;
+/** E-mail do proprio escritorio (normalizado), ou null quando falta ou parece ser da contabilidade. */
+export function emailProprio(v) {
+  const e = normalizarEmail(v);
+  return e && !EMAIL_CONTABIL_RE.test(e) ? e : null;
+}
+
 /**
  * Monta o registro "parceiro" prospectado do Comercial (mesmo formato do POST /registros) a partir de um escritorio.
  * Cai na cadencia parceiro_prospeccao (cafe tecnico, caderno tecnico), nao na de lead de cliente final. O parceiro
@@ -210,8 +218,12 @@ export function montarParceiro(e, hoje) {
   const erros = [];
   if (!e?.cnpj) erros.push("Escritório não encontrado.");
   const telefone = (e?.telefones ?? [])[0] ?? null;
-  const email = normalizarEmail(e?.email);
-  if (e?.cnpj && !telefone && !email) erros.push("Este escritório não tem telefone nem e-mail na Receita. Ache o contato no site ou no Instagram do escritório e cadastre pela Prospecção ativa.");
+  const email = emailProprio(e?.email);
+  if (e?.cnpj && !telefone && !email) {
+    erros.push(normalizarEmail(e?.email)
+      ? "O único contato na Receita é um e-mail de contabilidade (não é do escritório). Ache o contato no site ou no Instagram do escritório e cadastre pela Prospecção ativa."
+      : "Este escritório não tem telefone nem e-mail na Receita. Ache o contato no site ou no Instagram do escritório e cadastre pela Prospecção ativa.");
+  }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(hoje ?? ""))) erros.push("Data de hoje inválida.");
   if (erros.length) return { erros };
   const nome = nomeExibicao(e);
@@ -231,10 +243,12 @@ export function montarParceiro(e, hoje) {
 /**
  * "Adicionar a campanha" em lote: quais escritorios viram parceiro e quais ficam de fora (e por que), sem duplicar.
  *   escritorios: linhas de escritorios_cnpj; bloqueados: Set de e-mails/telefones (so digitos) da lista de bloqueio;
- *   restante: quantos ainda cabem hoje (limite diario); jaConvertidos: ignora lead_registro_id (robo de teste).
+ *   restante: quantos ainda cabem hoje (limite diario); jaConvertidos: ignora lead_registro_id (robo de teste);
+ *   exigirPrincipal (padrao, lote): so entra quem tem arquitetura/interiores como atividade PRINCIPAL; com o CNAE alvo
+ *   so como secundario (loja, atacado, construtora) fica de fora para conferir (o "Virar parceiro" de um so passa false).
  * -> { criar: [{ cnpj, registro }], pulados: [{ cnpj, nome, motivo }] }
  */
-export function planejarLote(escritorios, { hoje, bloqueados = new Set(), restante = LIMITE_LOTE, ignorarConvertidos = false } = {}) {
+export function planejarLote(escritorios, { hoje, bloqueados = new Set(), restante = LIMITE_LOTE, ignorarConvertidos = false, exigirPrincipal = true } = {}) {
   const criar = [], pulados = [];
   const vistos = new Set(), emails = new Set();
   let cabe = Math.max(0, Math.min(LIMITE_LOTE, Math.trunc(Number(restante)) || 0));
@@ -244,9 +258,14 @@ export function planejarLote(escritorios, { hoje, bloqueados = new Set(), restan
     if (!/^\d{14}$/.test(cnpj) || vistos.has(cnpj)) continue;
     vistos.add(cnpj);
     if (e.lead_registro_id && !ignorarConvertidos) { pulados.push({ cnpj, nome, motivo: "já virou parceiro ou lead" }); continue; }
-    const email = normalizarEmail(e.email);
+    if (exigirPrincipal && e.cnae_principal && !CNAES_ALVO[String(e.cnae_principal)]) {
+      pulados.push({ cnpj, nome, motivo: `conferir: a atividade principal (CNAE ${e.cnae_principal}) não é arquitetura nem design de interiores (pode ser loja ou atacado); se for escritório, use "Virar parceiro" nele` });
+      continue;
+    }
+    // bloqueio confere o e-mail da Receita como veio; o e-mail usado (e o "mesmo e-mail") so o do proprio escritorio
+    const bruto = normalizarEmail(e.email), email = emailProprio(e.email);
     const tels = (e.telefones ?? []).map(digitos);
-    if ((email && bloqueados.has(email)) || tels.some((t) => bloqueados.has(t) || bloqueados.has(`55${t}`))) { pulados.push({ cnpj, nome, motivo: "está na lista de bloqueio (pediu para não receber mensagens)" }); continue; }
+    if ((bruto && bloqueados.has(bruto)) || tels.some((t) => bloqueados.has(t) || bloqueados.has(`55${t}`))) { pulados.push({ cnpj, nome, motivo: "está na lista de bloqueio (pediu para não receber mensagens)" }); continue; }
     if (email && emails.has(email)) { pulados.push({ cnpj, nome, motivo: "mesmo e-mail de outro escritório da seleção" }); continue; }
     const { erros, registro } = montarParceiro(e, hoje);
     if (erros.length) { pulados.push({ cnpj, nome, motivo: erros.join(" ") }); continue; }

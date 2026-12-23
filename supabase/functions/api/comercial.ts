@@ -4,12 +4,15 @@
 //   POST /comercial/implantacao/:codigo    {estado: a_fazer|em_andamento|feito|nao_se_aplica, evidencia}
 //   GET  /comercial/cadencias              registros reais em cadencia, toques abertos e rascunhos
 //   POST /comercial/bloqueio               {contato: e-mail ou telefone, motivo}: quem pediu para sair
-//   GET  /comercial/orcamentos[?busca=]    orcamentos proprios do VEOS (so a versao vigente de cada serie), mais recentes primeiro
+//   GET  /comercial/orcamentos[?busca=&estado=&aguardando=direcao]  orcamentos proprios do VEOS (so a versao vigente de cada
+//                                          serie), mais recentes primeiro, com a alcada; aguardando=direcao = fila da direcao
+//   POST /comercial/orcamentos/:id/devolver {motivo}: so a direcao; volta a rascunho e avisa quem criou
 //   GET  /comercial/orcamentos/:id         orcamento completo (cabecalho + itens), de qualquer versao
 //   POST /comercial/orcamentos             {cliente_nome, itens:[...], valor_total, ...}: cria ou versiona (CSO-04)
 //   POST /comercial/orcamentos/:id/situacao {estado: enviado|recusado|expirado|rascunho, motivo?} (aceito: POST /fluxo/pedidos {orcamento_veos_id})
 //   POST /comercial/orcamentos/:id/aprovar  {observacao?}: a direcao aprova a alcada (grava quem e quando)
 //   GET  /comercial/negocios[?busca=]       negocios abertos do funil (oportunidades) para ligar ao orcamento
+//   GET  /comercial/canais                  nomes dos canais de venda (sem percentuais) para escolher no orcamento
 // ALCADA (Politica V1) calculada AQUI com o mesmo dominio da tela (orcamento.js: alcadaServidor) e os parametros do CFO,
 // gravada em resumo.alcada/precisa_direcao. Se exigir a direcao: so a direcao marca "enviado" e gera o pedido, ou a direcao
 // aprova antes. Quem nao e direcao/financas recebe so a faixa e a alcada (os parametros e a margem nao saem do servidor).
@@ -27,15 +30,18 @@ import { clienteDoZoho, normalizarCliente } from "../_shared/dominio/clientes.js
 import { contatoDoRegistro } from "../_shared/comercial_vigia.ts";
 import { ehTeste, filtroAutor, idsTeste } from "../_shared/teste.ts";
 import { rbt12 } from "../_shared/zoho.ts";
+import { enviarPush } from "../_shared/push.ts";
 import { parametros } from "../_shared/dominio/formulario_cfo.js";
 import { diagnosticoParams, impostosSimulados } from "../_shared/dominio/cfo_cenarios.js";
-import { alcadaServidor, conferirTotal, resumoParaPerfil, situacaoAprovacao } from "../_shared/dominio/orcamento.js";
+import { alcadaServidor, conferirTotal, REGRA_ALCADA, resumoParaPerfil, situacaoAprovacao, vDoCanal } from "../_shared/dominio/orcamento.js";
 import { chaveDeEstoque } from "../_shared/itens_catalogo.ts";
 
 const CADASTRAR = ["direcao", "vendas", "financas", "marketing", "posvenda"];
 const DATA_RE = /^\d{4}-\d{2}-\d{2}$/;
 const CLIENTE_COLS = "id,codigo,tipo,nome,documento,contato_nome,telefone,email,cidade,uf,endereco_obra,tipo_imovel,fase_obra,origem,parceiro,aceita_contato,observacao,zoho_contact_id,estado,criado_por,criado_em,atualizado_em";
-const ORC_COLS = "id,numero,versao,serie,cliente_id,cliente_nome,referencia,condicao,estado,valor_total,desconto,validade,prazo_execucao,enviado_em,decidido_em,motivo_recusa,pedido_id,criado_em,atualizado_em";
+// alcada/faixa/precisa_direcao: so o resultado da conferencia (sem margem nem custo), para a lista e a fila da direcao
+const ORC_COLS = "id,numero,versao,serie,cliente_id,cliente_nome,referencia,condicao,estado,valor_total,desconto,validade,prazo_execucao,enviado_em,decidido_em,motivo_recusa,pedido_id,criado_em,atualizado_em,"
+  + "alcada:resumo->>alcada,faixa:resumo->>faixa,precisa_direcao:resumo->>precisa_direcao,aprovado_em,devolvido_em,motivo_devolucao";
 const limparBusca = (v: unknown) => String(v ?? "").replace(/[%*,()."]/g, " ").trim().slice(0, 60);
 
 /** O usuario so enxerga clientes/orcamentos do proprio "mundo" (real ou robo de teste). */
@@ -96,16 +102,66 @@ async function completarChaveDeEstoque(itens: Record<string, any>[]) {
   });
 }
 
-/** Parametros da Politica V1 (Formulario do CFO + impostos), os mesmos que o montador usa para quem ve o CFO. Nunca saem do servidor. */
-export async function parametrosPolitica(canal: string | null = null) {
+const CODIGO_RE = /^[A-Z]{2,5}-[0-9A-Z-]{2,40}$/;
+const listaTexto = (ids: string[]) => ids.map((x) => `"${x.replace(/"/g, "")}"`).join(",");
+/**
+ * Custo do catalogo de cada item (produtos.custo_ultimo), pelo produto_id e pela chave de estoque (item do Zoho ou
+ * codigo PRD), para a alcada do servidor nao depender do custo digitado (orcamento.js: custosConferidos).
+ * custo_catalogo: undefined = fora do catalogo; null = produto sem custo; com os dois (produto e item), vale o maior.
+ */
+export async function comCustoDoCatalogo<T extends Record<string, any>>(itens: T[]): Promise<(T & { custo_catalogo?: number | null })[]> {
+  const pids = [...new Set(itens.map((i) => String(i.produto_id ?? "")).filter((x) => UUID_RE.test(x)))];
+  const chaves = [...new Set(itens.map((i) => String(i.item_id ?? "")).filter((x) => x && ZID_RE.test(x)))];
+  const codigos = chaves.filter((x) => CODIGO_RE.test(x)), zoho = chaves.filter((x) => !CODIGO_RE.test(x));
+  const [pp, pz, pc]: any[][] = await Promise.all([
+    pids.length ? servico(`/rest/v1/produtos?id=in.(${pids.join(",")})&select=id,custo_ultimo`) : [],
+    zoho.length ? servico(`/rest/v1/produtos?zoho_item_id=in.(${listaTexto(zoho)})&situacao=neq.excluido&select=zoho_item_id,custo_ultimo`) : [],
+    codigos.length ? servico(`/rest/v1/produtos?codigo=in.(${listaTexto(codigos)})&situacao=neq.excluido&select=codigo,custo_ultimo`) : [],
+  ]);
+  const custo = (v: unknown) => (v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Number(v));
+  const porId = new Map(pp.map((p) => [p.id, custo(p.custo_ultimo)]));
+  const porChave = new Map<string, number | null>([...pz.map((p) => [String(p.zoho_item_id), custo(p.custo_ultimo)] as [string, number | null]), ...pc.map((p) => [String(p.codigo), custo(p.custo_ultimo)] as [string, number | null])]);
+  return itens.map((i) => {
+    const achados = [i.produto_id && porId.has(String(i.produto_id)) ? porId.get(String(i.produto_id)) : undefined, i.item_id && porChave.has(String(i.item_id)) ? porChave.get(String(i.item_id)) : undefined].filter((x) => x !== undefined) as (number | null)[];
+    if (!achados.length) return { ...i };
+    const numeros = achados.filter((x) => x !== null) as number[];
+    return { ...i, custo_catalogo: numeros.length ? Math.max(...numeros) : null };
+  });
+}
+
+/** Alcada recalculada de um orcamento gravado (itens do banco, canal do resumo). */
+async function recalcularAlcada(o: Record<string, any>) {
+  const itens = await servico(`/rest/v1/comercial_orcamento_itens?orcamento_id=eq.${o.id}&select=nome,tipo,quantidade,unidade,preco_unit,custo_unit,produto_id,item_id&order=ordem`);
+  const canal = typeof o.resumo?.canal === "string" ? o.resumo.canal : null;
+  const [cli] = o.cliente_id ? await servico(`/rest/v1/clientes?id=eq.${o.cliente_id}&select=parceiro`) : [null];
+  const extrasPct = Number(o.resumo?.extras_pct) > 0 ? Number(o.resumo.extras_pct) : null;
+  const params = await parametrosPolitica(canal, { exigirRt: Boolean(cli?.parceiro), extras_pct: extrasPct });
+  return { ...(await alcadaConferida(itens, Number(o.valor_total), params)), origem: "servidor", canal, canal_usado: params.canal_usado ?? null, ...(extrasPct ? { extras_pct: extrasPct } : {}), recalculado: true };
+}
+
+/** Alcada do servidor com o custo conferido pelo catalogo (sempre por aqui: nunca alcadaServidor com o custo digitado). */
+export async function alcadaConferida(itens: Record<string, any>[], valorTotal: number, params: Record<string, unknown>, opcoes: { tabela?: number | null } = {}) {
+  return alcadaServidor(await comCustoDoCatalogo(itens), valorTotal, params, opcoes);
+}
+
+/** Respostas vigentes do Formulario do CFO -> parametros(). */
+async function parametrosCfo() {
+  const linhas = await servico("/rest/v1/rpc/formulario_vigente", { method: "POST", body: JSON.stringify({ p_formulario: "cfo" }) });
+  const respostas: Record<string, unknown> = {};
+  for (const l of linhas ?? []) respostas[l.secao] = { dados: l.dados, em: l.em, versoes: l.versoes };
+  return parametros(respostas) as any;
+}
+
+/**
+ * Parametros da Politica V1 (Formulario do CFO + impostos), os mesmos que o montador usa para quem ve o CFO. Nunca saem do servidor.
+ * v pelo canal (orcamento.js: vDoCanal): sem canal, o mais restritivo; rt/comissao/extras da negociacao nunca baixam o v.
+ */
+export async function parametrosPolitica(canal: string | null = null, extra: { rt_pct?: unknown; comissao_pct?: unknown; extras_pct?: unknown; exigirRt?: boolean } = {}) {
   try {
-    const [linhas, rb] = await Promise.all([servico("/rest/v1/rpc/formulario_vigente", { method: "POST", body: JSON.stringify({ p_formulario: "cfo" }) }), rbt12()]);
-    const respostas: Record<string, unknown> = {};
-    for (const l of linhas ?? []) respostas[l.secao] = { dados: l.dados, em: l.em, versoes: l.versoes };
-    const p: any = parametros(respostas);
+    const [p, rb] = await Promise.all([parametrosCfo(), rbt12()]);
     const dp: any = diagnosticoParams(p, impostosSimulados(rb) ?? impostosSimulados({ valor: 0 }));
-    const c = canal ? (p.canais ?? []).find((x: any) => x.nome === canal) : null;
-    return { tProduto: dp.params.tProduto, tServico: dp.params.tServico, v: c?.v ?? p.v ?? 0, custoHora: p.hora?.custoHora ?? null };
+    const vc = vDoCanal(p, canal, extra);
+    return { tProduto: dp.params.tProduto, tServico: dp.params.tServico, v: vc.v, canal_usado: vc.canal, custoHora: p.hora?.custoHora ?? null };
   } catch (e) {
     // sem parametros a margem fica "nao resolvida" e a alcada exige a direcao (nunca libera por falha)
     console.error("parametros da politica", e);
@@ -117,18 +173,49 @@ const ALCADA_TXT: Record<string, string> = { DIRECAO: "direção", "NAO RESOLVID
 
 /**
  * Trava da alcada: se a Politica exige a direcao, so a direcao faz `acao` (marcar enviado, gerar pedido) ou o orcamento
- * precisa estar aprovado por ela. Orcamento antigo (resumo vindo da tela): recalcula com os itens gravados.
+ * precisa estar aprovado por ela. Orcamento antigo (resumo vindo da tela, ou do servidor com uma regra mais antiga, que
+ * usava o custo digitado): recalcula com os itens gravados e o custo do catalogo.
  */
 export async function exigirAlcada(eu: Membro, o: Record<string, any>, acao: string) {
   if (eu.papel === "direcao" || o.aprovado_em) return;
   let resumo = o.resumo ?? {};
-  if (resumo.origem !== "servidor") {
-    const itens = await servico(`/rest/v1/comercial_orcamento_itens?orcamento_id=eq.${o.id}&select=tipo,quantidade,unidade,preco_unit,custo_unit&order=ordem`);
-    resumo = alcadaServidor(itens, Number(o.valor_total), await parametrosPolitica());
-  }
+  if (resumo.origem !== "servidor" || resumo.regra !== REGRA_ALCADA) resumo = await recalcularAlcada(o);
   if (!situacaoAprovacao(resumo, o).bloqueia) return;
   const nivel = ALCADA_TXT[String(resumo.alcada)] ?? String(resumo.alcada ?? "margem não resolvida").toLowerCase();
   throw new HttpError(403, `Este orçamento precisa de aprovação da direção antes de ${acao} (alçada: ${nivel}). Peça a um diretor para aprovar na ficha do orçamento.`);
+}
+
+/** Aviso no aparelho (Web Push) para estas pessoas; robo de teste nunca recebe. Falha aqui nao desfaz nada. */
+async function pushPara(userIds: string[], aviso: { titulo: string; corpo: string; href: string; tag: string }) {
+  try {
+    const testes = await idsTeste();
+    const alvo = [...new Set(userIds)].filter((u) => UUID_RE.test(u) && !testes.includes(u));
+    if (!alvo.length) return;
+    const inscricoes = await servico(`/rest/v1/push_inscricoes?user_id=in.(${alvo.join(",")})&select=id,user_id,endpoint,p256dh,auth,falhas`);
+    for (const i of inscricoes) await enviarPush(i, aviso);
+  } catch (e) { console.error("push do orcamento", e); }
+}
+const amanhaSP = () => new Date(Date.now() - 3 * 3600_000 + 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * Orcamento que exige a direcao: tarefa para a direcao (chave orc:<id>, fecha sozinha no aprovar, devolver, recusa,
+ * aceite ou nova versao: trigger no banco) e aviso no aparelho dos diretores. Robo de teste nao gera (dado real separado);
+ * a direcao, que pode enviar o proprio orcamento, tambem nao. Devolve um aviso se nao deu para avisar.
+ */
+async function avisarDirecao(eu: Membro, r: Record<string, any>, alcada: Record<string, any>, clienteNome: string) {
+  if (r.repetido || eu.papel === "direcao" || ehTeste(eu) || !alcada.precisa_direcao) return null;
+  try {
+    const nivel = ALCADA_TXT[String(alcada.alcada)] ?? String(alcada.alcada ?? "margem não resolvida").toLowerCase();
+    await servico("/rest/v1/tarefas?on_conflict=chave", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates,return=minimal" }, body: JSON.stringify({
+      setor_id: "direcao", papel: "direcao", titulo: `Aprovar ou devolver o orçamento ${r.numero} v${r.versao} (alçada: ${nivel}) · ${clienteNome}`.slice(0, 240),
+      prazo: amanhaSP(), origem: "alcada_orcamento", chave: `orc:${r.id}`, criado_por: eu.user_id }) });
+    const dir = await servico("/rest/v1/membros?papel=eq.direcao&ativo=is.true&select=user_id");
+    await pushPara(dir.map((m: any) => m.user_id), { titulo: "VEOS · orçamento aguarda a direção", corpo: `${r.numero} v${r.versao}: alçada ${nivel}. Aprove ou devolva na ficha do orçamento.`, href: `#/orcamentos/${r.id}`, tag: `orc-${r.id}` });
+    return null;
+  } catch (e) {
+    console.error("aviso a direcao (orcamento)", e);
+    return "o orçamento foi salvo, mas o aviso à direção falhou: peça a aprovação a um diretor";
+  }
 }
 
 /** Negocio do funil (oportunidade do Comercial) do mesmo "mundo" (real ou robo). */
@@ -205,8 +292,11 @@ export async function rotearComercial(req: Request, partes: string[], eu: Membro
     const q = new URL(req.url).searchParams;
     const busca = limparBusca(q.get("busca"));
     const estado = q.get("estado") ?? "";
+    // fila da direcao: exige a alcada da direcao, sem aprovacao, sem devolucao e ainda em rascunho
+    const aguardando = q.get("aguardando") === "direcao";
     const filtro = (busca ? `&or=(cliente_nome.ilike.*${encodeURIComponent(busca)}*,numero.ilike.*${encodeURIComponent(busca)}*)` : "")
-      + (["rascunho", "enviado", "aceito", "recusado", "expirado"].includes(estado) ? `&estado=eq.${estado}` : "&estado=neq.substituido")
+      + (aguardando ? "&estado=eq.rascunho&resumo->>precisa_direcao=eq.true&aprovado_em=is.null&devolvido_em=is.null"
+        : ["rascunho", "enviado", "aceito", "recusado", "expirado"].includes(estado) ? `&estado=eq.${estado}` : "&estado=neq.substituido")
       + (UUID_RE.test(q.get("cliente") ?? "") ? `&cliente_id=eq.${q.get("cliente")}` : "");
     return { orcamentos: await servico(`/rest/v1/comercial_orcamentos?select=${ORC_COLS}${filtro}${await filtroAutor(eu)}&order=atualizado_em.desc&limit=300`) };
   }
@@ -226,6 +316,33 @@ export async function rotearComercial(req: Request, partes: string[], eu: Membro
     const [o] = await servico(`/rest/v1/comercial_orcamentos?id=eq.${b}&select=id,criado_por,estado`);
     if (!o || !(await visivel(eu, o.criado_por))) throw new HttpError(404, "orçamento inexistente");
     return await servico("/rest/v1/rpc/orcamento_veos_aprovar", { method: "POST", body: JSON.stringify({ p: { id: b, usuario: eu.user_id, observacao: texto(corpo.observacao, 500) } }) });
+  }
+  if (post && a === "orcamentos" && b && partes[3] === "devolver") {
+    // a direcao nega a alcada sem "recusar" pelo cliente (o funil fica limpo): volta a rascunho, com motivo, e avisa quem criou
+    if (eu.papel !== "direcao") throw new HttpError(403, "só a direção devolve o orçamento");
+    if (!UUID_RE.test(b)) throw new HttpError(400, "orçamento inválido");
+    const motivo = texto(corpo.motivo, 500);
+    if (!motivo || motivo.length < 3) throw new HttpError(400, "informe o motivo da devolução (o que mudar: desconto, custo, canal...)");
+    const [o] = await servico(`/rest/v1/comercial_orcamentos?id=eq.${b}&select=id,criado_por,estado`);
+    if (!o || !(await visivel(eu, o.criado_por))) throw new HttpError(404, "orçamento inexistente");
+    const r = await servico("/rest/v1/rpc/orcamento_veos_devolver", { method: "POST", body: JSON.stringify({ p: { id: b, usuario: eu.user_id, motivo } }) });
+    if (!r.repetido && r.criado_por && r.criado_por !== eu.user_id && !ehTeste(eu)) {
+      try {
+        await servico("/rest/v1/tarefas?on_conflict=chave", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates,return=minimal" }, body: JSON.stringify({
+          setor_id: "vendas", titulo: `Orçamento ${r.numero} v${r.versao} devolvido pela direção: ${motivo}`.slice(0, 240), prazo: amanhaSP(), origem: "alcada_orcamento",
+          chave: `orc-devolvido:${b}`, responsavel: r.criado_por, criado_por: eu.user_id }) });
+        await pushPara([r.criado_por], { titulo: "VEOS · orçamento devolvido pela direção", corpo: `${r.numero} v${r.versao}: ${motivo}`.slice(0, 160), href: `#/orcamentos/${b}`, tag: `orc-dev-${b}` });
+      } catch (e) { console.error("aviso da devolucao", e); return { ...r, aviso: "devolvido, mas o aviso a quem criou falhou: avise a pessoa" }; }
+    }
+    const { criado_por: _c, ...resto } = r;
+    return resto;
+  }
+  if (!post && a === "canais") {
+    // so os NOMES dos canais de venda (os percentuais de comissao e RT ficam no servidor), para o montador e a
+    // Negociacao ao Vivo de quem nao ve o CFO escolherem o canal: sem canal a alcada conta o mais restritivo
+    exigir(eu, VER);
+    const p = await parametrosCfo().catch(() => null);
+    return { canais: (p?.canais ?? []).map((c: any) => ({ nome: c.nome, padrao: Boolean(c.padrao) })) };
   }
   if (!post && a === "negocios") {
     exigir(eu, VER);
@@ -280,6 +397,9 @@ export async function rotearComercial(req: Request, partes: string[], eu: Membro
     if (!ZID_RE.test(zid)) throw new HttpError(400, "contato inválido");
     const [ja] = await servico(`/rest/v1/clientes?zoho_contact_id=eq.${zid}&select=id,codigo,criado_por`);
     if (ja && (await visivel(eu, ja.criado_por))) return { id: ja.id, codigo: ja.codigo, repetido: true };
+    // o contato do Zoho ja e de um cliente do OUTRO mundo (real x robo de teste): o id do Zoho e unico, entao este cliente
+    // nasce sem ele (anotado na observacao) em vez de cliente_salvar devolver o cliente do outro mundo
+    const comZid = (d: Record<string, any>) => (ja ? { ...d, observacao: [d.observacao, `Contato do Zoho ${zid}.`].filter(Boolean).join(" ") } : { ...d, zoho_contact_id: zid });
     const [z] = await servico(`/rest/v1/zoho_registros?produto=eq.books&modulo=eq.contacts&zoho_id=eq.${zid}&select=dados`);
     if (!z) {
       // contatos do Zoho sairam do espelho em 21/12/2026: com o nome do orcamento antigo, acha o cliente do VEOS pelo nome
@@ -293,13 +413,13 @@ export async function rotearComercial(req: Request, partes: string[], eu: Membro
       const novo = normalizarCliente({ nome, origem: "cliente_antigo_reativacao", observacao: "Cadastrado ao retomar um orçamento antigo do Zoho (o contato não está mais na cópia do Zoho): complete telefone e e-mail." });
       const graves = novo.erros.filter((e: string) => !/pelo menos um contato/.test(e));
       if (graves.length) throw new HttpError(400, graves.join(" "));
-      return { ...(await salvarCliente(eu, chave, { ...novo.dados, zoho_contact_id: zid })), criado_pelo_nome: true };
+      return { ...(await salvarCliente(eu, chave, comZid(novo.dados))), criado_pelo_nome: true };
     }
     const { dados, erros } = normalizarCliente(clienteDoZoho(z.dados));
     // contato antigo sem telefone/e-mail: cadastra assim mesmo (a pessoa completa depois)
     const graves = erros.filter((e: string) => !/pelo menos um contato/.test(e));
     if (graves.length) throw new HttpError(400, graves.join(" "));
-    return await salvarCliente(eu, chave, { ...dados, zoho_contact_id: zid });
+    return await salvarCliente(eu, chave, comZid(dados));
   }
   if (post && a === "clientes") {
     exigir(eu, CADASTRAR);
@@ -353,7 +473,8 @@ export async function rotearComercial(req: Request, partes: string[], eu: Membro
         const z: any = l.item_id ? zi.get(l.item_id) : null;
         const v: any = l.item_id ? vi.get(l.item_id) : null;
         const tipo = (l.product_type ?? z?.tipo) === "service" ? "servico" : "produto";
-        const custoZoho = Number(z?.compra) > 0 ? Number(z.compra) : null;
+        // purchase_rate de R$ 1 ou menos e o marcador do Zoho para "sem custo" (quase todas as instalacoes): nao e custo
+        const custoZoho = Number(z?.compra) > 1 ? Number(z.compra) : null;
         return {
           secao: (l.header_name ?? "").trim() || "Geral", tipo, nome: String(l.name || l.description || "Item").slice(0, 300), descricao: (l.description ?? "").trim(),
           quantidade: Number(l.quantity) || 1, unidade: l.unit || z?.unidade || "", preco_antigo: Number(l.rate) || 0, item_id: l.item_id ?? null,
@@ -377,12 +498,14 @@ export async function rotearComercial(req: Request, partes: string[], eu: Membro
     const [negocio] = orcamento.registro_id ? await servico(`/rest/v1/registros?id=eq.${orcamento.registro_id}&select=id,titulo,estado`) : [null];
     const [aprovador] = orcamento.aprovado_por ? await servico(`/rest/v1/membros?user_id=eq.${orcamento.aprovado_por}&select=nome`) : [null];
     const financeiro = ["direcao", "financas"].includes(eu.papel);
-    // orcamento antigo (conferencia vinda da tela): a alcada que vale e a recalculada aqui, a mesma da trava
+    // orcamento antigo (conferencia vinda da tela ou regra antiga): a alcada que vale e a recalculada aqui, a mesma da trava
     const vivo = ["rascunho", "enviado", "expirado"].includes(orcamento.estado);
-    if (vivo && orcamento.resumo?.origem !== "servidor") orcamento.resumo = { ...alcadaServidor(itens, Number(orcamento.valor_total), await parametrosPolitica()), origem: "servidor", recalculado: true };
+    if (vivo && (orcamento.resumo?.origem !== "servidor" || orcamento.resumo?.regra !== REGRA_ALCADA)) orcamento.resumo = await recalcularAlcada(orcamento);
     const sit = situacaoAprovacao(orcamento.resumo ?? {}, orcamento);
     const aprovacao = { ...sit, aprovado_por: aprovador?.nome ?? null, aprovado_em: orcamento.aprovado_em ?? null, pode_aprovar: eu.papel === "direcao", livre: eu.papel === "direcao" || !sit.bloqueia };
-    return { orcamento: { ...orcamento, resumo: resumoParaPerfil(orcamento.resumo, financeiro) }, itens, cliente: cliente ?? null, historico: await comQuem(historico), versoes, negocio: negocio ?? null, aprovacao };
+    // custo por item: so quem monta e decide o orcamento (direcao, vendas, financas); marketing e pos-venda nao recalculam a margem
+    const itensVistos = COMERCIAL.includes(eu.papel) ? itens : itens.map(({ custo_unit: _c, ...i }: Record<string, any>) => i);
+    return { orcamento: { ...orcamento, resumo: resumoParaPerfil(orcamento.resumo, financeiro) }, itens: itensVistos, cliente: cliente ?? null, historico: await comQuem(historico), versoes, negocio: negocio ?? null, aprovacao };
   }
   if (post && a === "orcamentos" && !b) {
     exigir(eu, COMERCIAL);
@@ -402,15 +525,19 @@ export async function rotearComercial(req: Request, partes: string[], eu: Membro
       if (!ant || !(await visivel(eu, ant.criado_por))) throw new HttpError(404, "orçamento anterior inexistente");
     }
     const clienteId = texto(corpo.cliente_id, 36);
-    if (clienteId) await clienteVisivel(eu, clienteId);
+    const clienteReg = clienteId ? await clienteVisivel(eu, clienteId) : null;
     const registroId = texto(corpo.registro_id, 36);
     if (registroId) await negocioVisivel(eu, registroId);
     const validade = texto(corpo.validade, 10);
     if (validade && !DATA_RE.test(validade)) throw new HttpError(400, "validade inválida (AAAA-MM-DD)");
     // conferencia da Politica V1 feita aqui (o "resumo" mandado pelo cliente e ignorado)
+    // canal: sem canal vale o mais restritivo; cliente indicado por parceiro em canal sem RT tambem (vDoCanal)
     const canal = texto(corpo.canal, 120);
-    const alcada = alcadaServidor(itens, Number(corpo.valor_total), await parametrosPolitica(canal));
-    const resumo = { ...alcada, origem: "servidor", canal, calculado_em: new Date().toISOString() };
+    // custos adicionais em % lancados a mao na Negociacao ao Vivo (frete, RT avulsa): so aumentam o % sobre o preco
+    const extrasPct = Number(corpo.extras_pct) > 0 && Number(corpo.extras_pct) <= 100 ? Math.round(Number(corpo.extras_pct) * 100) / 100 : null;
+    const params = await parametrosPolitica(canal, { exigirRt: Boolean(clienteReg?.parceiro), extras_pct: extrasPct });
+    const alcada = await alcadaConferida(itens, Number(corpo.valor_total), params);
+    const resumo = { ...alcada, origem: "servidor", canal, canal_usado: params.canal_usado ?? null, ...(extrasPct ? { extras_pct: extrasPct } : {}), calculado_em: new Date().toISOString() };
     const r = await servico("/rest/v1/rpc/orcamento_veos_criar", { method: "POST", body: JSON.stringify({ p: {
       cliente_id: clienteId, validade, prazo_execucao: texto(corpo.prazo_execucao, 300), registro_id: registroId,
       chave: `${eu.user_id}:${chave}`, usuario: eu.user_id, cliente_nome: clienteNome, cliente_zoho_id: texto(corpo.cliente_zoho_id, 40),
@@ -418,7 +545,8 @@ export async function rotearComercial(req: Request, partes: string[], eu: Membro
       desconto: temDesconto ? Number(corpo.desconto).toFixed(2) : null,
       resumo, observacao: texto(corpo.observacao, 2000), substitui, itens,
     } }) });
-    return { ...r, alcada: { faixa: alcada.faixa, alcada: alcada.alcada, precisa_direcao: alcada.precisa_direcao, pendente: alcada.pendente ?? null } };
+    const aviso = await avisarDirecao(eu, r, alcada, clienteNome);
+    return { ...r, alcada: { faixa: alcada.faixa, alcada: alcada.alcada, precisa_direcao: alcada.precisa_direcao, pendente: alcada.pendente ?? null }, ...(aviso ? { aviso_direcao: aviso } : {}) };
   }
   throw new HttpError(404, "rota inexistente");
 }

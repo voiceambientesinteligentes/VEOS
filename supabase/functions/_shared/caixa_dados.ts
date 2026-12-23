@@ -13,11 +13,19 @@ export const hojeSP = () => new Date(Date.now() - 3 * 3600_000).toISOString().sl
 export const somaDias = (iso: string, d: number) => new Date(Date.parse(`${iso}T12:00:00Z`) + d * 864e5).toISOString().slice(0, 10);
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
-/** Filtro PostgREST que tira os dados dos robos de teste (comTeste = quem pede e robo: ve tudo, inclusive os proprios). */
+/**
+ * Filtro PostgREST do mundo de quem pede (varredura V41): real -> tira os dados dos robos de teste; robo (comTeste) -> so os dados
+ * dos robos, nunca os numeros reais do caixa (antes o robo via tudo).
+ */
 async function semRobos(comTeste: boolean, coluna: string) {
-  if (comTeste) return "";
   const ids = await idsTeste();
+  if (comTeste) return ids.length ? `&${coluna}=in.(${ids.join(",")})` : `&${coluna}=is.null&${coluna}=not.is.null`;
   return ids.length ? `&${coluna}=not.in.(${ids.join(",")})` : "";
+}
+/** Ids das contas bancarias do mundo de quem pede (conta cadastrada por robo nao entra no caixa real, e o robo nao ve as reais). */
+async function contasDoMundo(comTeste: boolean): Promise<Set<string>> {
+  const contas = await servico(`/rest/v1/contas_bancarias?select=id${await semRobos(comTeste, "criado_por")}&limit=1000`);
+  return new Set(contas.map((k: { id: string }) => k.id));
 }
 /** Codigo curto e estavel do cliente (os indicadores nao levam nome de cliente). */
 const codigoCliente = (v: string) => {
@@ -31,7 +39,8 @@ export async function aliquotaMedia() {
   const desde = somaDias(hojeSP(), -365);
   const [linhas, rb, ests, itens, vendas] = await Promise.all([
     rpc("formulario_vigente", { p_formulario: "cfo" }),
-    rbt12(),
+    // RBT12 indisponivel (fonte de vendas falhou e o contador nao informou): imposto vira LACUNA, nunca a faixa mais baixa
+    rbt12().catch((e) => { console.error("rbt12", e); return null; }),
     servico(`/rest/v1/zoho_registros?produto=eq.books&modulo=eq.estimates&excluido=is.false&dados->>status=in.(accepted,invoiced)&dados->>date=gte.${desde}&select=linhas:dados->line_items&limit=500`),
     servico("/rest/v1/zoho_registros?produto=eq.books&modulo=eq.items&excluido=is.false&select=zoho_id,tipo:dados->>product_type&limit=10000"),
     vendasFechadas(desde),
@@ -44,7 +53,7 @@ export async function aliquotaMedia() {
   const respostas: Record<string, unknown> = {};
   for (const l of linhas ?? []) respostas[l.secao] = { dados: l.dados };
   const p = parametros(respostas);
-  const sim = impostosSimulados(rb);
+  const sim = rb ? impostosSimulados(rb) : null;
   const tipo = new Map(itens.map((i: { zoho_id: string; tipo: string }) => [i.zoho_id, i.tipo]));
   let bens = 0, serv = 0;
   for (const e of ests) for (const l of e.linhas ?? []) (tipo.get(String(l.item_id)) === "goods" ? (bens += Number(l.item_total) || 0) : (serv += Number(l.item_total) || 0));
@@ -62,9 +71,9 @@ export async function aliquotaMedia() {
 
 
 /** Contas bancarias ativas com o saldo de hoje e pendencias de classificacao. */
-export async function contasComSaldo() {
+export async function contasComSaldo(comTeste = false) {
   const [contas, saldos, pend, ultimos] = await Promise.all([
-    servico("/rest/v1/contas_bancarias?select=id,nome,banco,final_conta,tipo,ativa,saldo_inicial,saldo_inicial_em,criado_em&order=ativa.desc,nome"),
+    servico(`/rest/v1/contas_bancarias?select=id,nome,banco,final_conta,tipo,ativa,saldo_inicial,saldo_inicial_em,criado_em${await semRobos(comTeste, "criado_por")}&order=ativa.desc,nome`),
     rpc("saldo_contas", { p_data: hojeSP() }),
     servico("/rest/v1/movimentos_bancarios?categoria=is.null&select=conta_id"),
     servico("/rest/v1/extrato_importacoes?select=conta_id,periodo_ate,em,arquivo&order=em.desc&limit=200"),
@@ -79,18 +88,21 @@ export async function contasComSaldo() {
 export async function dadosSemanas(n: number, comTeste = false) {
   const semanas = Math.min(26, Math.max(4, n || 13));
   const hoje = hojeSP(), ate = somaDias(hoje, semanas * 7);
-  const [saldos, parcelas, contas, recorrentes, imp, mesAtual, cobrancasContrato] = await Promise.all([
+  const [saldosTodos, parcelas, contas, recorrentes, imp, mesAtual, cobrancasContrato, doMundo] = await Promise.all([
     rpc("saldo_contas", { p_data: hoje }),
     servico(`/rest/v1/parcelas?estado=eq.aberta&vencimento=lte.${ate}&select=id,numero,vencimento,valor,pedido:pedidos!inner(numero,estado)&pedido.estado=neq.cancelado${await semRobos(comTeste, "pedido.criado_por")}&order=vencimento&limit=2000`),
     servico(`/rest/v1/contas_pagar?estado=eq.aberta&vencimento=lte.${ate}${await semRobos(comTeste, "criado_por")}&select=id,descricao,fornecedor,categoria,plano_conta,vencimento,valor,recorrente_id&order=vencimento&limit=3000`),
-    servico("/rest/v1/contas_recorrentes?ativa=is.true&select=descricao,plano_conta,valor,parcelas,inicio"),
+    servico(`/rest/v1/contas_recorrentes?ativa=is.true${await semRobos(comTeste, "criado_por")}&select=descricao,plano_conta,valor,parcelas,inicio`),
     aliquotaMedia(),
-    rpc("caixa_resumo_mensal", { p_de: `${hoje.slice(0, 7)}-01`, p_ate: hoje }),
+    // o resumo do extrato e do banco real: o robo nao recebe
+    comTeste ? [] : rpc("caixa_resumo_mensal", { p_de: `${hoje.slice(0, 7)}-01`, p_ate: hoje }),
     // receita recorrente: cobrancas abertas de contratos de suporte ativos entram como entradas previstas
     servico(`/rest/v1/contrato_cobrancas?estado=eq.aberta&vencimento=lte.${ate}&select=id,vencimento,valor,contrato:contratos_suporte!inner(codigo,estado,criado_por)&contrato.estado=eq.ativo&order=vencimento&limit=2000`).catch(() => []),
+    contasDoMundo(comTeste),
   ]);
-  const testes = new Set(comTeste ? [] : await idsTeste()); // robos de teste so entram na previsao do proprio robo
-  const recorrencia = cobrancasContrato.filter((x: Record<string, any>) => !testes.has(x.contrato?.criado_por)).map((x: Record<string, any>) => ({ id: x.id, numero: 1, vencimento: x.vencimento, valor: x.valor, pedido: x.contrato?.codigo }));
+  const saldos = saldosTodos.filter((s: { conta_id: string }) => doMundo.has(s.conta_id));
+  const testes = new Set(await idsTeste()); // cobrancas de contrato de robo so entram na previsao do robo (e vice-versa)
+  const recorrencia = cobrancasContrato.filter((x: Record<string, any>) => testes.has(x.contrato?.criado_por) === comTeste).map((x: Record<string, any>) => ({ id: x.id, numero: 1, vencimento: x.vencimento, valor: x.valor, pedido: x.contrato?.codigo }));
   const entradasRealizadasMes = r2(mesAtual.filter((x: { grupo: string }) => x.grupo === "receita").reduce((t: number, x: { entradas: number }) => t + Number(x.entradas ?? 0), 0));
   return { hoje, semanas, entradas_realizadas_mes: entradasRealizadasMes, saldos, parcelas: [...parcelas.map((x: Record<string, any>) => ({ ...x, pedido: x.pedido?.numero })), ...recorrencia], contas, recorrentes, impostos: imp };
 }
@@ -99,8 +111,10 @@ export async function dadosSemanas(n: number, comTeste = false) {
 export async function dadosFechamento(mes: string, comTeste = false) {
   const ini = `${mes}-01`;
   const fim = new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)), 0)).toISOString().slice(0, 10);
-  const [movs, plano, saldoIni, saldoFim, nfs, pagas, competencia, imp] = await Promise.all([
-    servico(`/rest/v1/movimentos_bancarios?data=gte.${ini}&data=lte.${fim}&select=id,data,valor,descricao,categoria,parcela_id,conta_pagar_id&limit=5000`),
+  const doMundo = await contasDoMundo(comTeste); // extrato e saldos so das contas bancarias do mundo de quem pede
+  const naConta = doMundo.size ? `&conta_id=in.(${[...doMundo].join(",")})` : "&id=is.null";
+  const [movs, plano, saldoIniTodos, saldoFimTodos, nfs, pagas, competencia, imp] = await Promise.all([
+    servico(`/rest/v1/movimentos_bancarios?data=gte.${ini}&data=lte.${fim}${naConta}&select=id,data,valor,descricao,categoria,parcela_id,conta_pagar_id&limit=5000`),
     servico("/rest/v1/plano_contas?select=codigo,nome,grupo,natureza"),
     rpc("saldo_contas", { p_data: somaDias(ini, -1) }),
     rpc("saldo_contas", { p_data: fim }),
@@ -109,34 +123,42 @@ export async function dadosFechamento(mes: string, comTeste = false) {
     servico(`/rest/v1/contas_pagar?estado=neq.cancelada&competencia=eq.${mes}${await semRobos(comTeste, "criado_por")}&select=valor,estado,plano_conta`),
     aliquotaMedia(),
   ]);
+  const saldoIni = saldoIniTodos.filter((s: { conta_id: string }) => doMundo.has(s.conta_id));
+  const saldoFim = saldoFimTodos.filter((s: { conta_id: string }) => doMundo.has(s.conta_id));
   return { mes, ini, fim, movimentos: movs.map((m: Record<string, any>) => ({ ...m, descricao: String(m.descricao).slice(0, 80) })), plano, saldo_inicio: saldoIni, saldo_fim: saldoFim, notas: nfs, contas_pagas: pagas, contas_competencia: competencia, impostos: imp };
 }
 
 /** Dados dos indicadores (12 meses). */
 export async function dadosIndicadores(comTeste = false) {
   const hoje = hojeSP(), de = somaDias(hoje, -365);
-  const [resumo, parcelas, contas, ests, saldos, recorrentes, alertas, imp] = await Promise.all([
-    rpc("caixa_resumo_mensal", { p_de: `${de.slice(0, 7)}-01`, p_ate: hoje }),
+  const [resumo, parcelas, contas, ests, saldosTodos, recorrentes, alertas, imp, doMundo] = await Promise.all([
+    // extrato do banco real e vendas reais: o robo de teste nao recebe
+    comTeste ? [] : rpc("caixa_resumo_mensal", { p_de: `${de.slice(0, 7)}-01`, p_ate: hoje }),
     servico(`/rest/v1/parcelas?select=vencimento,valor,estado,recebido_em,valor_recebido,pedido:pedidos!inner(estado)&pedido.estado=neq.cancelado${await semRobos(comTeste, "pedido.criado_por")}&limit=5000`),
     servico(`/rest/v1/contas_pagar?estado=eq.aberta${await semRobos(comTeste, "criado_por")}&select=vencimento,valor,plano_conta&limit=5000`),
-    vendasFechadas(de), // Zoho ate 23/12 + orcamentos aceitos no VEOS depois (sem robos)
+    comTeste ? [] : vendasFechadas(de), // Zoho ate 23/12 + vendas do VEOS depois (sem robos)
     rpc("saldo_contas", { p_data: hoje }),
-    servico("/rest/v1/contas_recorrentes?ativa=is.true&select=plano_conta,valor,parcelas"),
+    servico(`/rest/v1/contas_recorrentes?ativa=is.true${await semRobos(comTeste, "criado_por")}&select=plano_conta,valor,parcelas`),
     servico("/rest/v1/alertas?estado=eq.ativo&sentinela=eq.FLX_EXPOSICAO_PEDIDO&select=chave").catch(() => []),
     aliquotaMedia(),
+    contasDoMundo(comTeste),
   ]);
+  const saldos = saldosTodos.filter((s: { conta_id: string }) => doMundo.has(s.conta_id));
   // alerta de exposicao de pedido de robo nao entra na conta de quem usa de verdade
+  // (e o do pedido real nao entra na conta do robo)
   let exposicao = alertas.length;
-  if (!comTeste && alertas.length) {
+  if (alertas.length) {
     const ids = alertas.map((a: { chave: string }) => String(a.chave).split(":")[1]).filter((x: string) => /^[0-9a-f-]{36}$/.test(x ?? ""));
     const testes = new Set(await idsTeste());
     const peds = ids.length ? await servico(`/rest/v1/pedidos?id=in.(${ids.join(",")})&select=id,criado_por`).catch(() => []) : [];
-    exposicao -= peds.filter((p: { criado_por: string }) => testes.has(p.criado_por)).length;
+    exposicao -= peds.filter((p: { criado_por: string }) => testes.has(p.criado_por) !== comTeste).length;
   }
   return {
     hoje, resumo_mensal: resumo, parcelas: parcelas.map((x: Record<string, any>) => ({ ...x, pedido: undefined })), contas_abertas: contas,
     vendas: ests.map((e) => ({ total: e.total, data: e.data, cliente: e.origem === "zoho" ? (e.codigo || `cliente-${String(e.cliente).slice(-5)}`) : codigoCliente(e.cliente) })),
     saldos, recorrentes, alertas_exposicao: exposicao, impostos: imp,
+    // fonte de vendas do VEOS que falhou: a lista esta menor que a real (a tela avisa)
+    vendas_incompletas: (ests as { incompleto?: string[] }).incompleto ?? null,
   };
 }
 

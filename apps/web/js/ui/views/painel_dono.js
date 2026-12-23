@@ -63,9 +63,14 @@ export async function telaPainelDono(root) {
   const corpoEq = h("div", { class: "stack-s" });
   const corpoSim = h("div", { class: "stack-s" });
   const metasEl = h("div", { class: "stack-s" });
-  const ticket = proj.length ? proj.reduce((a, o) => a + Number(o.total), 0) / proj.length : null;
+  // vendas aceitas nos orcamentos do VEOS (desde 24/12/2026) entram no vendido e no ticket junto com as do Zoho
+  const umAno = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
+  const doVeos = (orc.veos_aceitos ?? []).filter((o) => o.data >= umAno && Number(o.total) > 500);
+  const baseTicket = [...proj, ...doVeos];
+  const ticket = baseTicket.length ? baseTicket.reduce((a, o) => a + Number(o.total), 0) / baseTicket.length : null;
   const mesAtual = new Date().toISOString().slice(0, 7);
-  const vendidoMes = orc.orcamentos.filter((o) => ["accepted", "invoiced"].includes(o.status) && String(o.data).startsWith(mesAtual)).reduce((a, o) => a + Number(o.total), 0);
+  const aceitos = [...orc.orcamentos, ...(orc.veos_aceitos ?? [])].filter((o) => ["accepted", "invoiced"].includes(o.status));
+  const vendidoMes = aceitos.filter((o) => String(o.data).startsWith(mesAtual)).reduce((a, o) => a + Number(o.total), 0);
 
   function calcular() {
     const c = p.canais.find((x) => x.nome === canal.value) ?? p.canais[0];
@@ -159,7 +164,7 @@ export async function telaPainelDono(root) {
     { nome: "Projetos orçados", valores: porMes(() => true) }], formatar: (v) => String(Math.round(v)) });
   const valores = barrasMensais({ titulo: "Valor orçado e aceito por mês", meses, series: [
     { nome: "Orçado", valores: porMes(() => true, (o) => Number(o.total)) },
-    { nome: "Aceito no Zoho", valores: meses.map((mm) => orc.orcamentos.filter((o) => ["accepted", "invoiced"].includes(o.status) && String(o.data).startsWith(mm)).reduce((a, o) => a + Number(o.total), 0)) }], formatar: brl, compacto: mil });
+    { nome: "Aceito (Zoho e VEOS)", valores: meses.map((mm) => aceitos.filter((o) => String(o.data).startsWith(mm)).reduce((a, o) => a + Number(o.total), 0)) }], formatar: brl, compacto: mil });
   const falta = oQueFalta(p, b.respostas, { desfechoPct: b.desfechoPct });
   const est = (e) => plano.itens.filter((i) => i.estado === e).length;
   const proximos = plano.itens.filter((i) => ["aprovado", "em_andamento"].includes(i.estado) && i.prazo).sort((x, y) => x.prazo.localeCompare(y.prazo)).slice(0, 5);

@@ -31,9 +31,16 @@ Object.assign(api, {
   comercialOrcamentos: async () => ({ orcamentos: [ORC, { ...ORC, id: "55555555-5555-5555-5555-555555555555", numero: "ORV-00008", versao: 1, estado: "aceito", pedido_id: "66666666-6666-6666-6666-666666666666" }] }),
   comercialOrcamento: async () => ({ orcamento: ORC, itens: ITENS, cliente: CLI, historico: [{ acao: "enviado", detalhe: {}, em: "2026-11-04T12:00:00Z" }], versoes: [{ id: ORC.id, versao: 2, estado: "enviado", valor_total: "12800.00", criado_em: ORC.criado_em }, { id: "x", versao: 1, estado: "substituido", valor_total: "13000.00", criado_em: ORC.criado_em }] }),
   comercialOrcamentoCriar: async (p) => { salvos.push(p); return { id: ORC.id, numero: "ORV-00009", versao: 1 }; },
+  // fila da direcao (23/12/2026): a direcao ve Aprovar/Devolver; os canais (so nomes) para quem nao ve o CFO
+  me: async () => ({ papel: "direcao", nome: "Direção TESTE" }),
+  comercialCanais: async () => ({ canais: [{ nome: "Arquiteto", padrao: true }, { nome: "Direto", padrao: false }] }),
+  comercialOrcamentosAguardando: async () => ({ orcamentos: [{ ...ORC, id: "88888888-8888-8888-8888-888888888888", numero: "ORV-00010", versao: 1, estado: "rascunho", alcada: "DIRECAO", precisa_direcao: "true", aprovado_em: null }] }),
+  orcamentoAprovar: async () => ({ ok: true }), orcamentoDevolver: async () => ({ ok: true }),
   retomarLista: async () => ({ orcamentos: [{ zoho_id: "9001", numero: "EST-000123", data: "2026-05-02", status: "draft", cliente: "Cliente TESTE antigo", total: 45000, retomado: null }] }),
   setor: async (id) => ({ setor: id, registros: id === "vendas" ? [{ id: "r1", tipo: "parceiro", titulo: "Studio TESTE", estado: "prospectado", dados: { escritorio: "Studio TESTE", contato: "Marina", nivel: "A", ultimo_contato: "2026-11-04" } }, { id: "r2", tipo: "lead", titulo: "Lead TESTE", estado: "novo", dados: {} }] : [], tarefas: [], alertas: [] }),
   criarRegistro: async (r) => ({ id: "r9", ...r, cadencia: { toques_gerados: 1, rascunhos: 1 } }),
+  // Contato rapido (V37): leads do Comercial com o mesmo telefone
+  setorFiltrado: async () => ({ registros: [{ id: "r3", tipo: "lead", titulo: "Lead antigo TESTE", estado: "novo", dados: { telefone: "(47) 98888-1234" } }] }),
 });
 
 rodar(async (v) => {
@@ -74,7 +81,7 @@ rodar(async (v) => {
     exigir("ORV-00007 · versão 2", "Enviado ao cliente", "Proposta em PDF e envio", "Cliente aceitou → gerar pedido", "Cliente recusou", "Nova versão (editar)", "v1", "Substituído", "MC (Política V1)");
   } else if (caso === "lista") {
     await telaOrcamentos(v, "veos");
-    exigir("ORV-00007 v2", "Aceito", "Em aberto", "+ Novo orçamento");
+    exigir("ORV-00007 v2", "Aceito", "Em aberto", "+ Novo orçamento", "Aguardando a direção (1)", "ORV-00010 v1", "Aprovar", "Devolver", "Alçada");
   } else if (caso === "zoho") {
     await telaOrcamentos(v, "zoho");
     exigir("Retomar orçamentos antigos do Zoho", "EST-000123", "Retomar");
@@ -98,6 +105,29 @@ rodar(async (v) => {
     v.querySelector("form").dispatchEvent(new Event("submit", { cancelable: true }));
     await new Promise((r) => setTimeout(r, 30));
     exigir("Contato registrado", "Já é projeto: cadastrar como cliente e orçar");
+  } else if (caso === "contato-duplicado") {
+    // mesmo telefone de um cliente e de um lead: avisa e so grava no segundo clique
+    await telaContatoRapido(v);
+    v.querySelector("#ct-nome").value = "Lead TESTE"; v.querySelector("#ct-tel").value = "(47) 99999-8888";
+    v.querySelector("form").dispatchEvent(new Event("submit", { cancelable: true }));
+    await new Promise((r) => setTimeout(r, 30));
+    exigir("Este telefone já está no VEOS", "Cliente CLI-00001 · Cliente TESTE Silva", "Registrar mesmo assim");
+    if (t().includes("Contato registrado")) throw new Error("gravou sem avisar");
+    v.querySelector("form").dispatchEvent(new Event("submit", { cancelable: true }));
+    await new Promise((r) => setTimeout(r, 30));
+    exigir("Contato registrado");
+    // o lead com o mesmo numero (5547... / formatado) tambem e achado
+    v.querySelector("#ct-nome").value = "Outro TESTE"; v.querySelector("#ct-tel").value = "5547988881234";
+    v.querySelector("form").dispatchEvent(new Event("submit", { cancelable: true }));
+    await new Promise((r) => setTimeout(r, 30));
+    exigir("Lead Lead antigo TESTE (novo)");
+  } else if (caso === "contato-recepcao") {
+    // F19 e L4: a recepcao ve so "avise o Comercial"; WhatsApp, telefone e Google sao origens do lead
+    await telaContatoRapido(v, { papel: "secretaria", nome: "Recepção TESTE" });
+    exigir("Avise o Comercial; a tarefa de retorno em 1 hora já está no Radar dele.");
+    if (t().includes("desqualificado") || t().includes("montar o orçamento")) throw new Error("roteiro da recepcao cita acao que ela nao tem");
+    const origens = [...v.querySelectorAll("#ct-origem option")].map((o) => o.value);
+    for (const o of ["whatsapp", "telefone", "google"]) if (!origens.includes(o)) throw new Error(`origem ausente: ${o}`);
   } else if (caso === "prospeccao") {
     await telaProspeccao(v);
     exigir("Prospecção ativa", "Google Maps", "Studio TESTE", "Mensagem 1:1", "Cuidados");

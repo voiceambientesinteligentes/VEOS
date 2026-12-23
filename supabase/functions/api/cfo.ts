@@ -3,13 +3,15 @@
 // (apps/web/js/domain/formacao_preco.js e diagnostico.js); aqui so leitura, resumo e gravacao.
 //   GET  /cfo/formulario                 respostas vigentes por secao (com autor e versoes)
 //   POST /cfo/formulario                 {secao, dados}  -> nova versao da secao (historico preservado)
-//   GET  /cfo/orcamentos                 orcamentos do espelho do Zoho resumidos (linhas com tipo e custo do item)
+//   GET  /cfo/orcamentos                 orcamentos do espelho do Zoho resumidos (linhas com tipo e custo do item) e
+//                                        veos_aceitos (vendas aceitas nos orcamentos do VEOS, sem robos)
 //   GET  /cfo/produtos                   catalogo com compras (para o fator de importacao) e preco atual no Zoho
 //   GET  /cfo/cambio?desde=AAAA-MM-DD    dolar PTAX (Banco Central): 45 dias ou desde a data (max. 2 anos)
 //   GET  /cfo/painel                     contatos (leads) e negocios do CRM por mes, para o painel do dono
 import { HttpError, lerCorpo, type Membro, registrarAcesso, servico } from "../_shared/banco.ts";
 import { rbt12 } from "../_shared/zoho.ts";
 import { serieDolar } from "../_shared/cambio.ts";
+import { ehTeste, filtroAutor, idsTeste } from "../_shared/teste.ts";
 
 const PAPEIS = ["direcao", "financas"];
 const SECOES = ["impostos", "compras", "equipe", "fixos", "vendas", "dividas", "pedidos"];
@@ -87,14 +89,22 @@ export async function rotearCfo(req: Request, partes: string[], eu: Membro) {
         return { nome: String(l.name ?? "").slice(0, 120), qtd: Number(l.quantity) || 0, preco: Number(l.rate) || 0, total: Number(l.item_total) || 0, tipo: it?.tipo ?? null, custo: it?.custo === undefined || it?.custo === null ? null : Number(it.custo), unidade: l.unit || it?.unidade || null };
       }),
     })).sort((x: { data: string }, y: { data: string }) => String(y.data).localeCompare(String(x.data)));
+    // vendas aceitas nos orcamentos proprios do VEOS (desde 24/12/2026 a venda nasce aqui), sem os robos de teste:
+    // a mesma fonte do RBT12. Lista a parte (sem linhas) para o painel do dono somar ao "vendido" sem mudar o diagnostico.
+    const aceitosVeos = await servico(`/rest/v1/comercial_orcamentos?estado=eq.aceito&select=numero,cliente_nome,valor_total,decidido_em${await filtroAutor(eu)}&order=decidido_em.desc&limit=5000`).catch(() => []);
+    const dataSP = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }) : null);
+    const veos_aceitos = aceitosVeos.filter((o: { decidido_em: string | null }) => o.decidido_em).map((o: { numero: string; cliente_nome: string; valor_total: string; decidido_em: string }) => ({ numero: o.numero, data: dataSP(o.decidido_em), status: "accepted", cliente: o.cliente_nome, total: Number(o.valor_total) || 0, origem: "veos" }));
     await registrarAcesso(eu.user_id, "cfo:diagnostico:orcamentos");
-    return { orcamentos, rbt12: faturamento, fonte: `${faturamento?.fonte ?? "Faturamento de 12 meses"}; itens e orçamentos antigos do espelho do Zoho Books` };
+    return { orcamentos, veos_aceitos, rbt12: faturamento, fonte: `${faturamento?.fonte ?? "Faturamento de 12 meses"}; itens e orçamentos antigos do espelho do Zoho Books; vendas aceitas nos orçamentos do VEOS` };
   }
   if (a === "cambio" && !post) return await serieDolar(new URL(req.url).searchParams.get("desde"));
   if (a === "painel" && !post) return await painelDono();
   if (a === "produtos" && !post) {
+    // base do montador: produto cadastrado por robo de teste fica fora para quem usa de verdade (regra de GET /produtos)
+    const robos = ehTeste(eu) ? [] : await idsTeste();
+    const soReal = robos.length ? `&or=(criado_por.is.null,criado_por.not.in.(${robos.join(",")}))` : "";
     const [produtos, compras, vinculos] = await Promise.all([
-      servico("/rest/v1/produtos?situacao=in.(ativo,revisar)&tipo=eq.produto&select=id,codigo,nome,categoria,situacao,custo:custo_ultimo,custo_data,preco_venda,unidade&order=codigo&limit=5000"),
+      servico(`/rest/v1/produtos?situacao=in.(ativo,revisar)&tipo=eq.produto${soReal}&select=id,codigo,nome,categoria,situacao,custo:custo_ultimo,custo_data,preco_venda,unidade&order=codigo&limit=5000`),
       servico("/rest/v1/produto_compras_origem?select=produto_id,pedido,data,preco_unit,quantidade,total_pedido&limit=20000"),
       servico("/rest/v1/produto_vinculos_zoho?relacao=eq.mesmo_produto&situacao=neq.descartado&select=produto_id,zoho_item_id&limit=10000"),
     ]);

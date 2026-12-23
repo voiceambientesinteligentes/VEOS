@@ -233,7 +233,7 @@ export function paraProposta(r, { cliente, referencia, condicao, versao = 1 }) {
  * do Zoho, e serve para gerar a Proposta em PDF direto dele. "substitui" (id do orcamento
  * anterior) grava uma nova versao da mesma serie em vez de um orcamento novo.
  */
-export function paraOrcamentoVeos(r, itens, { cliente, clienteZohoId, referencia, condicao, substitui } = {}) {
+export function paraOrcamentoVeos(r, itens, { cliente, clienteZohoId, referencia, condicao, substitui, canal = null, extrasPct = 0 } = {}) {
   if (!cliente?.trim()) throw new PrecoError("informe o cliente");
   if (!itens?.length) throw new PrecoError("inclua os itens do orçamento");
   // o servidor confere total = soma dos itens - desconto: o desconto sai da propria soma dos itens (linha sem preco nao entra)
@@ -246,5 +246,7 @@ export function paraOrcamentoVeos(r, itens, { cliente, clienteZohoId, referencia
     valor_total: fixo2(r.liquido), desconto: desconto > 0 ? desconto.toFixed(2) : null,
     resumo: { tabela: fixo2(r.tabela), impostos: r.comNota.impostos === null ? null : fixo2(r.comNota.impostos), custo_total: fixo2(r.custoTotal), margem_com_nota: String(r.comNota.margemH), mc_politica: String(r.pctH), alcada: r.alcada.nivel },
     itens, substitui: substitui || null,
+    // canal de venda e custos adicionais em % (a alcada do servidor usa os dois; sem canal, conta o mais caro)
+    ...(canal ? { canal } : {}), ...(Number(extrasPct) > 0 ? { extras_pct: Number(extrasPct) } : {}),
   };
 }

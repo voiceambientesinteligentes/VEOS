@@ -55,3 +55,11 @@ test("levantamento previo: escolhe as ferramentas pelo assunto, só as que o set
   assert.deepEqual(nomes("como está o caixa", ["funil_comercial"]), []); // setor sem a ferramenta
   assert.ok(levantamentoPrevio("caixa fluxo funil vendas pedidos dre", todas).length <= 3);
 });
+
+test("orcamento citado pelo numero: le o orcamento antes de agir, e a regra manda nao abrir demanda para aprovar", async () => {
+  const { levantamentoPrevio, REGRAS_EXECUCAO } = await import("../../supabase/functions/_shared/ia/texto.ts");
+  const r = levantamentoPrevio("aprove o orv-t00121", ["orcamento_do_veos", "funil_comercial"]);
+  assert.deepEqual(r[0], { nome: "orcamento_do_veos", args: { numero: "ORV-T00121" } });
+  assert.deepEqual(levantamentoPrevio("aprove o ORV-00121", ["funil_comercial"]), []); // setor sem a ferramenta
+  for (const t of ["/#/orcamentos/<id>", "NÃO crie demanda", "orcamento_do_veos", "erro\", ela NÃO foi feita"]) assert.ok(REGRAS_EXECUCAO.includes(t), `faltou: ${t}`);
+});

@@ -94,8 +94,9 @@ export async function rotearGestao(req: Request, partes: string[], eu: Membro) {
     }
     if (c === "transicao" && post) {
       const para = String(corpo.para ?? "");
-      const pode = direcao || d.setor_id === eu.papel || d.responsavel === eu.user_id || (para === "reaberta" && d.solicitante === eu.user_id);
-      if (!pode) throw new HttpError(403, "só a diretoria responsável, o responsável, o solicitante (para reabrir) ou a direção movem esta demanda");
+      // o solicitante reabre ou cancela a propria demanda (aberta por engano, ou pela IA no setor errado)
+      const pode = direcao || d.setor_id === eu.papel || d.responsavel === eu.user_id || (["reaberta", "cancelada"].includes(para) && d.solicitante === eu.user_id);
+      if (!pode) throw new HttpError(403, "só a diretoria responsável, o responsável, o solicitante (para reabrir ou cancelar) ou a direção movem esta demanda");
       const v = validarTransicao({ de: d.estado, para, tipo: d.tipo, nota: String(corpo.nota ?? ""), evidencia: String(corpo.evidencia ?? ""), bloqueio_motivo: String(corpo.bloqueio_motivo ?? ""), responsavel: corpo.responsavel ? String(corpo.responsavel) : d.responsavel });
       if (!v.ok) throw new HttpError(400, v.erro);
       const patch: Record<string, unknown> = { estado: para, atualizado_em: new Date().toISOString() };
@@ -193,7 +194,8 @@ export async function rotearGestao(req: Request, partes: string[], eu: Membro) {
       servico(`/rest/v1/ia_execucoes?em=gte.${desde24}&select=ok&limit=2000`).catch(() => null),
       servico(`/rest/v1/pareceres_agentes?criado_em=gte.${desde24}&select=veredito&limit=500`).catch(() => []),
       servico(`/rest/v1/pareceres_feedback?avaliacao=in.(errado,alarme_falso)&em=gte.${encodeURIComponent(new Date(Date.now() - 7 * 864e5).toISOString())}&select=id&limit=500`).catch(() => null),
-      servico("/rest/v1/alertas?estado=eq.ativo&select=id&limit=2000").catch(() => []),
+      // alertas ativos do mundo de quem pede (os de registro, pedido, conta... de robo de teste ficam fora): alerta_eh_teste
+      servico("/rest/v1/rpc/alertas_ativos_contagem", { method: "POST", body: JSON.stringify({ p_teste: ehTeste(eu) }) }).catch(() => null),
     ]);
     const exc: Record<string, any[]> = { sem_responsavel: [], bloqueada: [], vencida: [], triagem_parada: [] };
     for (const d of dem) for (const k of classificarDemanda(d, hoje)) exc[k].push({ id: d.id, codigo: d.codigo, titulo: d.titulo, setor_id: d.setor_id, estado: d.estado, prazo: d.prazo });
@@ -204,7 +206,7 @@ export async function rotearGestao(req: Request, partes: string[], eu: Membro) {
     const metasAbaixo = metasSit.filter((m) => m.resultado === "abaixo" || m.resultado === "atencao");
     const ver = (v: string) => par.filter((p: any) => p.veredito === v).length;
     if (a === "resumo-diario") {
-      return { texto: montarResumoDiario({ hoje, demandas: { abertas: dem.length }, exc: { sem_responsavel: exc.sem_responsavel.length, bloqueada: exc.bloqueada.length, vencida: exc.vencida.length }, metasAtrasadas: metasAtrasadas.length, pareceres: { total: par.length, atencao: ver("ATENCAO"), critico: ver("CRITICO"), sem_dados: ver("SEM_DADOS") }, alertas: alertas.length }) };
+      return { texto: montarResumoDiario({ hoje, demandas: { abertas: dem.length }, exc: { sem_responsavel: exc.sem_responsavel.length, bloqueada: exc.bloqueada.length, vencida: exc.vencida.length }, metasAtrasadas: metasAtrasadas.length, pareceres: { total: par.length, atencao: ver("ATENCAO"), critico: ver("CRITICO"), sem_dados: ver("SEM_DADOS") }, alertas: Number.isFinite(Number(alertas)) && alertas !== null ? Number(alertas) : "indisponível", dependeDeSecao5: false }) };
     }
     const falhasIA = exec ? exec.filter((x: any) => !x.ok).length : null;
     return {

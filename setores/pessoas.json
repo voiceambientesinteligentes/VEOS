@@ -398,6 +398,12 @@
       "estados_finais": [
         "desligado"
       ],
+      "periodos": [
+        [
+          "data_inicio",
+          "contrato_fim"
+        ]
+      ],
       "campos": [
         {
           "id": "vinculo",
@@ -511,6 +517,12 @@
         "substituido",
         "cancelado"
       ],
+      "periodos": [
+        [
+          "data_realizacao",
+          "validade"
+        ]
+      ],
       "campos": [
         {
           "id": "categoria",
@@ -587,6 +599,17 @@
         "recusada",
         "cancelada"
       ],
+      "decide": {
+        "estados": [
+          "aprovada",
+          "recusada"
+        ],
+        "papeis": [
+          "direcao",
+          "pessoas"
+        ],
+        "campo_autorizador": "aprovado_por"
+      },
       "campos": [
         {
           "id": "tipo_ausencia",
@@ -626,7 +649,8 @@
           "rotulo": "Dias",
           "tipo": "numero",
           "obrigatorio": false,
-          "min": 0
+          "min": 0,
+          "inteiro": true
         },
         {
           "id": "cobertura",
@@ -636,7 +660,7 @@
         },
         {
           "id": "aprovado_por",
-          "rotulo": "Aprovado por",
+          "rotulo": "Aprovado por (quem aprovou no VEOS)",
           "tipo": "texto",
           "obrigatorio": false
         }
@@ -993,6 +1017,86 @@
       "fonte": "PROPOSTA — padrão de mercado (PCMSO/ASO; periodicidade definida pelo médico do trabalho)"
     },
     {
+      "id": "PES_CAMPO_SEM_ASO_ALTURA",
+      "titulo": "Equipe de campo sem ASO registrado (trabalho em altura)",
+      "severidade": "ALTO",
+      "status": "PROPOSTA",
+      "gatilho": {
+        "tipo": "faltando",
+        "registro": "colaborador",
+        "campo": "aso_validade",
+        "filtros": [
+          {
+            "campo": "estado",
+            "em": [
+              "integracao",
+              "ativo"
+            ]
+          },
+          {
+            "campo": "trabalho_altura",
+            "igual": true
+          }
+        ]
+      },
+      "mensagem": "'{{titulo}}' trabalha em altura e não tem a validade do ASO registrada. Sem ASO apto (com aptidão para altura), não vai a campo.",
+      "acoes": [
+        {
+          "tipo": "tarefa",
+          "titulo": "Registrar o ASO de '{{titulo}}' (ou agendar o exame com a clínica de saúde ocupacional)",
+          "papel": "analista_adm",
+          "prazo_dias": 2
+        },
+        {
+          "tipo": "notificar",
+          "para": "tecnico_seguranca"
+        }
+      ],
+      "fonte": "PROPOSTA — NR-7 (PCMSO/ASO) e NR-35 (aptidão para trabalho em altura no ASO)"
+    },
+    {
+      "id": "PES_CAMPO_SEM_ASO_ELETRICO",
+      "titulo": "Equipe de campo sem ASO registrado (instalações elétricas)",
+      "severidade": "ALTO",
+      "status": "PROPOSTA",
+      "gatilho": {
+        "tipo": "faltando",
+        "registro": "colaborador",
+        "campo": "aso_validade",
+        "filtros": [
+          {
+            "campo": "estado",
+            "em": [
+              "integracao",
+              "ativo"
+            ]
+          },
+          {
+            "campo": "trabalho_eletrico",
+            "igual": true
+          },
+          {
+            "campo": "trabalho_altura",
+            "diferente": true
+          }
+        ]
+      },
+      "mensagem": "'{{titulo}}' trabalha com instalações elétricas e não tem a validade do ASO registrada. Sem ASO apto, não vai a campo.",
+      "acoes": [
+        {
+          "tipo": "tarefa",
+          "titulo": "Registrar o ASO de '{{titulo}}' (ou agendar o exame com a clínica de saúde ocupacional)",
+          "papel": "analista_adm",
+          "prazo_dias": 2
+        },
+        {
+          "tipo": "notificar",
+          "para": "tecnico_seguranca"
+        }
+      ],
+      "fonte": "PROPOSTA — NR-7 (PCMSO/ASO) e NR-10 (instalações elétricas)"
+    },
+    {
       "id": "PES_INTEGRACAO_PARADA",
       "titulo": "Integração parada",
       "severidade": "MEDIO",
@@ -1208,7 +1312,7 @@
       "id": "roteiro_1a1",
       "tipo": "roteiro",
       "assunto": "Roteiro de 1:1",
-      "corpo": "1:1 com {{titulo}} (30 min, pauta do colaborador)\n\n1. Como você está? O que mais tomou sua energia nestas duas semanas?\n2. Alguma obra ou cliente travando seu trabalho? O que eu posso destravar?\n3. O que você aprendeu de novo (marca, protocolo, integração)?\n4. Feedback: um ponto forte específico e um ponto a ajustar, com exemplo concreto.\n5. Próxima certificação ou desafio que você quer assumir.\n6. Combinados e data da próxima 1:1.\n\nLíder: {{responsavel}}"
+      "corpo": "1:1 com {{titulo}} (30 min, pauta do colaborador)\n\n1. Como você está? O que mais tomou sua energia nestas duas semanas?\n2. Alguma obra ou cliente travando seu trabalho? O que eu posso destravar?\n3. O que você aprendeu de novo (marca, protocolo, integração)?\n4. Feedback: um ponto forte específico e um ponto a ajustar, com exemplo concreto.\n5. Próxima certificação ou desafio que você quer assumir.\n6. Combinados e data da próxima 1:1.\n\nLíder: {{gestor}}"
     },
     {
       "id": "aviso_reciclagem",

@@ -4,7 +4,12 @@
 // deno-lint-ignore-file no-explicit-any
 import { servico } from "./banco.ts";
 
-export type ItemCatalogo = { id: string; nome: string; sku: string | null; unidade: string | null; compra: number | null; venda: number | null; codigo: string | null; tipo: "produto" | "servico" };
+/**
+ * `id` e a chave pedida (como veio); `chave` e a chave CANONICA de estoque (o item do Zoho ligado, ou o codigo do VEOS).
+ * Grave sempre `chave` (movimento, compra, pedido): pedir pelo codigo PRD de um produto ligado ao Zoho nao pode criar uma
+ * segunda chave de estoque que os pedidos nao reservam.
+ */
+export type ItemCatalogo = { id: string; chave: string; nome: string; sku: string | null; unidade: string | null; compra: number | null; venda: number | null; codigo: string | null; tipo: "produto" | "servico" };
 
 const CODIGO_RE = /^[A-Z]{2,5}-[0-9A-Z-]{2,40}$/;
 const lista = (ids: string[]) => ids.map((x) => `"${x.replace(/"/g, "")}"`).join(",");
@@ -25,12 +30,12 @@ export async function itensPorChave(ids: string[]): Promise<Map<string, ItemCata
     codigos.length ? servico(`/rest/v1/produtos?codigo=in.(${lista(codigos)})&situacao=neq.excluido&select=codigo,nome,modelo,unidade,custo_ultimo,preco_venda,zoho_item_id,tipo`) : [],
     zoho.length ? servico(`/rest/v1/zoho_registros?produto=eq.books&modulo=eq.items&zoho_id=in.(${lista(zoho)})&select=zoho_id,nome,excluido,sku:dados->>sku,unidade:dados->>unit,compra:dados->>purchase_rate,venda:dados->>rate,tipo:dados->>product_type`) : [],
   ]);
-  for (const e of ez) mapa.set(String(e.zoho_id), { id: String(e.zoho_id), nome: e.nome, sku: e.sku ?? null, unidade: e.unidade ?? null, compra: n(e.compra), venda: n(e.venda), codigo: null, tipo: e.tipo === "service" ? "servico" : "produto" });
+  for (const e of ez) mapa.set(String(e.zoho_id), { id: String(e.zoho_id), chave: String(e.zoho_id), nome: e.nome, sku: e.sku ?? null, unidade: e.unidade ?? null, compra: n(e.compra), venda: n(e.venda), codigo: null, tipo: e.tipo === "service" ? "servico" : "produto" });
   // o catalogo do VEOS vale por cima do espelho (nome, custo e preco do VEOS quando existem)
   for (const p of [...pz, ...pc]) {
     const id = p.zoho_item_id && zoho.includes(String(p.zoho_item_id)) ? String(p.zoho_item_id) : p.codigo;
     const z = mapa.get(id);
-    mapa.set(id, { id, nome: p.nome ?? z?.nome, sku: p.modelo ?? z?.sku ?? null, unidade: p.unidade ?? z?.unidade ?? null, compra: n(p.custo_ultimo) ?? z?.compra ?? null, venda: n(p.preco_venda) ?? z?.venda ?? null, codigo: p.codigo, tipo: p.tipo === "servico" ? "servico" : "produto" });
+    mapa.set(id, { id, chave: chaveDeEstoque(p), nome: p.nome ?? z?.nome, sku: p.modelo ?? z?.sku ?? null, unidade: p.unidade ?? z?.unidade ?? null, compra: n(p.custo_ultimo) ?? z?.compra ?? null, venda: n(p.preco_venda) ?? z?.venda ?? null, codigo: p.codigo, tipo: p.tipo === "servico" ? "servico" : "produto" });
   }
   return mapa;
 }

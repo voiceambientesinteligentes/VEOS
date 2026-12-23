@@ -602,9 +602,10 @@
         },
         {
           "id": "valor_mensal",
-          "rotulo": "Valor mensal",
+          "rotulo": "Valor mensal (o valor que vale é o do contrato SUP)",
           "tipo": "dinheiro",
-          "obrigatorio": false
+          "obrigatorio": false,
+          "so_direcao": true
         },
         {
           "id": "preventivas_ano",
@@ -774,11 +775,12 @@
           "tipo": "numero",
           "obrigatorio": false,
           "min": 0,
-          "max": 10
+          "max": 10,
+          "inteiro": true
         },
         {
           "id": "classificacao",
-          "rotulo": "Classificação",
+          "rotulo": "Classificação (calculada pela nota)",
           "tipo": "opcao",
           "opcoes": [
             "promotor",
@@ -841,6 +843,14 @@
           "obrigatorio": false
         }
       ],
+      "exige_por_estado": {
+        "respondida": [
+          "nota_nps"
+        ],
+        "retorno_feito": [
+          "nota_nps"
+        ]
+      },
       "derivados": {
         "classificacao": {
           "de": "nota_nps",
@@ -1085,6 +1095,7 @@
           {
             "campo": "estado",
             "nao_em": [
+              "aguardando_cliente",
               "resolvido",
               "fechado",
               "cancelado"

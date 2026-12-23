@@ -3270,6 +3270,9 @@ export const CATALOGO = [
        "prospeccao_ativa",
        "site",
        "instagram",
+       "google",
+       "whatsapp",
+       "telefone",
        "showroom_evento",
        "outro"
       ],
@@ -4942,6 +4945,14 @@ export const CATALOGO = [
      "publicado",
      "arquivado"
     ],
+    "exige_por_estado": {
+     "aprovado": [
+      "revisado_por"
+     ],
+     "publicado": [
+      "revisado_por"
+     ]
+    },
     "campos": [
      {
       "id": "formato",
@@ -5018,6 +5029,24 @@ export const CATALOGO = [
      {
       "id": "link",
       "rotulo": "Link publicado",
+      "tipo": "texto",
+      "obrigatorio": false
+     },
+     {
+      "id": "legenda",
+      "rotulo": "Legenda (com chamada e hashtags)",
+      "tipo": "texto_longo",
+      "obrigatorio": false
+     },
+     {
+      "id": "roteiro",
+      "rotulo": "Roteiro do vídeo ou das fotos",
+      "tipo": "texto_longo",
+      "obrigatorio": false
+     },
+     {
+      "id": "produto_codigo",
+      "rotulo": "Produto do catálogo (código PRD)",
       "tipo": "texto",
       "obrigatorio": false
      }
@@ -7989,7 +8018,8 @@ export const CATALOGO = [
        "quando": {
         "campo": "dados_pessoais",
         "nao_em": [
-         "Não"
+         "Não",
+         "Sim — sem risco relevante"
         ]
        }
       }
@@ -9418,9 +9448,10 @@ export const CATALOGO = [
      },
      {
       "id": "valor_mensal",
-      "rotulo": "Valor mensal",
+      "rotulo": "Valor mensal (o valor que vale é o do contrato SUP)",
       "tipo": "dinheiro",
-      "obrigatorio": false
+      "obrigatorio": false,
+      "so_direcao": true
      },
      {
       "id": "preventivas_ano",
@@ -9590,11 +9621,12 @@ export const CATALOGO = [
       "tipo": "numero",
       "obrigatorio": false,
       "min": 0,
-      "max": 10
+      "max": 10,
+      "inteiro": true
      },
      {
       "id": "classificacao",
-      "rotulo": "Classificação",
+      "rotulo": "Classificação (calculada pela nota)",
       "tipo": "opcao",
       "opcoes": [
        "promotor",
@@ -9657,6 +9689,14 @@ export const CATALOGO = [
       "obrigatorio": false
      }
     ],
+    "exige_por_estado": {
+     "respondida": [
+      "nota_nps"
+     ],
+     "retorno_feito": [
+      "nota_nps"
+     ]
+    },
     "derivados": {
      "classificacao": {
       "de": "nota_nps",
@@ -9901,6 +9941,7 @@ export const CATALOGO = [
       {
        "campo": "estado",
        "nao_em": [
+        "aguardando_cliente",
         "resolvido",
         "fechado",
         "cancelado"
@@ -10723,6 +10764,12 @@ export const CATALOGO = [
     "estados_finais": [
      "desligado"
     ],
+    "periodos": [
+     [
+      "data_inicio",
+      "contrato_fim"
+     ]
+    ],
     "campos": [
      {
       "id": "vinculo",
@@ -10836,6 +10883,12 @@ export const CATALOGO = [
      "substituido",
      "cancelado"
     ],
+    "periodos": [
+     [
+      "data_realizacao",
+      "validade"
+     ]
+    ],
     "campos": [
      {
       "id": "categoria",
@@ -10912,6 +10965,17 @@ export const CATALOGO = [
      "recusada",
      "cancelada"
     ],
+    "decide": {
+     "estados": [
+      "aprovada",
+      "recusada"
+     ],
+     "papeis": [
+      "direcao",
+      "pessoas"
+     ],
+     "campo_autorizador": "aprovado_por"
+    },
     "campos": [
      {
       "id": "tipo_ausencia",
@@ -10951,7 +11015,8 @@ export const CATALOGO = [
       "rotulo": "Dias",
       "tipo": "numero",
       "obrigatorio": false,
-      "min": 0
+      "min": 0,
+      "inteiro": true
      },
      {
       "id": "cobertura",
@@ -10961,7 +11026,7 @@ export const CATALOGO = [
      },
      {
       "id": "aprovado_por",
-      "rotulo": "Aprovado por",
+      "rotulo": "Aprovado por (quem aprovou no VEOS)",
       "tipo": "texto",
       "obrigatorio": false
      }
@@ -11318,6 +11383,86 @@ export const CATALOGO = [
     "fonte": "PROPOSTA — padrão de mercado (PCMSO/ASO; periodicidade definida pelo médico do trabalho)"
    },
    {
+    "id": "PES_CAMPO_SEM_ASO_ALTURA",
+    "titulo": "Equipe de campo sem ASO registrado (trabalho em altura)",
+    "severidade": "ALTO",
+    "status": "PROPOSTA",
+    "gatilho": {
+     "tipo": "faltando",
+     "registro": "colaborador",
+     "campo": "aso_validade",
+     "filtros": [
+      {
+       "campo": "estado",
+       "em": [
+        "integracao",
+        "ativo"
+       ]
+      },
+      {
+       "campo": "trabalho_altura",
+       "igual": true
+      }
+     ]
+    },
+    "mensagem": "'{{titulo}}' trabalha em altura e não tem a validade do ASO registrada. Sem ASO apto (com aptidão para altura), não vai a campo.",
+    "acoes": [
+     {
+      "tipo": "tarefa",
+      "titulo": "Registrar o ASO de '{{titulo}}' (ou agendar o exame com a clínica de saúde ocupacional)",
+      "papel": "analista_adm",
+      "prazo_dias": 2
+     },
+     {
+      "tipo": "notificar",
+      "para": "tecnico_seguranca"
+     }
+    ],
+    "fonte": "PROPOSTA — NR-7 (PCMSO/ASO) e NR-35 (aptidão para trabalho em altura no ASO)"
+   },
+   {
+    "id": "PES_CAMPO_SEM_ASO_ELETRICO",
+    "titulo": "Equipe de campo sem ASO registrado (instalações elétricas)",
+    "severidade": "ALTO",
+    "status": "PROPOSTA",
+    "gatilho": {
+     "tipo": "faltando",
+     "registro": "colaborador",
+     "campo": "aso_validade",
+     "filtros": [
+      {
+       "campo": "estado",
+       "em": [
+        "integracao",
+        "ativo"
+       ]
+      },
+      {
+       "campo": "trabalho_eletrico",
+       "igual": true
+      },
+      {
+       "campo": "trabalho_altura",
+       "diferente": true
+      }
+     ]
+    },
+    "mensagem": "'{{titulo}}' trabalha com instalações elétricas e não tem a validade do ASO registrada. Sem ASO apto, não vai a campo.",
+    "acoes": [
+     {
+      "tipo": "tarefa",
+      "titulo": "Registrar o ASO de '{{titulo}}' (ou agendar o exame com a clínica de saúde ocupacional)",
+      "papel": "analista_adm",
+      "prazo_dias": 2
+     },
+     {
+      "tipo": "notificar",
+      "para": "tecnico_seguranca"
+     }
+    ],
+    "fonte": "PROPOSTA — NR-7 (PCMSO/ASO) e NR-10 (instalações elétricas)"
+   },
+   {
     "id": "PES_INTEGRACAO_PARADA",
     "titulo": "Integração parada",
     "severidade": "MEDIO",
@@ -11533,7 +11678,7 @@ export const CATALOGO = [
     "id": "roteiro_1a1",
     "tipo": "roteiro",
     "assunto": "Roteiro de 1:1",
-    "corpo": "1:1 com {{titulo}} (30 min, pauta do colaborador)\n\n1. Como você está? O que mais tomou sua energia nestas duas semanas?\n2. Alguma obra ou cliente travando seu trabalho? O que eu posso destravar?\n3. O que você aprendeu de novo (marca, protocolo, integração)?\n4. Feedback: um ponto forte específico e um ponto a ajustar, com exemplo concreto.\n5. Próxima certificação ou desafio que você quer assumir.\n6. Combinados e data da próxima 1:1.\n\nLíder: {{responsavel}}"
+    "corpo": "1:1 com {{titulo}} (30 min, pauta do colaborador)\n\n1. Como você está? O que mais tomou sua energia nestas duas semanas?\n2. Alguma obra ou cliente travando seu trabalho? O que eu posso destravar?\n3. O que você aprendeu de novo (marca, protocolo, integração)?\n4. Feedback: um ponto forte específico e um ponto a ajustar, com exemplo concreto.\n5. Próxima certificação ou desafio que você quer assumir.\n6. Combinados e data da próxima 1:1.\n\nLíder: {{gestor}}"
    },
    {
     "id": "aviso_reciclagem",
