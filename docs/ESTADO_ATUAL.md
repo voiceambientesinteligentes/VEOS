@@ -1,5 +1,13 @@
 # Estado atual — 23/12/2026 (as seções do topo são as mais recentes)
 
+## 23/12/2026 (tarde) — Busca que acha qualquer função e Gestão de e-mail
+
+- **Busca global (Ctrl K)**: "email" voltava "Nada encontrado" porque o título é "e-mail" (hífen). Agora o hífen e o plural não atrapalham, cada tela tem **sinônimos** (`PALAVRAS` em `data/navegacao.js`) e, se a busca exata não acha, tenta por palavras soltas. Testes: `tests/web/busca_funcoes.test.mjs`.
+- **Tela Gestão de e-mail** (`#/email`, menu Hoje, direção): e-mails recebidos no Gmail da VOICE (pela ponte), filtro por período/busca, abrir a conversa, "Pedir resposta à IA" e atalhos para caixa de saída, modelos, clientes, conexão e Alexa.
+- **IA VEOS por comando** abre: gestão de e-mail, caixa de saída, modelos de e-mail, Alexa por cliente, integrações e manual do dono. Pedido de ação curto ("mande email") agora vai para a IA em vez de abrir tela.
+- **Backup do Workspace**: Takeout completo do contato@ pedido em 23/12 13:47 (chega por e-mail). Regra do Fernando: guardar só e-mails **pessoais**; os automáticos de ferramentas não precisam. Script em `C:UsersernaVOICE_backup_emaililtrar_pessoais.py` (fora do repositório, é privado). Falta o voice@ (o Fernando precisa entrar nessa conta).
+- Firebase não guarda caixa de e-mail: o recebimento é pelo Cloudflare Email Routing → Gmail.
+
 ## 23/12/2026 (tarde) — DNS e e-mail do domínio migrados para a Cloudflare (grátis)
 
 Pedido do Fernando: e-mails ilimitados no domínio da VOICE, 100% grátis, encaminhando para o Gmail; painel funcionando.
