@@ -117,7 +117,7 @@ export const somaAliquotas = (linhas) => ({ num: linhas.reduce((a, [, h_]) => a 
  *   impostos: { produto: Razao %, servico: Razao % } // aliquota efetiva (ex.: aliquotaSimples().efetiva)
  * }
  */
-export function negociacao({ tabela, desconto, custos = [], extras = [], impostos, overhead = OVERHEAD_PADRAO }) {
+export function negociacao({ tabela, desconto, custos = [], extras = [], impostos, overhead = OVERHEAD_PADRAO, rateioReceita = null }) {
   if (tabela < 0n) throw new PrecoError("preço de tabela não pode ser negativo");
   const descontoRs = desconto?.modo === "pct" ? pctDe(tabela, desconto.valor) : (desconto?.valor ?? 0n);
   if (descontoRs < 0n) throw new PrecoError("desconto não pode ser negativo");
@@ -138,10 +138,12 @@ export function negociacao({ tabela, desconto, custos = [], extras = [], imposto
   // Rateio da receita entre produto e servico pela participacao no custo direto.
   const pendencias = [];
   let receitaProduto = null, receitaServico = null, impostoTotal = null;
-  if (custoDireto === 0n) pendencias.push("Sem custos lançados: não dá para ratear a receita entre produto e serviço nem calcular a margem.");
+  // rateioReceita (opcional, orcamento com itens de custo 0): sem custo nenhum, rateia pelo preco de cada tipo
+  const pesoRateio = rateioReceita && rateioReceita.produto + rateioReceita.servico > 0n ? rateioReceita : null;
+  if (custoDireto === 0n && !pesoRateio) pendencias.push("Sem custos lançados: não dá para ratear a receita entre produto e serviço nem calcular a margem.");
   if (!impostos?.produto || !impostos?.servico) pendencias.push("Alíquotas de imposto não definidas.");
   if (!pendencias.length) {
-    receitaProduto = arred(liquido * custoProduto, custoDireto);
+    receitaProduto = custoDireto === 0n ? arred(liquido * pesoRateio.produto, pesoRateio.produto + pesoRateio.servico) : arred(liquido * custoProduto, custoDireto);
     receitaServico = liquido - receitaProduto;
     impostoTotal = arred(receitaProduto * impostos.produto.num, impostos.produto.den * 100n) + arred(receitaServico * impostos.servico.num, impostos.servico.den * 100n);
   }

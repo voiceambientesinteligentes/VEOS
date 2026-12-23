@@ -23,7 +23,8 @@ const tentar = async (fn) => { try { return await fn(); } catch { return null; }
  * as mesmas que o servidor deixa concluir (V9 de 23/12/2026).
  */
 export function prioridades(radar, hoje = hojeISO(), limite = 7, euId = null, papel = null) {
-  const recorte = papel && papel !== "direcao";
+  // direcao e secretaria (que faz a gestao de todos os setores, decisao do Fernando em 23/12/2026) veem tudo
+  const recorte = papel && !["direcao", "secretaria"].includes(papel);
   const alertas = (radar?.alertas ?? []).filter((a) => a.severidade !== "INFO" && (!recorte || a.setor_id === papel))
     .map((a) => ({ tipo: "alerta", id: a.id, titulo: a.titulo, detalhe: a.mensagem, setor: a.setor_id, peso: SEV[a.severidade] ?? 3, sev: a.severidade, href: `#/setor/${a.setor_id}` }));
   const tarefas = (radar?.tarefas ?? []).filter((t) => (!t.prazo || t.prazo <= hoje) && (!recorte || t.setor_id === papel || (t.responsavel && t.responsavel === euId)))

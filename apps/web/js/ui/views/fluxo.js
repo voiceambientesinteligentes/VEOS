@@ -169,7 +169,7 @@ function painelParcelas(d, id, eu, recarregar) {
                 // valor diferente: quitar (desconto/juros) ou baixa parcial (o saldo vira nova parcela), com o motivo
                 const baixa = perguntarBaixa({ devido: x.valor, titulo: "parcela", rotulo: "recebimento", lerValor: parseMoneyInput });
                 if (!baixa) throw new Error("Cancelado.");
-                await api.fluxoReceber(x.id, baixa); await recarregar();
+                const r = await api.fluxoReceber(x.id, baixa); if (r?.aviso) alert(`Aviso: ${r.aviso}`); await recarregar();
               })
             : x.estado === "recebida" && financeiro
               ? acao(botao("Estornar"), saida, async () => {

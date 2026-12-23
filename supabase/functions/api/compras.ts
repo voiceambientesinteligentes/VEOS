@@ -40,7 +40,7 @@ export function modoBaixa(corpo: Record<string, unknown>) {
   const modo = ["quitar", "parcial"].includes(String(corpo.modo)) ? String(corpo.modo) : null;
   const motivo = texto(corpo.motivo, 300);
   if (corpo.modo !== undefined && corpo.modo !== null && corpo.modo !== "" && !modo) throw new HttpError(400, "modo inválido: quitar ou parcial");
-  if (modo && !motivo) throw new HttpError(400, "informe o motivo da diferença de valor");
+  // motivo opcional (decisao do Fernando em 23/12/2026): a baixa com valor diferente e permitida; o banco devolve o aviso
   return { p_modo: modo, p_motivo: motivo };
 }
 /** Erros do banco em linguagem simples (duplicidade e data impossivel). */

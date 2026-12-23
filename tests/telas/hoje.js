@@ -40,8 +40,11 @@ rodar(async (v) => {
   // agenda por pessoa: a tarefa da minha agenda vem antes das demais
   const pr = prioridades({ alertas: [], tarefas: [{ id: "a", titulo: "Atrasada", prazo: "2026-11-01", setor_id: "vendas" }, { id: "b", titulo: "Hoje: responder leads", prazo: "2026-11-05", setor_id: "vendas", responsavel: "eu1", origem: "agenda" }, { id: "c", titulo: "De outra pessoa", prazo: "2026-11-05", setor_id: "vendas", responsavel: "outro" }] }, "2026-11-05", 7, "eu1");
   if (pr.itens[0].id !== "b" || pr.itens[0].detalhe !== "Minha agenda" || pr.itens.find((x) => x.id === "c").detalhe !== "Para hoje") throw new Error(`minha agenda primeiro: ${JSON.stringify(pr.itens.map((x) => [x.id, x.detalhe]))}`);
-  // V9: fora a direcao, so o setor do papel e as tarefas da pessoa (secretaria nao ve o Comercial nem as Financas)
-  const sec = prioridades({ alertas: [{ id: "x", setor_id: "vendas", severidade: "ALTO", titulo: "x" }, { id: "y", setor_id: "secretaria", severidade: "ALTO", titulo: "y" }],
-    tarefas: [{ id: "a", setor_id: "vendas", prazo: "2026-11-01" }, { id: "b", setor_id: "vendas", prazo: "2026-11-01", responsavel: "eu1" }, { id: "c", setor_id: "secretaria", prazo: "2026-11-01" }] }, "2026-11-05", 7, "eu1", "secretaria");
-  if (sec.itens.map((x) => x.id).sort().join() !== "b,c,y") throw new Error(`recorte da secretaria: ${sec.itens.map((x) => x.id)}`);
+  // V9: fora a direcao e a secretaria (que faz a gestao de todos os setores), so o setor do papel e as tarefas da pessoa
+  const radarSec = { alertas: [{ id: "x", setor_id: "vendas", severidade: "ALTO", titulo: "x" }, { id: "y", setor_id: "secretaria", severidade: "ALTO", titulo: "y" }],
+    tarefas: [{ id: "a", setor_id: "vendas", prazo: "2026-11-01" }, { id: "b", setor_id: "vendas", prazo: "2026-11-01", responsavel: "eu1" }, { id: "c", setor_id: "secretaria", prazo: "2026-11-01" }] };
+  const ops = prioridades(radarSec, "2026-11-05", 7, "eu1", "operacoes");
+  if (ops.itens.map((x) => x.id).sort().join() !== "b") throw new Error(`recorte de operacoes: ${ops.itens.map((x) => x.id)}`);
+  const sec = prioridades(radarSec, "2026-11-05", 7, "eu1", "secretaria");
+  if (sec.itens.map((x) => x.id).sort().join() !== "a,b,c,x,y") throw new Error(`secretaria ve tudo: ${sec.itens.map((x) => x.id)}`);
 });

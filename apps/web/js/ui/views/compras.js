@@ -258,7 +258,7 @@ export async function telaContasPagar(root) {
             const baixa = perguntarBaixa({ devido: k.valor, titulo: "conta", rotulo: "pagamento", lerValor: parseMoneyInput });
             if (!baixa) return;
             const r = await api.contaPagarAcao(k.id, "pagar", baixa);
-            await desenhar(r?.saldo ? `Pagamento parcial registrado. O saldo de ${brl(r.saldo)} ficou em aberto como nova conta.` : "Pagamento registrado.");
+            await desenhar(`${r?.saldo ? `Pagamento parcial registrado. O saldo de ${brl(r.saldo)} ficou em aberto como nova conta.` : "Pagamento registrado."}${r?.aviso ? ` Aviso: ${r.aviso}.` : ""}`);
           } catch (e) { saida.append(errorNotice(e.message)); }
         });
         acoes.append(pagar);

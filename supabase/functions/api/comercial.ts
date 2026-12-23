@@ -161,7 +161,7 @@ export async function parametrosPolitica(canal: string | null = null, extra: { r
     const [p, rb] = await Promise.all([parametrosCfo(), rbt12()]);
     const dp: any = diagnosticoParams(p, impostosSimulados(rb) ?? impostosSimulados({ valor: 0 }));
     const vc = vDoCanal(p, canal, extra);
-    return { tProduto: dp.params.tProduto, tServico: dp.params.tServico, v: vc.v, canal_usado: vc.canal, custoHora: p.hora?.custoHora ?? null };
+    return { tProduto: dp.params.tProduto, tServico: dp.params.tServico, v: vc.v, canal_usado: vc.canal, canal_aviso: vc.aviso ?? null, custoHora: p.hora?.custoHora ?? null };
   } catch (e) {
     // sem parametros a margem fica "nao resolvida" e a alcada exige a direcao (nunca libera por falha)
     console.error("parametros da politica", e);
@@ -546,7 +546,7 @@ export async function rotearComercial(req: Request, partes: string[], eu: Membro
       resumo, observacao: texto(corpo.observacao, 2000), substitui, itens,
     } }) });
     const aviso = await avisarDirecao(eu, r, alcada, clienteNome);
-    return { ...r, alcada: { faixa: alcada.faixa, alcada: alcada.alcada, precisa_direcao: alcada.precisa_direcao, pendente: alcada.pendente ?? null }, ...(aviso ? { aviso_direcao: aviso } : {}) };
+    return { ...r, alcada: { faixa: alcada.faixa, alcada: alcada.alcada, precisa_direcao: alcada.precisa_direcao, pendente: alcada.pendente ?? null, ...(alcada.avisos ? { avisos: alcada.avisos } : {}) }, ...(aviso ? { aviso_direcao: aviso } : {}) };
   }
   throw new HttpError(404, "rota inexistente");
 }

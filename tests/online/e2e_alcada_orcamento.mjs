@@ -1,6 +1,7 @@
 // Teste online da ALCADA DO ORCAMENTO (23/12/2026) contra a API real, com um robo TESTE que troca de papel
 // (vendas <-> direcao) pela tabela de membros:
-//   - custo digitado num item fora do catalogo nao vale: a alcada fica "margem nao resolvida" e exige a direcao;
+//   - custo digitado num item fora do catalogo nao trava (decisao do Fernando em 23/12/2026): vira aviso;
+//   - desconto de 10% exige a direcao;
 //   - vendas nao marca enviado, nao prepara nem envia a proposta (origem proposta:<id>) antes da aprovacao (403);
 //   - o orcamento entra na fila ?aguardando=direcao; so a direcao devolve (com motivo) ou aprova;
 //   - devolvido sai da fila; aprovado, vendas prepara a proposta.
@@ -40,10 +41,15 @@ const mensagens = [];
 
 try {
   const c = exige(await api("POST", "comercial/clientes", { tipo: "pf", nome: `Cliente TESTE alcada ${sufixo}`, telefone: "(47) 99999-0001", cidade: "Itajaí", uf: "SC", origem: "instagram" }), "cliente");
-  // item livre (fora do catalogo) com custo digitado baixo: o servidor nao confia no custo digitado
-  const itens = [{ secao: "Sala", tipo: "produto", nome: "Item livre TESTE", quantidade: "1", unidade: "un", preco_unit: "5000.00", custo_unit: "1.00" }];
-  const o1 = exige(await api("POST", "comercial/orcamentos", { cliente_id: c.id, cliente_nome: `Cliente TESTE alcada ${sufixo}`, valor_total: "5000.00", itens }), "orcamento (vendas)");
-  assert.equal(o1.alcada.precisa_direcao, true, "custo digitado fora do catalogo exige a direcao"); ok(`orcamento ${o1.numero}: custo digitado sem catalogo exige a direcao`);
+  // item livre (fora do catalogo) com custo digitado: nao trava, vira aviso
+  const itens = [{ secao: "Sala", tipo: "produto", nome: "Item livre TESTE", quantidade: "1", unidade: "un", preco_unit: "5000.00", custo_unit: "2000.00" }];
+  const o0 = exige(await api("POST", "comercial/orcamentos", { cliente_id: c.id, cliente_nome: `Cliente TESTE alcada ${sufixo}`, valor_total: "5000.00", itens }), "orcamento sem desconto (vendas)");
+  assert.equal(o0.alcada.precisa_direcao, false, "custo fora do catalogo nao exige a direcao");
+  assert.ok((o0.alcada.avisos ?? []).some((x) => /fora do catálogo/.test(x)), `aviso do custo: ${JSON.stringify(o0.alcada)}`);
+  ok(`orcamento ${o0.numero}: custo fora do catalogo nao trava e vem com aviso`);
+  // 10% de desconto: exige a direcao
+  const o1 = exige(await api("POST", "comercial/orcamentos", { cliente_id: c.id, cliente_nome: `Cliente TESTE alcada ${sufixo}`, valor_total: "4500.00", desconto: "500.00", itens }), "orcamento (vendas)");
+  assert.equal(o1.alcada.precisa_direcao, true, "desconto de 10% exige a direcao"); ok(`orcamento ${o1.numero}: desconto de 10% exige a direcao`);
 
   assert.equal((await api("POST", `comercial/orcamentos/${o1.id}/situacao`, { estado: "enviado" })).status, 403); ok("vendas nao marca enviado antes da aprovacao");
   const prep = await api("POST", "mensagens", { canal: "whatsapp", tipo: "proposta", corpo: "Proposta TESTE", origem: `proposta:${o1.id}` });
@@ -63,7 +69,7 @@ try {
 
   // vendas faz nova versao; a direcao aprova; vendas prepara a proposta
   assert.ok((await membro("vendas")).ok);
-  const o2 = exige(await api("POST", "comercial/orcamentos", { cliente_id: c.id, cliente_nome: `Cliente TESTE alcada ${sufixo}`, valor_total: "5000.00", substitui: o1.id, itens }), "nova versao");
+  const o2 = exige(await api("POST", "comercial/orcamentos", { cliente_id: c.id, cliente_nome: `Cliente TESTE alcada ${sufixo}`, valor_total: "4500.00", desconto: "500.00", substitui: o1.id, itens }), "nova versao");
   assert.equal(o2.alcada.precisa_direcao, true);
   assert.ok((await membro("direcao")).ok);
   exige(await api("POST", `comercial/orcamentos/${o2.id}/aprovar`, { observacao: "TESTE" }), "aprovar");

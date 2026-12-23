@@ -38,11 +38,12 @@ test("V5: decisao aprovada nao muda de conteudo sem a direcao e sem motivo", () 
   assert.equal(re.motivo_alteracao, undefined);
 });
 
-test("V9: secretaria so ve a Secretaria e, do Comercial, os leads sem valores; tarefa so do setor, da pessoa ou da direcao", async () => {
+test("V9: secretaria le todos os setores nao restritos (decisao do Fernando); tarefa so do setor, da pessoa ou da direcao", async () => {
   globalThis.Deno ??= { env: { get: () => undefined } };
   const { veSetor, semValoresParaRecepcao, podeConcluirTarefa } = await import("../../supabase/functions/api/setores.ts");
   const sec = { papel: "secretaria", user_id: "u-sec" };
-  assert.deepEqual(CATALOGO.map((s) => s.id).filter((id) => veSetor(sec, id)).sort(), ["secretaria", "vendas"]);
+  for (const id of ["secretaria", "vendas", "marketing", "operacoes", "posvenda", "direcao"]) assert.equal(veSetor(sec, id), true, id);
+  assert.equal(veSetor(sec, "financas"), false, "Financas e Pessoas continuam restritos");
   assert.equal(veSetor({ papel: "vendas" }, "marketing"), true);
   assert.equal(veSetor({ papel: "vendas" }, "financas"), false);
   const op = semValoresParaRecepcao(setor("vendas"), { id: "1", tipo: "oportunidade", titulo: "Casa", valor: "90000", dados: { cliente_nome: "C", valor_estimado: "90000.00", motivo_perda: "preco" } });

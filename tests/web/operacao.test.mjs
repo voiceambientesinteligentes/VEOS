@@ -82,8 +82,9 @@ test("analise usa o motor da Negociacao ao Vivo (MC oficial e alcada)", () => {
   const desc = analise(linhas, { modo: "pct", valor: 4 }, { imp, v: 0 });
   assert.equal(desc.alcada, "DIRECAO", "desconto acima de 2% vai para a direcao");
   const semCusto = analise([L({ custo_unit: "" })], { modo: "pct", valor: 0 }, { imp });
-  assert.equal(semCusto.resolvido, false);
-  assert.match(semCusto.motivo, /sem custo/);
+  // sem custo nao impede (decisao do Fernando em 23/12/2026): vale 0 e vira aviso
+  assert.equal(semCusto.resolvido, true);
+  assert.match(semCusto.avisos[0], /sem custo \(vale 0\)/);
   assert.equal(analise(linhas, { modo: "pct", valor: 0 }, { imp: { produto: null, servico: null } }).resolvido, false);
 });
 

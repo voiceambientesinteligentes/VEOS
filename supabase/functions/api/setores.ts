@@ -87,12 +87,13 @@ const SETORES = CATALOGO as unknown as Setor[];
 export const podeVer = (eu: Membro, setor: string) => !RESTRITOS[setor] || RESTRITOS[setor].includes(eu.papel);
 export const acessiveis = (eu: Membro) => SETORES.filter((s) => podeVer(eu, s.id)).map((s) => s.id);
 
-// Secretaria (recepcao) ve so o que precisa (V9 da varredura de 23/12/2026): o proprio setor e, do Comercial, so os
-// leads do Contato rapido, sem valores e sem mexer neles depois; no Radar, os alertas da Secretaria e as tarefas dela.
+// Secretaria (recepcao): LE todos os setores que nao sao restritos, com valores (decisao do Fernando em 23/12/2026: uma
+// so pessoa faz a gestao de todos os setores). Gravar fora da Secretaria continua so o lead do Contato rapido.
 export const RECEPCAO = "secretaria";
 const SETORES_DA_RECEPCAO = ["secretaria", "vendas"];
 /** Setor que a pessoa abre nas rotas de setores (podeVer + o recorte da recepcao). */
-export const veSetor = (eu: Pick<Membro, "papel">, setor: string) => podeVer(eu as Membro, setor) && (eu.papel !== RECEPCAO || SETORES_DA_RECEPCAO.includes(setor));
+export const veSetor = (eu: Pick<Membro, "papel">, setor: string) => podeVer(eu as Membro, setor);
+void SETORES_DA_RECEPCAO;
 const meusSetores = (eu: Membro) => SETORES.filter((s) => veSetor(eu, s.id)).map((s) => s.id);
 /** Registro do Comercial como a recepcao ve: sem valor, campos em dinheiro nem motivo da perda. */
 export function semValoresParaRecepcao(s: Setor, r: Record<string, unknown>) {
@@ -131,7 +132,7 @@ export async function rotearSetores(req: Request, partes: string[], eu: Membro) 
   try {
     if (raiz === "radar" && req.method === "GET" && !id) {
       // recepcao: so o Radar da Secretaria e as tarefas dela (as do Comercial ficam com o Comercial)
-      const recepcao = eu.papel === RECEPCAO;
+      const recepcao = false; // a secretaria le o Radar de todos os setores (decisao do Fernando em 23/12/2026)
       const lista = (recepcao ? [RECEPCAO] : acessiveis(eu)).join(",");
       const filtroTarefas = recepcao && UUID_RE.test(eu.user_id) ? `or=(setor_id.eq.${RECEPCAO},responsavel.eq.${eu.user_id})` : `setor_id=in.(${lista})`;
       const [alertas, tarefas, ultima] = await Promise.all([
@@ -163,7 +164,7 @@ export async function rotearSetores(req: Request, partes: string[], eu: Membro) 
       // filtros opcionais (usados pela IA e pelo MCP): ?tipo=&estado=&busca=&limite=
       const q = new URL(req.url).searchParams;
       // recepcao no Comercial: so os leads (conferir telefone repetido no Contato rapido), sem valores nem o Radar do setor
-      const recepcaoNoComercial = eu.papel === RECEPCAO && s.id !== RECEPCAO;
+      const recepcaoNoComercial = false; // leitura completa para a secretaria (decisao do Fernando em 23/12/2026)
       const tipoF = recepcaoNoComercial ? "&tipo=eq.lead" : s.registros.some((t) => t.tipo === q.get("tipo")) ? `&tipo=eq.${q.get("tipo")}` : "";
       const estadoF = /^[a-z_]{2,40}$/.test(q.get("estado") ?? "") ? `&estado=eq.${q.get("estado")}` : "";
       const sem = (t: unknown) => String(t ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -193,7 +194,7 @@ export async function rotearSetores(req: Request, partes: string[], eu: Membro) 
       if (!UUID_RE.test(id)) throw new HttpError(404, "registro inexistente");
       const [r] = await servico(`/rest/v1/registros?id=eq.${id}${await mundoDoRegistro(eu)}&select=id,setor_id,titulo`);
       // recepcao: so o historico da Secretaria (o do Comercial traz valores)
-      if (!r || !veSetor(eu, r.setor_id) || (eu.papel === RECEPCAO && r.setor_id !== RECEPCAO)) throw new HttpError(404, "registro inexistente");
+      if (!r || !veSetor(eu, r.setor_id)) throw new HttpError(404, "registro inexistente");
       const [hist, membros] = await Promise.all([
         servico(`/rest/v1/registros_historico?registro_id=eq.${id}&select=acao,de_estado,para_estado,mudancas,usuario,em&order=id.desc&limit=100`),
         servico("/rest/v1/membros?select=user_id,nome"),

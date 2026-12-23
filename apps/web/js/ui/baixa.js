@@ -21,9 +21,10 @@ export function perguntarBaixa({ devido, titulo = "parcela", rotulo = "recebimen
     : (confirm(`${brl(valor)} é maior que ${brl(devido)} (juros ou multa). Quitar a ${titulo} com esse valor?`) ? "Q" : null);
   const modo = modoDaResposta(resposta, dif);
   if (!modo) return null;
-  const motivo = prompt("Motivo da diferença (fica no histórico):");
-  if (!motivo || !motivo.trim()) throw new Error("Informe o motivo da diferença.");
-  return { data, valor, modo, motivo: motivo.trim() };
+  // valor diferente e permitido (decisao do Fernando em 23/12/2026); o motivo e opcional e o aviso aparece depois da baixa
+  const motivo = prompt("Valor diferente do título: a baixa será feita e ficará o aviso no histórico. Motivo da diferença (opcional):");
+  if (motivo === null) return null;
+  return { data, valor, modo, ...(motivo.trim() ? { motivo: motivo.trim() } : {}) };
 }
 
 /** Pede o motivo do estorno (obrigatorio). null se desistiu. */

@@ -337,6 +337,9 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
       h("div", { class: "row" }, stamp(`MC ${pct(a.mcPct)} · ${FAIXA_TXT[a.faixa] ?? a.faixa}`, FAIXA_TOM[a.faixa] ?? "neutral"), stamp(`Alçada: ${a.alcada.toLowerCase()}`, ALCADA_TOM[a.alcada] ?? "neutral")),
       h("ul", { class: "list-plain stack-s" }, a.exigencias.map((x) => h("li", null, x)), a.ticket ? h("li", { class: "field-hint" }, a.ticket) : null,
         h("li", { class: "field-hint" }, `Lucro com nota estimado: ${brl(a.lucroComNota)} (${pct(a.margemComNota)}) · impostos ${brl(a.impostos)} · custo direto ${brl(a.custo)}.`)));
+    // avisos que nao impedem (decisao do Fernando em 23/12/2026): custo faltando e canal nao informado
+    const avisosTela = [...(a.avisos ?? []), ...(!canal.value ? ["Canal de venda não informado: informe de onde veio o cliente (RT e comissão mudam a margem)."] : [])];
+    for (const x of avisosTela) conferencia.append(h("p", { class: "notice notice-warn" }, `Aviso: ${x}`));
     if (ctx.texto) conferencia.append(h("p", { class: "field-hint" }, ctx.texto));
     if (!ctx.p) conferencia.append(h("p", { class: "field-hint" }, "Seu perfil não vê os parâmetros do CFO: a margem não é calculada aqui. Ao salvar, o VEOS calcula a alçada; se ela exigir a direção, a direção aprova antes de o orçamento ir ao cliente."));
   }
@@ -447,6 +450,7 @@ export async function telaOrcamentoFicha(root, id) {
         a.mc_politica !== undefined && a.mc_politica !== null ? stat("MC (Política V1)", pct(Number(a.mc_politica)), `${a.faixa ?? ""} · alçada ${String(a.alcada ?? "").toLowerCase()}`)
           : a.alcada ? stat("Alçada (Política V1)", ALCADA_TXT[a.alcada] ?? String(a.alcada).toLowerCase(), a.faixa && a.faixa !== "NAO RESOLVIDO" ? `faixa ${FAIXA_TXT[a.faixa] ?? a.faixa}` : a.pendente ?? "")
           : stat("MC (Política V1)", "—", a.pendente ?? "não calculada")),
+      Array.isArray(a.avisos) && a.avisos.length ? h("ul", { class: "list-plain stack-s" }, a.avisos.map((x) => h("li", { class: "field-error" }, `Aviso: ${x}`))) : null,
       blocoAprovacao,
       d.cliente ? h("p", null, "Cliente: ", h("a", { href: `#/clientes/${d.cliente.id}` }, `${d.cliente.nome} (${d.cliente.codigo})`), d.cliente.telefone ? ` · ${formatarTelefone(d.cliente.telefone)}` : "") : null,
       d.negocio ? h("p", null, "Negócio do funil: ", h("a", { href: "#/funil" }, d.negocio.titulo), ` · ${d.negocio.estado === "ganha" ? "ganho" : d.negocio.estado}`) : null,
