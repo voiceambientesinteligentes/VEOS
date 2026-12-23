@@ -1,7 +1,7 @@
 // Leitura de extrato (OFX e CSV dos bancos brasileiros). Dados fictícios.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { codificacaoOFX, dataBR, lerCSV, lerOFX, resumoExtrato, sequenciar, valorBR } from "../../apps/web/js/domain/extrato.js";
+import { codificacaoOFX, dataBR, lerCSV, lerOFX, resumoExtrato, sequenciar, valorBR, valorOFX } from "../../apps/web/js/domain/extrato.js";
 
 test("valores no formato brasileiro e de banco", () => {
   assert.equal(valorBR("1.234,56"), 1234.56);
@@ -91,6 +91,41 @@ test("CSV sem cabeçalho reconhecível pede o mapa de colunas; com o mapa, lê",
   assert.equal(r.precisaMapa, true);
   const r2 = lerCSV(csv, { data: 0, descricao: 1, valor: 2 });
   assert.deepEqual(r2.linhas.map((l) => l.valor), [2500, -12.9]);
+});
+
+test("ponto sozinho com 3 dígitos é milhar; OFX continua com ponto decimal", () => {
+  assert.equal(valorBR("1.234"), 1234);
+  assert.equal(valorBR("-1.234"), -1234);
+  assert.equal(valorBR("12.345.678"), 12345678);
+  assert.equal(valorBR("1234.5"), 1234.5);
+  assert.equal(valorBR("12.34"), 12.34);
+  assert.equal(valorOFX("-1234.5"), -1234.5);
+  assert.equal(valorOFX("2500.000"), 2500);
+  assert.equal(valorOFX("1.234"), 1.23, "no OFX o ponto é sempre decimal");
+  assert.equal(valorOFX("1.234,56"), 1234.56);
+});
+
+test("CSV do Banco do Brasil: Detalhes entra na descrição, N° documento é lido e Tipo corrige o sinal", () => {
+  const csv = '"Data","Lançamento","Detalhes","N° documento","Valor","Tipo Lançamento"\n'
+    + '"01/12/2026","Saldo Anterior","","","1.000,00",""\n'
+    + '"02/12/2026","Pix - Recebido","02/12 10:30 CLIENTE FICTICIO","123456","1.234","Entrada"\n'
+    + '"03/12/2026","Pagamento de Boleto","ENERGIA FICTICIA","789","150,00","Saída"\n'
+    + '"04/12/2026","Tarifa","","","-12,90","Saída"\n'
+    + '"04/12/2026","S A L D O","","","2.071,10",""\n';
+  const r = lerCSV(csv);
+  assert.equal(r.linhas.length, 3);
+  assert.deepEqual(r.linhas.map((l) => l.valor), [1234, -150, -12.9]);
+  assert.equal(r.linhas[0].descricao, "Pix - Recebido - 02/12 10:30 CLIENTE FICTICIO");
+  assert.equal(r.linhas[0].documento, "123456");
+  assert.equal(r.linhas[2].descricao, "Tarifa");
+  assert.equal(r.saldo_final, 2071.1);
+  assert.equal(r.saldo_final_em, "2026-12-04");
+});
+
+test("CSV só com a coluna Detalhes usa ela como histórico", () => {
+  const r = lerCSV("Data;Detalhes;Valor\n05/09/2026;Recebimento;2.500,00\n");
+  assert.equal(r.linhas[0].descricao, "Recebimento");
+  assert.equal(r.linhas[0].valor, 2500);
 });
 
 test("resumo e sequência", () => {

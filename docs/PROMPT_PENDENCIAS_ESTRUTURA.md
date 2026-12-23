@@ -39,7 +39,7 @@ Fora desta lista, de propósito: procedimentos de manual (CSO-08, COO-07, CIO-12
 - Use `apps/portal/web/js/ui/dom.js` (h, panel, table, stamp, clear, errorNotice, field, method, stat) e as classes que já existem. Telas simples, estados vazios amigáveis ("A empresa começa zerada... use + Adicionar"), nada de jargão técnico, funcionando no celular (390px).
 - CORS só libera GET, POST e OPTIONS: não use PUT nem DELETE no navegador.
 - Dado sem fonte aparece como "sem dados" ou "lacuna", nunca como zero. Robôs de teste são separados por usuário (`ehTeste(eu)`), não por rótulo na tela.
-- Cada mudança de tela: suba o cache do service worker em `apps/web/sw.js` (hoje `veos-v27`).
+- Cada mudança de tela: suba o cache do service worker em `apps/web/sw.js` (hoje `veos-v28`).
 - Ao mudar `setores/*.json`, `apps/web/js/domain/*.js` ou manuais, rode `node scripts/gerar-catalogo.mjs` e confira com `--verificar`.
 
 ## 5. Como publicar (direto no projeto, sem "só local")

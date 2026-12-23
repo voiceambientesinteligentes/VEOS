@@ -656,13 +656,16 @@
           "id": "prazo_medio_recebimento",
           "rotulo": "Prazo médio de recebimento (dias)",
           "tipo": "numero",
-          "obrigatorio": false
+          "obrigatorio": false,
+          "min": 0
         },
         {
           "id": "inadimplencia_pct",
           "rotulo": "Inadimplência (% da receita)",
           "tipo": "numero",
-          "obrigatorio": false
+          "obrigatorio": false,
+          "min": 0,
+          "max": 100
         },
         {
           "id": "contas_receber_total",
@@ -716,19 +719,25 @@
           "id": "concentracao_cliente_pct",
           "rotulo": "Maior cliente (% do faturamento)",
           "tipo": "numero",
-          "obrigatorio": false
+          "obrigatorio": false,
+          "min": 0,
+          "max": 100
         },
         {
           "id": "concentracao_parceiro_pct",
           "rotulo": "Maior parceiro/arquiteto (% do faturamento)",
           "tipo": "numero",
-          "obrigatorio": false
+          "obrigatorio": false,
+          "min": 0,
+          "max": 100
         },
         {
           "id": "abaixo_margem_pct",
           "rotulo": "Faturamento de projetos abaixo de 30% de margem (%)",
           "tipo": "numero",
-          "obrigatorio": false
+          "obrigatorio": false,
+          "min": 0,
+          "max": 100
         },
         {
           "id": "parecer",

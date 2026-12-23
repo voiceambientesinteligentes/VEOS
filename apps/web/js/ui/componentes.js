@@ -141,7 +141,8 @@ function controle(c, valor, id) {
   if (c.tipo === "texto_longo") return h("textarea", { class: "input", id, rows: "3" }, String(v));
   if (c.tipo === "data") return h("input", { class: "input", id, type: "date", value: v });
   if (c.tipo === "dinheiro") return h("input", { class: "input num", id, type: "text", inputmode: "decimal", value: v ? formatBRL(String(v)).replace("R$ ", "") : "" });
-  const tipos = { email: "email", telefone: "tel", numero: "text" };
+  if (c.tipo === "numero") return h("input", { class: "input num", id, type: "number", step: "any", value: String(v), ...(typeof c.min === "number" ? { min: String(c.min) } : {}), ...(typeof c.max === "number" ? { max: String(c.max) } : {}) });
+  const tipos = { email: "email", telefone: "tel" };
   return h("input", { class: "input", id, type: tipos[c.tipo] || "text", value: String(v), autocomplete: "off" });
 }
 
@@ -149,6 +150,12 @@ function lerControle(c, el, problemas) {
   const bruto = (el.value ?? "").trim();
   if (!bruto) return "";
   if (c.tipo === "sim_nao") return bruto === "true";
+  if (c.tipo === "numero") {
+    const n = Number(bruto.replace(",", "."));
+    if (!Number.isFinite(n)) problemas.push(`${c.rotulo}: número`);
+    else if ((typeof c.min === "number" && n < c.min) || (typeof c.max === "number" && n > c.max)) problemas.push(`${c.rotulo}: ${typeof c.min === "number" && typeof c.max === "number" ? `de ${c.min} a ${c.max}` : typeof c.min === "number" ? `no mínimo ${c.min}` : `no máximo ${c.max}`}`);
+    return bruto;
+  }
   if (c.tipo === "dinheiro") {
     const d = parseMoneyInput(bruto);
     if (d === null) problemas.push(`${c.rotulo}: valor em reais (ex.: 12.500,00)`);
@@ -171,12 +178,16 @@ export function formularioRegistro(setor, tipo, existente, aoSalvar, prefill = n
   const prazo = h("input", { class: "input", id: `${pre}-prazo`, type: "date", value: base?.prazo ?? "" });
   const valor = h("input", { class: "input num", id: `${pre}-valor`, type: "text", inputmode: "decimal", value: base?.valor ? formatBRL(base.valor).replace("R$ ", "") : "" });
   const controles = campos.map((c) => [c, controle(c, c.base ? base?.titulo : base?.dados?.[c.id], `${pre}-${c.id}`)]);
+  // sair de estado final: so a direcao reabre, explicando o motivo (o servidor confere e guarda no historico)
+  const finalAntes = existente && (tipo.estados_finais ?? []).includes(existente.estado);
+  const motivo = h("input", { class: "input", id: `${pre}-motivo`, maxlength: "500", placeholder: "Só ao reabrir: por que sai do estado final?" });
+  const campoMotivo = finalAntes ? field(motivo.id, `Motivo para reabrir (estava "${existente.estado}")`, motivo) : "";
   const erro = h("div", { role: "alert" });
   const botao = h("button", { class: "btn btn-primary", type: "submit" }, existente ? "Salvar alterações" : `Criar ${tipo.nome.toLowerCase()}`);
   const form = h("form", { class: "stack-s", novalidate: true },
     h("div", { class: "form-grid" },
       controles.map(([c, el]) => field(el.id, `${c.rotulo}${c.obrigatorio ? " *" : ""}`, el)),
-      field(estado.id, "Estado", estado), field(resp.id, "Responsável", resp), field(prazo.id, "Prazo", prazo), field(valor.id, "Valor (R$)", valor)),
+      field(estado.id, "Estado", estado), field(resp.id, "Responsável", resp), field(prazo.id, "Prazo", prazo), field(valor.id, "Valor (R$)", valor), campoMotivo),
     h("div", { class: "row" }, botao), erro);
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -191,10 +202,12 @@ export function formularioRegistro(setor, tipo, existente, aoSalvar, prefill = n
     }
     const valorLido = valor.value.trim() ? parseMoneyInput(valor.value) : "";
     if (valorLido === null) problemas.push("Valor: em reais (ex.: 12.500,00)");
+    const reabre = finalAntes && estado.value !== existente.estado;
+    if (reabre && [...motivo.value.trim()].length < 5) problemas.push("Motivo para reabrir: explique em poucas palavras");
     if (problemas.length) return erro.append(h("ul", { class: "list-plain" }, problemas.map((p) => h("li", { class: "field-error" }, p))));
     botao.disabled = true;
     try {
-      const corpo = { setor: setor.id, titulo, estado: estado.value, responsavel: resp.value, prazo: prazo.value, valor: valorLido, dados };
+      const corpo = { setor: setor.id, titulo, estado: estado.value, responsavel: resp.value, prazo: prazo.value, valor: valorLido, dados, ...(reabre ? { motivo: motivo.value.trim() } : {}) };
       const r = existente ? await api.alterarRegistro(existente.id, corpo) : await api.criarRegistro({ ...corpo, tipo: tipo.tipo });
       aoSalvar(r);
     } catch (err) {

@@ -1,5 +1,5 @@
 // ESCRITORIOS PELO CNPJ (CSO-17), sem DOM: regras puras usadas pelo job mensal (scripts/cnpj-escritorios.mjs),
-// pela API (GET /prospeccao/escritorios e "virar lead") e pela tela de Prospeccao.
+// pela API (GET /prospeccao/escritorios, "virar parceiro" e "adicionar a campanha" em lote) e pela tela de Prospeccao.
 // Fonte: dados abertos do CNPJ da Receita Federal (so dados publicos de empresa). Nada de Instagram nem sites.
 // Layout dos arquivos (CSV com ";", campos entre aspas, ISO-8859-1, sem cabecalho):
 //   Estabelecimentos: 0 cnpj_basico, 1 ordem, 2 dv, 3 matriz(1)/filial(2), 4 nome_fantasia, 5 situacao (02 = ativa),
@@ -196,9 +196,71 @@ export function filtrosConsulta(q = {}) {
   return { busca, municipio, contato, area, lead, pagina };
 }
 
+/** Escritorio de arquitetura e parceiro (especificador), nao cliente final: tipo de parceiro pela area do CNPJ. */
+export const TIPO_PARCEIRO_DA_AREA = { arquitetura: "arquiteto", interiores: "designer_interiores", ambos: "arquiteto" };
+/** Quantos escritorios por vez no "Adicionar a campanha" (= limite diario de e-mails de prospeccao). */
+export const LIMITE_LOTE = 30;
+
 /**
- * Monta o registro "lead" do setor vendas (mesmo formato do POST /registros) a partir de um escritorio.
- * O lead do Comercial exige telefone: sem telefone na Receita, devolve erro explicando.
+ * Monta o registro "parceiro" prospectado do Comercial (mesmo formato do POST /registros) a partir de um escritorio.
+ * Cai na cadencia parceiro_prospeccao (cafe tecnico, caderno tecnico), nao na de lead de cliente final. O parceiro
+ * nao exige telefone: basta telefone OU e-mail da Receita. `hoje` = AAAA-MM-DD (fuso de Sao Paulo, quem chama passa).
+ */
+export function montarParceiro(e, hoje) {
+  const erros = [];
+  if (!e?.cnpj) erros.push("Escritório não encontrado.");
+  const telefone = (e?.telefones ?? [])[0] ?? null;
+  const email = normalizarEmail(e?.email);
+  if (e?.cnpj && !telefone && !email) erros.push("Este escritório não tem telefone nem e-mail na Receita. Ache o contato no site ou no Instagram do escritório e cadastre pela Prospecção ativa.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(hoje ?? ""))) erros.push("Data de hoje inválida.");
+  if (erros.length) return { erros };
+  const nome = nomeExibicao(e);
+  const cidade = e.municipio ? capitalizar(e.municipio) : null;
+  const dados = {
+    tipo_parceiro: TIPO_PARCEIRO_DA_AREA[e.area] ?? "arquiteto",
+    escritorio: nome.slice(0, 500),
+    contato: "a descobrir",
+    nivel: "C",
+    ultimo_contato: hoje,
+  };
+  if (telefone) dados.telefone = telefone;
+  if (email) dados.email = email;
+  return { erros: [], registro: { setor: "vendas", tipo: "parceiro", titulo: `${nome}${cidade ? ` · ${cidade}` : ""} (prospecção)`.slice(0, 200), estado: "prospectado", responsavel: "gestor_parceiros", dados } };
+}
+
+/**
+ * "Adicionar a campanha" em lote: quais escritorios viram parceiro e quais ficam de fora (e por que), sem duplicar.
+ *   escritorios: linhas de escritorios_cnpj; bloqueados: Set de e-mails/telefones (so digitos) da lista de bloqueio;
+ *   restante: quantos ainda cabem hoje (limite diario); jaConvertidos: ignora lead_registro_id (robo de teste).
+ * -> { criar: [{ cnpj, registro }], pulados: [{ cnpj, nome, motivo }] }
+ */
+export function planejarLote(escritorios, { hoje, bloqueados = new Set(), restante = LIMITE_LOTE, ignorarConvertidos = false } = {}) {
+  const criar = [], pulados = [];
+  const vistos = new Set(), emails = new Set();
+  let cabe = Math.max(0, Math.min(LIMITE_LOTE, Math.trunc(Number(restante)) || 0));
+  for (const e of escritorios ?? []) {
+    const cnpj = String(e?.cnpj ?? "");
+    const nome = e ? nomeExibicao(e) : cnpj;
+    if (!/^\d{14}$/.test(cnpj) || vistos.has(cnpj)) continue;
+    vistos.add(cnpj);
+    if (e.lead_registro_id && !ignorarConvertidos) { pulados.push({ cnpj, nome, motivo: "já virou parceiro ou lead" }); continue; }
+    const email = normalizarEmail(e.email);
+    const tels = (e.telefones ?? []).map(digitos);
+    if ((email && bloqueados.has(email)) || tels.some((t) => bloqueados.has(t) || bloqueados.has(`55${t}`))) { pulados.push({ cnpj, nome, motivo: "está na lista de bloqueio (pediu para não receber mensagens)" }); continue; }
+    if (email && emails.has(email)) { pulados.push({ cnpj, nome, motivo: "mesmo e-mail de outro escritório da seleção" }); continue; }
+    const { erros, registro } = montarParceiro(e, hoje);
+    if (erros.length) { pulados.push({ cnpj, nome, motivo: erros.join(" ") }); continue; }
+    if (cabe <= 0) { pulados.push({ cnpj, nome, motivo: "passou do limite do dia (prospecção 1:1, sem disparo em massa): fica para amanhã" }); continue; }
+    if (email) emails.add(email);
+    criar.push({ cnpj, registro });
+    cabe -= 1;
+  }
+  return { criar, pulados };
+}
+
+/**
+ * (Antigo "Virar lead", mantido para consulta.) Monta o registro "lead" do setor vendas a partir de um escritorio.
+ * A rota usa montarParceiro: escritorio de arquitetura e parceiro, nao cliente final.
  */
 export function montarLead(e) {
   const erros = [];

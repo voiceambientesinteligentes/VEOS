@@ -388,7 +388,9 @@ export async function telaIntegracoes(root, eu) {
   const retorno = new URLSearchParams(location.hash.split("?")[1] ?? "").get("zoho");
   if (retorno) history.replaceState(null, "", "#/integracoes");
   const conteudo = h("div", { class: "stack" });
-  root.append(painelBrevo(eu), painelGmail(eu), painelPesquisa(eu), conteudo, painelMcpRemoto(eu), painelEntrevista(eu));
+  // MCP remoto e Entrevista: as rotas sao so da direcao (os outros perfis receberiam 403)
+  const soDirecao = eu?.papel === "direcao";
+  root.append(...[painelBrevo(eu), painelGmail(eu), painelPesquisa(eu), conteudo, soDirecao ? painelMcpRemoto(eu) : null, soDirecao ? painelEntrevista(eu) : null].filter(Boolean));
 
   async function desenhar(aviso) {
     const st = await api.zohoStatus();

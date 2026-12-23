@@ -48,6 +48,7 @@ import { telaEntrevista } from "./ui/views/entrevista.js";
 import { telaGestao } from "./ui/views/gestao.js";
 import { telaTour } from "./ui/views/tour.js";
 import { telaCadastros } from "./ui/views/cadastros.js";
+import { telaAgenda } from "./ui/views/agenda.js";
 import { formCodigoMfa, telaConta, telaUsuarios } from "./ui/views/usuarios.js";
 import { CATALOGO } from "./data/catalogo.js";
 import { abaDaRota, itensDeBusca, menuDoPerfil, NOVOS, secaoDaRota } from "./data/navegacao.js";
@@ -136,7 +137,7 @@ const TELAS = {
   "#/clientes": { fn: (root) => telaClientes(root), titulo: ["Clientes", "Cadastro de clientes da VOICE: contato, obra, origem e tudo o que foi orçado"] },
   "#/orcamentos": { fn: (root) => telaOrcamentos(root, consulta().get("aba") === "zoho" ? "zoho" : "veos"), titulo: ["Orçamentos", "Do rascunho ao pedido: PDF, envio, aceite e versões"] },
   "#/orcamentos/novo": { fn: (root) => telaNovoOrcamento(root, { clienteId: consulta().get("cliente"), zohoId: consulta().get("zoho"), editarId: consulta().get("editar") }), titulo: ["Novo orçamento", "Cliente, ambientes, produtos do catálogo e mão de obra · margem e alçada ao vivo"] },
-  "#/contato": { fn: (root) => telaContatoRapido(root), titulo: ["Contato rápido", "Quem chegou vira lead em 30 segundos; a cadência cuida do primeiro contato"] },
+  "#/contato": { fn: (root) => telaContatoRapido(root, eu), titulo: ["Contato rápido", "Quem chegou vira lead em 30 segundos; a cadência cuida do primeiro contato"] },
   "#/prospeccao": { fn: (root) => telaProspeccao(root), titulo: ["Prospecção", "Arquitetos, designers, construtoras e lojas: onde achar, como abordar e o registro do alvo"] },
   "#/modelos": { fn: (root) => telaModelos(root), titulo: ["Modelos de e-mail", "Chamadas prontas para arquitetos: cada uma responde a uma dúvida e convida para uma reunião"] },
   "#/whatsapp": { fn: (root) => telaModelosWhatsapp(root), titulo: ["Modelos de WhatsApp", "Mensagens curtas para arquitetos, prontas para abrir no WhatsApp"] },
@@ -146,6 +147,7 @@ const TELAS = {
   "#/ia": { fn: (root, signal) => renderIA(root, signal, eu), titulo: ["IA VEOS", "Converse com os diretores por voz ou texto"] },
   "#/orbita": { fn: telaOrbita, titulo: ["Órbita", "Os setores em órbita do VEOS"] },
   "#/visao": { fn: (root) => (["direcao", "financas"].includes(eu.papel) ? telaPainel(root) : telaVisao(root)), titulo: ["Visão geral", "Painel executivo: vendas, faturamento, caixa, funil e alertas"] },
+  "#/agenda": { fn: (root) => telaAgenda(root, eu), titulo: ["Agenda", "Compromissos da agenda do Google: hoje e a semana"] },
   "#/tour": { fn: (root) => telaTour(root, eu), titulo: ["Tour guiado", "Preencha, passo a passo, o que o VEOS precisa para funcionar. A empresa começa zerada."] },
   "#/cadastros": { fn: (root) => telaCadastros(root, eu), titulo: ["Cadastros internos", "Pessoas, treinamentos, equipamentos, contratos e outros registros da empresa. Tudo começa vazio: use + Adicionar."] },
   "#/gestao": { fn: (root) => telaGestao(root, eu, consulta().get("aba") ?? "caixa"), titulo: ["Gestão interna", "Demandas, atas, metas da semana e exceções: o trabalho interno das nove diretorias"] },

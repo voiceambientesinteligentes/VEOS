@@ -4,7 +4,8 @@
 //                       e o rascunho da mensagem. Daqui vira cliente + orcamento.
 //   #/prospeccao        Prospeccao ativa: publico + cidade -> onde achar, como abordar, mensagem 1:1;
 //                       o alvo vira parceiro "prospectado" (cadencia de parceiro).
-//   #/prospeccao?aba=cnpj  Escritorios de arquitetura/interiores de SC pelos dados abertos do CNPJ (virar lead).
+//   #/prospeccao?aba=cnpj  Escritorios de arquitetura/interiores de SC pelos dados abertos do CNPJ (virar parceiro,
+//                       adicionar a campanha em lote, aprovacao do material da campanha pela direcao).
 //   #/conteudo          Calendario do Instagram: pautas com legenda, roteiro e hashtags; cada post
 //                       vira registro de conteudo no Marketing (ideia -> publicado).
 // O VEOS prepara; uma pessoa envia e publica.
@@ -31,7 +32,8 @@ const hoje = () => new Date().toISOString().slice(0, 10);
 const avisoCusto = (texto) => { const v = vazamentosDeCusto(texto); return v.length ? h("p", { class: "notice notice-warn", role: "alert" }, avisoVazamento(v)) : null; };
 
 // ---------------------------------------------------------------- contato rapido
-export async function telaContatoRapido(root) {
+export async function telaContatoRapido(root, eu = null) {
+  const recepcao = eu?.papel === "secretaria"; // a recepcao registra e passa adiante: sem orcar nem abrir o funil
   const inp = (id, attrs = {}) => h("input", { class: "input", id, type: "text", autocomplete: "off", ...attrs });
   const nome = inp("ct-nome", { placeholder: "Nome da pessoa" });
   const tel = inp("ct-tel", { inputmode: "tel", placeholder: "(47) 99999-9999" });
@@ -75,7 +77,8 @@ export async function telaContatoRapido(root) {
         } catch (e) { virarCliente.disabled = false; resultado.append(errorNotice(e.message)); }
       });
       resultado.append(h("p", { class: "notice notice-ok" }, `Contato registrado. ${r.cadencia?.toques_gerados ? `A tarefa "responder em até 1 hora"${r.cadencia.rascunhos ? " e o rascunho da primeira mensagem" : ""} já ${r.cadencia.rascunhos ? "estão" : "está"} no Radar${r.cadencia.rascunhos ? " e na Caixa de saída" : ""}.` : "Ele entrou no funil do Comercial (Leads) com a cadência de primeiro contato."}`),
-        h("div", { class: "row" }, virarCliente, h("a", { class: "btn btn-ghost", href: "#/mensagens" }, "Caixa de saída"), h("a", { class: "btn btn-ghost", href: "#/funil?aba=leads" }, "Ver no funil")));
+        recepcao ? h("p", { class: "field-hint" }, "O Comercial recebe o lead e a tarefa de retorno no Radar.")
+          : h("div", { class: "row" }, virarCliente, h("a", { class: "btn btn-ghost", href: "#/mensagens" }, "Caixa de saída"), h("a", { class: "btn btn-ghost", href: "#/funil?aba=leads" }, "Ver no funil")));
       form.reset();
       origem.value = dados.origem;
     } catch (e) { erro.append(errorNotice(e.message)); } finally { botao.disabled = false; }
@@ -182,6 +185,24 @@ async function guiaProspeccao(root) {
 }
 
 // ---------------------------------------------------------------- calendario do Instagram
+// Produtos com foto para as pautas de produto: pela VITRINE (nome e foto, sem custo; o perfil marketing tem acesso),
+// com algumas buscas por tipo de produto; sem vitrine, o catalogo completo (perfis que o veem). Falhou: aviso na tela.
+const BUSCAS_VITRINE = ["sensor", "fechadura", "interruptor", "teclado", "câmera", "som", "projetor", "roteador", "cortina", "tela"];
+async function produtosDoCalendario() {
+  const nomes = new Map();
+  if (typeof api.produtosVitrine === "function") {
+    const respostas = await Promise.allSettled(BUSCAS_VITRINE.map((b) => api.produtosVitrine(b)));
+    for (const r of respostas) if (r.status === "fulfilled") for (const p of r.value?.produtos ?? []) if (p.tem_foto && !nomes.has(p.codigo)) nomes.set(p.codigo, { nome: p.nome_no_email || p.nome });
+    if (nomes.size) return { produtos: [...nomes.values()].slice(0, 30), aviso: null };
+  }
+  try {
+    const produtos = ((await api.produtos({ situacao: "ativo" })).produtos ?? []).filter((p) => p.foto).slice(0, 30);
+    return { produtos, aviso: produtos.length ? null : "Nenhum produto ativo com foto no catálogo: o calendário sai sem as pautas de produto." };
+  } catch (e) {
+    return { produtos: [], aviso: `Não foi possível ler os produtos do catálogo (${e.message}). O calendário sai sem as pautas de produto.` };
+  }
+}
+
 export async function telaConteudo(root) {
   const inicio = h("input", { class: "input", id: "ig-inicio", type: "date", value: hoje() });
   const semanas = h("select", { class: "select", id: "ig-semanas" }, [2, 4, 8].map((n) => h("option", { value: n, selected: n === 4 }, `${n} semanas`)));
@@ -190,8 +211,7 @@ export async function telaConteudo(root) {
   const gerar = h("button", { class: "btn btn-primary", type: "button" }, "Gerar calendário");
   const saida = h("div", { class: "stack" });
   const existentes = h("div");
-  let produtos = [];
-  try { produtos = ((await api.produtos({ situacao: "ativo" })).produtos ?? []).filter((p) => p.foto).slice(0, 30); } catch { produtos = []; }
+  const { produtos, aviso: avisoProdutos } = await produtosDoCalendario();
   let deslocamento = 0;
   async function desenharExistentes() {
     try {
@@ -229,6 +249,7 @@ export async function telaConteudo(root) {
     panel({ title: "Calendário do Instagram", subtitle: "Pautas prontas por pilar, com legenda, roteiro de vídeo e hashtags. Revise, produza e publique; o VEOS não publica sozinho." },
       h("div", { class: "form-grid" }, field("ig-inicio", "A partir de", inicio), field("ig-semanas", "Período", semanas), field("ig-ritmo", "Ritmo", ritmo), field("ig-cidade", "Cidade (hashtag e textos)", cidade)),
       h("div", { class: "row" }, gerar),
+      avisoProdutos ? h("p", { class: "notice notice-warn", role: "status" }, avisoProdutos) : null,
       method("De onde vêm as pautas", "Seis pilares do Marketing da VOICE (registro Conteúdo): tecnologia invisível, conforto, segurança, parceria com arquitetura, bastidores e cases.", "Pautas de produto usam produtos reais do catálogo com foto.", "Cases só com autorização de imagem do cliente (LGPD e direito de imagem).")),
     saida,
     panel({ title: "Rotina do Instagram: quem faz o quê", subtitle: "PROPOSTA: entra na estrutura do Marketing quando a direção aprovar." },

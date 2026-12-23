@@ -545,7 +545,8 @@
           "id": "carga_horaria",
           "rotulo": "Carga horária (h)",
           "tipo": "numero",
-          "obrigatorio": false
+          "obrigatorio": false,
+          "min": 0
         },
         {
           "id": "data_realizacao",
@@ -624,7 +625,8 @@
           "id": "dias",
           "rotulo": "Dias",
           "tipo": "numero",
-          "obrigatorio": false
+          "obrigatorio": false,
+          "min": 0
         },
         {
           "id": "cobertura",

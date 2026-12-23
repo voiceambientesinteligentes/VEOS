@@ -379,6 +379,12 @@
           "obrigatorio": true
         },
         {
+          "id": "cliente_ref",
+          "rotulo": "Código do cliente (CLI-)",
+          "tipo": "texto",
+          "obrigatorio": false
+        },
+        {
           "id": "telefone",
           "rotulo": "Telefone / WhatsApp",
           "tipo": "telefone",
@@ -468,7 +474,8 @@
           "id": "horas_primeira_resposta",
           "rotulo": "Horas até a primeira resposta (desde a abertura)",
           "tipo": "numero",
-          "obrigatorio": false
+          "obrigatorio": false,
+          "min": 0
         },
         {
           "id": "causa_raiz",
@@ -552,6 +559,12 @@
           "obrigatorio": true
         },
         {
+          "id": "cliente_ref",
+          "rotulo": "Código do cliente (CLI-)",
+          "tipo": "texto",
+          "obrigatorio": false
+        },
+        {
           "id": "projeto_ref",
           "rotulo": "Projeto de origem",
           "tipo": "texto",
@@ -597,13 +610,15 @@
           "id": "preventivas_ano",
           "rotulo": "Preventivas por ano",
           "tipo": "numero",
-          "obrigatorio": false
+          "obrigatorio": false,
+          "min": 0
         },
         {
           "id": "sla_resposta_horas",
           "rotulo": "SLA de resposta P1 (horas)",
           "tipo": "numero",
-          "obrigatorio": false
+          "obrigatorio": false,
+          "min": 0
         },
         {
           "id": "data_oferta_continuidade",
@@ -648,6 +663,12 @@
           "rotulo": "Cliente",
           "tipo": "texto",
           "obrigatorio": true
+        },
+        {
+          "id": "cliente_ref",
+          "rotulo": "Código do cliente (CLI-)",
+          "tipo": "texto",
+          "obrigatorio": false
         },
         {
           "id": "contrato_ref",
@@ -731,6 +752,12 @@
           "obrigatorio": true
         },
         {
+          "id": "cliente_ref",
+          "rotulo": "Código do cliente (CLI-)",
+          "tipo": "texto",
+          "obrigatorio": false
+        },
+        {
           "id": "momento",
           "rotulo": "Momento",
           "tipo": "opcao",
@@ -745,7 +772,9 @@
           "id": "nota_nps",
           "rotulo": "Nota (0 a 10)",
           "tipo": "numero",
-          "obrigatorio": false
+          "obrigatorio": false,
+          "min": 0,
+          "max": 10
         },
         {
           "id": "classificacao",
@@ -811,7 +840,26 @@
           ],
           "obrigatorio": false
         }
-      ]
+      ],
+      "derivados": {
+        "classificacao": {
+          "de": "nota_nps",
+          "faixas": [
+            {
+              "ate": 6,
+              "valor": "detrator"
+            },
+            {
+              "ate": 8,
+              "valor": "neutro"
+            },
+            {
+              "ate": 10,
+              "valor": "promotor"
+            }
+          ]
+        }
+      }
     }
   ],
   "rotinas": [
@@ -997,6 +1045,10 @@
               "aberto",
               "triagem"
             ]
+          },
+          {
+            "campo": "data_primeira_resposta",
+            "vazio": true
           }
         ],
         "antecedencia_dias": 0
@@ -1033,7 +1085,9 @@
           {
             "campo": "estado",
             "nao_em": [
-              "resolvido"
+              "resolvido",
+              "fechado",
+              "cancelado"
             ]
           }
         ],

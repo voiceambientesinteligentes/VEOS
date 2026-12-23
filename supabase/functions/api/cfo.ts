@@ -68,7 +68,8 @@ export async function rotearCfo(req: Request, partes: string[], eu: Membro) {
   }
   if (a === "orcamentos" && !post && new URL(req.url).searchParams.get("resumo") === "1") {
     // leve: so o faturamento de 12 meses (montador de orcamento e telas que so precisam das aliquotas)
-    return { rbt12: await rbt12(), fonte: "Espelho do Zoho Books no VEOS (faturamento dos últimos 12 meses)" };
+    const rb = await rbt12();
+    return { rbt12: rb, fonte: rb.fonte };
   }
   if (a === "orcamentos" && !post) {
     const [estimativas, itens, faturamento] = await Promise.all([
@@ -87,7 +88,7 @@ export async function rotearCfo(req: Request, partes: string[], eu: Membro) {
       }),
     })).sort((x: { data: string }, y: { data: string }) => String(y.data).localeCompare(String(x.data)));
     await registrarAcesso(eu.user_id, "cfo:diagnostico:orcamentos");
-    return { orcamentos, rbt12: faturamento, fonte: "Espelho do Zoho Books no VEOS (orçamentos e cadastro de itens)" };
+    return { orcamentos, rbt12: faturamento, fonte: `${faturamento?.fonte ?? "Faturamento de 12 meses"}; itens e orçamentos antigos do espelho do Zoho Books` };
   }
   if (a === "cambio" && !post) return await serieDolar(new URL(req.url).searchParams.get("desde"));
   if (a === "painel" && !post) return await painelDono();

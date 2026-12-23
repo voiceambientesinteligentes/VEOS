@@ -1,10 +1,12 @@
-// SISTEMA na funcao "api" (direcao; a saude tambem para tecnologia).
+// SISTEMA na funcao "api" (direcao; a saude tambem para tecnologia; leitura de membros e acessos tambem para tecnologia e
+// pessoas; exportacao dos conjuntos do contador tambem para financas).
 //   GET  /sistema/saude          retrato (banco, arquivos, Zoho, agendamentos, HTTP, varreduras) + alertas SIS_*
-//   GET  /sistema/membros        membros, ultimo acesso, MFA, autoridades e historico
+//                                (modulo do Zoho fora da sincronizacao ativa vem com ativo=false: "desligado (historico)")
+//   GET  /sistema/membros        membros, ultimo acesso, MFA, autoridades e historico (so leitura para tecnologia e pessoas)
 //   POST /sistema/membros        convidar {email, nome, papel}: cria o login (sem enviar e-mail) + membro
 //   POST /sistema/membros/:id    {acao: papel|desativar|reativar|exigir_mfa|dispensar_mfa, papel?, motivo?}
 //   GET  /sistema/acessos?usuario=&recurso=   LGPD: quem acessou dados pessoais (ultimos 300)
-//   GET  /sistema/exportar/:conjunto   linhas planas para CSV (pedidos, itens, parcelas, NF, estoque, Biblioteca)
+//   GET  /sistema/exportar/:conjunto   linhas planas para CSV (pedidos, itens, parcelas, NF, estoque, extrato, Biblioteca); financas: EXPORTA_FINANCAS
 // As regras ficam no banco (sistema_saude, membro_gerir); aqui: identidade, Auth admin e validacao.
 import { HttpError, lerCorpo, type Membro, registrarAcesso, servico, SERVICE, URL_BASE } from "../_shared/banco.ts";
 import { CATALOGO } from "../_shared/setores/catalogo.ts";
@@ -12,6 +14,8 @@ import { cargosDoSetor } from "../_shared/dominio/agenda.js";
 import { vigiarAgenda } from "../_shared/agenda_vigia.ts";
 import { planoMesclagem } from "../_shared/dominio/catalogo_unico.js";
 import { itensPorChave } from "../_shared/itens_catalogo.ts";
+import { MODULOS_DO_ESPELHO } from "../_shared/zoho_sync.ts";
+import { filtroAutor } from "../_shared/teste.ts";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const CHAVE_RE = /^[A-Za-z0-9-]{16,64}$/;
@@ -36,16 +40,18 @@ async function usuariosAuth(): Promise<UsuarioAuth[]> {
 }
 // Conjuntos exportaveis (a tela gera o CSV). Ate LIMITE linhas por conjunto, mais recentes primeiro.
 const LIMITE = 10000;
-const CONJUNTOS: Record<string, { nome: string; caminho: string }> = {
-  pedidos: { nome: "Pedidos", caminho: "pedidos?select=*&order=criado_em.desc" },
+// autor: coluna que separa os dados dos robos de teste (quem usa o VEOS de verdade nao exporta o que um robo gravou).
+const CONJUNTOS: Record<string, { nome: string; caminho: string; autor?: string }> = {
+  pedidos: { nome: "Pedidos", caminho: "pedidos?select=*&order=criado_em.desc", autor: "criado_por" },
   pedido_itens: { nome: "Itens dos pedidos", caminho: "pedido_itens?select=pedido:pedidos(numero,cliente_nome),*&order=pedido_id,ordem" },
-  parcelas: { nome: "Parcelas", caminho: "parcelas?select=pedido:pedidos(numero,cliente_nome),*&order=vencimento.desc" },
-  notas_fiscais: { nome: "Notas fiscais", caminho: "notas_fiscais?select=pedido:pedidos(numero,cliente_nome),*&order=emitida_em.desc" },
+  parcelas: { nome: "Parcelas", caminho: "parcelas?select=pedido:pedidos!inner(numero,cliente_nome),*&order=vencimento.desc", autor: "pedido.criado_por" },
+  notas_fiscais: { nome: "Notas fiscais", caminho: "notas_fiscais?select=pedido:pedidos!inner(numero,cliente_nome),*&order=emitida_em.desc", autor: "pedido.criado_por" },
   estoque: { nome: "Estoque (saldos)", caminho: "estoque_saldos?select=*&order=item_id" },
   estoque_movimentos: { nome: "Movimentos de estoque", caminho: "estoque_movimentos?select=*&order=id.desc" },
-  compras: { nome: "Compras", caminho: "compras?select=*,pedido:pedidos(numero)&order=criado_em.desc" },
+  compras: { nome: "Compras", caminho: "compras?select=*,pedido:pedidos(numero)&order=criado_em.desc", autor: "criado_por" },
   compra_itens: { nome: "Itens das compras", caminho: "compra_itens?select=compra:compras(numero,fornecedor_nome),*&order=compra_id,ordem" },
-  contas_pagar: { nome: "Contas a pagar", caminho: "contas_pagar?select=compra:compras(numero),pedido:pedidos(numero),*&order=vencimento.desc" },
+  contas_pagar: { nome: "Contas a pagar", caminho: "contas_pagar?select=compra:compras(numero),pedido:pedidos(numero),*&order=vencimento.desc", autor: "criado_por" },
+  movimentos_bancarios: { nome: "Movimentos bancários (extrato)", caminho: "movimentos_bancarios?select=conta:contas_bancarias(nome),data,valor,descricao,documento,categoria,parcela_id,conta_pagar_id,observacao,classificado_por,classificado_em,criado_em&order=data.desc" },
   produtos: { nome: "Catálogo de produtos do VEOS", caminho: "produtos?select=codigo,nome,marca,modelo,unidade,tipo,categoria,situacao,custo_ultimo,custo_data,preco_venda,zoho_item_id,origem,descricao,observacao&situacao=neq.excluido&order=codigo" },
   zoho_produtos: { nome: "Produtos do Zoho (espelho)", caminho: "zoho_registros?produto=eq.books&modulo=eq.items&select=zoho_id,nome,excluido,sku:dados->>sku,unidade:dados->>unit,tipo:dados->>product_type,situacao:dados->>status,preco_venda:dados->>rate,custo:dados->>purchase_rate,marca:dados->>brand,descricao:dados->>description,modificado_em&order=nome" },
   zoho_orcamentos: { nome: "Orçamentos do Zoho (espelho)", caminho: "zoho_registros?produto=eq.books&modulo=eq.estimates&select=zoho_id,excluido,numero:dados->>estimate_number,data:dados->>date,validade:dados->>expiry_date,cliente:dados->>customer_name,situacao:dados->>status,subtotal:dados->>sub_total,desconto:dados->>discount_total,total:dados->>total,vendedor:dados->>salesperson_name,referencia:dados->>reference_number,modificado_em&order=dados->>date.desc" },
@@ -62,13 +68,35 @@ export function planificar(linha: Record<string, unknown>, prefixo = ""): Record
   return out;
 }
 
+// Financas exporta o que o contador pede (parcelas, contas a pagar, notas e movimentos); cada exportacao fica em acessos_dados_pessoais.
+export const EXPORTA_FINANCAS = ["parcelas", "contas_pagar", "notas_fiscais", "movimentos_bancarios"];
+// Tecnologia e pessoas leem membros e acessos (LGPD); convidar, mudar papel e desativar continuam so com a direcao.
+const LEITURA_EQUIPE = ["tecnologia", "pessoas"];
+
+/** O que o perfil pode fazer fora da direcao (true = liberado). */
+export function liberadoForaDaDirecao(papel: string, metodo: string, a?: string, b?: string): boolean {
+  if (metodo !== "GET") return false;
+  if (LEITURA_EQUIPE.includes(papel) && ((a === "membros" && !b) || a === "acessos")) return true;
+  if (papel === "financas" && a === "exportar" && (!b || EXPORTA_FINANCAS.includes(b))) return true;
+  return false;
+}
+
+/** Modulos do Zoho na Saude: fora da sincronizacao ativa = desligado (historico), mesmo que o ultimo estado gravado seja "ok". */
+export function marcarModulosAtivos<T extends { produto: string; modulo: string }>(modulos: T[], ativos: string[] = MODULOS_DO_ESPELHO): (T & { ativo: boolean })[] {
+  return (modulos ?? []).map((m) => ({ ...m, ativo: m.produto === "books" && ativos.includes(m.modulo) }));
+}
+
 const mfaVerificado = (u?: UsuarioAuth) => (u?.factors ?? []).some((f) => f.factor_type === "totp" && f.status === "verified");
 
 export async function rotearSistema(req: Request, partes: string[], eu: Membro) {
   const [, a, b] = partes;
   if (req.method === "GET" && a === "saude") {
     if (!["direcao", "tecnologia"].includes(eu.papel)) throw new HttpError(403, "somente direção e tecnologia");
-    return await rpc("sistema_saude", {});
+    const s = await rpc("sistema_saude", {});
+    // desde 21/12/2026 so items e estimates do Books sincronizam: os outros modulos sao historico (nao "Em dia" nem alerta de erro)
+    const modulos = marcarModulosAtivos(s?.zoho_modulos ?? []);
+    const desligados = new Set(modulos.filter((m) => !m.ativo).map((m) => `SIS_ZOHO_MODULO_ERRO:${m.produto}.${m.modulo}`));
+    return { ...s, zoho_modulos: modulos, zoho_ativos: MODULOS_DO_ESPELHO, alertas: (s?.alertas ?? []).filter((x: { chave?: string }) => !desligados.has(String(x.chave ?? ""))) };
   }
   if (req.method === "GET" && a === "agentes") {
     // diretores-agentes de IA: tokens por diretor (30 dias) e os ultimos pareceres que deram sozinhos
@@ -87,9 +115,9 @@ export async function rotearSistema(req: Request, partes: string[], eu: Membro) 
     for (const r of retornos) { const st = r.parecer?.setor_id ?? "?"; (retorno_por_setor[st] ??= {})[r.avaliacao] = (retorno_por_setor[st][r.avaliacao] ?? 0) + 1; }
     const eventos = { pendente: 0, processando: 0, feito: 0, falhou: 0 } as Record<string, number>;
     for (const e of fila) eventos[e.estado] = (eventos[e.estado] ?? 0) + 1;
-    return { uso, pareceres, eventos_7d: eventos, licoes, retorno_por_setor, controle };
+    return { uso, pareceres, eventos_7d: eventos, licoes, retorno_por_setor, controle, pode_gerir: eu.papel === "direcao" };
   }
-  if (eu.papel !== "direcao") throw new HttpError(403, "somente a direção");
+  if (eu.papel !== "direcao" && !liberadoForaDaDirecao(eu.papel, req.method, a, b)) throw new HttpError(403, "somente a direção");
   const post = req.method === "POST";
   const corpo = post ? ((await lerCorpo(req)) ?? {}) : {};
   if (post && !CHAVE_RE.test(req.headers.get("Idempotency-Key") ?? "")) throw new HttpError(400, "Idempotency-Key obrigatorio");
@@ -172,10 +200,10 @@ export async function rotearSistema(req: Request, partes: string[], eu: Membro) 
     };
   }
   if (a === "exportar" && !post) {
-    if (!b) return { conjuntos: Object.entries(CONJUNTOS).map(([id, c]) => ({ id, nome: c.nome })) };
+    if (!b) return { conjuntos: Object.entries(CONJUNTOS).filter(([id]) => eu.papel === "direcao" || EXPORTA_FINANCAS.includes(id)).map(([id, c]) => ({ id, nome: c.nome })) };
     const c = CONJUNTOS[b];
     if (!c) throw new HttpError(404, "conjunto inexistente");
-    let linhas: Record<string, unknown>[] = await servico(`/rest/v1/${c.caminho}&limit=${LIMITE + 1}`);
+    let linhas: Record<string, unknown>[] = await servico(`/rest/v1/${c.caminho}${c.autor ? await filtroAutor(eu, c.autor) : ""}&limit=${LIMITE + 1}`);
     if (b === "zoho_orcamento_itens") {
       // uma linha por item de cada orcamento do espelho (para guardar fora do Zoho antes de qualquer desligamento)
       linhas = linhas.flatMap((o) => (Array.isArray(o.itens) ? o.itens as Record<string, unknown>[] : []).map((i, n) => ({
@@ -222,6 +250,7 @@ export async function rotearSistema(req: Request, partes: string[], eu: Membro) 
       }),
       historico: historico.map((h: { user_id: string; por: string }) => ({ ...h, nome: nome.get(h.user_id) ?? "—", por_nome: nome.get(h.por) ?? "—" })),
       eu: eu.user_id,
+      pode_gerir: eu.papel === "direcao", // tecnologia e pessoas: so leitura
     };
   }
   if (a === "membros" && !b && post) {

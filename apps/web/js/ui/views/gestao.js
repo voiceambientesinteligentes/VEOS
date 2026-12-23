@@ -2,7 +2,7 @@
 // Modulo TRANSVERSAL e INDEPENDENTE: so demandas internas (nao cria ordem de servico, atendimento nem processo financeiro/comercial).
 // Regras puras em domain/demandas.js (as mesmas do servidor). Funciona no celular e no computador (mesmas classes do restante do VEOS).
 import { api } from "../../data/api.js";
-import { DICA_EVIDENCIA, ESTADOS, PRIORIDADES, SIGLA_SETOR, TIPOS, TRANSICOES } from "../../domain/demandas.js";
+import { DICA_EVIDENCIA, ESTADOS, FINAIS, PRIORIDADES, SIGLA_SETOR, TIPOS, TRANSICOES } from "../../domain/demandas.js";
 import { formatDate, formatDateTime } from "../../domain/format.js";
 import { clear, errorNotice, h, panel, stamp, table } from "../dom.js";
 
@@ -47,7 +47,7 @@ export async function telaGestao(root, eu, abaInicial = "caixa") {
 // ---------------------------------------------------------------- Minha caixa (Hoje por perfil)
 async function caixa(corpo, eu, recarregar) {
   const { demandas, hoje } = await api.gestaoDemandas("visao=minhas");
-  const abertas = demandas.filter((d) => d.estado !== "encerrada");
+  const abertas = demandas.filter((d) => !FINAIS.includes(d.estado));
   const semana = new Date(Date.parse(`${hoje}T00:00:00Z`) + 7 * 864e5).toISOString().slice(0, 10);
   const grupos = [
     ["Vencidas", abertas.filter((d) => d.prazo && d.prazo < hoje)],
@@ -94,7 +94,7 @@ async function demandas(corpo, eu, recarregar) {
     const d = r.demanda;
     const proximos = (TRANSICOES[d.estado] ?? []).map((e) => [e, ESTADOS[e]]);
     const para = select(proximos, proximos[0]?.[0]);
-    const nota = input({ placeholder: "Nota (opcional; obrigatória para reabrir)" });
+    const nota = input({ placeholder: "Nota (obrigatória para reabrir ou cancelar: diga o motivo)" });
     const evid = input({ placeholder: `Evidência para encerrar: ${DICA_EVIDENCIA[d.tipo]}` });
     const motivo = input({ placeholder: "Se bloquear: o que impede e quem desbloqueia" });
     const resp = select(membros.map((m) => [m.user_id, `${m.nome} (${SETORES[m.papel] ?? m.papel})`]), d.responsavel);

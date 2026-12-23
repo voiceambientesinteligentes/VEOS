@@ -25,7 +25,7 @@ export function diagnosticoParams(p, sim) {
   const base = { v: p.v ?? 0, custoHora: p.hora?.custoHora ?? null };
   if (p.tProduto !== null && p.tServico !== null) return { params: { ...base, tProduto: p.tProduto, tServico: p.tServico }, simulado: false, adotada: false, rotulo: "INFORMADA", texto: null };
   if (sim) {
-    const aliq = `Simples Anexo I ${String(sim.produto).replace(".", ",")}% (produto) e Anexo III ${String(sim.servico).replace(".", ",")}% (serviço), faixa pelo faturamento de 12 meses no Zoho`;
+    const aliq = `Simples Anexo I ${String(sim.produto).replace(".", ",")}% (produto) e Anexo III ${String(sim.servico).replace(".", ",")}% (serviço), faixa pelo faturamento de 12 meses (Zoho até 23/12 + vendas do VEOS, ou o informado pelo contador)`;
     return {
       params: { ...base, tProduto: p.tProduto ?? sim.produto, tServico: p.tServico ?? sim.servico },
       simulado: true, adotada: Boolean(p.simulacaoAdotada), rotulo: p.simulacaoAdotada ? "ADOTADA" : "SIMULAÇÃO",

@@ -14,6 +14,7 @@ import { CATALOGO } from "../_shared/setores/catalogo.ts";
 import {
   classificarDemanda, ESTADOS, mencoesDe, montarResumoDiario, PRIORIDADES, situacaoDaMeta, tendencia, TIPOS, validarTransicao, visivelPara,
 } from "../_shared/dominio/demandas.js";
+import { ehTeste, filtroAutor, idsTeste } from "../_shared/teste.ts";
 
 const CHAVE_RE = /^[A-Za-z0-9-]{16,64}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -22,9 +23,15 @@ const setorValido = (id: string) => (CATALOGO as { id: string }[]).some((s) => s
 const hojeSP = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
 const DATA_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-async function nomes() {
-  const ms: { user_id: string; nome: string; papel: string }[] = await servico("/rest/v1/membros?select=user_id,nome,papel&ativo=is.true");
+// Membros ativos do mesmo "mundo": quem usa de verdade nao ve (nem atribui a) os robos de teste; o robo so ve robos.
+async function nomes(eu: Membro) {
+  const ms: { user_id: string; nome: string; papel: string }[] = await servico(`/rest/v1/membros?select=user_id,nome,papel&ativo=is.true${await filtroAutor(eu, "user_id")}`);
   return new Map(ms.map((m) => [m.user_id, m]));
+}
+/** A demanda (ou ata) e do mesmo mundo de quem pede (real x robo de teste)? */
+async function mesmoMundo(eu: Membro, autor: string | null | undefined) {
+  if (!autor || autor === eu.user_id) return true;
+  return (await idsTeste()).includes(autor) === ehTeste(eu);
 }
 
 export async function rotearGestao(req: Request, partes: string[], eu: Membro) {
@@ -48,8 +55,8 @@ export async function rotearGestao(req: Request, partes: string[], eu: Membro) {
     const busca = txt(q.get("q"), 80);
     if (busca) filtros.push(`titulo=ilike.*${encodeURIComponent(busca.replace(/[*,()]/g, " "))}*`);
     const [linhas, m] = await Promise.all([
-      servico(`/rest/v1/demandas?select=*&order=prazo.nullslast,criado_em.desc&limit=300${filtros.map((f) => `&${f}`).join("")}`),
-      nomes(),
+      servico(`/rest/v1/demandas?select=*&order=prazo.nullslast,criado_em.desc&limit=300${filtros.map((f) => `&${f}`).join("")}${await filtroAutor(eu, "solicitante")}`),
+      nomes(eu),
     ]);
     const hoje = hojeSP();
     return { membros: [...m.values()].map((x) => ({ user_id: x.user_id, nome: x.nome, papel: x.papel })), demandas: linhas.filter((d: any) => visivelPara(d, eu)).map((d: any) => ({ ...d, responsavel_nome: d.responsavel ? m.get(d.responsavel)?.nome ?? "—" : null, excecoes: classificarDemanda(d, hoje) })), hoje };
@@ -73,13 +80,13 @@ export async function rotearGestao(req: Request, partes: string[], eu: Membro) {
   }
   if (a === "demandas" && b && UUID_RE.test(b)) {
     const [d] = await servico(`/rest/v1/demandas?id=eq.${b}&select=*`);
-    if (!d || !visivelPara(d, eu)) throw new HttpError(404, "demanda inexistente");
+    if (!d || !visivelPara(d, eu) || !(await mesmoMundo(eu, d.solicitante))) throw new HttpError(404, "demanda inexistente");
     if (!c && !post) {
       const [hist, com, sub, m] = await Promise.all([
         servico(`/rest/v1/demandas_historico?demanda_id=eq.${b}&select=de_estado,para_estado,usuario,nota,em&order=id`),
         servico(`/rest/v1/demandas_comentarios?demanda_id=eq.${b}&select=id,autor,texto,mencoes,em&order=em`),
         servico(`/rest/v1/demandas?principal_id=eq.${b}&select=id,codigo,titulo,estado,prazo,responsavel`),
-        nomes(),
+        nomes(eu),
       ]);
       const nome = (u: string) => m.get(u)?.nome ?? "—";
       return { demanda: { ...d, responsavel_nome: d.responsavel ? nome(d.responsavel) : null, solicitante_nome: nome(d.solicitante), excecoes: classificarDemanda(d, hojeSP()) },
@@ -93,7 +100,7 @@ export async function rotearGestao(req: Request, partes: string[], eu: Membro) {
       if (!v.ok) throw new HttpError(400, v.erro);
       const patch: Record<string, unknown> = { estado: para, atualizado_em: new Date().toISOString() };
       if (para === "atribuida") {
-        const m = await nomes();
+        const m = await nomes(eu);
         const alvo = m.get(String(corpo.responsavel));
         if (!alvo) throw new HttpError(400, "o responsável precisa ser um membro ativo do VEOS");
         patch.responsavel = alvo.user_id;
@@ -101,6 +108,7 @@ export async function rotearGestao(req: Request, partes: string[], eu: Membro) {
       if (para === "bloqueada") patch.bloqueio_motivo = txt(corpo.bloqueio_motivo, 500);
       if (para === "andamento" || para === "revisao") patch.bloqueio_motivo = null;
       if (para === "encerrada") { patch.evidencia = txt(corpo.evidencia, 1500); patch.encerrado_em = new Date().toISOString(); }
+      if (para === "cancelada") patch.encerrado_em = new Date().toISOString();
       if (para === "reaberta") { patch.encerrado_em = null; patch.evidencia = null; }
       await servico(`/rest/v1/demandas?id=eq.${b}&estado=eq.${d.estado}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify(patch) });
       await servico("/rest/v1/demandas_historico", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ demanda_id: b, de_estado: d.estado, para_estado: para, usuario: eu.user_id, nota: txt(corpo.nota ?? corpo.bloqueio_motivo ?? corpo.evidencia, 800) }) });
@@ -116,7 +124,7 @@ export async function rotearGestao(req: Request, partes: string[], eu: Membro) {
 
   // ------------------------------------------------------------ atas
   if (a === "atas" && !b && !post) {
-    const atas = await servico("/rest/v1/atas?select=*,acoes:ata_acoes(id,tipo,texto,setor_id,prazo,demanda_id)&order=reuniao_em.desc&limit=100");
+    const atas = await servico(`/rest/v1/atas?select=*,acoes:ata_acoes(id,tipo,texto,setor_id,prazo,demanda_id)&order=reuniao_em.desc&limit=100${await filtroAutor(eu)}`);
     return { atas: atas.filter((x: any) => direcao || eu.papel === "secretaria" || (x.participantes ?? []).includes(eu.papel)) };
   }
   if (a === "atas" && !b && post) {
@@ -133,7 +141,7 @@ export async function rotearGestao(req: Request, partes: string[], eu: Membro) {
   if (a === "atas" && b && UUID_RE.test(b) && c === "revisar" && post) {
     if (!direcao) throw new HttpError(403, "somente a direção revisa uma ata");
     const [ata] = await servico(`/rest/v1/atas?id=eq.${b}&select=*,acoes:ata_acoes(*)`);
-    if (!ata) throw new HttpError(404, "ata inexistente");
+    if (!ata || !(await mesmoMundo(eu, ata.criado_por))) throw new HttpError(404, "ata inexistente");
     if (ata.estado === "revisada") return { ok: true, repetido: true, demandas_criadas: 0 };
     let criadas = 0;
     for (const x of ata.acoes ?? []) {
@@ -149,7 +157,7 @@ export async function rotearGestao(req: Request, partes: string[], eu: Membro) {
 
   // ------------------------------------------------------------ metas
   if (a === "metas" && !b && !post) {
-    const rs: any[] = await servico("/rest/v1/metas_revisoes?select=*&order=data_referencia.desc,em.desc&limit=1000");
+    const rs: any[] = await servico(`/rest/v1/metas_revisoes?select=*&order=data_referencia.desc,em.desc&limit=1000${await filtroAutor(eu, "registrado_por")}`);
     const hoje = hojeSP();
     const porMeta = new Map<string, any[]>();
     for (const r of rs) { if (!direcao && r.setor_id !== eu.papel) continue; (porMeta.get(r.meta_ref) ?? porMeta.set(r.meta_ref, []).get(r.meta_ref)!).push(r); }
@@ -176,9 +184,10 @@ export async function rotearGestao(req: Request, partes: string[], eu: Membro) {
     if (!direcao && eu.papel !== "secretaria") throw new HttpError(403, "somente direção e secretaria");
     const hoje = hojeSP();
     const desde24 = encodeURIComponent(new Date(Date.now() - 864e5).toISOString());
+    const [demF, metaF] = [await filtroAutor(eu, "solicitante"), await filtroAutor(eu, "registrado_por")];
     const [dem, metas, prop, sync, exec, par, ret, alertas]: any[] = await Promise.all([
-      servico("/rest/v1/demandas?estado=neq.encerrada&select=id,codigo,titulo,setor_id,estado,prazo,responsavel,criado_em,tipo&limit=1000"),
-      servico("/rest/v1/metas_revisoes?select=*&order=data_referencia.desc,em.desc&limit=1000"),
+      servico(`/rest/v1/demandas?estado=not.in.(encerrada,cancelada)&select=id,codigo,titulo,setor_id,estado,prazo,responsavel,criado_em,tipo&limit=1000${demF}`),
+      servico(`/rest/v1/metas_revisoes?select=*&order=data_referencia.desc,em.desc&limit=1000${metaF}`),
       servico("/rest/v1/biblioteca_registros?tipo=eq.proposta&estado=eq.em_consulta&select=codigo&limit=500").catch(() => null),
       servico("/rest/v1/zoho_sync?estado=eq.erro&select=modulo&limit=100").catch(() => null),
       servico(`/rest/v1/ia_execucoes?em=gte.${desde24}&select=ok&limit=2000`).catch(() => null),

@@ -217,7 +217,7 @@ export async function telaPrecosCfo(root) {
     const tp = ano === "2026" ? p.tProduto : p.tProduto2027;
     const ts = ano === "2026" ? p.tServico : p.tServico2027;
     if (tp !== null) { tIn.value = String(tp).replace(".", ","); origemT.textContent = "informado por você (contador)"; }
-    else if (ano === "2026" && sim) { tIn.value = String(sim.produto).replace(".", ","); origemT.textContent = `${p.simulacaoAdotada ? "ADOTADA por você" : "SIMULAÇÃO"}: Simples Anexo I, faixa ${sim.faixaI}, faturamento estimado pelo Zoho ${brl(sim.rbt12)} · confirmar com o contador`; }
+    else if (ano === "2026" && sim) { tIn.value = String(sim.produto).replace(".", ","); origemT.textContent = `${p.simulacaoAdotada ? "ADOTADA por você" : "SIMULAÇÃO"}: Simples Anexo I, faixa ${sim.faixaI}, faturamento de 12 meses ${orc.rbt12?.origem === "informado" ? "informado pelo contador" : "das vendas fechadas (Zoho até 23/12 + VEOS)"} ${brl(sim.rbt12)} · confirmar com o contador`; }
     else { tIn.value = ""; origemT.textContent = ano === "2027" ? "LACUNA: o contador precisa informar a alíquota de 2027 (com ICMS)" : "LACUNA: informe a alíquota"; }
     if (ts !== null) { tsIn.value = String(ts).replace(".", ","); origemTs.textContent = "informado por você (contador)"; }
     else if (ano === "2026" && sim) { tsIn.value = String(sim.servico).replace(".", ","); origemTs.textContent = `${p.simulacaoAdotada ? "ADOTADA por você" : "SIMULAÇÃO"}: Simples Anexo III (art. 18 §5º-B IX: instalação e manutenção), faixa ${sim.faixaIII} · BIB-0040 em consulta: pode ser Anexo IV`; }

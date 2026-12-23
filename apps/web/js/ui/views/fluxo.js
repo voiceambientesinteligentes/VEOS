@@ -275,8 +275,62 @@ export async function telaEstoque(root) {
       : h("p", { class: "result-empty" }, "Nenhum produto encontrado."));
   }
   busca.addEventListener("input", () => { clearTimeout(t); t = setTimeout(carregar, 300); });
-  root.append(panel({ title: "Estoque", subtitle: "Saldo próprio do VEOS: entradas e ajustes aqui; reservas e baixas vêm dos pedidos. (O Zoho não controlava estoque: tudo começa em zero.)", actions: busca }, corpo));
+  busca.placeholder = "Buscar por nome, marca, modelo ou código";
+  root.append(panel({ title: "Estoque", subtitle: "Saldo próprio do VEOS: entradas e ajustes aqui; reservas e baixas vêm dos pedidos. (O Zoho não controlava estoque: tudo começa em zero.)", actions: busca }, corpo), inventarioEmLote(carregar));
   await carregar();
+}
+
+/** Numero digitado no padrao brasileiro (1.234,56) ou com ponto (1234.56) -> "1234.56". */
+const numeroTexto = (v) => { const s = String(v ?? "").trim().replace(/R\$|\s/g, ""); return s.includes(",") ? s.replace(/\./g, "").replace(",", ".") : s; };
+
+/** Linhas coladas "codigo;quantidade;custo" (ponto e virgula ou tabulacao; cabecalho opcional). */
+function lerInventario(texto) {
+  const linhas = [], erros = [];
+  String(texto ?? "").split(/\r?\n/).forEach((bruta, i) => {
+    const l = bruta.trim();
+    if (!l || (i === 0 && /c[oó]digo/i.test(l))) return;
+    const [codigo, quantidade, custo] = l.split(/[;\t]/).map((x) => x.trim());
+    const q = numeroTexto(quantidade), c = numeroTexto(custo);
+    if (!codigo) return erros.push(`Linha ${i + 1}: falta o código.`);
+    if (!/^\d+(\.\d{1,3})?$/.test(q) || Number(q) <= 0) return erros.push(`Linha ${i + 1} (${codigo}): quantidade inválida.`);
+    if (c && !/^\d+(\.\d{1,2})?$/.test(c)) return erros.push(`Linha ${i + 1} (${codigo}): custo inválido.`);
+    linhas.push({ codigo, quantidade: q, custo: c || null });
+  });
+  return { linhas, erros };
+}
+
+/** Inventario inicial: colar linhas do estoque fisico; cada uma vira um ajuste com o motivo (so direcao e operacoes). */
+function inventarioEmLote(aoTerminar) {
+  const hoje = new Date();
+  const texto = h("textarea", { class: "input", id: "inv-linhas", rows: 6, placeholder: "PRD-0001;10;125,90\nPRD-0002;3;\n2345000000012345;1;980,00" });
+  const motivo = h("input", { class: "input", id: "inv-motivo", autocomplete: "off", value: `Inventário inicial ${String(hoje.getMonth() + 1).padStart(2, "0")}/${hoje.getFullYear()}` });
+  const saida = h("div", { role: "status", "aria-live": "polite" });
+  const b = botao("Lançar inventário", "primary");
+  let chave = null, enviado = "";
+  b.addEventListener("click", async () => {
+    clear(saida);
+    const { linhas, erros } = lerInventario(texto.value);
+    if (erros.length) return saida.append(h("ul", { class: "list-plain" }, erros.slice(0, 20).map((x) => h("li", { class: "field-error" }, x))));
+    if (!linhas.length) return saida.append(h("p", { class: "field-error" }, "Cole ao menos uma linha: código; quantidade; custo."));
+    if (!motivo.value.trim()) return saida.append(h("p", { class: "field-error" }, "Informe o motivo (ex.: Inventário inicial)."));
+    if (!confirm(`Lançar ${linhas.length} linha(s) de inventário como ajuste de estoque? Os ajustes ficam na trilha permanente.`)) return;
+    // mesma chave para o mesmo texto: clicar de novo depois de uma falha de rede nao duplica
+    const assinatura = `${motivo.value.trim()}|${texto.value.trim()}`;
+    if (assinatura !== enviado) { chave = crypto.randomUUID(); enviado = assinatura; }
+    b.disabled = true;
+    try {
+      const r = await api.fluxoEstoqueLote({ linhas, motivo: motivo.value.trim() }, chave);
+      saida.append(h("p", { class: "notice notice-ok" }, `Lançadas ${r.linhas} linha(s) em ${r.itens} item(ns) com o motivo "${r.motivo}".${r.reservas_completadas?.length ? ` Reservas completadas nos pedidos: ${r.reservas_completadas.join(", ")}.` : ""}`));
+      texto.value = ""; enviado = "";
+      await aoTerminar();
+    } catch (e) { saida.append(errorNotice(e.message)); } finally { b.disabled = false; }
+  });
+  return h("details", { class: "panel" },
+    h("summary", null, h("strong", null, "Inventário inicial em lote (direção e operações)")),
+    h("div", { class: "stack-s" },
+      h("p", { class: "field-hint" }, "Cole uma linha por produto: código do VEOS (PRD-…) ou id do item do Zoho; quantidade; custo unitário (opcional, entra no custo médio). Separe com ponto e vírgula ou cole direto da planilha."),
+      field("inv-linhas", "Linhas (código; quantidade; custo)", texto), field("inv-motivo", "Motivo", motivo),
+      h("div", { class: "row" }, b), saida));
 }
 
 export async function telaItemEstoque(root, id, eu) {

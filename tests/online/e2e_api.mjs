@@ -46,7 +46,7 @@ await fetch(`${URL_BASE}/rest/v1/membros?user_id=eq.${user.id}`, { method: "DELE
 assert.equal((await req("/functions/v1/api/me", { token })).status, 403); ok("usuario autenticado mas fora de membros -> 403");
 
 // 3. cadastra como membro TESTE
-const ins = await fetch(`${URL_BASE}/rest/v1/membros`, { method: "POST", headers: { ...admin, Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ user_id: user.id, nome: "Usuario TESTE automatizado", papel: "vendas" }) });
+const ins = await fetch(`${URL_BASE}/rest/v1/membros`, { method: "POST", headers: { ...admin, Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ user_id: user.id, nome: "Usuario TESTE automatizado", papel: "vendas", ativo: true }) });
 assert.ok(ins.ok, "inserir membro");
 
 const me = await req("/functions/v1/api/me", { token });
@@ -73,9 +73,10 @@ assert.equal(g2.dados.repetido, true); assert.equal(g2.dados.orcamento_id, g1.da
 assert.equal((await req("/functions/v1/api/orcamentos", { method: "POST", token, body: { entrada: orc } })).status, 400); ok("sem Idempotency-Key -> 400");
 assert.equal((await req("/functions/v1/api/orcamentos", { method: "POST", token, body: { entrada: { ...orc, ambiente: "PRODUCAO" } }, headers: { "Idempotency-Key": randomUUID() } })).status, 400); ok("PRODUCAO recusado -> 400");
 
-const lst = await req("/functions/v1/api/orcamentos", { token });
-const salvo = lst.dados.orcamentos.find((o) => o.id === g1.dados.orcamento_id);
-assert.ok(salvo); assert.equal(salvo.avisos.length, g1.dados.avisos.length); ok(`GET /api/orcamentos traz o registro com ${salvo.avisos.length} avisos gravados`);
+// a lista da vigia do CFO (margem e avisos) e so da direcao e do financeiro: o vendedor recebe 403
+assert.equal((await req("/functions/v1/api/orcamentos", { token })).status, 403); ok("GET /api/orcamentos recusado ao vendedor (so direcao e financas)");
+const [salvo] = await (await fetch(`${URL_BASE}/rest/v1/orcamentos?id=eq.${g1.dados.orcamento_id}&select=id,avisos(codigo)`, { headers: admin })).json();
+assert.ok(salvo); assert.equal(salvo.avisos.length, g1.dados.avisos.length); ok(`orcamento gravado com ${salvo.avisos.length} avisos`);
 
 // 5. protecoes
 assert.equal((await req("/functions/v1/api/me")).status, 401); ok("chave publica sem login -> 401");

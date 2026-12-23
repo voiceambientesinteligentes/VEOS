@@ -121,11 +121,13 @@ test("salvar orcamento no VEOS: nasce com os itens e versiona sem o Zoho (CSO-04
   const { paraOrcamentoVeos } = await import("../../apps/web/js/domain/precificacao.js");
   const base = { custos: [{ tipo: "servico", total: R(20000) }], impostos: { produto: pct(400n), servico: pct(600n) } };
   const r = negociacao({ tabela: R(120000), desconto: { modo: "pct", valor: 150n }, ...base });
-  const itens = [{ item_id: null, nome: "Instalação TESTE", tipo: "servico", quantidade: "1", preco_unit: "118200.00", custo_unit: "200.00" }];
+  const itens = [{ item_id: null, nome: "Instalação TESTE", tipo: "servico", quantidade: "1", preco_unit: "120000.00", custo_unit: "200.00" }];
   const ok = paraOrcamentoVeos(r, itens, { cliente: "Cliente TESTE", clienteZohoId: null, referencia: "EST-1", condicao: "30/70" });
   assert.equal(ok.cliente_nome, "Cliente TESTE");
   assert.equal(ok.valor_total, "118200.00");
-  assert.ok(ok.desconto); // 1,5% de desconto: nao e zero
+  assert.equal(ok.desconto, "1800.00"); // 1,5% de desconto = soma dos itens - total (o servidor confere)
+  // total acima da soma dos itens (linha sem preco): recusa antes de mandar ao servidor
+  assert.throws(() => paraOrcamentoVeos(r, [{ ...itens[0], preco_unit: "100000.00" }], { cliente: "Cliente TESTE" }), /acima da soma/);
   assert.equal(ok.resumo.alcada, r.alcada.nivel);
   assert.equal(ok.itens, itens);
   assert.equal(ok.substitui, null);

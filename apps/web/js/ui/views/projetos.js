@@ -104,7 +104,7 @@ export async function telaProjeto(root, id) {
   function desenharCaixa(av, destaque) {
     const r = av.resumo;
     clear(caixa).append(
-      panel({ title: `${dados.projeto.codigo} · ${dados.projeto.nome}`, subtitle: dados.projeto.cliente || "Cliente não informado", actions: h("div", { class: "row" }, situacao(av.situacao), testTag()) },
+      panel({ title: `${dados.projeto.codigo} · ${dados.projeto.nome}`, subtitle: dados.projeto.cliente || "Cliente não informado", actions: h("div", { class: "row" }, dados.projeto.status && dados.projeto.status !== "ativo" ? stamp(dados.projeto.status === "concluido" ? "Encerrado" : "Cancelado", "neutral") : null, situacao(av.situacao), testTag(), ...botoesSituacao()) },
         h("div", { class: "form-grid" },
           stat("Valor do Contrato", formatBRL(r.valor_contrato)),
           stat("Recebido efetivo", formatBRL(r.recebido_efetivo)),
@@ -119,11 +119,37 @@ export async function telaProjeto(root, id) {
               rows: r.fases.map((f) => [`${f.id} · ${f.nome}`, formatBRL(f.necessidade), formatBRL(f.coberto), formatBRL(f.deficit), stamp(f.situacao === "COBERTA" ? "Coberta" : "Descoberta", f.situacao === "COBERTA" ? "ok" : "warn")]) })
           : h("p", { class: "result-empty" }, "Cadastre as fases do projeto abaixo.")),
       panel({ title: "Lançamentos" },
-        table({ caption: "Recebimentos efetivos", head: ["Data", "Fase", "Valor", "Descrição"], align: ["", "", "r", ""],
-          rows: (dados.projeto.recebimentos || []).map((x) => [formatDate(x.data), faseDe(x.fase_id), formatBRL(x.valor), x.descricao || "—"]) }),
+        table({ caption: "Recebimentos efetivos", head: ["Data", "Fase", "Valor", "Descrição", ""], align: ["", "", "r", "", ""],
+          rows: (dados.projeto.recebimentos || []).map((x) => {
+            const est = Array.isArray(x.estorno) ? x.estorno[0] : x.estorno;
+            return [formatDate(x.data), faseDe(x.fase_id), est ? h("s", null, formatBRL(x.valor)) : formatBRL(x.valor), est ? `${x.descricao || "—"} · estornado: ${est.motivo}` : x.descricao || "—", est ? stamp("estornado", "neutral") : botaoEstorno(x)];
+          }) }),
         table({ caption: "Compromissos assumidos", head: ["Descrição", "Contraparte", "Valor", "Pago", "Vencimento"], align: ["", "", "r", "r", ""],
           rows: (dados.projeto.compromissos || []).map((x) => [x.descricao, x.contraparte || "—", formatBRL(x.valor), formatBRL(x.pago), x.vencimento ? formatDate(x.vencimento) : "—"]) })),
     );
+  }
+  // estorno de recebimento lancado errado (o original fica no historico, sai das somas) e situacao do projeto, sempre com motivo
+  const pedirMotivo = (pergunta) => { const r = prompt(pergunta); return r === null ? null : r.trim(); };
+  const aplicar = async (tipo, corpo) => {
+    try {
+      const r = await api.lancar(id, tipo, corpo);
+      dados = { projeto: r.projeto, avaliacao: r.avaliacao };
+      desenharCaixa(r.avaliacao, tipo === "estorno" ? "Recebimento estornado: saiu das somas." : "Situação do projeto atualizada.");
+      montarFormularios();
+    } catch (e) { caixa.prepend(errorNotice(e.message)); }
+  };
+  function botaoEstorno(x) {
+    const b = h("button", { class: "btn btn-ghost btn-mini", type: "button" }, "Estornar");
+    b.addEventListener("click", () => { const m = pedirMotivo(`Por que estornar o recebimento de ${formatBRL(x.valor)}? (obrigatório)`); if (m) aplicar("estorno", { recebimento_id: x.id, motivo: m }); });
+    return b;
+  }
+  function botoesSituacao() {
+    const opcoes = dados.projeto.status === "ativo" ? [["concluido", "Encerrar projeto"], ["cancelado", "Cancelar projeto"]] : [["ativo", "Reabrir projeto"]];
+    return opcoes.map(([para, rotulo]) => {
+      const b = h("button", { class: "btn btn-ghost", type: "button" }, rotulo);
+      b.addEventListener("click", () => { const m = pedirMotivo(`${rotulo}: qual o motivo? (obrigatório)`); if (m) aplicar("status", { status: para, motivo: m }); });
+      return b;
+    });
   }
   const faseDe = (faseId) => (dados.projeto.fases || []).find((f) => f.id === faseId)?.codigo ?? "não alocado";
   const opcoesFase = (id, vazio) => h("select", { class: "select", id }, h("option", { value: "" }, vazio), (dados.projeto.fases || []).map((f) => h("option", { value: f.codigo }, `${f.codigo} · ${f.nome}`)));

@@ -517,7 +517,9 @@
           "id": "desconto_pct",
           "rotulo": "Desconto concedido (%)",
           "tipo": "numero",
-          "obrigatorio": false
+          "obrigatorio": false,
+          "min": 0,
+          "max": 100
         },
         {
           "id": "exposicao_pct",
@@ -555,7 +557,18 @@
           "tipo": "texto_longo",
           "obrigatorio": false
         }
-      ]
+      ],
+      "decide": {
+        "estados": [
+          "aprovada",
+          "reprovada"
+        ],
+        "papeis": [
+          "direcao"
+        ],
+        "campo_autorizador": "autorizador",
+        "campo_data": "data_decisao"
+      }
     },
     {
       "tipo": "risco",
@@ -703,7 +716,9 @@
           "id": "progresso",
           "rotulo": "Progresso (%)",
           "tipo": "numero",
-          "obrigatorio": false
+          "obrigatorio": false,
+          "min": 0,
+          "max": 100
         },
         {
           "id": "dono",
@@ -1060,7 +1075,9 @@
           {
             "campo": "estado",
             "nao_em": [
-              "rascunho"
+              "rascunho",
+              "concluida",
+              "descartada"
             ]
           }
         ],

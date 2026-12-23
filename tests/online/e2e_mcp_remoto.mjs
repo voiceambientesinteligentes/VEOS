@@ -97,5 +97,7 @@ try {
   console.log("\n22 verificacoes OK");
 } finally {
   await api("POST", "mcp-remoto/revogar", {}).catch(() => {});
+  // a tarefa criada pelo teste nao fica aberta (nem a recusada, se por engano tivesse sido criada): cancela, nunca apaga
+  await fetch(`${URL_BASE}/rest/v1/tarefas?criado_por=eq.${user.id}&estado=eq.aberta&or=(titulo.like.Tarefa*TESTE*MCP*remoto*,titulo.eq.nao%20deve%20criar)`, { method: "PATCH", headers: { ...admin, Prefer: "return=minimal" }, body: JSON.stringify({ estado: "cancelada" }) }).catch(() => {});
   await membro("direcao", false);
 }

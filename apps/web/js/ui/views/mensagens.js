@@ -5,6 +5,7 @@
 import { api } from "../../data/api.js";
 import { CATALOGO } from "../../data/catalogo.js";
 import { escolherViaEmail, VIAS_EMAIL } from "../../domain/brevo.js";
+import { avisoRT, avisoVazamento, conferirMensagemExterna } from "../../domain/campanha.js";
 import { formatDateTime } from "../../domain/format.js";
 import { telefoneWhatsApp } from "../../domain/proposta.js";
 import { textoResumo } from "../../domain/notificacoes.js";
@@ -12,6 +13,16 @@ import { clear, errorNotice, field, h, method, panel, stamp } from "../dom.js";
 
 const NOMES = Object.fromEntries(CATALOGO.map((s) => [s.id, `${s.sigla} · ${s.nome}`]));
 const CANAL = { email: "E-mail", whatsapp: "WhatsApp" };
+const TIPOS_FORM = [["avulsa", "Avulsa"], ["prospeccao", "Prospecção / campanha"], ["proposta", "Proposta"], ["cobranca", "Cobrança"], ["pos_venda", "Pós-venda"], ["interna", "Interna (equipe da VOICE)"]];
+
+/** Rascunho que vai para fora com custo/margem (nao sai) ou RT/comissao (so a direcao envia): aviso no cartao. */
+function avisosDoRascunho(m) {
+  const t = conferirMensagemExterna({ tipo: m.tipo, destinatario: m.destinatario, textos: [m.assunto, m.corpo] });
+  return [
+    t.custo.length ? h("p", { class: "notice notice-warn" }, `${avisoVazamento(t.custo)} Para fora da VOICE, o VEOS não envia assim.`) : null,
+    t.rt.length ? h("p", { class: "notice notice-warn" }, avisoRT(t.rt)) : null,
+  ].filter(Boolean);
+}
 
 export function linkEnvio(m) {
   if (m.canal === "whatsapp") return `https://wa.me/${telefoneWhatsApp(m.destinatario)}?text=${encodeURIComponent(m.corpo)}`;
@@ -108,6 +119,7 @@ export async function telaMensagens(root) {
           ? h("p", { class: "field-hint" }, gmailOk ? "Sem resposta ainda (o VEOS confere no Gmail e cria a tarefa “Responder” quando chegar)." : "A resposta chega no seu Gmail. Conecte o Gmail em Integrações para o VEOS avisar e criar a tarefa “Responder”.")
           : null,
         m.erro_envio && m.estado === "rascunho" ? h("p", { class: "notice notice-warn" }, `Última tentativa de envio falhou: ${m.erro_envio}`) : null,
+        ...(m.estado === "rascunho" ? avisosDoRascunho(m) : []),
         h("pre", { class: "rascunho-corpo" }, m.corpo),
         m.canal === "email" && m.estado === "rascunho"
           ? h("p", { class: "field-hint" }, `Pela Brevo sai com o visual da VOICE: logotipo${Array.isArray(m.produtos) && m.produtos.length ? `, ${m.produtos.length === 1 ? "o produto" : `${m.produtos.length} produtos`} com foto (${m.produtos.map((p) => p.titulo || p.codigo).join(", ")})` : ""}, botão do WhatsApp e assinatura.`)
@@ -115,23 +127,28 @@ export async function telaMensagens(root) {
         acoes, saida);
     };
     const canal = h("select", { class: "select", id: "ms-canal" }, h("option", { value: "email" }, "E-mail"), h("option", { value: "whatsapp" }, "WhatsApp"));
+    // tipo da mensagem: a trava de custo/margem vale para tudo que sai da VOICE; prospeccao tem limite do dia e linha de "sair"
+    const tipo = h("select", { class: "select", id: "ms-tipo" }, TIPOS_FORM.map(([v, t]) => h("option", { value: v }, t)));
     const dest = h("input", { class: "input", id: "ms-dest", autocomplete: "off" }), assunto = h("input", { class: "input", id: "ms-assunto", autocomplete: "off" });
     const texto = h("textarea", { class: "input", id: "ms-corpo", rows: 4 });
     const setor = h("select", { class: "select", id: "ms-setor" }, h("option", { value: "" }, "—"), CATALOGO.map((s) => h("option", { value: s.id }, NOMES[s.id])));
     const erro = h("div", { role: "alert" });
     const criar = h("button", { class: "btn btn-primary", type: "submit" }, "Guardar rascunho");
     const form = h("form", { class: "stack-s", novalidate: true },
-      h("div", { class: "form-grid" }, field(canal.id, "Canal", canal), field(dest.id, "Para (e-mail ou telefone)", dest), field(assunto.id, "Assunto", assunto), field(setor.id, "Setor", setor)),
+      h("div", { class: "form-grid" }, field(canal.id, "Canal", canal), field(tipo.id, "Tipo", tipo), field(dest.id, "Para (e-mail ou telefone)", dest), field(assunto.id, "Assunto", assunto), field(setor.id, "Setor", setor)),
       field(texto.id, "Mensagem *", texto), h("div", { class: "row" }, criar), erro);
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       clear(erro);
       if (!texto.value.trim()) return erro.append(errorNotice("Escreva a mensagem."));
+      // mesma trava do servidor: custo/margem nao sai; RT/comissao so a direcao envia (aviso)
+      const trava = conferirMensagemExterna({ tipo: tipo.value, destinatario: dest.value.trim(), textos: [assunto.value, texto.value] });
+      if (trava.custo.length) return erro.append(errorNotice(avisoVazamento(trava.custo)));
       criar.disabled = true;
       try {
-        await api.mensagemCriar({ canal: canal.value, destinatario: dest.value, assunto: assunto.value, corpo: texto.value, setor_id: setor.value || null });
+        const r = await api.mensagemCriar({ canal: canal.value, tipo: tipo.value, destinatario: dest.value, assunto: assunto.value, corpo: texto.value, setor_id: setor.value || null });
         estado = "rascunho";
-        await desenhar("Rascunho guardado.");
+        await desenhar(["Rascunho guardado.", ...(r?.avisos ?? [])].join(" "));
       } catch (err) { erro.append(errorNotice(err.message)); criar.disabled = false; }
     });
     clear(conteudo).append(...[
@@ -141,6 +158,7 @@ export async function telaMensagens(root) {
       panel({ title: "Nova mensagem" }, form,
         method("Regras", "Nada sai sozinho: o e-mail só é enviado (pela Brevo ou pelo Gmail) quando uma pessoa confirma (botão, ou “confirmo” no chat da IA, ou o dono no ChatGPT/Claude). WhatsApp é sempre enviado pelo aplicativo.",
           "Quem pediu para não receber mensagens fica na lista de bloqueio e não recebe nada. Prospecção: até 30 por dia, 1:1, com a linha de “sair”, e no máximo uma apresentação por endereço a cada 30 dias.",
+          "Nada que vai para fora da VOICE fala de custo, margem, preço de compra ou “acima do custo”: o VEOS recusa ao guardar e ao enviar. RT, comissão e reserva técnica só a direção envia (a regra depende do advogado). Mensagem de campanha só sai depois que a direção aprova o material.",
           "Enviar ou marcar como enviada registra quem, quando e por onde; descartar exige motivo. A trilha não pode ser alterada.")),
     ].filter(Boolean));
   }

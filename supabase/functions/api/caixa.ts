@@ -31,17 +31,30 @@ function vigiarDepois() {
 const FINANCEIRO = ["direcao", "financas"];
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const DATA_RE = /^\d{4}-\d{2}-\d{2}$/;
-const MES_RE = /^\d{4}-\d{2}$/;
+const MES_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 const PLANO_RE = /^[1-9](\.[0-9]{1,2}){1,2}$/;
 const GRUPOS = ["receita", "deducao", "custo_variavel", "despesa_fixa", "retirada", "financeiro", "investimento", "transferencia", "nao_operacional"];
 const rpc = (fn: string, corpo: unknown) => servico(`/rest/v1/rpc/${fn}`, { method: "POST", body: JSON.stringify(corpo) });
 const txt = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
 const num = (v: unknown) => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : Math.round(Number(v) * 100) / 100);
+/** Data AAAA-MM-DD que existe no calendario (30/02 nao passa). */
+const dataReal = (v: string) => {
+  if (!DATA_RE.test(v)) return false;
+  const t = Date.parse(`${v}T12:00:00Z`);
+  return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === v;
+};
 const data = (v: unknown, nome: string) => {
   if (v === null || v === undefined || v === "") return null;
-  if (!DATA_RE.test(String(v))) throw new HttpError(400, `${nome}: data inválida`);
+  if (!dataReal(String(v))) throw new HttpError(400, `${nome}: data inválida`);
   return String(v);
 };
+/** Erros do banco em linguagem simples (duplicidade e data impossivel). */
+function traduzir(e: unknown): unknown {
+  const msg = e instanceof Error ? e.message : "";
+  if (/duplicate key|unique constraint|23505/i.test(msg)) return new HttpError(400, "já existe um registro igual (por exemplo, a mesma categoria ou o mesmo lançamento)");
+  if (/date\/time field value out of range|invalid input syntax for type date|22008/i.test(msg)) return new HttpError(400, "data inválida");
+  return e;
+}
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
 async function historico(alvo: string, acao: string, detalhe: unknown, usuario: string) {
@@ -49,6 +62,14 @@ async function historico(alvo: string, acao: string, detalhe: unknown, usuario: 
 }
 
 export async function rotearCaixa(req: Request, partes: string[], eu: Membro, corpo: Record<string, any>) {
+  try {
+    return await rotear(req, partes, eu, corpo);
+  } catch (e) {
+    throw traduzir(e);
+  }
+}
+
+async function rotear(req: Request, partes: string[], eu: Membro, corpo: Record<string, any>) {
   if (!FINANCEIRO.includes(eu.papel)) throw new HttpError(403, "caixa: só direção e financeiro");
   const [, a, b, c] = partes;
   const post = req.method === "POST";
@@ -105,8 +126,8 @@ export async function rotearCaixa(req: Request, partes: string[], eu: Membro, co
   if (a === "movimentos" && !post) {
     const f: string[] = [];
     if (UUID_RE.test(q.get("conta") ?? "")) f.push(`conta_id=eq.${q.get("conta")}`);
-    if (DATA_RE.test(q.get("de") ?? "")) f.push(`data=gte.${q.get("de")}`);
-    if (DATA_RE.test(q.get("ate") ?? "")) f.push(`data=lte.${q.get("ate")}`);
+    if (dataReal(q.get("de") ?? "")) f.push(`data=gte.${q.get("de")}`);
+    if (dataReal(q.get("ate") ?? "")) f.push(`data=lte.${q.get("ate")}`);
     const filtro = q.get("filtro");
     if (filtro === "sem_categoria") f.push("categoria=is.null");
     if (filtro === "pendentes") f.push("or=(categoria.is.null,and(parcela_id.is.null,conta_pagar_id.is.null,transferencia_de.is.null,categoria.in.(1.1,3.1,3.2,3.3)))");
@@ -193,11 +214,13 @@ export async function rotearCaixa(req: Request, partes: string[], eu: Membro, co
   // ---------------------------------------------------------------- dados dos calculos
   if (a === "semanas" && !post) return await dadosSemanas(Number(q.get("semanas")) || 13, ehTeste(eu));
   if (a === "fechamento" && !post) {
-    const mes = MES_RE.test(q.get("mes") ?? "") ? q.get("mes")! : hojeSP().slice(0, 7);
+    const pedido = q.get("mes");
+    if (pedido && !MES_RE.test(pedido)) throw new HttpError(400, "mês inválido (use AAAA-MM, com o mês de 01 a 12)");
+    const mes = pedido ?? hojeSP().slice(0, 7);
     await registrarAcesso(u, `caixa:fechamento ${mes}`);
-    return await dadosFechamento(mes);
+    return await dadosFechamento(mes, ehTeste(eu));
   }
-  if (a === "indicadores" && !post) return await dadosIndicadores();
+  if (a === "indicadores" && !post) return await dadosIndicadores(ehTeste(eu));
   throw new HttpError(404, "rota inexistente");
 }
 

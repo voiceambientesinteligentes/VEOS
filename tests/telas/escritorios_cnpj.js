@@ -1,5 +1,5 @@
-// Prospeccao > Escritorios pelo CNPJ (CSO-17): vazio ate a primeira rodada, lista com contagem e cidades, "Virar lead",
-// lead recusado sem telefone e a aba dentro de #/prospeccao. API simulada com dados TESTE (CNPJs inventados).
+// Prospeccao > Escritorios pelo CNPJ (CSO-17): vazio ate a primeira rodada, lista com contagem e cidades, "Virar parceiro",
+// recusado sem telefone nem e-mail e a aba dentro de #/prospeccao. API simulada com dados TESTE (CNPJs inventados).
 import { api } from "../js/data/api.js";
 import { telaEscritoriosCnpj } from "../js/ui/views/escritorios_cnpj.js";
 import { telaProspeccao } from "../js/ui/views/captacao.js";
@@ -12,7 +12,7 @@ const E = (n, o = {}) => ({
   logradouro: "AVENIDA BRASIL, 1000, SALA 1501 TORRE COMERCIAL", cep: "88330-000", telefones: ["(47) 3333-4444", "(47) 99999-8888"], email: `contato${n}@estudioteste-exemplo-muito-longo.com.br`,
   data_inicio: "2015-03-12", situacao: "ativa", porte: "micro", competencia: "2026-12", lead_registro_id: null, ...o,
 });
-const itens = [E(1), E(2, { email: null }), E(3, { telefones: [], municipio: "ITAJAI" }), E(4, { lead_registro_id: "44444444-4444-4444-4444-444444444444" })];
+const itens = [E(1), E(2, { email: null }), E(3, { telefones: [], municipio: "ITAJAI" }), E(4, { lead_registro_id: "44444444-4444-4444-4444-444444444444" }), E(5, { telefones: [], email: null })];
 const rodada = { competencia: "2026-12", regiao: { ufs: ["SC"], municipios: [] }, completa: true, encontrados: 1234, gravados: 1234, sairam: 3, concluida_em: "2026-12-15T09:00:00Z" };
 const pedidos = [];
 Object.assign(api, {
@@ -23,10 +23,12 @@ Object.assign(api, {
     return { total: 1234, itens, cidades: [{ municipio: "BALNEARIO CAMBORIU", total: 812 }, { municipio: "ITAJAI", total: 3 }], ultima_rodada: rodada, por_pagina: 30 };
   },
   escritorioVirarLead: async (cnpj) => {
-    if (!itens.find((x) => x.cnpj === cnpj)?.telefones.length) throw new Error("Este escritório não tem telefone na Receita, e o lead do Comercial exige telefone.");
+    const e = itens.find((x) => x.cnpj === cnpj);
+    if (!e?.telefones.length && !e?.email) throw new Error("Este escritório não tem telefone nem e-mail na Receita: não dá para fazer contato.");
     return { cnpj, registro_id: "55555555-5555-5555-5555-555555555555", repetido: false };
   },
   setor: async () => ({ registros: [], tarefas: [], alertas: [] }),
+  me: async () => ({ papel: "vendas", nome: "TESTE" }),
 });
 
 rodar(async (v) => {
@@ -46,19 +48,19 @@ rodar(async (v) => {
   await telaEscritoriosCnpj(v);
   if (caso === "vazio") {
     exigir("Escritórios pelo CNPJ", "A lista chega na primeira rodada mensal", "Não precisa fazer nada agora");
-    if (botoes("Virar lead").length) throw new Error("vazio não deveria ter botão");
+    if (botoes("Virar parceiro").length) throw new Error("vazio não deveria ter botão");
   } else if (caso === "lista") {
     exigir("1.234 escritórios encontrados", "dados da Receita de 12/2026", "Atelie Teste", "Balneario Camboriu (812)", "(47) 3333-4444", "sem e-mail", "Sem telefone na Receita",
-      "CNPJ 12.345.671/0001-90", "Já é lead", "Página 1 de 42", "Próxima", "Design de interiores", "De onde vêm esses dados");
+      "CNPJ 12.345.671/0001-90", "Já é parceiro", "Página 1 de 42", "Próxima", "Design de interiores", "De onde vêm esses dados");
     if (pedidos[0].lead !== "sem") throw new Error("padrão deveria ser só quem ainda não é lead");
   } else if (caso === "lead") {
-    botoes("Virar lead")[0].click();
+    botoes("Virar parceiro")[0].click();
     await esperar(80);
-    exigir("Lead criado no Comercial", "Ver no funil");
+    exigir("Parceiro prospectado criado no Comercial", "Ver parceiros");
   } else if (caso === "sem-telefone") {
-    botoes("Virar lead")[2].click();
+    botoes("Virar parceiro")[3].click();
     await esperar(80);
-    exigir("exige telefone");
+    exigir("nem e-mail");
   } else if (caso === "filtro-vazio") {
     const sel = v.querySelector("#ec-cidade");
     sel.value = "ITAJAI";

@@ -25,6 +25,7 @@ export async function telaUsuarios(root) {
 
   async function desenhar(aviso) {
     const d = await api.sistemaMembros();
+    const gere = d.pode_gerir !== false; // tecnologia e pessoas: so leitura
     const nome = h("input", { class: "input", id: "conv-nome", autocomplete: "off", required: true });
     const email = h("input", { class: "input", id: "conv-email", type: "email", autocomplete: "off", required: true });
     const papel = seletorPapel("conv-papel", d.papeis, "vendas");
@@ -96,8 +97,8 @@ export async function telaUsuarios(root) {
           m.ativo ? stamp("Ativo", "ok") : stamp("Desativado", "risk"),
           m.mfa ? stamp(m.exige_mfa ? "MFA exigido" : "MFA cadastrado", "ok") : stamp(m.exige_mfa ? "MFA exigido sem cadastro" : "Sem MFA", m.papel === "direcao" ? "warn" : "neutral")),
         h("p", { class: "field-hint" }, `${m.email ?? "—"} · último acesso: ${m.ultimo_acesso ? formatDateTime(m.ultimo_acesso) : "nunca entrou"}`),
-        h("div", { class: "row" }, field(sel.id, "Setor (papel)", sel), salvar, ativo, mfa),
-        h("div", { class: "row" }, field(selCargo.id, "Cargo na Estrutura (gera a agenda da pessoa)", selCargo, "As atividades diárias, semanais e mensais do cargo viram tarefas dela no Hoje. Proposta até a estrutura ser aprovada."), salvarCargo),
+        gere ? h("div", { class: "row" }, field(sel.id, "Setor (papel)", sel), salvar, ativo, mfa) : h("p", { class: "field-hint" }, `Setor: ${nomeSetor(m.papel)}${m.cargo ? ` · cargo: ${cargos.find((c) => c.id === m.cargo)?.nome ?? m.cargo}` : ""}`),
+        gere ? h("div", { class: "row" }, field(selCargo.id, "Cargo na Estrutura (gera a agenda da pessoa)", selCargo, "As atividades diárias, semanais e mensais do cargo viram tarefas dela no Hoje. Proposta até a estrutura ser aprovada."), salvarCargo) : null,
         saidaM);
     });
     const alternar = h("label", { class: "row" }, h("input", { type: "checkbox", checked: mostrarTeste }), " Mostrar usuários TESTE");
@@ -106,7 +107,8 @@ export async function telaUsuarios(root) {
 
     clear(conteudo).append(...[
       semMfaDirecao.length ? h("p", { class: "notice notice-warn" }, `Direção sem MFA: ${semMfaDirecao.map((m) => m.nome).join(", ")}. Cadastre em Minha conta (app autenticador). Exigir MFA de toda a direção é uma proposta na Biblioteca, aguardando decisão.`) : null,
-      panel({ title: "Dar acesso a uma pessoa", subtitle: "Cria o login (sem senha: a pessoa entra pelo link do e-mail) e o cadastro no setor escolhido." }, form),
+      gere ? null : h("p", { class: "notice" }, "Só leitura: quem dá, muda ou tira acesso é a direção."),
+      !gere ? null : panel({ title: "Dar acesso a uma pessoa", subtitle: "Cria o login (sem senha: a pessoa entra pelo link do e-mail) e o cadastro no setor escolhido." }, form),
       panel({ title: "Pessoas com acesso", subtitle: `${d.membros.filter((m) => m.ativo && !m.teste).length} ativas${d.membros.some((m) => m.teste) ? " (sem contar usuários TESTE)" : ""}.`, actions: alternar },
         cartoes.length ? h("ul", { class: "list-plain stack-s" }, cartoes) : h("p", { class: "result-empty" }, "Ninguém cadastrado."),
         method("Regras", "Só a direção gere acessos. Ninguém desativa o próprio acesso e a empresa nunca fica sem direção ativa.",

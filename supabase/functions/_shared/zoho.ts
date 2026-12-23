@@ -2,6 +2,8 @@
 // client id/secret nos segredos do Supabase; refresh token na tabela `integracoes` (RLS sem
 // policies). Nenhum token sai para o navegador. Timeouts curtos e erros sem vazar detalhes.
 import { HttpError, servico, URL_BASE } from "./banco.ts";
+import { idsTeste } from "./teste.ts";
+import { parametros } from "./dominio/formulario_cfo.js";
 
 export const ORG_BOOKS = "782439572"; // VOICE AMBIENTES INTELIGENTES (Zoho Books)
 export const PORTAL_PROJECTS = "776190049";
@@ -161,23 +163,72 @@ export async function zohoGet(caminho: string, params: Record<string, string | n
 const reais = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v.toFixed(2) : null);
 const dia = (d: Date) => d.toISOString().slice(0, 10);
 
+/** Ultimo dia em que o Zoho Books e a fonte das vendas fechadas; a partir do dia seguinte, os orcamentos aceitos no VEOS. */
+export const ULTIMO_DIA_ZOHO = "2026-12-23";
+const PRIMEIRO_DIA_VEOS = "2026-12-24";
+
+export type VendaFechada = { total: number; data: string; cliente: string; codigo: string | null; origem: "zoho" | "veos"; id: string };
+
+/** Data AAAA-MM-DD no fuso de Sao Paulo de um instante ISO. */
+const diaSP = (iso: string) => new Date(Date.parse(iso) - 3 * 3600_000).toISOString().slice(0, 10);
+
 /**
- * Base da faixa do Simples (decisao em analise do fundador, 01/10/2026): soma dos ORCAMENTOS
- * aceitos e faturados no Zoho Books (o Books nao tem faturas emitidas). Usa o espelho do VEOS
- * (sincronizado a cada 2 min). Devolve os 12 meses anteriores ao mes (RBT12) e o ano corrente.
+ * VENDAS FECHADAS de um periodo (mesmo criterio do RBT12, do painel e dos indicadores): orcamentos aceitos e faturados no
+ * Zoho Books ate 23/12/2026 (espelho) + orcamentos aceitos no VEOS a partir de 24/12/2026 (dia da decisao, versao vigente,
+ * robos de teste fora). O corte evita contar duas vezes o orcamento retomado do Zoho no VEOS.
+ */
+export async function vendasFechadas(de: string, ate = "9999-12-31"): Promise<VendaFechada[]> {
+  const ateZoho = ate < ULTIMO_DIA_ZOHO ? ate : ULTIMO_DIA_ZOHO;
+  const deVeos = de > PRIMEIRO_DIA_VEOS ? de : PRIMEIRO_DIA_VEOS;
+  const [zoho, testes] = await Promise.all([
+    de <= ateZoho
+      ? servico(`/rest/v1/zoho_registros?produto=eq.books&modulo=eq.estimates&excluido=is.false&dados->>status=in.(accepted,invoiced)&dados->>date=gte.${de}&dados->>date=lte.${ateZoho}&select=zoho_id,total:dados->>total,data:dados->>date,cliente:dados->>customer_id,codigo:dados->>contact_number&limit=10000`)
+      : [],
+    idsTeste(),
+  ]);
+  const veos = deVeos <= ate
+    ? await servico(`/rest/v1/comercial_orcamentos?estado=eq.aceito&decidido_em=gte.${encodeURIComponent(`${deVeos}T03:00:00Z`)}${testes.length ? `&criado_por=not.in.(${testes.join(",")})` : ""}&select=id,numero,valor_total,decidido_em,cliente_zoho_id,cliente_nome&limit=10000`).catch(() => [])
+    : [];
+  const vendas: VendaFechada[] = zoho.map((z: Record<string, string>) => ({ id: z.zoho_id, total: Number(z.total) || 0, data: z.data, cliente: String(z.cliente ?? ""), codigo: z.codigo || null, origem: "zoho" as const }));
+  for (const o of veos) {
+    const data = diaSP(o.decidido_em);
+    if (data < deVeos || data > ate) continue;
+    vendas.push({ id: o.id, total: Number(o.valor_total) || 0, data, cliente: String(o.cliente_zoho_id || o.cliente_nome || ""), codigo: null, origem: "veos" });
+  }
+  return vendas;
+}
+
+/** RBT12 e aliquotas informados pelo contador no Formulario do CFO (secao impostos), quando existem. */
+async function informadoNoFormulario(): Promise<number | null> {
+  const linhas = await servico("/rest/v1/rpc/formulario_vigente", { method: "POST", body: JSON.stringify({ p_formulario: "cfo" }) }).catch(() => null);
+  const respostas: Record<string, unknown> = {};
+  for (const l of linhas ?? []) respostas[l.secao] = { dados: l.dados };
+  const v = Number((parametros(respostas) as { rbt12?: unknown }).rbt12);
+  return Number.isFinite(v) && v > 0 ? v : null;
+}
+
+/**
+ * Base da faixa do Simples (RBT12): faturamento dos 12 meses anteriores ao mes. Se o contador informou o RBT12 da guia do
+ * DAS no Formulario do CFO, ele vale (prioridade); senao, a soma das VENDAS FECHADAS (Zoho ate 23/12 + VEOS depois, ver
+ * vendasFechadas). Devolve tambem o ano corrente e, quando informado, o calculado para comparar.
  */
 export async function rbt12(hoje = new Date()) {
   const ini = new Date(Date.UTC(hoje.getUTCFullYear(), hoje.getUTCMonth() - 12, 1));
   const fim = new Date(Date.UTC(hoje.getUTCFullYear(), hoje.getUTCMonth(), 0));
   const anoIni = `${hoje.getUTCFullYear()}-01-01`;
-  const lista = await servico(`/rest/v1/zoho_registros?produto=eq.books&modulo=eq.estimates&excluido=is.false&dados->>status=in.(accepted,invoiced)&dados->>date=gte.${dia(ini) < anoIni ? dia(ini) : anoIni}&select=total:dados->>total,data:dados->>date&limit=10000`);
-  const soma = (f: (d: string) => boolean) => lista.filter((x: { data: string }) => f(x.data)).reduce((a: bigint, x: { total: string }) => a + BigInt(Math.round(Number(x.total) * 100)), 0n);
+  const [lista, informado] = await Promise.all([vendasFechadas(dia(ini) < anoIni ? dia(ini) : anoIni), informadoNoFormulario()]);
+  const soma = (f: (d: string) => boolean) => lista.filter((x) => f(x.data)).reduce((a: bigint, x) => a + BigInt(Math.round(x.total * 100)), 0n);
   const fmt = (c: bigint) => `${c / 100n}.${String(c % 100n).padStart(2, "0")}`;
-  const noPeriodo = lista.filter((x: { data: string }) => x.data >= dia(ini) && x.data <= dia(fim));
+  const noPeriodo = lista.filter((x) => x.data >= dia(ini) && x.data <= dia(fim));
+  const calculado = fmt(soma((d) => d >= dia(ini) && d <= dia(fim)));
+  const doVeos = noPeriodo.filter((x) => x.origem === "veos").length;
+  const fonteCalculo = `Vendas fechadas: orçamentos aceitos e faturados no Zoho Books até ${ULTIMO_DIA_ZOHO.split("-").reverse().join("/")}` +
+    ` + orçamentos aceitos no VEOS depois disso (${doVeos} no período), sem os robôs de teste`;
   return {
-    valor: fmt(soma((d) => d >= dia(ini) && d <= dia(fim))), faturas: noPeriodo.length, quantidade: noPeriodo.length,
+    valor: informado !== null ? informado.toFixed(2) : calculado, faturas: noPeriodo.length, quantidade: noPeriodo.length,
     inicio: dia(ini), fim: dia(fim), ano_valor: fmt(soma((d) => d >= anoIni)), ano: hoje.getUTCFullYear(),
-    fonte: "Zoho Books · orçamentos aceitos e faturados (espelho do VEOS)", completo: true,
+    origem: informado !== null ? "informado" : "calculado", calculado, vendas_veos: doVeos,
+    fonte: informado !== null ? "Informado no Formulário do CFO (RBT12 da guia do DAS, dado pelo contador)" : fonteCalculo, completo: true,
   };
 }
 

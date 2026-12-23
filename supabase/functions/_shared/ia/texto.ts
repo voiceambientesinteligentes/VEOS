@@ -127,6 +127,40 @@ export function rodapeConferencia(naoConferidos: string[]) {
   return `\n\nConferência automática do VEOS: ${naoConferidos.length === 1 ? "este valor não veio" : "estes valores não vieram"} de uma ferramenta de cálculo e ${naoConferidos.length === 1 ? "precisa" : "precisam"} ser conferido${naoConferidos.length === 1 ? "" : "s"}: ${naoConferidos.slice(0, 12).join("; ")}.`;
 }
 
+// ---------------------------------------------------------------- "FEITO" sem ter feito
+// O modelo gratuito as vezes escreve "FEITO: Criada demanda DEM-00000" sem ter chamado nenhuma ferramenta de acao.
+// Codigo so de zeros (DEM-00000, DEC-0000) nunca existe no VEOS: e sempre inventado.
+const CODIGO_ZEROS = /\b[A-Z]{2,4}-T?0{3,}\b/g;
+const AFIRMA_FEITO = [
+  /^\s*FEITO\b/m, // bloco do formato de execucao
+  /\b(criei|registrei|cadastrei|enviei|agendei|lancei)\b/i, // primeira pessoa ("preparei uma analise" e comum: fica de fora)
+  // "Criada demanda interna", "registrada a decisão", "agendado um evento" (participio + o que foi feito)
+  /\b(?:criad|registrad|cadastrad|agendad)[oa]s? (?:a |o |as |os |uma |um |nova |novo )?(?:demandas?|tarefas?|decis(?:ão|ao|ões|oes)|registros?|leads?|parceiros?|clientes?|eventos?|reuni(?:ão|ao|ões|oes)|contas?|propostas?|ideias?)\b/i,
+];
+
+/** O texto afirma que algo foi feito no VEOS (criado, registrado, enviado...) ou cita codigo so de zeros? */
+export function afirmaQueFez(texto: string) {
+  const t = String(texto ?? "");
+  CODIGO_ZEROS.lastIndex = 0;
+  return AFIRMA_FEITO.some((re) => re.test(t)) || CODIGO_ZEROS.test(t);
+}
+
+export const AVISO_NADA_EXECUTADO = "ATENÇÃO (conferência do VEOS): nada foi executado no VEOS nesta resposta. Nenhum registro, demanda, tarefa ou e-mail foi criado ou enviado; o que aparece abaixo como feito é só proposta. Para o diretor fazer de verdade, peça começando com o verbo (\"Cadastre…\", \"Crie a tarefa…\", \"Prepare o e-mail…\").\n\n";
+
+/**
+ * Confere a resposta contra o que o motor realmente executou. Sem nenhuma acao de fato e com texto que afirma ter
+ * feito algo: aviso no topo e o bloco FEITO vira NAO EXECUTADO. Codigo formado so por zeros sai do texto sempre.
+ */
+export function conferirFeito(texto: string, executou: boolean) {
+  let t = String(texto ?? "");
+  const zeros = [...new Set(t.match(CODIGO_ZEROS) ?? [])];
+  const afirma = afirmaQueFez(t);
+  if (zeros.length) t = t.replace(CODIGO_ZEROS, "[código inexistente]");
+  if (executou || !afirma) return { texto: t, aviso: "", zeros };
+  t = t.replace(/^(\s*)FEITO\b:?/gm, "$1NÃO EXECUTADO (só proposta):");
+  return { texto: t, aviso: AVISO_NADA_EXECUTADO, zeros };
+}
+
 /** A pergunta pede fatos da empresa (vendas, funil, caixa, clientes...)? Se sim, a resposta precisa de ferramenta. */
 export function perguntaDeDados(pergunta: string) {
   const t = pergunta.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();

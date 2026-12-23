@@ -13,6 +13,9 @@ const DATA_RE = /^\d{4}-\d{2}-\d{2}$/;
 const FASES = ["0-30", "30-90", "90-180", "180-365"];
 const TIPOS = ["meta", "acao", "rotina", "regra", "decisao"];
 const txt = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
+// Itens da area "direcao" (retirada e pro-labore do dono, metas da diretoria) so para a direcao, embora o setor Direcao seja
+// visivel a todos no Radar. Os demais setores seguem a regra de acesso dos setores (financas e pessoas restritos).
+export const podeVerPlano = (eu: Pick<Membro, "papel">, area: string) => podeVer(eu as Membro, area) && (area !== "direcao" || eu.papel === "direcao");
 
 export async function rotearPlano(req: Request, partes: string[], eu: Membro) {
   const [, a, b] = partes;
@@ -21,7 +24,7 @@ export async function rotearPlano(req: Request, partes: string[], eu: Membro) {
   const direcao = eu.papel === "direcao";
 
   if (!post && !a) {
-    const areas = acessiveis(eu).join(",");
+    const areas = acessiveis(eu).filter((x) => podeVerPlano(eu, x)).join(",");
     const [itens, membros] = await Promise.all([
       servico(`/rest/v1/plano_itens?area=in.(${areas})&select=*,historico:plano_historico(acao,de,para,nota,usuario,em)&order=fase,ordem,codigo&limit=500`),
       servico("/rest/v1/membros?select=user_id,nome"),
@@ -53,7 +56,7 @@ export async function rotearPlano(req: Request, partes: string[], eu: Membro) {
   if (post && a === "itens" && b && UUID_RE.test(b)) {
     const [i] = await servico(`/rest/v1/plano_itens?id=eq.${b}&select=id,area,estado`);
     if (!i) throw new HttpError(404, "item inexistente");
-    if (!podeVer(eu, i.area)) throw new HttpError(403, "item fora do seu acesso");
+    if (!podeVerPlano(eu, i.area)) throw new HttpError(403, "item fora do seu acesso");
     const estado = txt(corpo.estado, 20);
     if (estado && ["aprovado", "cancelado"].includes(estado) && !direcao) throw new HttpError(403, "só a direção aprova ou cancela itens do plano");
     const campos = corpo.campos && typeof corpo.campos === "object" ? corpo.campos : undefined;

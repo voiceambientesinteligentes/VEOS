@@ -52,7 +52,7 @@ export function painelReceitaRecorrente(d, { hoje = hojeISO(), meses = 12, link 
   const p = previsaoMensal(d.contratos, d.cobrancas, hoje, meses);
   const acao = link ? h("a", { class: "btn btn-ghost", href: "#/contratos" }, "Contratos de suporte") : null;
   if (!p) return panel({ title: "Receita recorrente prevista", subtitle: "Contratos de suporte: previsão mês a mês.", actions: acao },
-    h("p", { class: "result-empty" }, "Sem dados: nenhum contrato de suporte cadastrado. A previsão aparece quando o primeiro contrato for cadastrado (Financeiro → Contratos de suporte → + Novo contrato)."));
+    h("p", { class: "result-empty" }, "Sem dados: nenhum contrato de suporte cadastrado. A previsão aparece quando o primeiro contrato for cadastrado (Operação → Contratos de suporte → + Novo contrato)."));
   const temProjecao = p.meses.some((m) => m.projetado > 0);
   return panel({ title: "Receita recorrente prevista", subtitle: `Próximos ${meses} meses, a partir dos contratos de suporte (${p.ativos} ativo(s)).`, actions: acao },
     table({ caption: "Previsão mensal", head: ["Mês", "A receber", "Recebido", "Contratos"], align: ["", "r", "r", "r"],
@@ -74,7 +74,7 @@ export async function telaContratos(root) {
   });
   const proxima = (c) => d.cobrancas.filter((x) => x.contrato_id === c.id && x.estado === "aberta").sort((a, b) => a.vencimento.localeCompare(b.vencimento))[0];
   root.append(
-    panel({ title: "Contratos de suporte", subtitle: "Receita recorrente: contrato → cobrança mensal → previsão de caixa.", actions: botao },
+    panel({ title: "Contratos de suporte", subtitle: "Receita recorrente: contrato → cobrança mensal → previsão de caixa.", actions: d.pode?.criar === false ? null : botao },
       d.contratos.length
         ? h("div", { class: "cfo-stats" }, stat("Receita mensal recorrente", brl(ind.mrr), `${ind.contratos_ativos} contrato(s) ativo(s)`), stat("Por ano", brl(ind.arr), "receita mensal × 12"),
           stat("Cobranças atrasadas", String(ind.atrasadas), ind.atrasadas ? brl(ind.valor_atrasado) : "nenhuma"), stat("Próximo recebimento", ind.proxima ? formatDate(ind.proxima.vencimento) : "—", ind.proxima ? brl(ind.proxima.valor) : "sem cobrança aberta"))
@@ -84,7 +84,7 @@ export async function telaContratos(root) {
         : h("p", { class: "result-empty" }, "Nenhum contrato de suporte cadastrado ainda. A empresa começa zerada: use + Novo contrato para começar a prever a receita recorrente.")),
     novo,
     ...(d.contratos.length ? [painelReceitaRecorrente(d, { hoje })] : []));
-  if (new URLSearchParams(location.hash.split("?")[1] ?? "").get("novo")) botao.click();
+  if (new URLSearchParams(location.hash.split("?")[1] ?? "").get("novo") && d.pode?.criar !== false) botao.click();
 }
 
 export async function telaContrato(root, id) {
@@ -93,16 +93,24 @@ export async function telaContrato(root, id) {
   const hoje = hojeISO();
   const area = h("div", { class: "stack" });
   const agir = async (dados) => { try { await api.contratoSuporteAlterar(id, dados); location.reload(); } catch (e) { area.append(errorNotice(e.message)); } };
+  // sem "pode" (servidor antigo): mostra como antes; o servidor continua decidindo
+  const pode = d.pode ?? { editar_tudo: true, editar_texto: true, receber: true };
   const botoes = [];
-  if (c.estado === "ativo") botoes.push(["Suspender", () => { const m = prompt("Motivo da suspensão (opcional):"); if (m !== null) agir({ estado: "suspenso", motivo: m }); }]);
-  if (c.estado === "suspenso") botoes.push(["Reativar", () => agir({ estado: "ativo" })]);
-  if (c.estado !== "encerrado") {
-    botoes.push(["Reajustar valor", () => { const v = prompt(`Novo valor mensal (atual ${brl(c.valor_mensal)}):`); if (v) agir({ valor_mensal: numeroBR(v), motivo: "reajuste" }); }]);
-    botoes.push(["Encerrar", () => { if (confirm("Encerrar o contrato? As cobranças em aberto serão canceladas.")) agir({ estado: "encerrado" }); }]);
+  if (pode.editar_tudo) {
+    if (c.estado === "ativo") botoes.push(["Suspender", () => { const m = prompt("Motivo da suspensão (opcional):"); if (m !== null) agir({ estado: "suspenso", motivo: m }); }]);
+    if (c.estado === "suspenso") botoes.push(["Reativar", () => agir({ estado: "ativo" })]);
+    if (c.estado !== "encerrado") {
+      botoes.push(["Reajustar valor", () => { const v = prompt(`Novo valor mensal (atual ${brl(c.valor_mensal)}):`); if (v) agir({ valor_mensal: numeroBR(v), motivo: "reajuste" }); }]);
+      botoes.push(["Encerrar", () => { if (confirm("Encerrar o contrato? As cobranças em aberto serão canceladas.")) agir({ estado: "encerrado" }); }]);
+    }
+  }
+  if (pode.editar_texto && c.estado !== "encerrado") {
+    botoes.push(["Editar descrição", () => { const v = prompt("O que o contrato cobre:", c.descricao ?? ""); if (v !== null && v.trim()) agir({ descricao: v }); }]);
+    botoes.push(["Editar observações", () => { const v = prompt("Observações:", c.observacao ?? ""); if (v !== null) agir({ observacao: v }); }]);
   }
   const linhas = d.cobrancas.map((x) => {
     let acao = "";
-    if (x.estado === "aberta") {
+    if (x.estado === "aberta" && pode.receber) {
       const b = h("button", { class: "btn btn-ghost", type: "button" }, "Marcar recebida");
       b.addEventListener("click", async () => {
         const data = prompt("Data do recebimento (AAAA-MM-DD):", hoje);
@@ -120,7 +128,9 @@ export async function telaContrato(root, id) {
     h("p", null, h("a", { href: "#/contratos" }, "‹ Contratos de suporte")),
     panel({ title: `${c.cliente_nome}`, subtitle: `${c.codigo} · ${c.descricao}`, actions: h("div", { class: "row" }, selo(c.estado), ...botoes.map(([t, fn]) => { const b = h("button", { class: "btn btn-ghost", type: "button" }, t); b.addEventListener("click", fn); return b; })) },
       h("div", { class: "cfo-stats" }, stat("Valor mensal", brl(c.valor_mensal), `vence todo dia ${c.dia_vencimento}`), stat("Início", formatDate(c.inicio), c.fim ? `fim em ${formatDate(c.fim)}` : "sem data de fim")),
-      c.observacao ? h("p", { class: "zoho-texto" }, c.observacao) : null, c.cliente_id ? h("p", null, h("a", { href: `#/clientes/${c.cliente_id}` }, "Abrir a ficha do cliente")) : null),
+      c.observacao ? h("p", { class: "zoho-texto" }, c.observacao) : null,
+      pode.editar_tudo ? null : h("p", { class: "field-hint" }, "Valor, vencimento, datas, situação e recebimento ficam com a direção e o Financeiro."),
+      c.cliente_id ? h("p", null, h("a", { href: `#/clientes/${c.cliente_id}` }, "Abrir a ficha do cliente")) : null),
     area,
     panel({ title: "Cobranças mensais", subtitle: "As abertas aparecem na previsão de caixa de 13 semanas." }, d.cobrancas.length ? table({ head: ["Mês", "Vencimento", "Valor", "Situação", ""], align: ["", "", "r", "", ""], rows: linhas }) : h("p", { class: "result-empty" }, "Sem cobranças geradas.")),
     panel({ title: "Histórico do contrato" }, h("ul", { class: "list-plain stack-s" }, d.historico.map((x) => h("li", { class: "field-hint" }, `${formatDateTime(x.em)}${x.quem ? ` · ${x.quem}` : ""} · ${x.acao}${x.detalhe?.campos ? `: ${x.detalhe.campos.join(", ")}` : ""}${x.detalhe?.competencia ? ` · ${String(x.detalhe.competencia).slice(0, 7)}` : ""}`)))));

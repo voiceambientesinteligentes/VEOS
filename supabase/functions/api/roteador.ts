@@ -68,6 +68,8 @@ export async function rotearComMembro(req: Request, rota: string, eu: Membro) {
     return { setores, diretores };
   }
   if (req.method === "GET" && rota === "orcamentos") {
+    // vigia do CFO: margem e avisos sao internos (direcao e financas)
+    if (!["direcao", "financas"].includes(eu.papel)) throw new HttpError(403, "somente direção e finanças");
     return {
       orcamentos: await servico(
         "/rest/v1/orcamentos?select=id,codigo,ambiente,vendedor,cliente,valor_total_informado,criado_em," +

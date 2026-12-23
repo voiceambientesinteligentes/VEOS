@@ -1,22 +1,126 @@
 // PROSPECCAO na funcao "api": escritorios de arquitetura e design de interiores pelos dados abertos do CNPJ (CSO-17).
 // Migracao: 20261222210000_escritorios_cnpj.sql. A lista e gravada pelo job mensal (scripts/cnpj-escritorios.mjs).
 //   GET  /prospeccao/escritorios?municipio=&busca=&contato=email|telefone|algum&area=arquitetura|interiores&lead=sem|com&pagina=
-//        lista paginada (30 por pagina) + total + cidades (com contagem) + ultima rodada do job
-//   POST /prospeccao/escritorios/:cnpj/lead      "virar lead": cria o registro "lead" do Comercial pela MESMA logica de
-//        POST /registros (validacao do catalogo, regras vivas e cadencia de primeiro contato) e anota o lead no escritorio.
+//        lista paginada (30 por pagina) + total + cidades (com contagem) + ultima rodada do job (pagina alem do fim: lista vazia)
+//   POST /prospeccao/escritorios/:cnpj/parceiro  {campanha_id?}  "virar parceiro": o escritorio vira PARCEIRO prospectado do
+//        Comercial (arquiteto/designer, nivel C, contato a descobrir) com a cadencia parceiro_prospeccao, e fica marcado.
+//        (/lead, o nome antigo, faz o mesmo: escritorio de arquitetura e especificador, nao cliente final.)
+//   POST /prospeccao/escritorios/campanha        {cnpjs: [...ate 30], campanha_id?}  "adicionar a campanha" em lote: cria os
+//        parceiros sem duplicar (CNPJ ja convertido, e-mail de parceiro ja cadastrado), pula a lista de bloqueio e respeita
+//        o limite do dia (30, o mesmo dos e-mails de prospeccao). Devolve criados e pulados (com o motivo).
+//   POST /prospeccao/campanhas/:id/aprovar-material  (so a direcao) grava quem aprovou o material da campanha e quando
+//        (material_revisado_por, data_revisao_material e a marca aprovacao_material, que so esta rota escreve). Sem essa
+//        aprovacao, mensagem ligada a campanha nao sai (POST /mensagens/:id/enviar recusa).
 // Papeis: direcao, vendas, marketing. Todo POST exige Idempotency-Key (repetir nao duplica).
 // deno-lint-ignore-file no-explicit-any
 import { HttpError, lerCorpo, type Membro, SERVICE, servico, URL_BASE } from "../_shared/banco.ts";
-import { ehTeste } from "../_shared/teste.ts";
-import { filtrosConsulta, montarLead, POR_PAGINA } from "../_shared/dominio/escritorios_cnpj.js";
-import { rotearSetores } from "./setores.ts";
+import { ehTeste, filtroAutor } from "../_shared/teste.ts";
+import { filtrosConsulta, LIMITE_LOTE, planejarLote, POR_PAGINA } from "../_shared/dominio/escritorios_cnpj.js";
+import { CATALOGO } from "../_shared/setores/catalogo.ts";
+import type { Setor } from "../_shared/setores/motor.ts";
+import { RegistroInvalido, tipoDoSetor, validarRegistro } from "../_shared/setores/registros.ts";
+import { varrer } from "../_shared/setores/varredura.ts";
+import { vigiarCadencias } from "../_shared/comercial_vigia.ts";
 
 const CHAVE_RE = /^[A-Za-z0-9-]{16,64}$/;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export const PODE_PROSPECCAO = ["direcao", "vendas", "marketing"];
 const COLS = "cnpj,razao_social,nome_fantasia,area,cnae_principal,cnaes_secundarios,uf,municipio,bairro,logradouro,cep,telefones,email,data_inicio,situacao,porte,competencia,atualizado_em,lead_registro_id,lead_em";
+const SETORES = CATALOGO as unknown as Setor[];
+const CAMPANHA_ENCERRADA = ["encerrada", "analisada", "cancelada"];
+const rpc = (fn: string, corpo: unknown) => servico(`/rest/v1/rpc/${fn}`, { method: "POST", body: JSON.stringify(corpo) });
+const hojeSP = () => new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+const lista = (xs: string[]) => xs.map((x) => `"${encodeURIComponent(x.replace(/"/g, ""))}"`).join(",");
 
 function exigir(eu: Membro) {
   if (!PODE_PROSPECCAO.includes(eu.papel)) throw new HttpError(403, "a prospecção é da direção e das equipes de vendas e marketing");
+}
+function chaveDe(req: Request) {
+  const chave = req.headers.get("Idempotency-Key") ?? "";
+  if (!CHAVE_RE.test(chave)) throw new HttpError(400, "Idempotency-Key obrigatorio");
+  return chave;
+}
+
+/** Campanha do Marketing (aberta) para ligar os parceiros; null se nao veio. */
+async function campanhaDe(eu: Membro, id: unknown) {
+  if (id === undefined || id === null || id === "") return null;
+  if (!UUID_RE.test(String(id))) throw new HttpError(400, "campanha_id inválido");
+  const [c] = await servico(`/rest/v1/registros?id=eq.${id}&setor_id=eq.marketing&tipo=eq.campanha${await filtroAutor(eu)}&select=id,titulo,estado,dados`);
+  if (!c) throw new HttpError(404, "campanha não encontrada no Marketing");
+  if (CAMPANHA_ENCERRADA.includes(c.estado)) throw new HttpError(409, `a campanha ${c.titulo} está ${c.estado}: escolha uma campanha em andamento`);
+  return c;
+}
+
+/** Quantos escritorios ainda podem virar parceiro hoje (limite diario; robo de teste nao marca o escritorio). */
+async function restanteHoje(eu: Membro) {
+  if (ehTeste(eu)) return LIMITE_LOTE;
+  const desde = new Date(`${hojeSP()}T00:00:00-03:00`).toISOString();
+  const hoje = await servico(`/rest/v1/escritorios_cnpj?lead_em=gte.${encodeURIComponent(desde)}&select=cnpj&limit=1000`);
+  return Math.max(0, LIMITE_LOTE - hoje.length);
+}
+
+/** Contatos da lista de bloqueio entre os e-mails e telefones dos escritorios. */
+async function bloqueadosDe(escritorios: any[]) {
+  const contatos = new Set<string>();
+  for (const e of escritorios) {
+    if (e.email) contatos.add(String(e.email).toLowerCase());
+    for (const t of e.telefones ?? []) { const d = String(t).replace(/\D/g, ""); if (d) { contatos.add(d); contatos.add(`55${d}`); } }
+  }
+  if (!contatos.size) return new Set<string>();
+  const achados = await servico(`/rest/v1/contatos_bloqueio?contato=in.(${lista([...contatos])})&select=contato`);
+  return new Set<string>(achados.map((b: { contato: string }) => String(b.contato).toLowerCase()));
+}
+
+/**
+ * Cria os parceiros planejados (sem duplicar parceiro ja cadastrado com o mesmo e-mail), marca os escritorios, roda a
+ * varredura do Comercial e a cadencia de parceiro uma vez so no fim.
+ */
+async function criarParceiros(eu: Membro, itens: { cnpj: string; registro: any }[], chave: string, campanha: any) {
+  const s = SETORES.find((x) => x.id === "vendas")!;
+  const tipo = tipoDoSetor(s, "parceiro");
+  const teste = ehTeste(eu);
+  const emails = itens.map((i) => i.registro.dados.email).filter(Boolean) as string[];
+  const existentes = emails.length
+    ? await servico(`/rest/v1/registros?setor_id=eq.vendas&tipo=eq.parceiro&dados->>email=in.(${lista(emails)})${await filtroAutor(eu)}&select=id,titulo,dados`)
+    : [];
+  const porEmail = new Map<string, any>(existentes.map((r: any) => [String(r.dados?.email ?? "").toLowerCase(), r]));
+  const criados: any[] = [], pulados: any[] = [];
+  for (const { cnpj, registro } of itens) {
+    const ja = registro.dados.email ? porEmail.get(registro.dados.email) : null;
+    let id: string, repetido = false;
+    if (ja) {
+      id = ja.id;
+      pulados.push({ cnpj, nome: registro.dados.escritorio, motivo: `já é parceiro (${ja.titulo})`, registro_id: ja.id });
+    } else {
+      let campos: any;
+      try {
+        const { setor: _s, tipo: _t, ...entrada } = registro;
+        campos = validarRegistro(s, tipo, entrada, null);
+      } catch (e) {
+        if (e instanceof RegistroInvalido) { pulados.push({ cnpj, nome: registro.dados.escritorio, motivo: (e as Error).message }); continue; }
+        throw e;
+      }
+      // ligacao com a campanha: so o servidor grava (a mensagem desta campanha so sai com o material aprovado)
+      if (campanha) campos.dados = { ...campos.dados, campanha_id: campanha.id };
+      const reg = await rpc("salvar_registro", { p: { chave: `${eu.user_id}:${chave}:${cnpj}`, usuario_id: eu.user_id, modo: "criar", registro_id: null, setor: "vendas", tipo: "parceiro", campos } });
+      id = reg.id;
+      repetido = Boolean(reg.repetido);
+      criados.push({ cnpj, registro_id: id, titulo: campos.titulo, repetido });
+    }
+    // robo de teste nao marca o escritorio real como "ja virou parceiro"
+    if (!teste && id) {
+      await servico(`/rest/v1/escritorios_cnpj?cnpj=eq.${cnpj}&lead_registro_id=is.null`, {
+        method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ lead_registro_id: id, lead_em: new Date().toISOString(), lead_por: eu.user_id }),
+      });
+    }
+  }
+  if (criados.length) {
+    await varrer(SETORES, ["vendas"], `registro:${eu.email}`).catch((e) => console.error("varredura (parceiros do CNPJ)", e));
+  }
+  const cadencia = criados.length === 1
+    ? await vigiarCadencias(Date.now(), criados[0].registro_id).catch((e) => { console.error("cadencia (parceiro do CNPJ)", e); return null; })
+    : criados.length ? await vigiarCadencias(Date.now()).catch((e) => { console.error("cadencia (parceiros do CNPJ)", e); return null; }) : null;
+  return { criados, pulados, cadencia };
 }
 
 export async function rotearProspeccao(req: Request, partes: string[], eu: Membro) {
@@ -38,12 +142,16 @@ export async function rotearProspeccao(req: Request, partes: string[], eu: Membr
     const r = await fetch(`${URL_BASE}/rest/v1/escritorios_cnpj?select=${COLS}&${filtros}&order=municipio.asc.nullslast,razao_social.asc.nullslast,cnpj&limit=${POR_PAGINA}&offset=${(f.pagina - 1) * POR_PAGINA}`, {
       headers: { apikey: SERVICE, Authorization: `Bearer ${SERVICE}`, Prefer: "count=exact" },
     });
-    if (!r.ok) {
+    // pagina alem do fim: o PostgREST responde 416 (fora do intervalo) com o total no content-range; e lista vazia, nao falha
+    const alemDoFim = r.status === 416;
+    if (!r.ok && !alemDoFim) {
       console.error("escritorios_cnpj", r.status, (await r.text()).slice(0, 300));
       throw new HttpError(502, "falha ao ler a lista de escritórios");
     }
     const total = Number((r.headers.get("content-range") ?? "*/0").split("/")[1]) || 0;
-    const itens = await r.json();
+    let itens: any[] = [];
+    if (alemDoFim) await r.body?.cancel();
+    else itens = await r.json();
     const [cidades, rodadas] = await Promise.all([
       servico("/rest/v1/rpc/escritorios_cnpj_municipios", { method: "POST", body: "{}" }),
       servico("/rest/v1/escritorios_cnpj_rodadas?select=competencia,regiao,completa,encontrados,gravados,sairam,concluida_em&order=id.desc&limit=1"),
@@ -51,30 +159,64 @@ export async function rotearProspeccao(req: Request, partes: string[], eu: Membr
     return { filtros: f, por_pagina: POR_PAGINA, total, itens, cidades, ultima_rodada: rodadas[0] ?? null };
   }
 
-  // ------------------------------------------------------------ virar lead
-  if (post && a === "escritorios" && b && c === "lead") {
-    const chave = req.headers.get("Idempotency-Key") ?? "";
-    if (!CHAVE_RE.test(chave)) throw new HttpError(400, "Idempotency-Key obrigatorio");
-    await lerCorpo(req); // corpo {} (nada a escolher); so garante o limite de tamanho
+  // ------------------------------------------------------------ virar parceiro (um escritorio)
+  if (post && a === "escritorios" && b && b !== "campanha" && (c === "parceiro" || c === "lead")) {
+    const chave = chaveDe(req);
+    const corpo = ((await lerCorpo(req)) ?? {}) as Record<string, unknown>;
     if (!/^\d{14}$/.test(b)) throw new HttpError(404, "escritório inexistente");
     const [e] = await servico(`/rest/v1/escritorios_cnpj?cnpj=eq.${b}&select=${COLS}`);
     if (!e) throw new HttpError(404, "escritório inexistente");
     const teste = ehTeste(eu);
-    if (e.lead_registro_id && !teste) return { cnpj: b, registro_id: e.lead_registro_id, repetido: true, nota: "Este escritório já virou lead." };
-    const { erros, registro } = montarLead(e);
-    if (erros.length) throw new HttpError(400, erros.join(" "));
-    // mesma logica de POST /registros (validacao, regras vivas, cadencia), com a mesma chave de idempotencia
-    const interno = new Request(new URL("/functions/v1/api/registros", req.url), {
-      method: "POST", headers: { "Idempotency-Key": chave, "Content-Type": "application/json" }, body: JSON.stringify(registro),
-    });
-    const reg: any = await rotearSetores(interno, ["registros"], eu);
-    // robo de teste nao marca o escritorio real como "ja virou lead"
-    if (!teste && reg?.id) {
-      await servico(`/rest/v1/escritorios_cnpj?cnpj=eq.${b}&lead_registro_id=is.null`, {
-        method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ lead_registro_id: reg.id, lead_em: new Date().toISOString(), lead_por: eu.user_id }),
-      });
-    }
-    return { cnpj: b, registro_id: reg?.id ?? null, repetido: Boolean(reg?.repetido), cadencia: reg?.cadencia ?? null, alertas_do_registro: reg?.alertas_do_registro ?? [] };
+    if (e.lead_registro_id && !teste) return { cnpj: b, registro_id: e.lead_registro_id, repetido: true, nota: "Este escritório já virou parceiro." };
+    const campanha = await campanhaDe(eu, corpo.campanha_id);
+    const [bloqueados, restante] = await Promise.all([bloqueadosDe([e]), restanteHoje(eu)]);
+    const plano = planejarLote([e], { hoje: hojeSP(), bloqueados, restante, ignorarConvertidos: teste });
+    if (!plano.criar.length) throw new HttpError(plano.pulados[0]?.motivo?.includes("bloqueio") ? 409 : plano.pulados[0]?.motivo?.includes("limite") ? 429 : 400, plano.pulados[0]?.motivo ?? "não foi possível criar o parceiro");
+    const r = await criarParceiros(eu, plano.criar, chave, campanha);
+    const feito = r.criados[0] ?? r.pulados[0];
+    const id = feito?.registro_id ?? null;
+    const alertas = id ? await servico(`/rest/v1/alertas?setor_id=eq.vendas&estado=eq.ativo&registro_id=eq.${id}&select=severidade,titulo,mensagem`) : [];
+    return { cnpj: b, registro_id: id, tipo: "parceiro", repetido: Boolean(r.criados[0]?.repetido || r.pulados.length), nota: r.pulados[0]?.motivo, campanha: campanha ? { id: campanha.id, titulo: campanha.titulo } : null, cadencia: r.cadencia, alertas_do_registro: alertas };
+  }
+
+  // ------------------------------------------------------------ adicionar a campanha (lote)
+  if (post && a === "escritorios" && b === "campanha" && !c) {
+    const chave = chaveDe(req);
+    const corpo = ((await lerCorpo(req)) ?? {}) as Record<string, unknown>;
+    const cnpjs = Array.isArray(corpo.cnpjs) ? [...new Set(corpo.cnpjs.map((x) => String(x ?? "").replace(/\D/g, "")).filter((x) => /^\d{14}$/.test(x)))] : [];
+    if (!cnpjs.length) throw new HttpError(400, "marque pelo menos um escritório");
+    if (cnpjs.length > LIMITE_LOTE) throw new HttpError(400, `até ${LIMITE_LOTE} escritórios por vez (prospecção 1:1, sem disparo em massa)`);
+    const campanha = await campanhaDe(eu, corpo.campanha_id);
+    const escritorios = await servico(`/rest/v1/escritorios_cnpj?cnpj=in.(${cnpjs.join(",")})&select=${COLS}`);
+    const ordem = new Map(cnpjs.map((x, i) => [x, i]));
+    escritorios.sort((x: any, y: any) => (ordem.get(x.cnpj) ?? 0) - (ordem.get(y.cnpj) ?? 0));
+    const [bloqueados, restante] = await Promise.all([bloqueadosDe(escritorios), restanteHoje(eu)]);
+    const plano = planejarLote(escritorios, { hoje: hojeSP(), bloqueados, restante, ignorarConvertidos: ehTeste(eu) });
+    const naoAchados = cnpjs.filter((x) => !escritorios.some((e: any) => e.cnpj === x)).map((x) => ({ cnpj: x, nome: x, motivo: "escritório inexistente na lista" }));
+    const r = plano.criar.length ? await criarParceiros(eu, plano.criar, chave, campanha) : { criados: [], pulados: [], cadencia: null };
+    const pulados = [...plano.pulados, ...r.pulados, ...naoAchados];
+    return {
+      criados: r.criados, pulados, campanha: campanha ? { id: campanha.id, titulo: campanha.titulo, material_aprovado: Boolean(campanha.dados?.aprovacao_material) } : null,
+      restante_hoje: Math.max(0, restante - r.criados.filter((x: any) => !x.repetido).length), cadencia: r.cadencia,
+      nota: campanha && !campanha.dados?.aprovacao_material ? "O material desta campanha ainda não foi aprovado pela direção: os e-mails ficam na Caixa de saída, mas só saem depois da aprovação." : undefined,
+    };
+  }
+
+  // ------------------------------------------------------------ aprovar o material da campanha (so a direcao)
+  if (post && a === "campanhas" && b && c === "aprovar-material") {
+    const chave = chaveDe(req);
+    await lerCorpo(req);
+    if (eu.papel !== "direcao") throw new HttpError(403, "só a direção aprova o material da campanha");
+    if (!UUID_RE.test(b)) throw new HttpError(404, "campanha não encontrada");
+    const [camp] = await servico(`/rest/v1/registros?id=eq.${b}&setor_id=eq.marketing&tipo=eq.campanha${await filtroAutor(eu)}&select=id,titulo,estado,dados`);
+    if (!camp) throw new HttpError(404, "campanha não encontrada");
+    if (["analisada", "cancelada"].includes(camp.estado)) throw new HttpError(409, `a campanha está ${camp.estado}`);
+    const agora = new Date().toISOString();
+    const hoje = hojeSP();
+    const dados = { ...(camp.dados ?? {}), material_revisado_por: String(eu.nome ?? "Direção").slice(0, 200), data_revisao_material: hoje, aprovacao_material: { por: eu.user_id, nome: eu.nome ?? null, em: agora } };
+    const reg = await rpc("salvar_registro", { p: { chave: `${eu.user_id}:${chave}`, usuario_id: eu.user_id, modo: "alterar", registro_id: camp.id, setor: "marketing", tipo: "campanha", campos: { dados } } });
+    await varrer(SETORES, ["marketing"], `registro:${eu.email}`).catch((e) => console.error("varredura (aprovacao do material)", e));
+    return { id: camp.id, titulo: camp.titulo, repetido: Boolean(reg?.repetido), aprovacao_material: dados.aprovacao_material, material_revisado_por: dados.material_revisado_por, data_revisao_material: hoje };
   }
   throw new HttpError(404, "rota da prospecção inexistente");
 }

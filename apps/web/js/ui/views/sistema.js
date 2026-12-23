@@ -7,7 +7,7 @@ import { nomeArquivo, paraCSV } from "../../domain/exportar.js";
 import { clear, errorNotice, field, h, method, panel, stamp, stat, table } from "../dom.js";
 import { SEV_ROTULO, SEV_TOM } from "../componentes.js";
 
-const ESTADO_SYNC = { ok: ["Em dia", "ok"], pendente: ["Pendente", "neutral"], listando: ["Lendo lista", "live"], detalhando: ["Lendo detalhes", "live"], erro: ["Erro", "risk"] };
+const ESTADO_SYNC = { desligado: ["Desligado (histórico)", "neutral"], ok: ["Em dia", "ok"], pendente: ["Pendente", "neutral"], listando: ["Lendo lista", "live"], detalhando: ["Lendo detalhes", "live"], erro: ["Erro", "risk"] };
 const STATUS_CRON = { succeeded: ["Ok", "ok"], failed: ["Falhou", "risk"], running: ["Rodando", "live"], starting: ["Iniciando", "live"] };
 
 const DIRETOR = { direcao: "CEO", financas: "CFO", operacoes: "COO", tecnologia: "CIO", marketing: "CMO", vendas: "CSO", secretaria: "SEC", pessoas: "CHRO", posvenda: "CXO" };
@@ -45,7 +45,10 @@ function painelAgentes(ag, recarregar) {
     try { await fn(); await recarregar(); } catch (e) { saida.append(errorNotice(e.message)); b.disabled = false; }
   });
   const rot = { util: "Útil", errado: "Errado", alarme_falso: "Alarme falso" };
+  // avaliar, ensinar, aprovar licao e mudar o modo dos agentes: so a direcao (tecnologia ve os numeros e os pareceres)
+  const gerir = ag.pode_gerir !== false;
   const retornoDe = (p) => {
+    if (!gerir) return p.retornos?.[0] ? h("p", { class: "field-hint" }, `Retorno da direção: ${rot[p.retornos[0].avaliacao]}${p.retornos[0].motivo ? ` · ${p.retornos[0].motivo}` : ""}`) : null;
     const r = p.retornos?.[0];
     const motivo = h("input", { class: "input", type: "text", maxlength: "600", autocomplete: "off", placeholder: "Por que? (obrigatório para Errado e Alarme falso; vira proposta de lição)", value: r?.motivo ?? "" });
     const mk = (av, tom) => { const b = botao(rot[av], r?.avaliacao === av ? "primary" : tom); agir(b, async () => { if (av !== "util" && String(motivo.value).trim().length < 10) throw new Error("explique em pelo menos 10 letras para o diretor aprender"); await api.sistemaAgenteRetorno(p.id, { avaliacao: av, motivo: motivo.value }); }); return b; };
@@ -88,10 +91,11 @@ function painelAgentes(ag, recarregar) {
           h("pre", { class: "texto-pre" }, p.texto), retornoDe(p));
       }))
       : h("p", { class: "result-empty" }, "Nenhum parecer ainda: o próximo orçamento ou pedido novo acorda os diretores."),
-    controleDosAgentes(ag, agir, saida),
+    gerir ? controleDosAgentes(ag, agir, saida) : null,
     h("div", { class: "stack-s" }, h("h3", null, `Lições para os diretores (${propostas.length} esperando sua decisão, ${aprovadas.length} valendo)`),
       propostas.length
         ? h("ul", { class: "list-plain stack-s" }, propostas.map((l) => {
+          if (!gerir) return h("li", null, h("strong", null, `${DIRETOR[l.setor_id] ?? l.setor_id}: `), l.texto, " ", stamp("aguardando a direção", "warn"));
           const ok = botao("Aprovar", "primary"), no = botao("Rejeitar");
           agir(ok, () => api.sistemaLicaoDecidir(l.id, "aprovar"));
           agir(no, () => api.sistemaLicaoDecidir(l.id, "rejeitar"));
@@ -99,7 +103,7 @@ function painelAgentes(ag, recarregar) {
         }))
         : h("p", { class: "result-empty" }, "Nenhuma lição esperando decisão: elas nascem do seu retorno \"errado\" ou \"alarme falso\" nos pareceres."),
       aprovadas.length ? h("details", { class: "method" }, h("summary", null, `Lições valendo (${aprovadas.length})`), h("ul", { class: "list-plain stack-s" }, aprovadas.map((l) => h("li", null, h("strong", null, `${DIRETOR[l.setor_id] ?? l.setor_id}: `), l.texto)))) : null,
-      h("div", { class: "row" }, setorSel, ensinar), textoLicao));
+      gerir ? h("div", { class: "row" }, setorSel, ensinar) : null, gerir ? textoLicao : null));
 }
 
 export async function telaSaude(root) {
@@ -139,12 +143,12 @@ export async function telaSaude(root) {
         stat("Zoho", s.zoho_conectado ? haQuanto(ultSync, agora) : "desconectado", s.zoho_conectado ? `última sincronização · ${z.chamadas ?? 0} chamadas em 24 h` : "conecte em Integrações"),
         stat("Usuários", String(s.usuarios.membros_ativos), `membros ativos · ${s.usuarios.contas} contas de login`)),
       painelAgentes(ag, desenhar),
-      panel({ title: "Sincronização do Zoho", subtitle: `Últimas 24 h: ${z.rodadas ?? 0} rodadas, ${z.chamadas ?? 0} chamadas à API, ${z.gravados ?? 0} registros gravados, ${z.rodadas_com_erro ?? 0} rodadas com erro.` },
+      panel({ title: "Sincronização do Zoho", subtitle: `Últimas 24 h: ${z.rodadas ?? 0} rodadas, ${z.chamadas ?? 0} chamadas à API, ${z.gravados ?? 0} registros gravados, ${z.rodadas_com_erro ?? 0} rodadas com erro. Desde 21/12/2026 só os produtos e os orçamentos do Books sincronizam; os outros módulos ficam como histórico (desligados).` },
         table({
           caption: "Estado por módulo",
           head: ["Produto", "Módulo", "Estado", "Registros", "Última execução", "Erro"],
-          rows: s.zoho_modulos.map((m) => {
-            const [rot, tom] = ESTADO_SYNC[m.estado] ?? [m.estado, "neutral"];
+          rows: [...s.zoho_modulos].sort((x, y) => Number(y.ativo !== false) - Number(x.ativo !== false)).map((m) => {
+            const [rot, tom] = ESTADO_SYNC[m.ativo === false ? "desligado" : m.estado] ?? [m.estado, "neutral"];
             return [m.produto, m.modulo, stamp(rot, tom), m.total === null || m.total === undefined ? "—" : String(m.total), m.ultima_execucao_em ? haQuanto(m.ultima_execucao_em, agora) : "nunca", m.erro || "—"];
           }),
         }),
@@ -177,7 +181,7 @@ export async function telaSaude(root) {
   await desenhar();
 }
 
-// ---------------------------------------------------------------- exportar (direcao)
+// ---------------------------------------------------------------- exportar (direcao; financas: parcelas, contas a pagar, notas e extrato)
 const DESCRICAO = {
   pedidos: "Número, cliente, estado, valores, condição e datas de cada pedido.",
   pedido_itens: "Itens de cada pedido com quantidade, preço e custo.",
@@ -188,6 +192,7 @@ const DESCRICAO = {
   compras: "Compras registradas: fornecedor, pedido atendido, situação, previsão e total.",
   compra_itens: "Itens de cada compra com quantidade comprada, recebida e custo.",
   contas_pagar: "Parcelas de compras e contas avulsas: vencimento, valor, situação e pagamento.",
+  movimentos_bancarios: "Extrato importado: data, valor, descrição, categoria do plano de contas e a parcela ou conta conciliada.",
   biblioteca: "Decisões, políticas, propostas, incidentes, aprendizados e referências (todas as versões).",
   produtos: "Catálogo único do VEOS: código, nome, marca, modelo, situação, custo, preço e o item do Zoho ligado.",
   zoho_produtos: "Cópia dos produtos do Zoho Books (SKU, unidade, preço e custo no Zoho). Guarde antes de qualquer desligamento.",
@@ -233,7 +238,7 @@ function baixarArquivo(nome, conteudo) {
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
-// ---------------------------------------------------------------- LGPD: acessos a dados pessoais (direcao)
+// ---------------------------------------------------------------- LGPD: acessos a dados pessoais (direcao; leitura tambem para tecnologia e pessoas)
 const RECURSO = (r) => {
   const [tipo, resto] = [r.split(":")[0], r.split(":").slice(1).join(":")];
   if (tipo === "zoho") { const [mod, id] = [resto.split(":")[0], resto.split(":")[1]]; return h("a", { href: `#/zoho/${mod.split(".")[0]}/${mod.split(".")[1]}/${id}` }, `Ficha ${mod} ${id}`); }

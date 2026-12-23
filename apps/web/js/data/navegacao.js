@@ -4,24 +4,33 @@
 // Sem DOM: testado em tests/web/navegacao.test.mjs.
 
 const DIR = ["direcao"], FIN = ["direcao", "financas"], VENDER = ["direcao", "financas", "vendas", "marketing", "posvenda"];
+// Papeis de cada aba = os mesmos que a rota da API aceita (quem nao tem acesso nao ve a aba que daria 403):
+//   FLUXO = fluxo.ts VER (pedidos, estoque, parcelas); COMPRAS = compras.ts VER (compras e fornecedores);
+//   CATALOGO_PAPEIS = produtos.ts VER; CONTRATOS = contratos.ts VER; projetos = financeiro.ts (FIN).
+export const FLUXO = ["direcao", "vendas", "operacoes", "financas"], COMPRAS = ["direcao", "operacoes", "financas"];
+export const CATALOGO_PAPEIS = ["direcao", "vendas", "operacoes", "financas"], CONTRATOS = ["direcao", "financas", "posvenda", "vendas"];
+// Secretaria (recepcao) registra o contato de quem liga: so a aba Contato rapido da area Vender (sem valores).
+const CONTATO = [...VENDER, "secretaria"];
+const AGENDA = ["direcao", "secretaria"];
 
 export const SECOES = [
   { id: "hoje", rotulo: "Hoje", icone: "hoje", itens: [
-    ["#/hoje", "Hoje"], ["#/tour", "Tour guiado", DIR], ["#/radar", "Alertas e tarefas"], ["#/mensagens", "Mensagens a enviar"], ["#/operar", "Começar a operar"],
+    ["#/hoje", "Hoje"], ["#/tour", "Tour guiado", DIR], ["#/agenda", "Agenda", AGENDA], ["#/radar", "Alertas e tarefas"], ["#/mensagens", "Mensagens a enviar"], ["#/operar", "Começar a operar"],
   ] },
   { id: "orbita", rotulo: "Órbita", icone: "orbita", itens: [["#/orbita", "Órbita dos setores"]] },
   { id: "ia", rotulo: "IA VEOS", icone: "ia", itens: [["#/ia", "IA VEOS"]] },
-  { id: "vender", rotulo: "Vender", icone: "vender", papeis: VENDER, itens: [
-    ["#/funil", "Funil"], ["#/orcamentos", "Orçamentos"], ["#/clientes", "Clientes"], ["#/contato", "Contato rápido"], ["#/prospeccao", "Prospecção"], ["#/modelos", "Modelos de e-mail"], ["#/whatsapp", "Modelos de WhatsApp"],
-    ["#/conteudo", "Instagram"], ["#/setor/vendas", "Setor comercial"], ["#/comercial", "Plano comercial"], ["#/negociacao", "Negociação ao vivo"], ["#/propostas", "Propostas do Zoho"],
+  { id: "vender", rotulo: "Vender", icone: "vender", papeis: CONTATO, itens: [
+    ["#/funil", "Funil", VENDER], ["#/orcamentos", "Orçamentos", VENDER], ["#/clientes", "Clientes", VENDER], ["#/contato", "Contato rápido", CONTATO], ["#/prospeccao", "Prospecção", VENDER],
+    ["#/modelos", "Modelos de e-mail", VENDER], ["#/whatsapp", "Modelos de WhatsApp", VENDER], ["#/conteudo", "Instagram", VENDER], ["#/setor/vendas", "Setor comercial", VENDER],
+    ["#/comercial", "Plano comercial", VENDER], ["#/negociacao", "Negociação ao vivo", VENDER], ["#/propostas", "Propostas do Zoho", VENDER],
   ] },
   { id: "operacao", rotulo: "Operação", icone: "operacao", itens: [
-    ["#/pedidos", "Pedidos"], ["#/compras", "Compras"], ["#/fornecedores", "Fornecedores"], ["#/estoque", "Estoque"], ["#/produtos", "Catálogo"], ["#/recebimentos", "Recebimentos"],
-    ["#/contas-pagar", "Contas a pagar", FIN], ["#/projetos", "Projetos e caixa"],
+    ["#/pedidos", "Pedidos", FLUXO], ["#/compras", "Compras", COMPRAS], ["#/fornecedores", "Fornecedores", COMPRAS], ["#/estoque", "Estoque", FLUXO], ["#/produtos", "Catálogo", CATALOGO_PAPEIS],
+    ["#/recebimentos", "Recebimentos", FLUXO], ["#/contas-pagar", "Contas a pagar", FIN], ["#/projetos", "Projetos e caixa", FIN], ["#/contratos", "Contratos de suporte", CONTRATOS],
   ] },
   { id: "financeiro", rotulo: "Financeiro", icone: "financeiro", papeis: FIN, itens: [
     ["#/visao", "Visão geral"], ["#/cfo/caixa", "Caixa e extrato"], ["#/cfo/fluxo", "13 semanas"], ["#/cfo/fechamento", "Fechamento"], ["#/cfo/indicadores", "Indicadores"],
-    ["#/cfo/recorrentes", "Contas fixas"], ["#/contratos", "Contratos de suporte"], ["#/cfo/precos", "Preços"], ["#/cfo/formulario", "Formulário do CFO"], ["#/cfo/diagnostico", "Diagnóstico"],
+    ["#/cfo/recorrentes", "Contas fixas"], ["#/cfo/precos", "Preços"], ["#/cfo/formulario", "Formulário do CFO"], ["#/cfo/diagnostico", "Diagnóstico"],
     ["#/cfo/estoque", "Estoque estratégico"], ["#/calculadora", "Calculadora"], ["#/cfo", "Avisos de orçamento"], ["#/historico", "Histórico"],
   ] },
   { id: "empresa", rotulo: "Empresa", icone: "empresa", itens: [
@@ -33,21 +42,23 @@ export const SECOES = [
     ["#/biblioteca/referencias", "Referências"], ["#/biblioteca/governanca", "Governança"], ["#/biblioteca/consultar", "Consultar precedentes"],
   ] },
   { id: "ajustes", rotulo: "Ajustes", icone: "ajustes", itens: [
-    ["#/conta", "Minha conta"], ["#/sistema/usuarios", "Usuários", DIR], ["#/integracoes", "Integrações"], ["#/zoho/books", "Zoho Books"], ["#/zoho/crm", "Zoho CRM"],
-    ["#/zoho/projects", "Zoho Projects"], ["#/sistema/saude", "Saúde do sistema", ["direcao", "tecnologia"]], ["#/sistema/exportar", "Exportar", DIR],
-    ["#/sistema/independencia", "Independência do Zoho", DIR], ["#/sistema/acessos", "Acessos (LGPD)", DIR], ["#/sistema/validacao", "Validação guiada"], ["#/pendencias", "Pendências do projeto", DIR], ["#/entrevista", "Entrevista da empresa", DIR],
+    ["#/conta", "Minha conta"], ["#/sistema/usuarios", "Usuários", ["direcao", "tecnologia", "pessoas"]], ["#/integracoes", "Integrações"], ["#/zoho/books", "Zoho Books"], ["#/zoho/crm", "Zoho CRM"],
+    ["#/zoho/projects", "Zoho Projects"], ["#/sistema/saude", "Saúde do sistema", ["direcao", "tecnologia"]], ["#/sistema/exportar", "Exportar", FIN],
+    ["#/sistema/independencia", "Independência do Zoho", DIR], ["#/sistema/acessos", "Acessos (LGPD)", ["direcao", "tecnologia", "pessoas"]], ["#/sistema/validacao", "Validação guiada"], ["#/pendencias", "Pendências do projeto", DIR], ["#/entrevista", "Entrevista da empresa", DIR],
   ] },
 ];
 
 /** Atalhos do botao "+ Novo" (o que mais se cria no dia a dia). */
 export const NOVOS = [
-  ["#/contato", "Contato que chegou", "Lead em 30 segundos", VENDER],
+  ["#/contato", "Contato que chegou", "Lead em 30 segundos", CONTATO],
   ["#/funil?novo=negocio", "Negócio no funil", "Projeto em conversa, com o próximo passo na agenda", VENDER],
   ["#/funil?novo=atividade", "Atividade / follow-up", "Ligação, visita ou reunião com lembrete", VENDER],
   ["#/orcamentos/novo", "Orçamento", "Cliente, ambientes, produtos e mão de obra", VENDER],
   ["#/clientes?novo=1", "Cliente", "Cadastro com contato e obra", VENDER],
   ["#/compras/nova", "Compra", "Itens, fornecedor e parcelas", ["direcao", "financas", "operacoes"]],
   ["#/fornecedores?novo=1", "Fornecedor", "Cadastro com prazos e condições", ["direcao", "financas", "operacoes"]],
+  ["#/agenda?novo=1", "Compromisso", "Na agenda do Google, sem convidar ninguém", AGENDA],
+  ["#/produtos?novo=1", "Produto", "Código PRD, marca, modelo, categoria e foto", ["direcao", "operacoes"]],
   ["#/diretores", "Pergunta a um diretor", "Resposta da IA na voz do diretor", null],
 ];
 

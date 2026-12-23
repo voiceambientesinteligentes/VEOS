@@ -463,6 +463,12 @@
           "obrigatorio": true
         },
         {
+          "id": "pedido_ref",
+          "rotulo": "Pedido do VEOS (código PED-)",
+          "tipo": "texto",
+          "obrigatorio": false
+        },
+        {
           "id": "endereco_obra",
           "rotulo": "Endereço da obra",
           "tipo": "texto",
@@ -532,7 +538,9 @@
           "id": "pct_avanco",
           "rotulo": "Avanço físico (%)",
           "tipo": "numero",
-          "obrigatorio": false
+          "obrigatorio": false,
+          "min": 0,
+          "max": 100
         },
         {
           "id": "data_aceite",
@@ -611,7 +619,8 @@
           "id": "qtd_cotacoes",
           "rotulo": "Número de cotações",
           "tipo": "numero",
-          "obrigatorio": false
+          "obrigatorio": false,
+          "min": 0
         },
         {
           "id": "compra_relevante",
@@ -743,7 +752,8 @@
           "id": "horas_retrabalho",
           "rotulo": "Horas de retrabalho",
           "tipo": "numero",
-          "obrigatorio": false
+          "obrigatorio": false,
+          "min": 0
         },
         {
           "id": "custo_retrabalho",
@@ -778,6 +788,12 @@
           "obrigatorio": true
         },
         {
+          "id": "pedido_ref",
+          "rotulo": "Pedido do VEOS (código PED-)",
+          "tipo": "texto",
+          "obrigatorio": false
+        },
+        {
           "id": "tipo_checklist",
           "rotulo": "Tipo de checklist",
           "tipo": "opcao",
@@ -796,13 +812,15 @@
           "id": "tentativa",
           "rotulo": "Inspeção nº",
           "tipo": "numero",
-          "obrigatorio": false
+          "obrigatorio": false,
+          "min": 1
         },
         {
           "id": "itens_nao_conformes",
           "rotulo": "Itens não conformes",
           "tipo": "numero",
-          "obrigatorio": false
+          "obrigatorio": false,
+          "min": 0
         },
         {
           "id": "evidencias_fotos",
@@ -1149,7 +1167,9 @@
             "campo": "estado",
             "nao_em": [
               "aceite",
-              "suspensa"
+              "suspensa",
+              "concluida",
+              "cancelada"
             ]
           }
         ],

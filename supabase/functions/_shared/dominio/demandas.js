@@ -19,19 +19,26 @@ export const ESTADOS = {
   revisao: "Em revisão",
   encerrada: "Encerrada",
   reaberta: "Reaberta",
+  cancelada: "Cancelada",
 };
+/** Estados finais: a demanda sai das listas de abertas e das exceções. */
+export const FINAIS = ["encerrada", "cancelada"];
 export const PRIORIDADES = { baixa: "Baixa", normal: "Normal", alta: "Alta" };
 
-/** Fluxo permitido: triagem → atribuição → aceite → andamento (→ bloqueio justificado) → revisão → encerramento → reabertura. */
+/**
+ * Fluxo permitido: triagem → atribuição → aceite → andamento (→ bloqueio justificado) → revisão → encerramento → reabertura.
+ * Cancelamento (estado final, com motivo) antes da revisão: a demanda deixou de fazer sentido.
+ */
 export const TRANSICOES = {
-  triagem: ["atribuida"],
-  atribuida: ["aceita", "triagem"],
-  aceita: ["andamento", "bloqueada"],
-  andamento: ["bloqueada", "revisao"],
-  bloqueada: ["andamento"],
+  triagem: ["atribuida", "cancelada"],
+  atribuida: ["aceita", "triagem", "cancelada"],
+  aceita: ["andamento", "bloqueada", "cancelada"],
+  andamento: ["bloqueada", "revisao", "cancelada"],
+  bloqueada: ["andamento", "cancelada"],
   revisao: ["encerrada", "andamento"],
   encerrada: ["reaberta"],
-  reaberta: ["atribuida", "andamento"],
+  reaberta: ["atribuida", "andamento", "cancelada"],
+  cancelada: [],
 };
 
 /** Evidência mínima exigida para ENCERRAR, por tipo (caracteres de texto que descrevam o que comprova o fechamento). */
@@ -66,6 +73,7 @@ export function validarTransicao({ de, para, tipo, nota = "", evidencia = "", bl
     if (String(evidencia).trim().length < min) return { ok: false, erro: `para encerrar, registre a evidência (${DICA_EVIDENCIA[tipo] ?? "o que comprova o fechamento"}; mínimo ${min} letras)` };
   }
   if (para === "reaberta" && String(nota).trim().length < 5) return { ok: false, erro: "para reabrir, explique o motivo" };
+  if (para === "cancelada" && String(nota).trim().length < 5) return { ok: false, erro: "para cancelar, explique o motivo na nota" };
   return { ok: true };
 }
 
@@ -82,7 +90,7 @@ const diasEntre = (a, b) => Math.floor((Date.parse(`${a}T00:00:00Z`) - Date.pars
 
 /** Classificação de uma demanda para o painel de exceções. `hoje` = AAAA-MM-DD. */
 export function classificarDemanda(d, hoje) {
-  if (d.estado === "encerrada") return [];
+  if (FINAIS.includes(d.estado)) return [];
   const out = [];
   if (!d.responsavel) out.push("sem_responsavel");
   if (d.estado === "bloqueada") out.push("bloqueada");

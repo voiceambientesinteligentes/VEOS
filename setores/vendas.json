@@ -595,7 +595,12 @@
           "tipo": "texto",
           "obrigatorio": false
         }
-      ]
+      ],
+      "exige_por_estado": {
+        "desqualificado": [
+          "motivo_desqualificacao"
+        ]
+      }
     },
     {
       "tipo": "oportunidade",
@@ -745,7 +750,12 @@
           "tipo": "texto",
           "obrigatorio": false
         }
-      ]
+      ],
+      "exige_por_estado": {
+        "perdida": [
+          "motivo_perda"
+        ]
+      }
     },
     {
       "tipo": "proposta",
@@ -777,7 +787,8 @@
           "id": "versao",
           "rotulo": "Versão",
           "tipo": "numero",
-          "obrigatorio": true
+          "obrigatorio": true,
+          "min": 1
         },
         {
           "id": "valor_bruto",
@@ -789,7 +800,9 @@
           "id": "desconto_percentual",
           "rotulo": "Desconto (%)",
           "tipo": "numero",
-          "obrigatorio": false
+          "obrigatorio": false,
+          "min": 0,
+          "max": 100
         },
         {
           "id": "faixa_desconto",
@@ -946,7 +959,8 @@
           "id": "indicacoes_12m",
           "rotulo": "Indicações nos últimos 12 meses",
           "tipo": "numero",
-          "obrigatorio": false
+          "obrigatorio": false,
+          "min": 0
         },
         {
           "id": "acordo_comissao",

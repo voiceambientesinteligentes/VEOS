@@ -19,7 +19,8 @@ export function valorBR(texto) {
   const virg = t.lastIndexOf(","), ponto = t.lastIndexOf(".");
   if (virg > ponto) t = t.replace(/\./g, "").replace(",", ".");
   else if (ponto > virg && virg >= 0) t = t.replace(/,/g, "");
-  else if (ponto >= 0 && virg < 0 && /\.\d{3}$/.test(t) && (t.match(/\./g) ?? []).length > 1) t = t.replace(/\./g, "");
+  // so pontos (sem virgula) em grupos de 3 digitos: milhar ("1.234" = 1234; "1.234.567"). "1234.56" continua decimal.
+  else if (ponto >= 0 && virg < 0 && /^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "");
   const n = Number(t);
   return Number.isFinite(n) ? r2(sinal * n) : null;
 }
@@ -62,6 +63,13 @@ const tag = (bloco, nome) => {
   return x ? x[1].trim() : "";
 };
 
+/** Valor do OFX: o padrao e ponto decimal sem milhar ("-1234.5", "2500.000"); fora disso, cai no valorBR. */
+export function valorOFX(texto) {
+  const t = String(texto ?? "").trim();
+  if (/^[-+]?\d+(\.\d+)?$/.test(t)) return r2(Number(t));
+  return valorBR(t);
+}
+
 /** OFX (SGML 1.x ou XML 2.x). */
 export function lerOFX(texto) {
   const t = String(texto ?? "");
@@ -71,14 +79,14 @@ export function lerOFX(texto) {
   const avisos = [];
   for (const b of blocos) {
     const data = dataBR(tag(b, "DTPOSTED"));
-    const valor = valorBR(tag(b, "TRNAMT").replace(/\.(?=\d{2}$)/, ",").replace(/^(-?\d+)$/, "$1"));
+    const valor = valorOFX(tag(b, "TRNAMT"));
     const memo = tag(b, "MEMO"), nome = tag(b, "NAME");
     const descricao = (nome && memo && !memo.toLowerCase().includes(nome.toLowerCase()) ? `${nome} ${memo}` : memo || nome || tag(b, "TRNTYPE")).replace(/\s+/g, " ").trim();
     if (!data || valor === null || valor === 0) { avisos.push(`lançamento ignorado (data ou valor ilegível): ${descricao.slice(0, 40)}`); continue; }
     linhas.push({ data, valor, descricao: descricao.slice(0, 300), documento: (tag(b, "CHECKNUM") || tag(b, "REFNUM")).slice(0, 60) || null, id_externo: tag(b, "FITID").slice(0, 120) || null });
   }
   const bal = (/<LEDGERBAL>([\s\S]*?)(<\/LEDGERBAL>|<AVAILBAL>|<\/STMTRS>)/i.exec(t) ?? [])[1] ?? "";
-  const saldo = bal ? valorBR(tag(bal, "BALAMT").replace(/\.(?=\d{2}$)/, ",")) : null;
+  const saldo = bal ? valorOFX(tag(bal, "BALAMT")) : null;
   const acct = tag(t, "ACCTID");
   const datas = linhas.map((l) => l.data).sort();
   return {
@@ -110,8 +118,13 @@ const COLUNAS = {
   valor: /^(valor|value|amount|quantia|valor \(r\$\))/,
   credito: /^credito|^entrada|^credit/,
   debito: /^debito|^saida|^debit/,
-  documento: /^(doc|docto|documento|n[º°o]? ?doc|numero|identificador|id)\b/,
+  // "Docto.", "Documento", "N° documento" (BB), "Nº doc", "Numero", "Identificador"
+  documento: /^(n[º°o]?\.? ?)?doc(to|umento)?\b|^(numero|identificador|id)\b/,
   saldo: /^saldo/,
+  // "Tipo Lançamento" do BB (Entrada/Saída) ou coluna D/C: so corrige o sinal de valor que veio positivo
+  tipo: /^tipo( de)? lancamento|^tipo$|^natureza|^d\/c$|^c\/d$/,
+  // "Detalhes" do BB: complemento do historico (entra junto na descricao)
+  detalhe: /^detalhe/,
 };
 
 /** Detecta o mapa de colunas pelo cabecalho. */
@@ -120,10 +133,11 @@ export function mapaColunas(cabecalho) {
   const achar = (re, ja) => h.findIndex((x, i) => re.test(x) && !ja.includes(i));
   const usados = [];
   const m = {};
-  for (const k of ["data", "credito", "debito", "valor", "saldo", "documento", "descricao"]) {
+  for (const k of ["data", "credito", "debito", "valor", "saldo", "documento", "tipo", "detalhe", "descricao"]) {
     const i = achar(COLUNAS[k], usados);
     if (i >= 0) { m[k] = i; usados.push(i); }
   }
+  if (m.descricao === undefined && m.detalhe !== undefined) { m.descricao = m.detalhe; delete m.detalhe; } // so "Detalhes": vira o historico
   return m;
 }
 
@@ -148,12 +162,14 @@ export function lerCSV(texto, mapaInformado = null) {
   let saldoFinal = null, saldoEm = null, ignoradas = 0;
   for (const c of tabela.slice(ini + 1)) {
     const data = dataBR(c[mapa.data]);
-    const descricao = String(mapa.descricao !== undefined ? c[mapa.descricao] : "").replace(/\s+/g, " ").trim();
+    const partesDesc = [mapa.descricao !== undefined ? c[mapa.descricao] : "", mapa.detalhe !== undefined ? c[mapa.detalhe] : ""];
+    const descricao = partesDesc.map((x) => String(x ?? "").trim()).filter(Boolean).join(" - ").replace(/\s+/g, " ").trim();
     let valor = mapa.valor !== undefined ? valorBR(c[mapa.valor]) : null;
     if (valor === null && (mapa.credito !== undefined || mapa.debito !== undefined)) {
       const cr = mapa.credito !== undefined ? valorBR(c[mapa.credito]) : null, db = mapa.debito !== undefined ? valorBR(c[mapa.debito]) : null;
       if (cr !== null || db !== null) valor = r2(Math.abs(cr ?? 0) - Math.abs(db ?? 0));
     }
+    if (valor !== null && valor > 0 && mapa.tipo !== undefined && /^(saida|debito|d)$/.test(sem(c[mapa.tipo]))) valor = -valor;
     const saldo = mapa.saldo !== undefined ? valorBR(c[mapa.saldo]) : null;
     if (data && /^saldo|saldo (do dia|anterior|final|atual)|s a l d o/i.test(sem(descricao))) {
       const v = saldo ?? valor;

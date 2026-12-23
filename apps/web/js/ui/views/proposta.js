@@ -55,10 +55,10 @@ function gruposGlobais(linhas, tipos) {
 
 export async function telaProposta(root, id) {
   const veos = UUID_RE.test(id);
-  let e, custoProdutos = 0, orcVeos = null, cliVeos = null;
+  let e, custoProdutos = 0, orcVeos = null, cliVeos = null, aprovacao = null;
   if (veos) {
-    const { orcamento: o, itens, cliente: cv } = await api.comercialOrcamento(id);
-    orcVeos = o; cliVeos = cv ?? null;
+    const { orcamento: o, itens, cliente: cv, aprovacao: ap } = await api.comercialOrcamento(id);
+    orcVeos = o; cliVeos = cv ?? null; aprovacao = ap ?? null;
     const t = totaisDoOrcamentoVeos(o);
     e = { estimate_number: o.numero, customer_name: o.cliente_nome, customer_id: o.cliente_zoho_id ?? null, line_items: linhasDoOrcamentoVeos(itens),
       sub_total: t.subtotal, discount_total: t.desconto, tax_total: t.impostos, adjustment: t.ajuste, total: t.total,
@@ -164,6 +164,8 @@ export async function telaProposta(root, id) {
       orcVeos && ["rascunho", "expirado"].includes(orcVeos.estado) ? marcarEnviado() : orcVeos?.estado === "enviado" ? h("p", { class: "notice notice-ok" }, `Marcado como enviado em ${formatDateTime(orcVeos.enviado_em)}.`) : null);
   }
   function marcarEnviado() {
+    // alcada da Politica V1 fora do comercial: so depois da aprovacao da direcao (o servidor confere de novo)
+    if (aprovacao && !aprovacao.livre) return h("p", { class: "notice notice-warn" }, "Este orçamento precisa de aprovação da direção antes de ir ao cliente. Peça a aprovação na ficha do orçamento.");
     const b = h("button", { class: "btn btn-ghost", type: "button" }, "Já enviei ao cliente: marcar como enviado");
     b.addEventListener("click", async () => { b.disabled = true; try { await api.orcamentoSituacao(id, "enviado"); orcVeos.estado = "enviado"; orcVeos.enviado_em = new Date().toISOString(); desenharEnvio(); } catch (err) { b.disabled = false; b.after(errorNotice(err.message)); } });
     return b;

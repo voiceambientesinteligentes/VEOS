@@ -1,8 +1,11 @@
 // Setor Financeiro (CFO) na funcao "api": projetos, fases, recebimentos, compromissos
 // e cenario de compra proposta. Cada gravacao devolve a reavaliacao do caixa (vigia).
 // Acesso: papeis direcao e financas. Usuario real ve e cria projetos de PRODUCAO; o robo de teste continua so no ambiente TESTE (decisao de 21/12/2026: a empresa comeca zerada e preenche pelo uso).
+//   POST /projetos/:id/recebimentos   recusa quando a soma (sem estornados) passaria do valor do contrato
+//   POST /projetos/:id/estorno        {recebimento_id, motivo}   o original fica (imutavel) e sai das somas
+//   POST /projetos/:id/status         {status: ativo|concluido (encerrado)|cancelado, motivo}   encerrado nao recebe lancamento
 import { avaliarCaixaProjeto } from "../_shared/regras/caixa.ts";
-import { centavos, centavosOuNulo, RegraError } from "../_shared/regras/dinheiro.ts";
+import { brl, centavos, centavosOuNulo, RegraError } from "../_shared/regras/dinheiro.ts";
 import { HttpError, lerCorpo, type Membro, servico } from "../_shared/banco.ts";
 import { ehTeste } from "../_shared/teste.ts";
 
@@ -15,7 +18,7 @@ const CHAVE_RE = /^[A-Za-z0-9-]{16,64}$/;
 const SELECAO =
   "id,codigo,nome,cliente,valor_contrato::text,status,criado_em," +
   "fases(id,codigo,nome,custos::text,encargos::text)," +
-  "recebimentos(id,data,valor::text,fase_id,descricao,criado_em)," +
+  "recebimentos(id,data,valor::text,fase_id,descricao,criado_em,estorno:recebimentos_estornos(motivo,criado_em))," +
   "compromissos(id,descricao,contraparte,valor::text,pago::text,vencimento,criado_em)";
 
 type Obj = Record<string, unknown>;
@@ -34,8 +37,26 @@ function data(v: unknown, ctx: string, obrigatorio = true): string | null {
     if (obrigatorio) throw new RegraError(`${ctx}: obrigatoria (AAAA-MM-DD)`);
     return null;
   }
-  if (typeof v !== "string" || !DATA_RE.test(v) || Number.isNaN(Date.parse(v))) throw new RegraError(`${ctx}: data invalida (AAAA-MM-DD)`);
+  if (typeof v !== "string" || !dataReal(v)) throw new RegraError(`${ctx}: data inválida (AAAA-MM-DD)`);
   return v;
+}
+
+/** Data AAAA-MM-DD que existe no calendario (30/02 e mes 13 nao passam). */
+export function dataReal(v: string) {
+  if (!DATA_RE.test(v)) return false;
+  const t = Date.parse(`${v}T12:00:00Z`);
+  return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === v;
+}
+
+/** Recebimento estornado sai das somas (o registro original continua, imutavel). */
+const estornado = (r: Obj) => Boolean(Array.isArray(r.estorno) ? r.estorno.length : r.estorno);
+
+/** Erros do banco em linguagem simples (duplicidade e data impossivel). */
+function traduzir(e: unknown): unknown {
+  const msg = e instanceof Error ? e.message : "";
+  if (/duplicate key|unique constraint|23505/i.test(msg)) return new HttpError(400, "já existe um registro igual (por exemplo, um projeto com este código)");
+  if (/date\/time field value out of range|invalid input syntax for type date|22008/i.test(msg)) return new HttpError(400, "data inválida");
+  return e;
 }
 
 /** Converte o registro do banco na entrada das regras de caixa. */
@@ -46,7 +67,7 @@ export function paraRegras(p: Obj, compra?: Obj) {
     codigo: p.codigo,
     valor_contrato: p.valor_contrato ?? null,
     fases: fases.map((f) => ({ id: f.codigo, nome: f.nome, custos: f.custos, encargos: f.encargos })),
-    recebimentos: ((p.recebimentos as Obj[]) ?? []).map((r) => ({ valor: r.valor, fase: r.fase_id ? codigoDaFase[r.fase_id as string] : null })),
+    recebimentos: ((p.recebimentos as Obj[]) ?? []).filter((r) => !estornado(r)).map((r) => ({ valor: r.valor, fase: r.fase_id ? codigoDaFase[r.fase_id as string] : null })),
     compromissos: ((p.compromissos as Obj[]) ?? []).map((c) => ({ valor: c.valor })),
     ...(compra ? { compra_proposta: compra } : {}),
   };
@@ -70,6 +91,16 @@ async function registrar(eu: Membro, req: Request, tipo: string, projetoId: stri
 }
 
 export async function rotearFinanceiro(req: Request, partes: string[], eu: Membro) {
+  try {
+    return await rotear(req, partes, eu);
+  } catch (e) {
+    throw traduzir(e);
+  }
+}
+
+const SITUACOES: Record<string, string> = { ativo: "ativo", reabrir: "ativo", concluido: "concluido", encerrado: "concluido", cancelado: "cancelado" };
+
+async function rotear(req: Request, partes: string[], eu: Membro) {
   if (!PAPEIS.includes(eu.papel)) throw new HttpError(403, "acesso restrito a Direção e Finanças");
   const [, id, sub] = partes;
   const amb = ehTeste(eu) ? "TESTE" : "PRODUCAO";
@@ -126,7 +157,13 @@ export async function rotearFinanceiro(req: Request, partes: string[], eu: Membr
     tipo = "fase";
     dados = { codigo, nome: texto(b.nome, "nome", 120), custos: b.custos, encargos: b.encargos };
   } else if (req.method === "POST" && sub === "recebimentos") {
-    centavos(b.valor, "valor", true);
+    const novo = centavos(b.valor, "valor", true);
+    // teto: a soma dos recebimentos (sem os estornados) nao passa do valor do contrato
+    if (p.valor_contrato !== null && p.valor_contrato !== undefined) {
+      const contrato = centavos(String(p.valor_contrato), "valor_contrato");
+      const ja = ((p.recebimentos as Obj[]) ?? []).filter((r) => !estornado(r)).reduce((s, r) => s + centavos(String(r.valor), "recebimento"), 0n);
+      if (ja + novo > contrato) throw new HttpError(400, `Recebimento recusado: com ele, o projeto somaria ${brl(ja + novo)} recebidos, acima do contrato de ${brl(contrato)}. Confira o valor ou ajuste o contrato.`);
+    }
     tipo = "recebimento";
     dados = { valor: b.valor, data: data(b.data, "data"), fase_codigo: texto(b.fase_codigo, "fase_codigo", 64, false), descricao: texto(b.descricao, "descricao", 200, false) };
   } else if (req.method === "POST" && sub === "compromissos") {
@@ -135,6 +172,25 @@ export async function rotearFinanceiro(req: Request, partes: string[], eu: Membr
     if (pago > valor) throw new RegraError("pago: não pode passar do valor do compromisso");
     tipo = "compromisso";
     dados = { descricao: texto(b.descricao, "descricao", 200), contraparte: texto(b.contraparte, "contraparte", 160, false), valor: b.valor, pago: b.pago || "0", vencimento: data(b.vencimento, "vencimento", false) };
+  } else if (req.method === "POST" && sub === "estorno") {
+    // estorno de recebimento lancado errado: o original fica (imutavel) e sai das somas
+    const rid = String(b.recebimento_id ?? "");
+    const rec = ((p.recebimentos as Obj[]) ?? []).find((r) => r.id === rid);
+    if (!UUID_RE.test(rid) || !rec) throw new HttpError(404, "recebimento inexistente neste projeto");
+    if (estornado(rec)) throw new HttpError(400, "este recebimento já foi estornado");
+    const motivo = texto(b.motivo, "motivo", 500);
+    if (!motivo || motivo.length < 3) throw new RegraError("motivo: explique o estorno (mínimo 3 letras)");
+    tipo = "estorno";
+    dados = { recebimento_id: rid, motivo, valor: rec.valor, data: rec.data };
+  } else if (req.method === "POST" && sub === "status") {
+    // encerrar (concluido), cancelar ou reabrir (ativo) o projeto, sempre com motivo
+    const para = SITUACOES[String(b.status ?? "")];
+    if (!para) throw new RegraError("status: use ativo, concluido (encerrado) ou cancelado");
+    const motivo = texto(b.motivo, "motivo", 500);
+    if (!motivo || motivo.length < 3) throw new RegraError("motivo: explique a mudança de situação (mínimo 3 letras)");
+    if (p.status === para) return { id: p.id, repetido: true, projeto: p, avaliacao: avaliarCaixaProjeto(paraRegras(p)) };
+    tipo = "status";
+    dados = { status: para, de: p.status, motivo };
   } else {
     throw new HttpError(404, "rota inexistente");
   }

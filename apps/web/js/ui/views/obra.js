@@ -1,4 +1,4 @@
-// Obra no pedido: projeto do Zoho Projects (tarefas = checklist), horas da equipe (custo para a
+// Obra no pedido: obra e checklists do setor Operacoes ligados pelo codigo do pedido, horas da equipe (custo para a
 // margem realizada), aceite e garantia, e o termo de aceite para imprimir. O texto do termo e
 // colado (aprovado pelo juridico): o VEOS nao inventa redacao juridica nem prazo de garantia.
 import { api } from "../../data/api.js";
@@ -23,24 +23,29 @@ function acao(b, saida, fn) {
 
 export function painelObra(d, id, recarregar) {
   const p = d.pedido;
-  const saida = h("div", { role: "status" });
-  const sel = h("select", { class: "select", id: "ob-proj" }, h("option", { value: "" }, "— carregando projetos do Zoho —"));
-  api.fluxoProjetos().then(({ projetos }) => {
-    clear(sel).append(h("option", { value: "" }, "— nenhum —"), ...projetos.map((x) => h("option", { value: x.zoho_id, selected: x.zoho_id === p.projeto_zoho_id }, `${x.nome}${x.status ? ` (${x.status})` : ""}`)));
-  }).catch(() => clear(sel).append(h("option", { value: "" }, "Zoho Projects indisponível")));
-  const ligar = acao(botao("Ligar projeto"), saida, async () => { await api.fluxoAcao(id, "projeto", { projeto_zoho_id: sel.value || null }); await recarregar("Projeto do Zoho ligado ao pedido."); });
+  // Desde 21/12/2026 o Zoho Projects saiu do espelho: o checklist da obra e o registro "Obra" e os "Checklists" do setor
+  // Operacoes com o codigo do pedido (campo "Pedido do VEOS"). O projeto do Zoho ligado antes continua aparecendo (historico).
+  const lista = h("div", null, h("p", { class: "field-hint" }, "Carregando obra e checklists…"));
+  api.setor("operacoes").then(({ registros }) => {
+    const meus = (registros ?? []).filter((r) => (r.tipo === "obra" || r.tipo === "checklist") && String(r.dados?.pedido_ref ?? "").trim().toUpperCase() === String(p.numero).toUpperCase());
+    const cks = meus.filter((r) => r.tipo === "checklist");
+    const ok = cks.filter((r) => ["aprovado", "dispensado"].includes(r.estado)).length;
+    clear(lista).append(meus.length
+      ? h("div", { class: "stack-s" },
+        cks.length ? h("p", null, stamp(`${ok}/${cks.length} checklists aprovados`, ok === cks.length ? "ok" : "warn")) : null,
+        table({ caption: "Obra e checklists deste pedido", head: ["Registro", "Tipo", "Etapa", "Prazo"], rows: meus.map((r) => [h("a", { href: "#/setor/operacoes" }, r.titulo), r.tipo === "obra" ? "Obra" : "Checklist", r.estado.replace(/_/g, " "), r.prazo ? formatDate(r.prazo) : "—"]) }))
+      : h("p", { class: "result-empty" }, `Nenhuma obra ou checklist com o pedido ${p.numero}. No setor Operações, crie a "Obra" e os "Checklists de instalação" informando ${p.numero} no campo "Pedido do VEOS".`));
+  }).catch((e) => clear(lista).append(errorNotice(e.message)));
   const ob = d.obra;
   const tarefas = ob?.tarefas ?? [];
   const feitas = tarefas.filter((t) => t.concluida === "true" || Number(t.pct) === 100).length;
-  return panel({ title: "Obra (Zoho Projects)", subtitle: "As tarefas do projeto no Zoho são o checklist da obra. Para concluir uma tarefa, abra-a e edite (grava no Zoho)." },
-    h("div", { class: "row" }, field(sel.id, "Projeto do Zoho", sel), ligar),
-    saida,
-    ob ? h("p", null, ob.projeto ? `${ob.projeto.nome} · ${ob.projeto.pct ?? 0}% concluído${ob.projeto.fim ? ` · fim previsto ${formatDate(String(ob.projeto.fim).slice(0, 10))}` : ""}` : "Projeto não encontrado no espelho.",
-      tarefas.length ? h("span", null, " · ", stamp(`${feitas}/${tarefas.length} tarefas concluídas`, feitas === tarefas.length ? "ok" : "warn")) : null) : null,
-    tarefas.length
-      ? table({ caption: "Checklist da obra", head: ["Tarefa", "Lista", "Situação", "%", "Fim previsto"], align: ["", "", "", "r", ""],
-        rows: tarefas.map((t) => [h("a", { href: `#/zoho/projects/tasks/${encodeURIComponent(t.zoho_id)}` }, t.nome), t.lista ?? "—", t.status?.name ?? (t.concluida === "true" ? "Concluída" : "—"), t.pct ?? "—", t.fim ? formatDate(String(t.fim).slice(0, 10)) : "—"]) })
-      : ob ? h("p", { class: "result-empty" }, "Nenhuma tarefa deste projeto no espelho.") : null);
+  return panel({ title: "Obra", subtitle: "Etapas da obra e checklists de instalação e qualidade (setor Operações), ligados pelo código do pedido.", actions: h("a", { class: "btn btn-ghost", href: "#/setor/operacoes" }, "+ Obra ou checklist") },
+    lista,
+    p.projeto_zoho_id && ob ? h("details", null, h("summary", null, "Projeto antigo do Zoho Projects (histórico)"),
+      h("p", null, ob.projeto ? `${ob.projeto.nome} · ${ob.projeto.pct ?? 0}% concluído` : "Projeto não encontrado no espelho.",
+        tarefas.length ? h("span", null, " · ", stamp(`${feitas}/${tarefas.length} tarefas concluídas`, feitas === tarefas.length ? "ok" : "warn")) : null),
+      tarefas.length ? table({ caption: "Tarefas do Zoho", head: ["Tarefa", "Lista", "Situação", "%"], align: ["", "", "", "r"],
+        rows: tarefas.map((t) => [t.nome, t.lista ?? "—", t.status?.name ?? (t.concluida === "true" ? "Concluída" : "—"), t.pct ?? "—"]) }) : null) : null);
 }
 
 export function painelHoras(d, id, recarregar) {

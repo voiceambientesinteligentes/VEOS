@@ -4,7 +4,8 @@
 //   3. roda os provedores na ordem (Gemini, Mistral, OpenRouter, Groq, NVIDIA, OpenAI: os que tiverem
 //      chave), com as ferramentas do VEOS;
 //   4. limpa o Markdown, confere os valores em reais contra os resultados das ferramentas e
-//      acrescenta o aviso do que nao foi conferido;
+//      acrescenta o aviso do que nao foi conferido; texto que diz "FEITO"/"criada demanda" sem nenhuma acao executada
+//      ganha o aviso "nada foi executado" e codigo so de zeros (DEM-00000) sai do texto;
 //   5. grava a resposta (rotulada "IA · opiniao, nao decisao") com fontes e procedimento, e a trilha
 //      completa em ia_execucoes. Sem provedor ou com falha, a pergunta volta para a fila do Claude Code.
 // deno-lint-ignore-file no-explicit-any
@@ -13,7 +14,7 @@ import { licoesDoSetor } from "./licoes.ts";
 import { minimizar, minimizarTexto } from "./minimizar.ts";
 import { apenasGratuitos, type Provedor, responderComFallback } from "./provedores.ts";
 import { conferirValores, limparMarkdown, montarSistema, numerosDe, rodapeConferencia, termosDaPergunta } from "./texto.ts";
-import { levantamentoPrevio, perguntaDeDados, REFAZER_COM_FERRAMENTA, REFAZER_EXECUTANDO } from "./texto.ts";
+import { conferirFeito, levantamentoPrevio, perguntaDeDados, REFAZER_COM_FERRAMENTA, REFAZER_EXECUTANDO } from "./texto.ts";
 import { type Contexto, diretorDoSetor, executarFerramenta, ferramentasDoSetor, procedimentosDoSetor } from "./ferramentas.ts";
 import { ehAcao, executarAcao, ferramentasDeAcao, membroDoPedido } from "./acoes_ia.ts";
 import { pedidoDeAcao } from "../dominio/comandos.js";
@@ -134,7 +135,7 @@ export async function responderPergunta(perguntaId: string) {
         const turnos = await servico(`/rest/v1/perguntas_diretores?or=(id.eq.${eu0.conversa_id},conversa_id.eq.${eu0.conversa_id})&criada_em=lt.${encodeURIComponent(eu0.criada_em)}&estado=eq.respondida&select=pergunta,criada_em,respostas:respostas_diretores(resposta,id)&order=criada_em.desc&limit=6`);
         historico = turnos.reverse().map((x: any) => {
           const resp = (x.respostas ?? []).sort((a: any, b: any) => b.id - a.id)[0]?.resposta ?? "(sem resposta)";
-          return `${gratuito ? "Pessoa" : autor?.nome ?? "Pessoa"}: ${minimizarTexto(String(x.pergunta))}\nVocê (${dir.diretor.nome}): ${String(resp).replace(/\n\nConferência automática do VEOS:[\s\S]*$/, "").slice(0, 1800)}`;
+          return `${gratuito ? "Pessoa" : autor?.nome ?? "Pessoa"}: ${minimizarTexto(String(x.pergunta))}\nVocê (${dir.diretor.nome}): ${String(resp).replace(/\n\nConferência automática do VEOS:[\s\S]*$/, "").replace(/^(ATENÇÃO \(conferência do VEOS\):[^\n]*\n\n)+/, "").slice(0, 1800)}`;
         }).join("\n\n");
       }
     } catch (e) {
@@ -255,7 +256,10 @@ export async function responderPergunta(perguntaId: string) {
     // respondeu sem consultar nenhum dado do VEOS e citou numeros: aviso no topo (o modelo pequeno as vezes inventa)
     const semDados = !execucao && coletados.length === 0 && /\d+(?:,\d+)?\s?%|R\$\s?\d/.test(texto0);
     const aviso = semDados ? "ATENÇÃO (conferência do VEOS): nesta resposta o diretor não consultou nenhum dado do VEOS. Percentuais e valores abaixo NÃO são fatos da VOICE: trate como hipótese e peça \"use os dados do VEOS\" para ele refazer com as ferramentas.\n\n" : "";
-    const texto = (aviso + texto0 + rodapeConferencia(conferirValores(texto0, conhecidos))).slice(0, 19_500);
+    // afirmou "FEITO"/"criada demanda" sem nenhuma acao de fato nesta resposta: aviso no topo e o bloco vira NAO EXECUTADO
+    // (codigo so de zeros, como DEM-00000, sai do texto sempre: nunca existe)
+    const feito = conferirFeito(texto0, executou());
+    const texto = (feito.aviso + aviso + feito.texto + rodapeConferencia(conferirValores(feito.texto, conhecidos))).slice(0, 19_500);
 
     // fontes: ferramentas usadas + registros da Biblioteca citados na resposta
     for (const [cod, b] of ctx.bib) if (texto.includes(cod)) ctx.fontes.set(cod, { titulo: `${cod} · ${b.titulo}`.slice(0, 200), natureza: `${b.tipo} ${b.estado}`.slice(0, 30), url: null });

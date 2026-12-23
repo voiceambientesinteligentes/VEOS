@@ -22,6 +22,7 @@ const n = (v) => { const s = String(v ?? "").trim().replace(/R\$|\s/g, ""); if (
 const br = (v) => (v === null || v === undefined || v === "" ? "" : String(Math.round(Number(v) * 100) / 100).replace(".", ","));
 const FAIXA_TOM = { VERDE: "ok", ACEITAVEL: "ok", ATENCAO: "warn", "NAO APROVADO": "risk", "NAO RESOLVIDO": "neutral" };
 const FAIXA_TXT = { VERDE: "Verde (≥ 35%)", ACEITAVEL: "Aceitável (30–35%)", ATENCAO: "Atenção (25–30%)", "NAO APROVADO": "Não aprovado (< 25%)", "NAO RESOLVIDO": "Margem não resolvida" };
+const ALCADA_TXT = { "FLUXO NORMAL": "fluxo normal", "AUTONOMIA COMERCIAL": "autonomia comercial", DIRECAO: "direção", "NAO RESOLVIDO": "margem não resolvida", "EXCEPCIONAL - NOVA ANALISE INTEGRAL": "excepcional: nova análise integral", EXTRAORDINARIA: "extraordinária" };
 const ALCADA_TOM = { "FLUXO NORMAL": "ok", "AUTONOMIA COMERCIAL": "ok", DIRECAO: "warn", "NAO RESOLVIDO": "neutral", "EXCEPCIONAL - NOVA ANALISE INTEGRAL": "risk", EXTRAORDINARIA: "risk" };
 const hojeMais = (dias) => new Date(Date.now() + dias * 86400000).toISOString().slice(0, 10);
 const situacao = (e) => stamp(...(SITUACOES[e] ?? [e, "neutral"]));
@@ -111,11 +112,14 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
   let linhas = [];
   let observacaoInicial = "";
   let condicaoInicial = "", validadeInicial = hojeMais(ctx.validadeDias || 7), prazoInicial = "";
+  let registroId = null, canalInicial = "";
   const avisos = h("div", { class: "stack-s" });
 
   if (editarId) {
     const d = await api.comercialOrcamento(editarId);
     substitui = d.orcamento.id;
+    registroId = d.orcamento.registro_id ?? null;
+    canalInicial = d.orcamento.resumo?.canal ?? "";
     linhas = linhasDosItens(d.itens);
     cliente = d.cliente ? { ...d.cliente } : { id: null, nome: d.orcamento.cliente_nome };
     referencia = d.orcamento.referencia;
@@ -125,8 +129,15 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
     const z = await api.retomar(zohoId);
     referencia = `Zoho ${z.numero}`;
     if (z.cliente_zoho_id) {
-      const r = await api.clienteDoZoho(z.cliente_zoho_id);
-      cliente = (await api.cliente(r.id)).cliente;
+      // contatos do Zoho sairam da copia em 21/12/2026: o servidor acha o cliente pelo nome ou cadastra so com o nome
+      try {
+        const r = await api.clienteDoZohoComNome(z.cliente_zoho_id, z.cliente_nome ?? "");
+        cliente = (await api.cliente(r.id)).cliente;
+        if (r.criado_pelo_nome) avisos.append(h("p", { class: "notice" }, `Cliente ${cliente.nome} cadastrado só com o nome. Complete telefone e e-mail na ficha do cliente.`));
+      } catch (e) {
+        cliente = z.cliente_nome ? { id: null, nome: z.cliente_nome } : null;
+        avisos.append(h("p", { class: "notice notice-warn" }, `Não foi possível achar nem cadastrar o cliente (${e.message}). Cadastre o cliente: clique em "Trocar" e depois em "+ Cadastrar cliente novo".`));
+      }
     }
     let mudou = 0;
     linhas = z.itens.map((i) => {
@@ -175,6 +186,18 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
       }, 250);
     });
     caixaCliente.append(busca, res, novo, form);
+  }
+
+  // ---- negocio do funil (opcional): quando o cliente aceitar, o negocio vai para "ganho" sozinho
+  const negocio = h("select", { class: "select", id: "orc-negocio" }, h("option", { value: "" }, "Sem negócio do funil"));
+  negocio.addEventListener("change", () => { registroId = negocio.value || null; });
+  async function carregarNegocios() {
+    try {
+      const { negocios } = await api.comercialNegocios();
+      negocio.append(...negocios.map((x) => h("option", { value: x.id }, `${x.titulo}${x.cliente_nome && !String(x.titulo).includes(x.cliente_nome) ? ` · ${x.cliente_nome}` : ""}`)));
+      if (registroId && !negocios.some((x) => x.id === registroId)) negocio.append(h("option", { value: registroId }, "Negócio já ligado (fora dos abertos)"));
+      negocio.value = registroId ?? "";
+    } catch { negocio.disabled = true; }
   }
 
   // ---- linhas
@@ -258,6 +281,7 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
   const descModo = h("select", { class: "select", id: "orc-desc-modo" }, h("option", { value: "pct" }, "%"), h("option", { value: "rs" }, "R$"));
   const descValor = h("input", { class: "input num", id: "orc-desc", inputmode: "decimal", autocomplete: "off", placeholder: "0" });
   const canal = h("select", { class: "select", id: "orc-canal" }, h("option", { value: "" }, `Venda direta${ctx.v ? ` (${pct(ctx.v)} sobre o preço)` : ""}`), ctx.canais.map((c) => h("option", { value: c.nome }, `${c.nome} · ${pct(c.v)} (comissão, RT, cartão)`)));
+  if (canalInicial && ctx.canais.some((c) => c.nome === canalInicial)) canal.value = canalInicial;
   const condicao = h("input", { class: "input", id: "orc-condicao", autocomplete: "off", value: condicaoInicial, placeholder: "Ex.: 40% na assinatura, 60% na entrega dos equipamentos" });
   const sugerir = h("button", { class: "btn btn-ghost btn-mini", type: "button" }, "Sugestão do CFO");
   const validade = h("input", { class: "input", id: "orc-validade", type: "date", value: validadeInicial });
@@ -288,7 +312,7 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
       h("ul", { class: "list-plain stack-s" }, a.exigencias.map((x) => h("li", null, x)), a.ticket ? h("li", { class: "field-hint" }, a.ticket) : null,
         h("li", { class: "field-hint" }, `Lucro com nota estimado: ${brl(a.lucroComNota)} (${pct(a.margemComNota)}) · impostos ${brl(a.impostos)} · custo direto ${brl(a.custo)}.`)));
     if (ctx.texto) conferencia.append(h("p", { class: "field-hint" }, ctx.texto));
-    if (!ctx.p) conferencia.append(h("p", { class: "field-hint" }, "Seu perfil não vê os parâmetros do CFO: a margem não é calculada aqui. A direção confere antes de enviar."));
+    if (!ctx.p) conferencia.append(h("p", { class: "field-hint" }, "Seu perfil não vê os parâmetros do CFO: a margem não é calculada aqui. Ao salvar, o VEOS calcula a alçada; se ela exigir a direção, a direção aprova antes de o orçamento ir ao cliente."));
   }
 
   // ---- salvar
@@ -299,10 +323,10 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
     const erros = errosOrcamento({ cliente, linhas });
     if (cliente && !cliente.id) erros.push("Cadastre o cliente no VEOS antes de salvar (clique em Trocar e cadastre).");
     if (erros.length) return saida.append(h("ul", { class: "list-plain" }, erros.map((e) => h("li", { class: "field-error" }, e))));
-    if (ultimo?.resolvido && !["FLUXO NORMAL", "AUTONOMIA COMERCIAL"].includes(ultimo.alcada) && !confirm(`Alçada: ${ultimo.alcada.toLowerCase()}. O orçamento será salvo, mas precisa da autorização indicada antes de ir ao cliente. Salvar?`)) return;
+    if (ultimo?.resolvido && !["FLUXO NORMAL", "AUTONOMIA COMERCIAL"].includes(ultimo.alcada) && !confirm(`Alçada: ${ultimo.alcada.toLowerCase()}. O orçamento será salvo, mas precisa da aprovação da direção antes de ir ao cliente e de virar pedido. Salvar?`)) return;
     salvar.disabled = true;
     try {
-      const payload = paraSalvar({ cliente: { ...cliente, referencia }, linhas, desconto: { modo: descModo.value, valor: n(descValor.value) ?? 0 }, condicao: condicao.value.trim(), validade: validade.value, prazo: prazo.value.trim(), observacao: obs.value.trim(), analise: ultimo, substitui });
+      const payload = paraSalvar({ cliente: { ...cliente, referencia }, linhas, desconto: { modo: descModo.value, valor: n(descValor.value) ?? 0 }, condicao: condicao.value.trim(), validade: validade.value, prazo: prazo.value.trim(), observacao: obs.value.trim(), analise: ultimo, substitui, canal: canal.value || null, registroId });
       const r = await api.comercialOrcamentoCriar(payload);
       location.hash = `#/orcamentos/${r.id}`;
     } catch (e) { saida.append(errorNotice(`Não foi possível salvar: ${e.message}`)); salvar.disabled = false; }
@@ -312,7 +336,7 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
     h("p", null, h("a", { href: "#/orcamentos" }, "‹ Orçamentos")), avisos,
     h("div", { class: "orc-montador" },
       h("div", { class: "stack orc-esq" },
-        panel({ title: "1. Cliente" }, caixaCliente),
+        panel({ title: "1. Cliente" }, caixaCliente, field("orc-negocio", "Negócio do funil (opcional)", negocio, "Ligue ao negócio: quando o cliente aceitar, ele vai para \"ganho\" sozinho.")),
         panel({ title: "2. Itens por ambiente", subtitle: "Escolha o ambiente e adicione. Preço e custo podem ser ajustados na linha; a margem se recalcula na hora." },
           h("div", { class: "form-grid" }, field("orc-ambiente", "Ambiente dos próximos itens", secaoAtual, "Sala, cozinha, suíte… ou o seu nome."), datalist),
           h("div", { class: "stack-s" }, h("strong", null, "Produtos do catálogo"), buscaProd, gradeProd),
@@ -332,6 +356,7 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
   desenharLinhas();
   recalcular();
   buscarProdutos();
+  carregarNegocios();
 }
 
 // ---------------------------------------------------------------- ficha
@@ -344,13 +369,31 @@ export async function telaOrcamentoFicha(root, id) {
   const vigente = !["substituido"].includes(o.estado);
   const btn = (t, cls, fn) => { const b = h("button", { class: `btn ${cls}`, type: "button" }, t); b.addEventListener("click", async () => { clear(saida); b.disabled = true; try { await fn(); } catch (e) { saida.append(errorNotice(e.message)); } finally { b.disabled = false; } }); return b; };
   const mudar = async (estado, motivo = null) => { await api.orcamentoSituacao(id, estado, motivo); location.reload(); };
+  // alcada da Politica V1 calculada no servidor: fora do comercial, so a direcao envia e gera o pedido (ou aprova antes)
+  const ap = d.aprovacao ?? null;
+  const livre = !ap || ap.livre;
+  let blocoAprovacao = null;
+  if (ap?.precisa && ["rascunho", "enviado", "expirado"].includes(o.estado)) {
+    const nivel = ALCADA_TXT[a.alcada] ?? String(a.alcada ?? "margem não resolvida").toLowerCase();
+    blocoAprovacao = ap.aprovado
+      ? h("p", { class: "notice notice-ok" }, `Aprovado pela direção${ap.aprovado_por ? ` (${ap.aprovado_por})` : ""} em ${formatDateTime(ap.aprovado_em)}. Alçada: ${nivel}.`)
+      : h("div", { class: "stack-s" },
+        h("p", { class: "notice notice-warn" }, `Precisa de aprovação da direção (alçada: ${nivel}${a.pendente ? `; ${a.pendente}` : ""}) antes de ir ao cliente e de virar pedido.`),
+        ap.pode_aprovar ? h("div", { class: "row" }, btn("Aprovar (direção)", "btn-primary", async () => {
+          const obs = prompt("Aprovar este orçamento fora da alçada comercial? Observação (opcional):", "");
+          if (obs === null) return;
+          await api.orcamentoAprovar(id, obs.trim() || null);
+          location.reload();
+        })) : null);
+  }
   if (["rascunho", "enviado", "expirado"].includes(o.estado)) {
     acoes.append(h("a", { class: "btn btn-primary", href: `#/propostas/orcamento/${id}` }, "Proposta em PDF e envio"));
-    if (o.estado !== "enviado") acoes.append(btn("Marcar como enviado", "btn-ghost", () => mudar("enviado")));
+    if (o.estado !== "enviado" && livre) acoes.append(btn("Marcar como enviado", "btn-ghost", () => mudar("enviado")));
     acoes.append(h("a", { class: "btn btn-ghost", href: `#/orcamentos/novo?editar=${id}` }, "Nova versão (editar)"));
-    acoes.append(btn("Cliente aceitou → gerar pedido", "btn-ghost", async () => {
+    if (livre) acoes.append(btn("Cliente aceitou → gerar pedido", "btn-ghost", async () => {
       if (!confirm(`Gerar o pedido de ${o.cliente_nome} por ${brl(o.valor_total)}? Em seguida você define as parcelas (previsão de caixa), compras e obra.`)) return;
       const r = await api.pedidoDoOrcamento(id);
+      if (r.aviso_negocio) alert(r.aviso_negocio);
       location.hash = `#/pedidos/${r.id}`;
     }));
     acoes.append(btn("Cliente recusou", "btn-ghost", async () => {
@@ -369,8 +412,12 @@ export async function telaOrcamentoFicha(root, id) {
     panel({ title: `${o.numero} · versão ${o.versao}`, subtitle: `${o.cliente_nome} · criado em ${formatDateTime(o.criado_em)}`, actions: situacao(o.estado) },
       h("div", { class: "cfo-stats" }, stat("Total ao cliente", brl(o.valor_total), o.desconto ? `desconto ${brl(o.desconto)}` : "sem desconto"),
         stat("Validade", o.validade ? formatDate(o.validade) : "—", o.prazo_execucao ?? ""), stat("Próximo passo", proximoPasso(o)),
-        a.mc_politica !== undefined && a.mc_politica !== null ? stat("MC (Política V1)", pct(Number(a.mc_politica)), `${a.faixa ?? ""} · alçada ${String(a.alcada ?? "").toLowerCase()}`) : stat("MC (Política V1)", "—", a.pendente ?? "não calculada")),
+        a.mc_politica !== undefined && a.mc_politica !== null ? stat("MC (Política V1)", pct(Number(a.mc_politica)), `${a.faixa ?? ""} · alçada ${String(a.alcada ?? "").toLowerCase()}`)
+          : a.alcada ? stat("Alçada (Política V1)", ALCADA_TXT[a.alcada] ?? String(a.alcada).toLowerCase(), a.faixa && a.faixa !== "NAO RESOLVIDO" ? `faixa ${FAIXA_TXT[a.faixa] ?? a.faixa}` : a.pendente ?? "")
+          : stat("MC (Política V1)", "—", a.pendente ?? "não calculada")),
+      blocoAprovacao,
       d.cliente ? h("p", null, "Cliente: ", h("a", { href: `#/clientes/${d.cliente.id}` }, `${d.cliente.nome} (${d.cliente.codigo})`), d.cliente.telefone ? ` · ${formatarTelefone(d.cliente.telefone)}` : "") : null,
+      d.negocio ? h("p", null, "Negócio do funil: ", h("a", { href: "#/funil" }, d.negocio.titulo), ` · ${d.negocio.estado === "ganha" ? "ganho" : d.negocio.estado}`) : null,
       o.condicao ? h("p", null, h("strong", null, "Pagamento: "), o.condicao) : null,
       o.motivo_recusa ? h("p", { class: "notice notice-warn" }, `Recusado: ${o.motivo_recusa}`) : null,
       vigente ? acoes : h("p", { class: "notice" }, "Esta versão foi substituída. Abra a versão vigente abaixo."), saida),
@@ -379,6 +426,6 @@ export async function telaOrcamentoFicha(root, id) {
         rows: d.itens.map((i) => [i.secao ?? "Geral", h("span", null, h("strong", null, i.nome), i.descricao ? h("span", { class: "field-hint" }, ` ${i.descricao}`) : null), `${Number(i.quantidade).toLocaleString("pt-BR")} ${i.unidade ?? ""}`, brl(i.preco_unit), brl(Number(i.quantidade) * Number(i.preco_unit)), i.custo_unit === null ? "—" : brl(i.custo_unit)]) })),
     panel({ title: "Versões" }, table({ head: ["Versão", "Situação", "Valor", "Criada"], align: ["", "", "r", ""],
       rows: d.versoes.map((v) => [v.id === id ? `v${v.versao} (esta)` : h("a", { href: `#/orcamentos/${v.id}` }, `v${v.versao}`), situacao(v.estado), brl(v.valor_total), formatDateTime(v.criado_em)]) })),
-    panel({ title: "Histórico" }, h("ul", { class: "list-plain stack-s" }, d.historico.map((x) => h("li", { class: "field-hint" }, `${formatDateTime(x.em)}${x.quem ? ` · ${x.quem}` : ""} · ${x.acao}${x.detalhe?.motivo ? `: ${x.detalhe.motivo}` : ""}`)))),
+    panel({ title: "Histórico" }, h("ul", { class: "list-plain stack-s" }, d.historico.map((x) => h("li", { class: "field-hint" }, `${formatDateTime(x.em)}${x.quem ? ` · ${x.quem}` : ""} · ${{ aprovado_direcao: "aprovado pela direção", nova_versao: "nova versão" }[x.acao] ?? x.acao}${x.detalhe?.motivo ? `: ${x.detalhe.motivo}` : ""}`)))),
   );
 }

@@ -3,6 +3,7 @@
 // Roda depois de cada acao do fluxo e na varredura automatica.
 import { servico } from "./banco.ts";
 import { CATALOGO } from "./setores/catalogo.ts";
+import { fecharTarefasDosAlertas, paraResolver } from "./setores/varredura.ts";
 import { exposicao } from "./regras/caixa.ts";
 import { centesimos, pctTexto } from "./regras/dinheiro.ts";
 
@@ -24,7 +25,8 @@ function modelo(setor: string, id: string, vars: Record<string, string>) {
   const s = (CATALOGO as unknown as { id: string; modelos: { id: string; tipo: string; assunto: string; corpo: string }[] }[]).find((x) => x.id === setor);
   const m = s?.modelos.find((x) => x.id === id);
   if (!m) return [];
-  const troca = (t: string) => t.replace(/\{\{(\w+)\}\}/g, (_, k) => vars[k] ?? `{{${k}}}`);
+  // variavel sem valor nao fica como {{x}} no texto que vai para o cliente
+  const troca = (t: string) => t.replace(/\{\{\s*(\w+)\s*\}\}/g, (_, k) => vars[k] || "(a definir)");
   return [{ modelo: m.id, tipo: m.tipo, assunto: troca(m.assunto), corpo: troca(m.corpo) }];
 }
 
@@ -188,9 +190,14 @@ export async function sincronizarAlertas(prefixo: string, alvos: Map<string, Alv
       await servico(`/rest/v1/alertas?id=eq.${e.id}`, { method: "PATCH", body: JSON.stringify({ ...linha(a), estado: "ativo", atualizado_em: agoraIso, resolvido_em: null }) });
     }
   }
-  const resolver = existentes.filter((e) => e.estado === "ativo" && !alvos.has(e.chave)).map((e) => e.id);
+  // ativos e dispensados que deixaram de valer: resolvidos, e as tarefas que geraram fecham junto
+  const saindo = paraResolver(existentes as { id: string; estado: string; chave: string }[], (k) => alvos.has(k));
+  const resolver = saindo.map((e) => e.id);
   if (inserir.length) await servico("/rest/v1/alertas?on_conflict=chave", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates" }, body: JSON.stringify(inserir) });
-  if (resolver.length) await servico(`/rest/v1/alertas?id=in.(${resolver.join(",")})`, { method: "PATCH", body: JSON.stringify({ estado: "resolvido", resolvido_em: agoraIso, atualizado_em: agoraIso }) });
+  if (resolver.length) {
+    await servico(`/rest/v1/alertas?id=in.(${resolver.join(",")})`, { method: "PATCH", body: JSON.stringify({ estado: "resolvido", resolvido_em: agoraIso, atualizado_em: agoraIso }) });
+    await fecharTarefasDosAlertas(saindo.map((e) => e.chave), agoraIso);
+  }
   if (tarefas.length) await servico("/rest/v1/tarefas?on_conflict=chave", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates" }, body: JSON.stringify(tarefas) });
   return { ativos: alvos.size, novos, resolvidos: resolver.length };
 }

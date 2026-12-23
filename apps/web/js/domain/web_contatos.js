@@ -262,8 +262,11 @@ export function preencherModelo(texto, vars = {}) {
   return String(texto ?? "")
     .replace(/\{\{\s*([a-z_]+)\s*\}\}/gi, (_, k) => String(vars[k.toLowerCase()] ?? "").trim())
     .replace(/[ \t]+([,.!?;:])/g, "$1")
+    // "Ola, {{nome}}," com nome vazio: "Ola,," vira "Ola,"
+    .replace(/,([ \t]*,)+/g, ",")
     .replace(/,\s*([!.?])/g, "$1")
-    .replace(/(Olá|Ola|Oi|Prezad[oa]s?|Car[oa]s?)\s*,\s*\n/gi, "$1,\n")
+    // so espaco e tab: \s engolia a linha em branco depois da saudacao
+    .replace(/(Olá|Ola|Oi|Prezad[oa]s?|Car[oa]s?)[ \t]*,[ \t]*\n/gi, "$1,\n")
     .replace(/[ \t]{2,}/g, " ");
 }
 

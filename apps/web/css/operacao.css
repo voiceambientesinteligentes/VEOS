@@ -68,3 +68,18 @@
 .esc-paginas { justify-content: center; margin-top: var(--s3, 12px); }
 .esc-resumo { margin: var(--s2, 8px) 0 0; }
 .esc-vazio p { margin: 6px 0 0; }
+
+/* Agenda (#/agenda): dias em lista; no computador, a semana em colunas */
+.agenda-acoes { flex-wrap: wrap; gap: 6px; align-items: center; }
+.agenda-dias { display: grid; gap: var(--s2, 8px); grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
+.agenda-dia { border: 1px solid var(--line); border-radius: 10px; padding: 10px; min-width: 0; display: grid; gap: 6px; align-content: start; }
+.agenda-hoje { border-color: var(--gold-line, #c9a54a); }
+.agenda-dia-titulo { margin: 0; font-size: var(--fs-s, 0.9rem); text-transform: capitalize; }
+.agenda-evento { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: start; }
+.agenda-hora { font-family: var(--font-mono, monospace); font-size: var(--fs-xs, 0.8rem); color: var(--text-1); white-space: nowrap; }
+.agenda-texto { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.agenda-livre { margin: 0; }
+/* Catalogo: cadastro de produto novo */
+.produto-novo .form-grid { align-items: start; }
+.produto-novo-foto { display: flex; flex-wrap: wrap; gap: var(--s2, 8px); align-items: center; }
+.produto-novo-previa { width: 96px; height: 96px; object-fit: contain; background: #fff; border-radius: var(--radius-s, 8px); border: 1px solid var(--line); }

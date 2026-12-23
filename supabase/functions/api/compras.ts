@@ -25,6 +25,19 @@ const ZID_RE = /^[0-9A-Za-z_-]{1,40}$/;
 const MONEY_RE = /^\d{1,12}(\.\d{1,2})?$/;
 const QTD_RE = /^\d{1,9}(\.\d{1,3})?$/;
 const DATA_RE = /^\d{4}-\d{2}-\d{2}$/;
+/** Data AAAA-MM-DD que existe no calendario (30/02 e mes 13 nao passam). */
+const dataReal = (v: string) => {
+  if (!DATA_RE.test(v)) return false;
+  const t = Date.parse(`${v}T12:00:00Z`);
+  return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === v;
+};
+/** Erros do banco em linguagem simples (duplicidade e data impossivel). */
+function traduzir(e: unknown): unknown {
+  const msg = e instanceof Error ? e.message : "";
+  if (/duplicate key|unique constraint|23505/i.test(msg)) return new HttpError(400, "já existe um registro igual (por exemplo, o mesmo fornecedor ou o mesmo lançamento)");
+  if (/date\/time field value out of range|invalid input syntax for type date|22008/i.test(msg)) return new HttpError(400, "data inválida");
+  return e;
+}
 const CATEGORIAS = ["servico_terceiro", "frete", "imposto", "despesa_fixa", "outro"];
 const rpc = (fn: string, corpo: unknown) => servico(`/rest/v1/rpc/${fn}`, { method: "POST", body: JSON.stringify(corpo) });
 const texto = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
@@ -34,7 +47,7 @@ const exigir = (eu: Membro, papeis: string[]) => {
 const cent = (v: unknown) => BigInt(Math.round(Number(v ?? 0) * 100));
 const dataOuNulo = (v: unknown, nome: string) => {
   if (v === undefined || v === null || v === "") return null;
-  if (!DATA_RE.test(String(v))) throw new HttpError(400, `${nome}: data inválida`);
+  if (!dataReal(String(v))) throw new HttpError(400, `${nome}: data inválida`);
   return String(v);
 };
 
@@ -81,6 +94,20 @@ async function completarReservas(itens: string[], usuario: string) {
 }
 
 export async function rotearCompras(req: Request, partes: string[], eu: Membro, corpo: Record<string, unknown>, chave: string, vigiar: () => Promise<void>) {
+  try {
+    return await rotear(req, partes, eu, corpo, chave, vigiar);
+  } catch (e) {
+    throw traduzir(e);
+  }
+}
+
+/** Compra (ou conta) do mesmo "mundo" de quem pede: real ve as reais; robo de teste ve as dele. */
+async function mesmoMundo(eu: Membro, criadoPor: string | null | undefined) {
+  if (!criadoPor || criadoPor === eu.user_id) return true;
+  return (await idsTeste()).includes(criadoPor) === ehTeste(eu);
+}
+
+async function rotear(req: Request, partes: string[], eu: Membro, corpo: Record<string, unknown>, chave: string, vigiar: () => Promise<void>) {
   const [, a, b, c] = partes;
   const post = req.method === "POST";
   const q = new URL(req.url).searchParams;
@@ -137,10 +164,16 @@ export async function rotearCompras(req: Request, partes: string[], eu: Membro, 
     if (!b) {
       const est = q.get("estado");
       const filtro = est && /^[a-z]{5,10}$/.test(est) ? `&estado=eq.${est}` : "";
-      return { compras: await servico(`/rest/v1/compras?select=id,numero,fornecedor_nome,estado,valor_total,previsao_entrega,criado_em,recebida_em,pedido:pedidos(id,numero,cliente_nome)${filtro}&order=criado_em.desc&limit=300`) };
+      return { compras: await servico(`/rest/v1/compras?select=id,numero,fornecedor_nome,estado,valor_total,previsao_entrega,criado_em,recebida_em,pedido:pedidos(id,numero,cliente_nome)${filtro}${await filtroAutor(eu)}&order=criado_em.desc&limit=300`) };
     }
     if (b === "faltas") {
-      const faltas = await rpc("fluxo_faltas_compra", {});
+      const todas = await rpc("fluxo_faltas_compra", {});
+      // faltas de pedidos dos robos de teste ficam so para o robo (e vice-versa)
+      const pedidos = [...new Set(todas.map((f: { pedido_id: string }) => f.pedido_id))].filter((x) => UUID_RE.test(String(x)));
+      const donos = pedidos.length ? await servico(`/rest/v1/pedidos?id=in.(${pedidos.join(",")})&select=id,criado_por`) : [];
+      const testes = new Set(await idsTeste());
+      const doMundo = new Set(donos.filter((p: { criado_por: string }) => testes.has(p.criado_por) === ehTeste(eu)).map((p: { id: string }) => p.id));
+      const faltas = todas.filter((f: { pedido_id: string }) => doMundo.has(f.pedido_id));
       const ids = [...new Set(faltas.map((f: { item_id: string }) => f.item_id))] as string[];
       const cat = await itensPorChave(ids); // item do Zoho ou produto so do VEOS (PRD-xxxx)
       return { faltas: faltas.map((f: { item_id: string }) => ({ ...f, custo_zoho: cat.get(f.item_id)?.compra ?? null })) };
@@ -161,14 +194,15 @@ export async function rotearCompras(req: Request, partes: string[], eu: Membro, 
       ] };
     }
     if (!UUID_RE.test(b)) throw new HttpError(400, "compra inválida");
+    // historico sem embed de membros (a tabela nao tem chave estrangeira para membros): o nome vem do comQuem
     const [[compra], itens, contas, historico] = await Promise.all([
       servico(`/rest/v1/compras?id=eq.${b}&select=*,pedido:pedidos(id,numero,cliente_nome)`),
       servico(`/rest/v1/compra_itens?compra_id=eq.${b}&select=*&order=ordem`),
       servico(`/rest/v1/contas_pagar?compra_id=eq.${b}&select=*&order=numero`),
-      servico(`/rest/v1/compras_historico?compra_id=eq.${b}&select=acao,detalhe,em,membro:membros(nome)&order=id`),
+      servico(`/rest/v1/compras_historico?compra_id=eq.${b}&select=acao,detalhe,em,usuario&order=id`).then(comQuem),
     ]);
-    if (!compra) throw new HttpError(404, "compra inexistente");
-    return { compra, itens, contas, historico };
+    if (!compra || !(await mesmoMundo(eu, compra.criado_por))) throw new HttpError(404, "compra inexistente");
+    return { compra, itens, contas, historico: historico.map(({ usuario: _u, ...h }: Record<string, unknown>) => h) };
   }
   if (a === "compras" && post && !b) {
     exigir(eu, OPERACAO);
@@ -183,7 +217,7 @@ export async function rotearCompras(req: Request, partes: string[], eu: Membro, 
       if (!MONEY_RE.test(String(it.custo_unit))) throw new HttpError(400, `item ${i + 1}: custo unitário inválido`);
     }
     for (const [i, p] of parcelas.entries()) {
-      if (!DATA_RE.test(String(p?.vencimento))) throw new HttpError(400, `parcela ${i + 1}: vencimento inválido`);
+      if (!dataReal(String(p?.vencimento))) throw new HttpError(400, `parcela ${i + 1}: vencimento inválido`);
       if (!MONEY_RE.test(String(p.valor)) || Number(p.valor) <= 0) throw new HttpError(400, `parcela ${i + 1}: valor inválido`);
     }
     const ids = [...new Set(itens.map((it: { item_id: string }) => it.item_id))];
@@ -227,7 +261,7 @@ export async function rotearCompras(req: Request, partes: string[], eu: Membro, 
     exigir(eu, FINANCEIRO);
     const est = ["aberta", "paga", "cancelada"].includes(q.get("estado") ?? "") ? q.get("estado") : "aberta";
     const ordem = est === "paga" ? "pago_em.desc" : "vencimento";
-    return { contas: await servico(`/rest/v1/contas_pagar?estado=eq.${est}&select=*,compra:compras(id,numero),pedido:pedidos(id,numero,cliente_nome)&order=${ordem}&limit=500`) };
+    return { contas: await servico(`/rest/v1/contas_pagar?estado=eq.${est}${await filtroAutor(eu)}&select=*,compra:compras(id,numero),pedido:pedidos(id,numero,cliente_nome)&order=${ordem}&limit=500`) };
   }
   if (a === "contas-pagar" && post && !b) {
     exigir(eu, FINANCEIRO);
@@ -235,7 +269,7 @@ export async function rotearCompras(req: Request, partes: string[], eu: Membro, 
     const descricao = texto(corpo.descricao, 300), fornecedor = proprio ? String(proprio.nome) : texto(corpo.fornecedor, 200);
     if (!descricao || !fornecedor) throw new HttpError(400, "informe descrição e fornecedor");
     if (!CATEGORIAS.includes(String(corpo.categoria))) throw new HttpError(400, "categoria inválida");
-    if (!DATA_RE.test(String(corpo.vencimento))) throw new HttpError(400, "vencimento inválido");
+    if (!dataReal(String(corpo.vencimento))) throw new HttpError(400, "vencimento inválido");
     if (!MONEY_RE.test(String(corpo.valor)) || Number(corpo.valor) <= 0) throw new HttpError(400, "valor inválido");
     const pedido = texto(corpo.pedido_id, 36);
     if (pedido && !UUID_RE.test(pedido)) throw new HttpError(400, "pedido inválido");
@@ -248,7 +282,7 @@ export async function rotearCompras(req: Request, partes: string[], eu: Membro, 
     exigir(eu, FINANCEIRO);
     let r;
     if (c === "pagar") {
-      if (!DATA_RE.test(String(corpo.data))) throw new HttpError(400, "data do pagamento inválida");
+      if (!dataReal(String(corpo.data))) throw new HttpError(400, "data do pagamento inválida");
       if (!MONEY_RE.test(String(corpo.valor)) || Number(corpo.valor) <= 0) throw new HttpError(400, "valor pago inválido");
       r = await rpc("conta_pagar_pagar", { p_conta: b, p_data: corpo.data, p_valor: corpo.valor, p_usuario: eu.user_id });
     } else if (c === "cancelar") {
@@ -262,7 +296,8 @@ export async function rotearCompras(req: Request, partes: string[], eu: Membro, 
     const hoje = new Date();
     const de = new Date(Date.UTC(hoje.getUTCFullYear(), hoje.getUTCMonth() - 2, 1)).toISOString().slice(0, 10);
     const ate = new Date(Date.UTC(hoje.getUTCFullYear(), hoje.getUTCMonth() + 6, 1)).toISOString().slice(0, 10);
-    return { ...(await rpc("caixa_previsao", { p_de: de, p_ate: ate })), mes_atual: hoje.toISOString().slice(0, 7) };
+    // real ve so os numeros reais; o robo de teste so os dele (migracao 20261223000100)
+    return { ...(await rpc("caixa_previsao", { p_de: de, p_ate: ate, p_teste: ehTeste(eu) })), mes_atual: hoje.toISOString().slice(0, 7) };
   }
   throw new HttpError(404, "rota inexistente");
 }

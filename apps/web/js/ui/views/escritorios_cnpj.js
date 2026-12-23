@@ -1,30 +1,39 @@
 // PROSPECCAO > ESCRITORIOS PELO CNPJ (#/prospeccao?aba=cnpj, CSO-17): escritorios de arquitetura e design de interiores
-// ATIVOS em SC, pelos dados abertos do CNPJ da Receita Federal (job mensal). Busca, filtro por cidade, contagem e
-// "Virar lead" (cria o lead do Comercial com a cadencia de primeiro contato). Comeca vazia ate a primeira rodada.
+// ATIVOS em SC, pelos dados abertos do CNPJ da Receita Federal (job mensal). Busca, filtro por cidade, contagem,
+// "Virar parceiro" (o escritorio e especificador: parceiro prospectado do Comercial, com a cadencia de parceiro) e
+// "Adicionar a campanha" (varios de uma vez, ate o limite do dia, sem duplicar). A direcao aprova o material de cada
+// campanha aqui: sem essa aprovacao, os e-mails da campanha nao saem. Comeca vazia ate a primeira rodada.
 import { api } from "../../data/api.js";
 import { formatDate } from "../../domain/format.js";
-import { capitalizar, formatarCnpj, nomeExibicao, ROTULO_AREA, ROTULO_PORTE } from "../../domain/escritorios_cnpj.js";
+import { capitalizar, formatarCnpj, LIMITE_LOTE, nomeExibicao, ROTULO_AREA, ROTULO_PORTE } from "../../domain/escritorios_cnpj.js";
 import { clear, errorNotice, field, h, method, panel, stamp } from "../dom.js";
 
 const opc = (lista, atual) => lista.map(([v, t]) => h("option", { value: v, selected: v === atual }, t));
 const plural = (n, um, varios) => `${n.toLocaleString("pt-BR")} ${n === 1 ? um : varios}`;
+const CAMPANHA_FECHADA = ["encerrada", "analisada", "cancelada"];
+// rotas novas da API (o coordenador acrescenta em data/api.js): sem elas, a tela avisa em vez de quebrar
+const chamar = (nome, ...args) => (typeof api[nome] === "function" ? api[nome](...args) : Promise.reject(new Error("Esta ação ainda não está disponível nesta versão do VEOS. Atualize a página.")));
 
-function cartao(e) {
+function cartao(e, selecao, aoMarcar) {
   const area = h("div", { class: "esc-acao" });
-  const jaLead = () => h("div", { class: "row esc-lead" }, stamp("Já é lead", "ok"), h("a", { class: "btn btn-ghost btn-mini", href: "#/funil?aba=leads" }, "Ver no funil"));
-  if (e.lead_registro_id) area.append(jaLead());
+  const jaParceiro = () => h("div", { class: "row esc-lead" }, stamp("Já é parceiro", "ok"), h("a", { class: "btn btn-ghost btn-mini", href: "#/prospeccao" }, "Ver parceiros"));
+  let marca = null;
+  if (e.lead_registro_id) area.append(jaParceiro());
   else {
-    const b = h("button", { class: "btn btn-primary btn-mini", type: "button" }, "Virar lead");
+    marca = h("input", { type: "checkbox", id: `esc-${e.cnpj}`, checked: selecao.has(e.cnpj) });
+    marca.addEventListener("change", () => { if (marca.checked) selecao.add(e.cnpj); else selecao.delete(e.cnpj); aoMarcar(); });
+    const b = h("button", { class: "btn btn-primary btn-mini", type: "button" }, "Virar parceiro");
     b.addEventListener("click", async () => {
       b.disabled = true;
       area.querySelector(".notice")?.remove();
       try {
         const r = await api.escritorioVirarLead(e.cnpj);
         e.lead_registro_id = r.registro_id ?? "criado";
-        clear(area).append(jaLead(), h("p", { class: "field-hint" }, r.repetido ? "Este escritório já tinha virado lead." : "Lead criado no Comercial. A tarefa de primeiro contato já está no Radar."));
+        selecao.delete(e.cnpj); aoMarcar();
+        clear(area).append(jaParceiro(), h("p", { class: "field-hint" }, r.repetido ? (r.nota ?? "Este escritório já era parceiro.") : "Parceiro prospectado criado no Comercial (nível C). O primeiro toque da cadência de parceiro já está no Radar e na Caixa de saída."));
       } catch (err) { b.disabled = false; area.append(errorNotice(err.message)); }
     });
-    area.append(b);
+    area.append(h("div", { class: "row esc-lead" }, h("label", { class: "row", for: `esc-${e.cnpj}` }, marca, " Selecionar"), b));
   }
   const lugar = [e.bairro ? capitalizar(e.bairro) : null, e.municipio ? capitalizar(e.municipio) : null].filter(Boolean).join(", ");
   const tels = e.telefones ?? [];
@@ -40,17 +49,78 @@ function cartao(e) {
     area);
 }
 
+/** Campanhas do Marketing: situacao da aprovacao do material e o botao da direcao. */
+function painelCampanhas(campanhas, direcao, aoAprovar) {
+  const linhas = campanhas.map((c) => {
+    const ap = c.dados?.aprovacao_material;
+    const saida = h("div", { role: "status" });
+    const linha = h("li", { class: "stack-s" },
+      h("div", { class: "row" }, h("strong", null, c.titulo), stamp(c.estado, "neutral"),
+        ap ? stamp("Material aprovado", "ok") : stamp("Aguardando aprovação da direção", "warn")),
+      h("p", { class: "field-hint" }, ap ? `Aprovado por ${ap.nome ?? "direção"} em ${formatDate(ap.em)}.` : "Os e-mails desta campanha ficam na Caixa de saída e só saem depois da aprovação."),
+      saida);
+    if (!ap && direcao) {
+      const b = h("button", { class: "btn btn-primary btn-mini", type: "button" }, "Aprovar material");
+      b.addEventListener("click", async () => {
+        if (!confirm(`Aprovar o material da campanha "${c.titulo}"? Confirme que as peças não mostram custo, margem, preço de compra nem promessa de RT.`)) return;
+        b.disabled = true;
+        try { await chamar("campanhaAprovarMaterial", c.id); await aoAprovar(); } catch (err) { b.disabled = false; saida.append(errorNotice(err.message)); }
+      });
+      linha.append(b);
+    }
+    return linha;
+  });
+  return panel({ title: "Campanhas e aprovação do material", subtitle: "Nenhuma peça sai antes da aprovação registrada da direção (quem e quando ficam na campanha)." },
+    linhas.length ? h("ul", { class: "list-plain stack-s" }, linhas) : h("p", { class: "result-empty" }, "Nenhuma campanha em andamento no Marketing. Crie a campanha no setor Marketing para adicionar escritórios a ela."));
+}
+
 export async function telaEscritoriosCnpj(root) {
   const busca = h("input", { class: "input", id: "ec-busca", type: "search", placeholder: "Nome do escritório, bairro ou CNPJ", autocomplete: "off" });
   const cidade = h("select", { class: "select", id: "ec-cidade" }, h("option", { value: "" }, "Todas as cidades"));
   const contato = h("select", { class: "select", id: "ec-contato" }, opc([["", "Com ou sem contato"], ["algum", "Com telefone ou e-mail"], ["telefone", "Com telefone"], ["email", "Com e-mail"]], ""));
   const area = h("select", { class: "select", id: "ec-area" }, opc([["", "Arquitetura e interiores"], ["arquitetura", "Só arquitetura"], ["interiores", "Só design de interiores"]], ""));
-  const lead = h("select", { class: "select", id: "ec-lead" }, opc([["sem", "Ainda não são lead"], ["", "Todos"], ["com", "Já viraram lead"]], "sem"));
+  const lead = h("select", { class: "select", id: "ec-lead" }, opc([["sem", "Ainda não são parceiros"], ["", "Todos"], ["com", "Já viraram parceiros"]], "sem"));
   const botao = h("button", { class: "btn btn-primary", type: "submit" }, "Buscar");
   const resumo = h("p", { class: "esc-resumo", "aria-live": "polite" });
   const lista = h("div", { class: "esc-lista" });
   const paginacao = h("div", { class: "row esc-paginas" });
+  const campanhasEl = h("div");
   let pagina = 1, cidadesCarregadas = false;
+
+  // ---- selecao multipla -> "Adicionar a campanha"
+  const selecao = new Set();
+  const campanha = h("select", { class: "select", id: "ec-campanha" }, h("option", { value: "" }, "Sem campanha"));
+  const adicionar = h("button", { class: "btn btn-primary", type: "button", disabled: true }, "Adicionar à campanha");
+  const loteSaida = h("div", { role: "status", "aria-live": "polite" });
+  const aoMarcar = () => {
+    adicionar.disabled = selecao.size === 0;
+    adicionar.textContent = selecao.size ? `Adicionar à campanha (${selecao.size})` : "Adicionar à campanha";
+  };
+  adicionar.addEventListener("click", async () => {
+    clear(loteSaida);
+    if (selecao.size > LIMITE_LOTE) return loteSaida.append(errorNotice(`Marque até ${LIMITE_LOTE} escritórios por vez (prospecção 1:1, sem disparo em massa).`));
+    adicionar.disabled = true;
+    try {
+      const r = await chamar("escritoriosParaCampanha", { cnpjs: [...selecao], campanha_id: campanha.value || null });
+      selecao.clear();
+      await carregar();
+      loteSaida.append(
+        h("p", { class: "notice notice-ok" }, `${plural(r.criados?.length ?? 0, "parceiro criado", "parceiros criados")}${r.campanha ? ` na campanha ${r.campanha.titulo}` : ""}. Cabem mais ${r.restante_hoje ?? 0} hoje.`),
+        r.nota ? h("p", { class: "notice notice-warn" }, r.nota) : null,
+        (r.pulados ?? []).length ? h("details", null, h("summary", null, `${plural(r.pulados.length, "ficou de fora", "ficaram de fora")}`),
+          h("ul", null, r.pulados.map((p) => h("li", null, `${p.nome ?? formatarCnpj(p.cnpj)}: ${p.motivo}`)))) : null);
+    } catch (err) { loteSaida.append(errorNotice(err.message)); } finally { aoMarcar(); }
+  });
+
+  async function carregarCampanhas() {
+    try {
+      const [eu, mk] = await Promise.all([api.me().catch(() => null), api.setor("marketing")]);
+      const abertas = (mk.registros ?? []).filter((r) => r.tipo === "campanha" && !CAMPANHA_FECHADA.includes(r.estado));
+      const atual = campanha.value;
+      clear(campanha).append(h("option", { value: "" }, "Sem campanha"), ...abertas.map((c) => h("option", { value: c.id, selected: c.id === atual }, `${c.titulo}${c.dados?.aprovacao_material ? "" : " (material sem aprovação)"}`)));
+      clear(campanhasEl).append(painelCampanhas(abertas, eu?.papel === "direcao", carregarCampanhas));
+    } catch (e) { clear(campanhasEl).append(errorNotice(`Não foi possível ler as campanhas do Marketing: ${e.message}`)); }
+  }
 
   async function carregar() {
     botao.disabled = true;
@@ -67,17 +137,17 @@ export async function telaEscritoriosCnpj(root) {
         lista.append(h("div", { class: "notice esc-vazio" },
           h("strong", null, "A lista chega na primeira rodada mensal."),
           h("p", null, "Todo mês o VEOS baixa os dados abertos do CNPJ da Receita Federal e traz para cá os escritórios de arquitetura e de design de interiores ativos em Santa Catarina, com o telefone e o e-mail públicos da empresa."),
-          h("p", null, "Não precisa fazer nada agora. Quando a primeira rodada terminar, os escritórios aparecem aqui, prontos para virar lead.")));
+          h("p", null, "Não precisa fazer nada agora. Quando a primeira rodada terminar, os escritórios aparecem aqui, prontos para virar parceiros.")));
         return;
       }
       const r = d.ultima_rodada;
       resumo.append(h("strong", null, plural(d.total, "escritório encontrado", "escritórios encontrados")),
         r ? h("span", { class: "field-hint" }, ` · dados da Receita de ${r.competencia.split("-").reverse().join("/")}, atualizados em ${formatDate(r.concluida_em)}`) : null);
       if (!d.itens.length) {
-        lista.append(h("p", { class: "result-empty" }, semFiltro && lead.value === "sem" ? "Todos os escritórios da lista já viraram lead." : "Nenhum escritório com esses filtros. Tente outra cidade ou tire um filtro."));
+        lista.append(h("p", { class: "result-empty" }, semFiltro && lead.value === "sem" && pagina === 1 ? "Todos os escritórios da lista já viraram parceiros." : pagina > 1 ? "Esta página está vazia: volte para a primeira." : "Nenhum escritório com esses filtros. Tente outra cidade ou tire um filtro."));
         return;
       }
-      lista.append(...d.itens.map(cartao));
+      lista.append(...d.itens.map((e) => cartao(e, selecao, aoMarcar)));
       const paginas = Math.max(1, Math.ceil(d.total / (d.por_pagina || 30)));
       if (paginas > 1) {
         const ant = h("button", { class: "btn btn-ghost btn-mini", type: "button", disabled: pagina <= 1 }, "‹ Anterior");
@@ -90,17 +160,23 @@ export async function telaEscritoriosCnpj(root) {
   }
 
   const form = h("form", { class: "stack-s", role: "search" },
-    h("div", { class: "form-grid" }, field("ec-busca", "Buscar", busca), field("ec-cidade", "Cidade", cidade), field("ec-contato", "Contato", contato), field("ec-area", "Área", area), field("ec-lead", "Situação no funil", lead)),
+    h("div", { class: "form-grid" }, field("ec-busca", "Buscar", busca), field("ec-cidade", "Cidade", cidade), field("ec-contato", "Contato", contato), field("ec-area", "Área", area), field("ec-lead", "Situação", lead)),
     h("div", { class: "row" }, botao));
   form.addEventListener("submit", (ev) => { ev.preventDefault(); pagina = 1; carregar(); });
   for (const s of [cidade, contato, area, lead]) s.addEventListener("change", () => { pagina = 1; carregar(); });
 
+  const barraLote = h("div", { class: "stack-s" },
+    h("div", { class: "form-grid" }, field("ec-campanha", "Campanha", campanha)),
+    h("div", { class: "row" }, adicionar, h("span", { class: "field-hint" }, `Marque os escritórios na lista (até ${LIMITE_LOTE} por dia). Cada um vira parceiro prospectado, nível C; quem está na lista de bloqueio ou já é parceiro fica de fora.`)),
+    loteSaida);
+
   root.append(panel({ title: "Escritórios pelo CNPJ", subtitle: "Escritórios de arquitetura e design de interiores ativos em SC, pelos dados abertos da Receita Federal. Atualiza sozinho todo mês." },
-    form, resumo, lista, paginacao,
+    form, barraLote, resumo, lista, paginacao,
     method("De onde vêm esses dados e cuidados",
       "Fonte: dados abertos do CNPJ publicados pela Receita Federal todo mês (CNAE principal ou secundário 7111-1/00 Arquitetura ou 7410-2/02 Design de interiores, situação ATIVA).",
       "São dados públicos de empresa. Não raspamos Instagram nem sites.",
       "O telefone e o e-mail são os que a empresa informou à Receita e às vezes são do contador: confirme antes de contar como contato do escritório.",
-      "Virar lead cria o lead no Comercial (origem: prospecção ativa) com a cadência de primeiro contato. Mensagem sempre 1:1, com opção de não receber mais contato.")));
-  await carregar();
+      "Virar parceiro cria o parceiro prospectado no Comercial (arquiteto ou designer de interiores, nível C, contato a descobrir) com a cadência de parceiro: café técnico e caderno técnico. Mensagem sempre 1:1, com opção de não receber mais contato.")),
+    campanhasEl);
+  await Promise.all([carregar(), carregarCampanhas()]);
 }

@@ -436,39 +436,45 @@
         },
         {
           "id": "material_revisado_por",
-          "rotulo": "Material revisado por (Fernando ou quem ele indicar)",
+          "rotulo": "Material revisado por (gravado quando a direção aprova o material)",
           "tipo": "texto",
-          "obrigatorio": false
+          "obrigatorio": false,
+          "so_direcao": true
         },
         {
           "id": "data_revisao_material",
           "rotulo": "Data da revisão do material (sem custo, margem ou preço de compra)",
           "tipo": "data",
-          "obrigatorio": false
+          "obrigatorio": false,
+          "so_direcao": true
         },
         {
           "id": "meta_leads",
           "rotulo": "Meta de leads",
           "tipo": "numero",
-          "obrigatorio": true
+          "obrigatorio": true,
+          "min": 0
         },
         {
           "id": "leads_gerados",
           "rotulo": "Leads gerados",
           "tipo": "numero",
-          "obrigatorio": false
+          "obrigatorio": false,
+          "min": 0
         },
         {
           "id": "oportunidades_geradas",
           "rotulo": "Oportunidades geradas (Comercial)",
           "tipo": "numero",
-          "obrigatorio": false
+          "obrigatorio": false,
+          "min": 0
         },
         {
           "id": "escritorios_alcancados",
           "rotulo": "Escritórios que retornaram (visita ao showroom ou resposta ao material técnico)",
           "tipo": "numero",
-          "obrigatorio": false
+          "obrigatorio": false,
+          "min": 0
         },
         {
           "id": "aprendizados",
@@ -717,25 +723,29 @@
           "id": "convidados",
           "rotulo": "Convidados",
           "tipo": "numero",
-          "obrigatorio": false
+          "obrigatorio": false,
+          "min": 0
         },
         {
           "id": "presentes",
           "rotulo": "Presentes",
           "tipo": "numero",
-          "obrigatorio": false
+          "obrigatorio": false,
+          "min": 0
         },
         {
           "id": "escritorios_presentes",
           "rotulo": "Escritórios de arquitetura/design presentes (distintos)",
           "tipo": "numero",
-          "obrigatorio": false
+          "obrigatorio": false,
+          "min": 0
         },
         {
           "id": "leads_gerados",
           "rotulo": "Leads / interessados repassados",
           "tipo": "numero",
-          "obrigatorio": false
+          "obrigatorio": false,
+          "min": 0
         },
         {
           "id": "data_follow_up",

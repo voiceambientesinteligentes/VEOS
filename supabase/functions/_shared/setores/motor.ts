@@ -3,12 +3,19 @@
 // setor e devolve alertas com as acoes resolvidas (tarefas, rascunhos, notificacoes).
 // Puro e deterministico: recebe "hoje"; nao grava nada, nao envia nada.
 
-export type Campo = { id: string; rotulo: string; tipo: string; opcoes?: string[]; obrigatorio?: boolean };
+export type Campo = { id: string; rotulo: string; tipo: string; opcoes?: string[]; obrigatorio?: boolean; min?: number; max?: number; so_direcao?: boolean };
+/** Campo exigido ao entrar num estado; com "quando", so se o registro passar no filtro (ex.: prazo da ANPD se houver dado pessoal). */
+export type Exigencia = string | { campo: string; quando?: Filtro };
+/** Estados de decisao que so certos papeis gravam; o autorizador e a data sao preenchidos pelo servidor com quem decidiu. */
+export type Decide = { estados: string[]; papeis: string[]; campo_autorizador?: string; campo_data?: string };
+/** Campo opcao calculado no servidor a partir de um campo numero (ex.: classificacao NPS pela nota). */
+export type Derivado = { de: string; faixas: { ate: number; valor: string }[] };
 export type TipoRegistro = {
   tipo: string; nome: string; descricao?: string; responsavel?: string;
   estados: string[]; estado_inicial: string; estados_finais: string[]; campos: Campo[];
+  exige_por_estado?: Record<string, Exigencia[]>; decide?: Decide; derivados?: Record<string, Derivado>;
 };
-export type Filtro = { campo: string; igual?: unknown; em?: unknown[]; diferente?: unknown; nao_em?: unknown[] };
+export type Filtro = { campo: string; igual?: unknown; em?: unknown[]; diferente?: unknown; nao_em?: unknown[]; vazio?: boolean };
 export type Gatilho = {
   tipo: "contagem" | "soma" | "parado" | "vencido" | "faltando";
   registro: string; filtros?: Filtro[]; janela_dias?: number; data_campo?: string;
@@ -66,10 +73,11 @@ function centavos(v: unknown): number | null {
   return null;
 }
 
-function passaFiltros(r: Registro, filtros: Filtro[] = []) {
+export function passaFiltros(r: Registro, filtros: Filtro[] = []) {
   return filtros.every((f) => {
     const v = valorDe(r, f.campo);
     const s = v === null ? null : String(v);
+    if ("vazio" in f) return vazio(v) === Boolean(f.vazio);
     if ("igual" in f) return s === String(f.igual);
     if ("diferente" in f) return s !== String(f.diferente);
     if (f.em) return f.em.map(String).includes(s ?? "\u0000");
@@ -82,8 +90,24 @@ function compara(a: number, op: string, b: number) {
   return op === "<" ? a < b : op === "<=" ? a <= b : op === ">" ? a > b : op === ">=" ? a >= b : a === b;
 }
 
-function preencher(texto: string, vars: Record<string, unknown>) {
-  return String(texto ?? "").replace(/\{\{\s*([a-z_]+)\s*\}\}/gi, (m, k) => (vars[k] === undefined || vars[k] === null ? m : String(vars[k])));
+/** Texto que vai para a pessoa: variavel sem valor vira "(a definir)" e data AAAA-MM-DD vira DD/MM/AAAA. */
+export const A_DEFINIR = "(a definir)";
+const dataBR = (s: string) => s.split("-").reverse().join("/");
+export function preencher(texto: string, vars: Record<string, unknown>) {
+  return String(texto ?? "").replace(/\{\{\s*([a-z_0-9]+)\s*\}\}/gi, (_m, k) => {
+    const v = vars[k];
+    if (vazio(v)) return A_DEFINIR;
+    const s = String(v);
+    return /^\d{4}-\d{2}-\d{2}$/.test(s) ? dataBR(s) : s;
+  });
+}
+
+/** Nome legivel de quem responde: cargo da equipe, titulo do diretor (sigla) ou o proprio texto. */
+export function nomeResponsavel(setor: Setor, papel: unknown): string {
+  if (vazio(papel)) return "";
+  const p = String(papel);
+  if (p === setor.sigla) return String(setor.diretor?.titulo ?? p);
+  return setor.equipe.find((e) => e.papel === p)?.nome ?? p;
 }
 
 const isoDia = (t: number) => new Date(t).toISOString().slice(0, 10);
@@ -109,7 +133,7 @@ export function avaliarSetor(setor: Setor, registros: Registro[], hoje: number):
 
     const emitir = (r: Registro | null, vars: Record<string, unknown>) => {
       const base = { setor: setor.nome, sigla: setor.sigla, hoje: isoDia(hojeDia), ...vars };
-      const v = r ? { ...base, ...r.dados, titulo: r.titulo, estado: r.estado, responsavel: r.responsavel ?? "", valor: r.valor ?? "", prazo: r.prazo ?? "" } : base;
+      const v = r ? { ...base, ...r.dados, titulo: r.titulo, estado: r.estado, responsavel: nomeResponsavel(setor, r.responsavel), valor: r.valor ?? "", prazo: r.prazo ?? "" } : base;
       const acoes = s.acoes ?? [];
       alertas.push({
         chave: r ? `${s.id}:${r.id}` : s.id,
@@ -191,8 +215,38 @@ export function validarCatalogo(setores: Setor[]): string[] {
         ids.add(c.id);
         if (!TIPOS_CAMPO.includes(c.tipo)) e(`${t.tipo}.${c.id}: tipo de campo inválido ${c.tipo}`);
         if (c.tipo === "opcao" && !(c.opcoes?.length)) e(`${t.tipo}.${c.id}: opcao sem opções`);
+        for (const k of ["min", "max"] as const) {
+          if (c[k] === undefined) continue;
+          if (c.tipo !== "numero") e(`${t.tipo}.${c.id}: ${k} só vale para campo numero`);
+          if (typeof c[k] !== "number" || !Number.isFinite(c[k])) e(`${t.tipo}.${c.id}: ${k} deve ser número`);
+        }
+        if (typeof c.min === "number" && typeof c.max === "number" && c.min > c.max) e(`${t.tipo}.${c.id}: min maior que max`);
       }
       if (t.responsavel && !papeis.has(t.responsavel)) e(`${t.tipo}: responsavel ${t.responsavel} não está na equipe`);
+      const campoDe = (id: string) => (t.campos ?? []).find((c) => c.id === id);
+      for (const [estado, lista] of Object.entries(t.exige_por_estado ?? {})) {
+        if (!(t.estados ?? []).includes(estado)) e(`${t.tipo}: exige_por_estado usa estado inexistente ${estado}`);
+        if (!Array.isArray(lista)) { e(`${t.tipo}: exige_por_estado.${estado} deve ser lista`); continue; }
+        for (const x of lista) {
+          const c = typeof x === "string" ? x : x?.campo;
+          if (!campoDe(String(c))) e(`${t.tipo}: exige_por_estado.${estado} usa campo inexistente ${c}`);
+          if (typeof x === "object" && x?.quando && !campoDe(x.quando.campo) && !CAMPOS_BASE.includes(x.quando.campo)) e(`${t.tipo}: exige_por_estado.${estado} filtra campo inexistente ${x.quando.campo}`);
+        }
+      }
+      if (t.decide) {
+        const d = t.decide;
+        if (!Array.isArray(d.estados) || !d.estados.length || d.estados.some((x) => !(t.estados ?? []).includes(x))) e(`${t.tipo}: decide.estados inválidos`);
+        if (!Array.isArray(d.papeis) || !d.papeis.length) e(`${t.tipo}: decide.papeis vazio`);
+        if (d.campo_autorizador && campoDe(d.campo_autorizador)?.tipo !== "texto") e(`${t.tipo}: decide.campo_autorizador deve ser campo texto`);
+        if (d.campo_data && campoDe(d.campo_data)?.tipo !== "data") e(`${t.tipo}: decide.campo_data deve ser campo data`);
+      }
+      for (const [alvo, d] of Object.entries(t.derivados ?? {})) {
+        const ca = campoDe(alvo), cd = campoDe(d?.de);
+        if (ca?.tipo !== "opcao") e(`${t.tipo}: derivado ${alvo} deve ser campo opcao`);
+        if (cd?.tipo !== "numero") e(`${t.tipo}: derivado ${alvo} deve vir de campo numero`);
+        if (!Array.isArray(d?.faixas) || !d.faixas.length) { e(`${t.tipo}: derivado ${alvo} sem faixas`); continue; }
+        for (const f of d.faixas) if (typeof f.ate !== "number" || !(ca?.opcoes ?? []).includes(f.valor)) e(`${t.tipo}: derivado ${alvo} com faixa inválida ${JSON.stringify(f)}`);
+      }
     }
     const campoExiste = (tipo: TipoRegistro, c: string) => CAMPOS_BASE.includes(c) || tipo.campos.some((x) => x.id === c);
     for (const st of s.sentinelas ?? []) {
@@ -208,6 +262,7 @@ export function validarCatalogo(setores: Setor[]): string[] {
       for (const f of g.filtros ?? []) {
         if (!campoExiste(tipo, f.campo)) q(`filtro em campo inexistente ${f.campo}`);
         if (f.campo === "estado") for (const v of [f.igual, f.diferente, ...(f.em ?? []), ...(f.nao_em ?? [])].filter((x) => x !== undefined)) if (!tipo.estados.includes(String(v))) q(`filtro usa estado inexistente ${v}`);
+        if ("vazio" in f && typeof f.vazio !== "boolean") q(`filtro vazio deve ser true ou false (${f.campo})`);
       }
       if (["contagem", "soma"].includes(g.tipo)) {
         if (!OPERADORES.includes(g.operador ?? "")) q("operador inválido");

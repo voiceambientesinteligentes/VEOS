@@ -64,7 +64,9 @@ export const CAPACIDADES = [
     { pedido: "Pesquise o salário de técnico de redes em Santa Catarina.", faz: "Pesquisa na web e resume com as fontes." },
   ] },
   { setor: "secretaria", sigla: "SEC", nome: "Secretaria", itens: [
-    { pedido: "Quais e-mails importantes chegaram hoje?", faz: "Lê a caixa do Gmail e resume o que pede resposta.", precisa: "gmail" },
+    // ler a caixa do Gmail continua so da direcao (email/caixa e email/conversa em acoes.ts): liberar a leitura para a
+    // secretaria e decisao do Fernando (privacidade), por isso o exemplo saiu daqui (22/12/2026)
+    { pedido: "Anote o contato de quem ligou: Marta, 47 99999-0000, quer automação para a casa nova.", faz: "Cria o lead no Comercial com a tarefa de retorno em até 1 hora (sem valores)." },
     { pedido: "Marque reunião com o arquiteto Paulo na quinta às 15h.", faz: "Coloca na agenda do Google; convite para outras pessoas só com a sua confirmação.", precisa: "gmail" },
     { pedido: "O que tenho na agenda esta semana?", faz: "Lê a agenda do Google.", precisa: "gmail" },
     { pedido: "Registre a ata da reunião de hoje e crie as tarefas combinadas.", faz: "Cria a reunião com a ata e uma tarefa por encaminhamento." },

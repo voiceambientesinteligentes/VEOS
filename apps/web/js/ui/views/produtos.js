@@ -9,15 +9,94 @@ import { clear, errorNotice, field, h, method, panel, stamp, stat, table } from 
 
 const brl = (v) => (v === null || v === undefined || v === "" ? "—" : formatBRL(String(Number(v).toFixed(2))));
 const SIT = { ativo: ["Ativo", "ok"], inativo: ["Inativo", "neutral"], revisar: ["Conferir", "warn"], excluido: ["Excluído", "risk"] };
+const produtoCriar = (dados) => api.produtoCriar(dados);
+const produtoFoto = (id, imagem) => api.produtoFoto(id, imagem);
+const FOTO_MAX = 2 * 1024 * 1024;
+/** Arquivo de imagem escolhido -> data URL (so JPEG, PNG ou WebP ate 2 MB; o servidor confere de novo pelos bytes). */
+function lerArquivoFoto(arquivo) {
+  return new Promise((ok, falha) => {
+    if (!arquivo) return ok(null);
+    if (!["image/jpeg", "image/png", "image/webp"].includes(arquivo.type)) return falha(new Error("a foto precisa ser JPEG, PNG ou WebP"));
+    if (arquivo.size > FOTO_MAX) return falha(new Error("foto acima de 2 MB: reduza a imagem e envie de novo"));
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result));
+    r.onerror = () => falha(new Error("não foi possível ler o arquivo da foto"));
+    r.readAsDataURL(arquivo);
+  });
+}
+const campoFoto = (id) => h("input", { class: "input", id, type: "file", accept: "image/jpeg,image/png,image/webp" });
+
+/** Formulario "Novo produto" (direcao e operacoes): codigo PRD sai do banco. */
+function formularioNovoProduto(d) {
+  const inp = (id, attrs = {}) => h("input", { class: "input", id, type: "text", autocomplete: "off", ...attrs });
+  const c = {
+    nome: inp("np-nome", { maxlength: "200", placeholder: "ex.: Sensor de presença de teto Zigbee" }),
+    marca: inp("np-marca", { maxlength: "120" }), modelo: inp("np-modelo", { maxlength: "120" }),
+    tipo: h("select", { class: "select", id: "np-tipo" }, h("option", { value: "produto" }, "Produto"), h("option", { value: "servico" }, "Serviço")),
+    unidade: h("select", { class: "select", id: "np-unidade" }, (d.unidades ?? ["un"]).map((u) => h("option", { value: u }, u))),
+    categoria: h("select", { class: "select", id: "np-categoria" }, h("option", { value: "" }, "Escolha"), (d.categorias ?? []).map((x) => h("option", { value: x }, x))),
+    custo: inp("np-custo", { inputmode: "decimal", placeholder: "opcional" }),
+    preco: inp("np-preco", { inputmode: "decimal", placeholder: "opcional" }),
+    descricao: h("textarea", { class: "input", id: "np-desc", rows: 2, maxlength: "5000", placeholder: "Aparece na proposta (opcional)" }),
+    ficha: h("textarea", { class: "input", id: "np-ficha", rows: 4, placeholder: "Uma linha por item, ex.:\nTensão: 127/220 V\nProtocolo: Zigbee 3.0\nGarantia: 12 meses" }),
+    foto: campoFoto("np-foto"),
+  };
+  const previa = h("img", { class: "produto-novo-previa", alt: "Prévia da foto", hidden: true });
+  c.foto.addEventListener("change", () => { const f = c.foto.files?.[0]; if (f && f.type.startsWith("image/")) { previa.src = URL.createObjectURL(f); previa.hidden = false; } else previa.hidden = true; });
+  const erro = h("div", { role: "alert" });
+  const botao = h("button", { class: "btn btn-primary", type: "submit" }, "Cadastrar produto");
+  const form = h("form", { class: "stack-s produto-novo", novalidate: true },
+    h("div", { class: "form-grid" }, field(c.nome.id, "Nome *", c.nome), field(c.marca.id, "Marca", c.marca), field(c.modelo.id, "Modelo", c.modelo), field(c.tipo.id, "Tipo", c.tipo),
+      field(c.unidade.id, "Unidade", c.unidade), field(c.categoria.id, "Categoria", c.categoria),
+      d.pode_custo ? field(c.custo.id, "Custo (R$)", c.custo, "Último preço pago; fica no histórico.") : null,
+      d.pode_preco ? field(c.preco.id, "Preço de venda (R$)", c.preco, "Só a direção define; fica no histórico.") : null),
+    field(c.descricao.id, "Descrição", c.descricao), field(c.ficha.id, "Ficha técnica", c.ficha),
+    h("div", { class: "produto-novo-foto" }, field(c.foto.id, "Foto (JPEG, PNG ou WebP até 2 MB)", c.foto), previa),
+    h("p", { class: "field-hint" }, "O código PRD é gerado sozinho. Marca, modelo e foto podem ser trocados depois na ficha do produto."),
+    h("div", { class: "row" }, botao), erro);
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    clear(erro);
+    const probs = [];
+    if (c.nome.value.trim().length < 2) probs.push("Informe o nome do produto.");
+    const custo = c.custo.value.trim() ? parseMoneyInput(c.custo.value) : "";
+    const preco = c.preco.value.trim() ? parseMoneyInput(c.preco.value) : "";
+    if (custo === null) probs.push("Custo inválido (use 1.234,56).");
+    if (preco === null) probs.push("Preço de venda inválido (use 1.234,56).");
+    if (probs.length) return erro.append(h("ul", { class: "list-plain" }, probs.map((p) => h("li", { class: "field-error" }, p))));
+    botao.disabled = true;
+    try {
+      const imagem = await lerArquivoFoto(c.foto.files?.[0]); // confere a foto antes de criar o produto
+      const dados = { nome: c.nome.value.trim(), marca: c.marca.value, modelo: c.modelo.value, tipo: c.tipo.value, unidade: c.unidade.value, categoria: c.categoria.value, descricao: c.descricao.value, ficha: c.ficha.value };
+      if (custo) dados.custo = custo;
+      if (preco) dados.preco_venda = preco;
+      const r = await produtoCriar(dados);
+      let aviso = "";
+      if (imagem) { try { await produtoFoto(r.produto_id, imagem); } catch (e) { aviso = `?aviso=${encodeURIComponent(`Produto ${r.codigo} cadastrado, mas a foto não foi enviada: ${e.message}`)}`; } }
+      location.hash = `#/produtos/${r.produto_id}${aviso}`;
+    } catch (e) { erro.append(errorNotice(e.message)); } finally { botao.disabled = false; }
+  });
+  return form;
+}
+
 const foto = (url, alt, cls = "produto-foto") => (url ? h("img", { src: url, alt, class: cls, loading: "lazy" }) : h("div", { class: `${cls} produto-sem-foto`, role: "img", "aria-label": "sem foto" }, "sem foto"));
 
 export async function telaProdutos(root) {
-  const busca = h("input", { class: "input", type: "search", placeholder: "Nome, código, marca ou modelo", "aria-label": "Buscar produto" });
+  const busca = h("input", { class: "input", type: "search", placeholder: "Nome, código, marca, modelo ou categoria", "aria-label": "Buscar produto" });
   const sit = h("select", { class: "select", "aria-label": "Situação" }, h("option", { value: "" }, "Todas"), Object.entries(SIT).map(([k, [r]]) => h("option", { value: k }, r)));
   const conteudo = h("div", { class: "stack" });
-  let pagina = 1, t;
+  const novoArea = h("div");
+  const novoBotao = h("button", { class: "btn btn-primary", type: "button", hidden: true }, "Novo produto");
+  let pagina = 1, t, ultimo = null;
+  novoBotao.addEventListener("click", () => {
+    if (!ultimo) return;
+    clear(novoArea).append(panel({ title: "Novo produto", subtitle: "Cadastro direto no catálogo do VEOS, com código PRD automático." }, formularioNovoProduto(ultimo)));
+    document.getElementById("np-nome")?.focus();
+  });
   async function desenhar() {
     const d = await api.produtos({ busca: busca.value, situacao: sit.value, pagina });
+    ultimo = d;
+    novoBotao.hidden = !d.pode_cadastrar;
     const paginas = Math.max(1, Math.ceil(d.total / 60));
     const nav = h("div", { class: "row" });
     if (pagina > 1) { const b = h("button", { class: "btn btn-ghost", type: "button" }, "‹ Anteriores"); b.addEventListener("click", () => { pagina--; desenhar(); }); nav.append(b); }
@@ -37,9 +116,10 @@ export async function telaProdutos(root) {
   }
   busca.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => { pagina = 1; desenhar(); }, 300); });
   sit.addEventListener("change", () => { pagina = 1; desenhar(); });
-  root.append(panel({ title: "Catálogo de produtos", subtitle: "Catálogo próprio do VEOS. Preço de compra = último preço pago (sem frete e impostos de importação).",
-    actions: h("div", { class: "row" }, h("a", { class: "btn btn-ghost", href: "#/produtos/pendentes" }, "Cadastro pendente"), h("a", { class: "btn btn-ghost", href: "#/produtos/revisao" }, "Revisar duplicados"), busca, sit) }, conteudo));
+  root.append(novoArea, panel({ title: "Catálogo de produtos", subtitle: "Catálogo próprio do VEOS. Preço de compra = último preço pago (sem frete e impostos de importação). A busca não depende de acento e procura em nome, marca, modelo, código e categoria.",
+    actions: h("div", { class: "row" }, novoBotao, h("a", { class: "btn btn-ghost", href: "#/produtos/pendentes" }, "Cadastro pendente"), h("a", { class: "btn btn-ghost", href: "#/produtos/revisao" }, "Revisar duplicados"), busca, sit) }, conteudo));
   await desenhar();
+  if (new URLSearchParams(location.hash.split("?")[1] ?? "").get("novo") && ultimo?.pode_cadastrar) novoBotao.click();
   root.append(painelCatalogoUnico(desenhar));
   // aviso dos produtos que entraram em orcamentos sem cadastro (nao trava a tela se falhar)
   api.produtosPendentes().then((d) => {
@@ -151,13 +231,27 @@ export async function telaProduto(root, id) {
     const p = d.produto;
     const recarregar = (m) => desenhar(m);
     const nomeEd = h("input", { class: "input", id: "pd-nome", value: p.nome });
+    const marcaEd = h("input", { class: "input", id: "pd-marca", value: p.marca ?? "", maxlength: "120", autocomplete: "off" });
+    const modeloEd = h("input", { class: "input", id: "pd-modelo", value: p.modelo ?? "", maxlength: "120", autocomplete: "off" });
     const descEd = h("textarea", { class: "input", id: "pd-desc", rows: 3 }, p.descricao ?? "");
-    const catEd = h("input", { class: "input", id: "pd-cat", value: p.categoria ?? "" });
+    // categoria: lista do catalogo unico; uma categoria antiga fora da lista continua aparecendo para nao se perder
+    const cats = [...new Set([...(d.categorias ?? []), ...(p.categoria ? [p.categoria] : [])])];
+    const catEd = cats.length
+      ? h("select", { class: "select", id: "pd-cat" }, h("option", { value: "" }, "Sem categoria"), cats.map((x) => h("option", { value: x, selected: x === p.categoria }, x)))
+      : h("input", { class: "input", id: "pd-cat", value: p.categoria ?? "" });
     const sitEd = h("select", { class: "select", id: "pd-sit" }, Object.entries(SIT).map(([k, [r]]) => h("option", { value: k, selected: k === p.situacao }, r)));
     const saida = h("div", { role: "status" });
     const salvar = h("button", { class: "btn btn-ghost", type: "button" }, "Salvar dados");
     salvar.addEventListener("click", async () => {
-      try { await api.produtoEditar(p.id, { nome: nomeEd.value, descricao: descEd.value, categoria: catEd.value, situacao: sitEd.value }); await desenhar("Dados salvos."); } catch (e) { saida.append(errorNotice(e.message)); }
+      try { await api.produtoEditar(p.id, { nome: nomeEd.value, marca: marcaEd.value, modelo: modeloEd.value, descricao: descEd.value, categoria: catEd.value, situacao: sitEd.value }); await desenhar("Dados salvos."); } catch (e) { saida.append(errorNotice(e.message)); }
+    });
+    const fotoEd = campoFoto("pd-foto");
+    const enviarFoto = h("button", { class: "btn btn-ghost", type: "button" }, p.imagem ? "Trocar foto" : "Enviar foto");
+    enviarFoto.addEventListener("click", async () => {
+      clear(saida);
+      if (!fotoEd.files?.[0]) return saida.append(errorNotice("Escolha o arquivo da foto."));
+      enviarFoto.disabled = true;
+      try { await produtoFoto(p.id, await lerArquivoFoto(fotoEd.files[0])); await desenhar("Foto salva."); } catch (e) { saida.append(errorNotice(e.message)); enviarFoto.disabled = false; }
     });
     const fichaUnica = [];
     const vistos = new Set();
@@ -168,9 +262,11 @@ export async function telaProduto(root, id) {
       panel({ title: `${p.codigo} · ${p.nome}`, subtitle: [p.marca, p.modelo, p.unidade].filter(Boolean).join(" · "), actions: stamp(...SIT[p.situacao]) },
         h("div", { class: "produto-topo" }, foto(p.foto, p.nome, "produto-foto produto-foto-grande"),
           h("div", { class: "stack-s produto-dados" },
-            d.pode.editar ? h("div", { class: "form-grid" }, field(nomeEd.id, "Nome interno", nomeEd), field(catEd.id, "Categoria", catEd), field(sitEd.id, "Situação", sitEd)) : null,
+            d.pode.editar ? h("div", { class: "form-grid" }, field(nomeEd.id, "Nome interno", nomeEd), field(marcaEd.id, "Marca", marcaEd), field(modeloEd.id, "Modelo", modeloEd),
+              field(catEd.id, "Categoria", catEd), field(sitEd.id, "Situação", sitEd)) : null,
             d.pode.editar ? field(descEd.id, "Descrição (aparece na proposta)", descEd) : (p.descricao ? h("p", null, p.descricao) : null),
-            d.pode.editar ? h("div", { class: "row" }, salvar) : null, saida,
+            d.pode.editar ? h("div", { class: "row" }, salvar) : null,
+            d.pode.foto ? h("div", { class: "produto-novo-foto" }, field(fotoEd.id, "Foto (JPEG, PNG ou WebP até 2 MB)", fotoEd), enviarFoto) : null, saida,
             h("p", { class: "field-hint" }, `Origem: ${p.origem}${p.zoho_item_id ? ` · item do Zoho ${p.zoho_item_id}` : " · ainda não está no Zoho"}`)))),
       painelPreco(d, recarregar),
       panel({ title: `Anúncios e variantes de origem (${d.fontes.length})`, subtitle: "Nome do fornecedor exatamente como no pedido. Um produto pode ter vários anúncios/fornecedores." },
@@ -193,7 +289,9 @@ export async function telaProduto(root, id) {
         table({ caption: "Histórico", head: ["Quando", "Campo", "De", "Para", "Quem", "Motivo"], rows: d.historico.map((x) => [formatDateTime(x.em), x.campo === "preco_venda" ? "Venda" : "Compra", brl(x.de), brl(x.para), x.quem, x.motivo ?? ""]) })),
     ].filter(Boolean));
   }
+  const aviso = new URLSearchParams(location.hash.split("?")[1] ?? "").get("aviso");
   await desenhar();
+  if (aviso) root.prepend(h("p", { class: "notice notice-warn", role: "status" }, aviso.slice(0, 300)));
 }
 
 export async function telaRevisaoProdutos(root) {

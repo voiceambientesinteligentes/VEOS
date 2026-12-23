@@ -19,7 +19,7 @@ export const SECOES = [
       grupo("g_hoje", "Impostos hoje (Simples)"),
       { id: "anexo_servicos", rotulo: "Anexo do Simples usado nos serviços (veja a guia do DAS)", tipo: "opcao", opcoes: [["III", "Anexo III"], ["IV", "Anexo IV"], ["V", "Anexo V"], ["nao_sei", "Não sei"]] },
       { id: "faturamento_12m", rotulo: "Faturamento dos últimos 12 meses (RBT12 da guia do DAS)", tipo: "moeda" },
-      { id: "adota_simulacao", rotulo: "Enquanto o contador não informa, usar as alíquotas do Simples calculadas pelo VEOS?", tipo: "opcao", opcoes: SN, ajuda: "Anexo I para produto e Anexo III para serviço, na faixa do faturamento de 12 meses (Zoho). Fica rotulado como ADOTADA até o contador confirmar." },
+      { id: "adota_simulacao", rotulo: "Enquanto o contador não informa, usar as alíquotas do Simples calculadas pelo VEOS?", tipo: "opcao", opcoes: SN, ajuda: "Anexo I para produto e Anexo III para serviço, na faixa do faturamento de 12 meses (Zoho até 23/12 + vendas do VEOS, ou o RBT12 informado). Fica rotulado como ADOTADA até o contador confirmar." },
       { id: "aliquota_produto_pct", rotulo: "Alíquota efetiva sobre venda de produto hoje", tipo: "pct", ajuda: "Peça ao contador: imposto pago ÷ faturamento de produto." },
       { id: "aliquota_servico_pct", rotulo: "Alíquota efetiva sobre serviço hoje", tipo: "pct" },
       { id: "inss_fora_das", rotulo: "Paga INSS patronal (20% da folha e pró-labore) fora do DAS?", tipo: "opcao", opcoes: SN },

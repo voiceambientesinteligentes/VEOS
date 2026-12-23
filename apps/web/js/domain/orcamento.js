@@ -66,15 +66,17 @@ export function totais(linhas, desconto = { modo: "pct", valor: 0 }) {
  * Conferencia pela Politica V1 com o motor da Negociacao ao Vivo.
  * imp = { produto: %, servico: % } (aliquota efetiva; null = lacuna); v = % sobre o preco (comissao, RT, cartao).
  */
-export function analise(linhas, desconto, { imp, v = 0 } = {}) {
+export function analise(linhas, desconto, { imp, v = 0, tabela = null } = {}) {
   const t = totais(linhas, desconto);
-  if (!t.subtotal) return { ...t, resolvido: false, motivo: "Inclua itens com preço." };
+  // tabela (opcional, so no servidor): preco cheio quando o total negociado passa da soma dos itens (itens sem preco na Negociacao ao Vivo)
+  const cheio = tabela !== null && Number(tabela) > t.subtotal ? centavos(tabela) : t.subtotal;
+  if (!cheio) return { ...t, resolvido: false, motivo: "Inclua itens com preço." };
   if (t.semCusto) return { ...t, resolvido: false, motivo: `${t.semCusto} item(ns) sem custo: a margem ficaria inflada. Informe o custo ou remova.` };
   if (!imp || imp.produto === null || imp.produto === undefined || imp.servico === null || imp.servico === undefined) return { ...t, resolvido: false, motivo: "Faltam as alíquotas de imposto (Formulário do CFO)." };
   const custos = [];
   for (const l of linhas) { const c = custoLinha(l); if (c) custos.push({ tipo: l.tipo === "servico" ? "servico" : "produto", total: big(c) }); }
   const r = negociacao({
-    tabela: big(t.subtotal), desconto: { modo: "rs", valor: big(t.desconto) }, custos,
+    tabela: big(cheio), desconto: { modo: "rs", valor: big(t.desconto) }, custos,
     extras: Number(v) > 0 ? [{ modo: "pct", valor: BigInt(Math.round(Number(v) * 100)) }] : [],
     impostos: { produto: razao(imp.produto), servico: razao(imp.servico) },
   });
@@ -85,6 +87,54 @@ export function analise(linhas, desconto, { imp, v = 0 } = {}) {
     lucroComNota: Number(r.comNota.lucro) / 100, margemComNota: pct(r.comNota.margemH), impostos: r.comNota.impostos === null ? null : Number(r.comNota.impostos) / 100,
     mc: Number(r.mc) / 100, ticket: r.ticket?.texto ?? null,
   };
+}
+
+// ---------------------------------------------------------------- alcada no servidor (22/12/2026)
+/** Niveis em que o comercial decide sozinho (Politica V1 sec.9); qualquer outro (inclusive margem nao resolvida) exige a direcao. */
+export const ALCADA_COMERCIAL = ["FLUXO NORMAL", "AUTONOMIA COMERCIAL"];
+export const exigeDirecao = (alcada) => !ALCADA_COMERCIAL.includes(String(alcada ?? "NAO RESOLVIDO"));
+
+/** O total ao cliente bate com a soma dos itens menos o desconto (tolerancia de 1 centavo)? desconto em R$. */
+export function conferirTotal(itens, desconto, valorTotal) {
+  const t = totais(itens, { modo: "rs", valor: Number(desconto) || 0 });
+  const diferenca = centavos(Number(valorTotal) - t.total);
+  return { ok: Math.abs(diferenca) <= 0.01, esperado: t.total, subtotal: t.subtotal, desconto: t.desconto, diferenca };
+}
+
+/**
+ * Conferencia da Politica V1 calculada no SERVIDOR com o MESMO motor da tela (analise -> negociacao).
+ * params = { tProduto, tServico, v, custoHora } vem do Formulario do CFO e NUNCA sai do servidor.
+ * O total ao cliente manda: tabela = maior entre a soma dos itens e o total; desconto = soma - total.
+ * Servico em horas sem custo usa o custo-hora do CFO (o mesmo que o montador poe na linha para quem ve o CFO).
+ * Devolve so resultados (faixa, alcada, MC); a margem nao resolvida vira "NAO RESOLVIDO" e exige a direcao.
+ */
+export function alcadaServidor(itens, valorTotal, params = {}) {
+  const hora = Number(params.custoHora) > 0 ? String(params.custoHora) : null;
+  const linhas = (itens ?? []).map((l) => (l.tipo === "servico" && hora && (l.custo_unit === null || l.custo_unit === undefined || l.custo_unit === "") && /^h/i.test(String(l.unidade ?? "").trim()) ? { ...l, custo_unit: hora } : l));
+  const sub = totais(linhas).subtotal;
+  const total = centavos(valorTotal);
+  const desconto = Math.max(0, centavos(sub - total));
+  const imp = { produto: params.tProduto ?? null, servico: params.tServico ?? null };
+  const a = analise(linhas, { modo: "rs", valor: desconto }, { imp, v: Number(params.v) || 0, tabela: total });
+  if (!a.resolvido) return { resolvido: false, faixa: "NAO RESOLVIDO", alcada: "NAO RESOLVIDO", precisa_direcao: true, pendente: a.motivo, desconto_pct: a.descontoPct ?? 0 };
+  return {
+    resolvido: true, mc_politica: a.mcPct, faixa: a.faixa, alcada: a.alcada, exigencias: a.exigencias, margem_com_nota: a.margemComNota,
+    custo_total: a.custo, desconto_pct: a.descontoPct, precisa_direcao: exigeDirecao(a.alcada),
+  };
+}
+
+/** O que o perfil sem acesso ao CFO (vendas, marketing, pos-venda) ve da conferencia: so faixa e alcada. */
+export function resumoParaPerfil(resumo, financeiro) {
+  const r = resumo && typeof resumo === "object" ? resumo : {};
+  if (financeiro) return r;
+  const { faixa = null, alcada = null, precisa_direcao = null, pendente = null, origem = null } = r;
+  return { faixa, alcada, precisa_direcao, pendente, origem };
+}
+
+/** Situacao da aprovacao da direcao (para a ficha). resumo = conferencia gravada; o = orcamento (aprovado_em). */
+export function situacaoAprovacao(resumo, o = {}) {
+  const precisa = resumo?.precisa_direcao === undefined || resumo?.precisa_direcao === null ? exigeDirecao(resumo?.alcada) : Boolean(resumo.precisa_direcao);
+  return { precisa, aprovado: Boolean(o.aprovado_em), bloqueia: precisa && !o.aprovado_em };
 }
 
 /**
@@ -120,9 +170,10 @@ export function precoHora(custoHora, tServico, v = 0) {
 }
 
 /** Payload da API (POST /comercial/orcamentos). */
-export function paraSalvar({ cliente, linhas, desconto, condicao, validade, prazo, observacao, analise: a, substitui = null }) {
+export function paraSalvar({ cliente, linhas, desconto, condicao, validade, prazo, observacao, analise: a, substitui = null, canal = null, registroId = null }) {
   const t = totais(linhas, desconto);
   return {
+    ...(canal ? { canal } : {}), ...(registroId ? { registro_id: registroId } : {}),
     cliente_id: cliente.id, cliente_nome: cliente.nome, cliente_zoho_id: cliente.zoho_contact_id ?? null,
     referencia: cliente.referencia ?? null, condicao: condicao || null, validade: validade || null, prazo_execucao: prazo || null, observacao: observacao || null,
     valor_total: t.total.toFixed(2), desconto: t.desconto ? t.desconto.toFixed(2) : null, substitui,

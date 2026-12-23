@@ -68,4 +68,6 @@ test("contato do registro conforme o tipo", () => {
   assert.deepEqual(contatoDoRegistro({ tipo: "parceiro", titulo: "X", dados: { contato: "Carla", escritorio: "Arq TESTE", email: " A@B.invalid ", telefone: "(47) 3000-0000" } }),
     { nome: "Carla", empresa: "Arq TESTE", email: "a@b.invalid", telefone: "4730000000" });
   assert.equal(contatoDoRegistro({ tipo: "proposta", titulo: "Proposta TESTE", dados: {} }).nome, "Proposta TESTE");
+  // parceiro vindo da lista do CNPJ: "a descobrir" nao vira nome na saudacao
+  assert.equal(contatoDoRegistro({ tipo: "parceiro", titulo: "Estudio TESTE", dados: { contato: "a descobrir", escritorio: "Estudio TESTE" } }).nome, "equipe do Estudio TESTE");
 });

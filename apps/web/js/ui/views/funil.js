@@ -202,13 +202,29 @@ export async function telaFunil(root, eu = null) {
     const extra = {};
     if (r.tipo === "oportunidade" && estado === "ganha") extra.data_ganho = hojeSP();
     const motivo = r.tipo === "oportunidade" && estado === "perdida" ? "motivo_perda" : r.tipo === "lead" && estado === "desqualificado" ? "motivo_desqualificacao" : null;
+    // sair de etapa final (ganha, perdida, convertido, desqualificado): so a direcao, com o motivo (fica no historico)
+    const reabrindo = (FINAIS[r.tipo] ?? []).includes(r.estado);
+    let porque = null;
     const salvar = async () => {
       try {
-        await api.alterarRegistro(r.id, { setor: "vendas", estado, ...(Object.keys(extra).length ? { dados: extra } : {}) });
+        await api.alterarRegistro(r.id, { setor: "vendas", estado, ...(Object.keys(extra).length ? { dados: extra } : {}), ...(reabrindo ? { motivo: porque } : {}) });
         if (r.tipo === "lead" && estado === "convertido") { await recarregar(); return novoNegocio({ cliente: r.dados?.nome_contato, tipo_imovel: r.dados?.tipo_imovel, parceiro: r.dados?.parceiro_indicador }); }
         clear(gaveta); await recarregar();
       } catch (e) { area.append(errorNotice(e.message)); }
     };
+    if (reabrindo) {
+      const m2 = motivo ? sel(`mv2-${r.id}`, OPCOES(r.tipo, motivo).map((o) => [o, legivel(o)]), "Qual o motivo?") : null;
+      const t = h("input", { class: "input", id: `rb-${r.id}`, maxlength: "500", placeholder: "Ex.: cliente voltou a negociar" });
+      const ok = h("button", { class: "btn btn-primary", type: "button" }, "Reabrir");
+      ok.addEventListener("click", () => {
+        if ([...t.value.trim()].length < 5) return area.append(errorNotice("Explique o motivo da reabertura."));
+        porque = t.value.trim();
+        if (motivo && !m2.value) return area.append(errorNotice("Escolha o motivo."));
+        if (motivo) extra[motivo] = m2.value;
+        salvar();
+      });
+      return area.append(field(t.id, `Por que reabrir? (sai de "${rotuloEtapa(r.tipo, r.estado)}")`, t), m2 ? field(m2.id, "Motivo", m2) : "", h("div", { class: "row" }, ok));
+    }
     if (!motivo) return salvar();
     const m = sel(`mv-${r.id}`, OPCOES(r.tipo, motivo).map((o) => [o, legivel(o)]), "Qual o motivo?");
     const ok = h("button", { class: "btn btn-primary", type: "button" }, "Confirmar");
@@ -216,6 +232,7 @@ export async function telaFunil(root, eu = null) {
     area.append(field(`mv-${r.id}`, "Motivo", m), h("div", { class: "row" }, ok));
   }
   const seletorEtapa = (r, area) => {
+    if ((FINAIS[r.tipo] ?? []).includes(r.estado) && eu?.papel !== "direcao") return h("span", { class: "field-hint" }, "Etapa final: só a direção reabre.");
     const s = h("select", { class: "select select-mini", "aria-label": `Mover ${r.titulo} de etapa` }, h("option", { value: "" }, "Mover para…"),
       (ETAPAS[r.tipo] ?? []).filter(([k]) => k !== r.estado).map(([k, t]) => h("option", { value: k }, t)));
     s.addEventListener("change", () => { if (s.value) mover(r, s.value, area); });

@@ -8,6 +8,25 @@ type Linha = { id: string; chave: string; estado: string; titulo: string; mensag
 
 const dia = (t: number) => new Date(t).toISOString().slice(0, 10);
 
+/**
+ * Alerta resolvido: as tarefas abertas que ele gerou (chave "<chave do alerta>:<i>:<dia>") fecham juntas,
+ * como feitas pelo sistema (sem concluida_por). Usado aqui e nas vigias proprias (fluxo, Biblioteca, caixa).
+ */
+export async function fecharTarefasDosAlertas(chaves: string[], agoraIso: string) {
+  // so caracteres seguros no filtro (chaves sao SENTINELA:uuid ou SENTINELA:codigo)
+  const seguras = chaves.filter((c) => /^[A-Za-z0-9_:.\-]{1,200}$/.test(c));
+  for (let i = 0; i < seguras.length; i += 40) {
+    const ou = seguras.slice(i, i + 40).map((c) => `chave.like."${c}:*"`).join(",");
+    await servico(`/rest/v1/tarefas?estado=eq.aberta&or=(${encodeURIComponent(ou)})`, {
+      method: "PATCH", body: JSON.stringify({ estado: "feita", concluida_em: agoraIso }),
+    });
+  }
+}
+
+/** Alertas que deixam de valer: ativos e tambem os dispensados (se a condicao voltar, o alerta reativa e avisa de novo). */
+export const paraResolver = <T extends { estado: string; chave: string }>(existentes: T[], valem: (chave: string) => boolean) =>
+  existentes.filter((e) => (e.estado === "ativo" || e.estado === "dispensado") && !valem(e.chave));
+
 export async function varrer(catalogo: Setor[], setores: string[] | null, origem: string, agora = Date.now()) {
   const inicio = Date.now();
   const alvo = catalogo.filter((s) => !setores || setores.includes(s.id));
@@ -47,7 +66,8 @@ export async function varrer(catalogo: Setor[], setores: string[] | null, origem
     else if (e.estado === "resolvido") { reativar.push([e, a]); tarefasDe(a); }
     else if (e.estado === "ativo" && (e.titulo !== a.titulo || e.mensagem !== a.mensagem)) atualizar.push([e, a]);
   }
-  const resolver = existentes.filter((e) => e.estado === "ativo" && !desejados.has(e.chave)).map((e) => e.id);
+  const saindo = paraResolver(existentes, (k) => desejados.has(k));
+  const resolver = saindo.map((e) => e.id);
 
   const agoraIso = new Date(agora).toISOString();
   if (inserir.length) {
@@ -63,6 +83,7 @@ export async function varrer(catalogo: Setor[], setores: string[] | null, origem
     await servico(`/rest/v1/alertas?id=in.(${resolver.join(",")})`, {
       method: "PATCH", body: JSON.stringify({ estado: "resolvido", resolvido_em: agoraIso, atualizado_em: agoraIso }),
     });
+    await fecharTarefasDosAlertas(saindo.map((e) => e.chave), agoraIso);
   }
   if (tarefas.length) {
     await servico("/rest/v1/tarefas?on_conflict=chave", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates" }, body: JSON.stringify(tarefas) });

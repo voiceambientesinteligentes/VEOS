@@ -178,7 +178,7 @@ export async function telaCompra(root, id) {
         table({ caption: "Parcelas", head: ["#", "Vencimento", "Valor", "Situação"], align: ["", "", "r", ""],
           rows: d.contas.map((k) => [String(k.numero), formatDate(k.vencimento), brl(k.valor), stamp(...(CONTA[k.estado] ?? [k.estado, "neutral"]))]) })),
       panel({ title: "Histórico", subtitle: "Não pode ser alterado." },
-        h("ul", { class: "list-plain stack-s" }, d.historico.map((x) => h("li", null, h("strong", null, x.acao), ` · ${formatDateTime(x.em)}${x.membro?.nome ? ` · ${x.membro.nome}` : ""}`)))),
+        h("ul", { class: "list-plain stack-s" }, d.historico.map((x) => h("li", null, h("strong", null, x.acao), ` · ${formatDateTime(x.em)}${x.quem ? ` · ${x.quem}` : ""}`)))),
     ].filter(Boolean));
   };
   await desenhar();

@@ -236,9 +236,14 @@ export function paraProposta(r, { cliente, referencia, condicao, versao = 1 }) {
 export function paraOrcamentoVeos(r, itens, { cliente, clienteZohoId, referencia, condicao, substitui } = {}) {
   if (!cliente?.trim()) throw new PrecoError("informe o cliente");
   if (!itens?.length) throw new PrecoError("inclua os itens do orçamento");
+  // o servidor confere total = soma dos itens - desconto: o desconto sai da propria soma dos itens (linha sem preco nao entra)
+  const soma = Math.round(itens.reduce((t, l) => t + Number(l.quantidade || 0) * Number(l.preco_unit || 0), 0) * 100) / 100;
+  const liquido = Number(r.liquido) / 100; // r.liquido em centavos (BigInt)
+  if (liquido > soma + 0.01) throw new PrecoError(`o total (R$ ${liquido.toFixed(2).replace(".", ",")}) ficou acima da soma dos preços dos itens (R$ ${soma.toFixed(2).replace(".", ",")}): confira o preço de cada item antes de salvar`);
+  const desconto = Math.round((soma - liquido) * 100) / 100;
   return {
     cliente_nome: cliente.trim(), cliente_zoho_id: clienteZohoId || null, referencia: referencia?.trim() || null, condicao: condicao?.trim() || null,
-    valor_total: fixo2(r.liquido), desconto: r.descontoRs ? fixo2(r.descontoRs) : null,
+    valor_total: fixo2(r.liquido), desconto: desconto > 0 ? desconto.toFixed(2) : null,
     resumo: { tabela: fixo2(r.tabela), impostos: r.comNota.impostos === null ? null : fixo2(r.comNota.impostos), custo_total: fixo2(r.custoTotal), margem_com_nota: String(r.comNota.margemH), mc_politica: String(r.pctH), alcada: r.alcada.nivel },
     itens, substitui: substitui || null,
   };

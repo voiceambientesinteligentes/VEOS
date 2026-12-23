@@ -635,7 +635,21 @@
           "tipo": "texto_longo",
           "obrigatorio": false
         }
-      ]
+      ],
+      "exige_por_estado": {
+        "encerrado": [
+          "causa_raiz",
+          {
+            "campo": "prazo_anpd",
+            "quando": {
+              "campo": "dados_pessoais",
+              "nao_em": [
+                "Não"
+              ]
+            }
+          }
+        ]
+      }
     },
     {
       "tipo": "projeto_tecnico",

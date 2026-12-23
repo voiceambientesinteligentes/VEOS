@@ -21,8 +21,11 @@ function modeloTexto(id: string) {
 /** Nome, empresa e destinos de um registro, conforme o tipo. */
 export function contatoDoRegistro(r: { tipo: string; titulo: string; dados: Record<string, any> }) {
   const d = r.dados ?? {};
-  const nome = so(d.nome_contato) || so(d.contato) || so(d.cliente_nome) || r.titulo;
-  return { nome, empresa: so(d.escritorio) || so(d.empresa) || so(d.cliente_nome), email: so(d.email).toLowerCase(), telefone: fone(d.telefone) };
+  // "a descobrir" (parceiro vindo da lista do CNPJ) nao e nome de gente: a saudacao vai para a equipe do escritorio
+  const real = (v: unknown) => (/^\(?\s*a (descobrir|definir)\s*\)?$|^desconhecid/i.test(so(v)) ? "" : so(v));
+  const empresa = real(d.escritorio) || real(d.empresa) || real(d.cliente_nome);
+  const nome = real(d.nome_contato) || real(d.contato) || real(d.cliente_nome) || (empresa ? `equipe do ${empresa}` : r.titulo);
+  return { nome, empresa, email: so(d.email).toLowerCase(), telefone: fone(d.telefone) };
 }
 
 export async function vigiarCadencias(agora = Date.now(), registroId: string | null = null) {

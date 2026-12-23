@@ -519,7 +519,9 @@ export const CATALOGO = [
       "id": "desconto_pct",
       "rotulo": "Desconto concedido (%)",
       "tipo": "numero",
-      "obrigatorio": false
+      "obrigatorio": false,
+      "min": 0,
+      "max": 100
      },
      {
       "id": "exposicao_pct",
@@ -557,7 +559,18 @@ export const CATALOGO = [
       "tipo": "texto_longo",
       "obrigatorio": false
      }
-    ]
+    ],
+    "decide": {
+     "estados": [
+      "aprovada",
+      "reprovada"
+     ],
+     "papeis": [
+      "direcao"
+     ],
+     "campo_autorizador": "autorizador",
+     "campo_data": "data_decisao"
+    }
    },
    {
     "tipo": "risco",
@@ -705,7 +718,9 @@ export const CATALOGO = [
       "id": "progresso",
       "rotulo": "Progresso (%)",
       "tipo": "numero",
-      "obrigatorio": false
+      "obrigatorio": false,
+      "min": 0,
+      "max": 100
      },
      {
       "id": "dono",
@@ -1062,7 +1077,9 @@ export const CATALOGO = [
       {
        "campo": "estado",
        "nao_em": [
-        "rascunho"
+        "rascunho",
+        "concluida",
+        "descartada"
        ]
       }
      ],
@@ -2008,13 +2025,16 @@ export const CATALOGO = [
       "id": "prazo_medio_recebimento",
       "rotulo": "Prazo médio de recebimento (dias)",
       "tipo": "numero",
-      "obrigatorio": false
+      "obrigatorio": false,
+      "min": 0
      },
      {
       "id": "inadimplencia_pct",
       "rotulo": "Inadimplência (% da receita)",
       "tipo": "numero",
-      "obrigatorio": false
+      "obrigatorio": false,
+      "min": 0,
+      "max": 100
      },
      {
       "id": "contas_receber_total",
@@ -2068,19 +2088,25 @@ export const CATALOGO = [
       "id": "concentracao_cliente_pct",
       "rotulo": "Maior cliente (% do faturamento)",
       "tipo": "numero",
-      "obrigatorio": false
+      "obrigatorio": false,
+      "min": 0,
+      "max": 100
      },
      {
       "id": "concentracao_parceiro_pct",
       "rotulo": "Maior parceiro/arquiteto (% do faturamento)",
       "tipo": "numero",
-      "obrigatorio": false
+      "obrigatorio": false,
+      "min": 0,
+      "max": 100
      },
      {
       "id": "abaixo_margem_pct",
       "rotulo": "Faturamento de projetos abaixo de 30% de margem (%)",
       "tipo": "numero",
-      "obrigatorio": false
+      "obrigatorio": false,
+      "min": 0,
+      "max": 100
      },
      {
       "id": "parecer",
@@ -3327,7 +3353,12 @@ export const CATALOGO = [
       "tipo": "texto",
       "obrigatorio": false
      }
-    ]
+    ],
+    "exige_por_estado": {
+     "desqualificado": [
+      "motivo_desqualificacao"
+     ]
+    }
    },
    {
     "tipo": "oportunidade",
@@ -3477,7 +3508,12 @@ export const CATALOGO = [
       "tipo": "texto",
       "obrigatorio": false
      }
-    ]
+    ],
+    "exige_por_estado": {
+     "perdida": [
+      "motivo_perda"
+     ]
+    }
    },
    {
     "tipo": "proposta",
@@ -3509,7 +3545,8 @@ export const CATALOGO = [
       "id": "versao",
       "rotulo": "Versão",
       "tipo": "numero",
-      "obrigatorio": true
+      "obrigatorio": true,
+      "min": 1
      },
      {
       "id": "valor_bruto",
@@ -3521,7 +3558,9 @@ export const CATALOGO = [
       "id": "desconto_percentual",
       "rotulo": "Desconto (%)",
       "tipo": "numero",
-      "obrigatorio": false
+      "obrigatorio": false,
+      "min": 0,
+      "max": 100
      },
      {
       "id": "faixa_desconto",
@@ -3678,7 +3717,8 @@ export const CATALOGO = [
       "id": "indicacoes_12m",
       "rotulo": "Indicações nos últimos 12 meses",
       "tipo": "numero",
-      "obrigatorio": false
+      "obrigatorio": false,
+      "min": 0
      },
      {
       "id": "acordo_comissao",
@@ -4836,39 +4876,45 @@ export const CATALOGO = [
      },
      {
       "id": "material_revisado_por",
-      "rotulo": "Material revisado por (Fernando ou quem ele indicar)",
+      "rotulo": "Material revisado por (gravado quando a direção aprova o material)",
       "tipo": "texto",
-      "obrigatorio": false
+      "obrigatorio": false,
+      "so_direcao": true
      },
      {
       "id": "data_revisao_material",
       "rotulo": "Data da revisão do material (sem custo, margem ou preço de compra)",
       "tipo": "data",
-      "obrigatorio": false
+      "obrigatorio": false,
+      "so_direcao": true
      },
      {
       "id": "meta_leads",
       "rotulo": "Meta de leads",
       "tipo": "numero",
-      "obrigatorio": true
+      "obrigatorio": true,
+      "min": 0
      },
      {
       "id": "leads_gerados",
       "rotulo": "Leads gerados",
       "tipo": "numero",
-      "obrigatorio": false
+      "obrigatorio": false,
+      "min": 0
      },
      {
       "id": "oportunidades_geradas",
       "rotulo": "Oportunidades geradas (Comercial)",
       "tipo": "numero",
-      "obrigatorio": false
+      "obrigatorio": false,
+      "min": 0
      },
      {
       "id": "escritorios_alcancados",
       "rotulo": "Escritórios que retornaram (visita ao showroom ou resposta ao material técnico)",
       "tipo": "numero",
-      "obrigatorio": false
+      "obrigatorio": false,
+      "min": 0
      },
      {
       "id": "aprendizados",
@@ -5117,25 +5163,29 @@ export const CATALOGO = [
       "id": "convidados",
       "rotulo": "Convidados",
       "tipo": "numero",
-      "obrigatorio": false
+      "obrigatorio": false,
+      "min": 0
      },
      {
       "id": "presentes",
       "rotulo": "Presentes",
       "tipo": "numero",
-      "obrigatorio": false
+      "obrigatorio": false,
+      "min": 0
      },
      {
       "id": "escritorios_presentes",
       "rotulo": "Escritórios de arquitetura/design presentes (distintos)",
       "tipo": "numero",
-      "obrigatorio": false
+      "obrigatorio": false,
+      "min": 0
      },
      {
       "id": "leads_gerados",
       "rotulo": "Leads / interessados repassados",
       "tipo": "numero",
-      "obrigatorio": false
+      "obrigatorio": false,
+      "min": 0
      },
      {
       "id": "data_follow_up",
@@ -6225,6 +6275,12 @@ export const CATALOGO = [
       "obrigatorio": true
      },
      {
+      "id": "pedido_ref",
+      "rotulo": "Pedido do VEOS (código PED-)",
+      "tipo": "texto",
+      "obrigatorio": false
+     },
+     {
       "id": "endereco_obra",
       "rotulo": "Endereço da obra",
       "tipo": "texto",
@@ -6294,7 +6350,9 @@ export const CATALOGO = [
       "id": "pct_avanco",
       "rotulo": "Avanço físico (%)",
       "tipo": "numero",
-      "obrigatorio": false
+      "obrigatorio": false,
+      "min": 0,
+      "max": 100
      },
      {
       "id": "data_aceite",
@@ -6373,7 +6431,8 @@ export const CATALOGO = [
       "id": "qtd_cotacoes",
       "rotulo": "Número de cotações",
       "tipo": "numero",
-      "obrigatorio": false
+      "obrigatorio": false,
+      "min": 0
      },
      {
       "id": "compra_relevante",
@@ -6505,7 +6564,8 @@ export const CATALOGO = [
       "id": "horas_retrabalho",
       "rotulo": "Horas de retrabalho",
       "tipo": "numero",
-      "obrigatorio": false
+      "obrigatorio": false,
+      "min": 0
      },
      {
       "id": "custo_retrabalho",
@@ -6540,6 +6600,12 @@ export const CATALOGO = [
       "obrigatorio": true
      },
      {
+      "id": "pedido_ref",
+      "rotulo": "Pedido do VEOS (código PED-)",
+      "tipo": "texto",
+      "obrigatorio": false
+     },
+     {
       "id": "tipo_checklist",
       "rotulo": "Tipo de checklist",
       "tipo": "opcao",
@@ -6558,13 +6624,15 @@ export const CATALOGO = [
       "id": "tentativa",
       "rotulo": "Inspeção nº",
       "tipo": "numero",
-      "obrigatorio": false
+      "obrigatorio": false,
+      "min": 1
      },
      {
       "id": "itens_nao_conformes",
       "rotulo": "Itens não conformes",
       "tipo": "numero",
-      "obrigatorio": false
+      "obrigatorio": false,
+      "min": 0
      },
      {
       "id": "evidencias_fotos",
@@ -6911,7 +6979,9 @@ export const CATALOGO = [
        "campo": "estado",
        "nao_em": [
         "aceite",
-        "suspensa"
+        "suspensa",
+        "concluida",
+        "cancelada"
        ]
       }
      ],
@@ -7910,7 +7980,21 @@ export const CATALOGO = [
       "tipo": "texto_longo",
       "obrigatorio": false
      }
-    ]
+    ],
+    "exige_por_estado": {
+     "encerrado": [
+      "causa_raiz",
+      {
+       "campo": "prazo_anpd",
+       "quando": {
+        "campo": "dados_pessoais",
+        "nao_em": [
+         "Não"
+        ]
+       }
+      }
+     ]
+    }
    },
    {
     "tipo": "projeto_tecnico",
@@ -9111,6 +9195,12 @@ export const CATALOGO = [
       "obrigatorio": true
      },
      {
+      "id": "cliente_ref",
+      "rotulo": "Código do cliente (CLI-)",
+      "tipo": "texto",
+      "obrigatorio": false
+     },
+     {
       "id": "telefone",
       "rotulo": "Telefone / WhatsApp",
       "tipo": "telefone",
@@ -9200,7 +9290,8 @@ export const CATALOGO = [
       "id": "horas_primeira_resposta",
       "rotulo": "Horas até a primeira resposta (desde a abertura)",
       "tipo": "numero",
-      "obrigatorio": false
+      "obrigatorio": false,
+      "min": 0
      },
      {
       "id": "causa_raiz",
@@ -9284,6 +9375,12 @@ export const CATALOGO = [
       "obrigatorio": true
      },
      {
+      "id": "cliente_ref",
+      "rotulo": "Código do cliente (CLI-)",
+      "tipo": "texto",
+      "obrigatorio": false
+     },
+     {
       "id": "projeto_ref",
       "rotulo": "Projeto de origem",
       "tipo": "texto",
@@ -9329,13 +9426,15 @@ export const CATALOGO = [
       "id": "preventivas_ano",
       "rotulo": "Preventivas por ano",
       "tipo": "numero",
-      "obrigatorio": false
+      "obrigatorio": false,
+      "min": 0
      },
      {
       "id": "sla_resposta_horas",
       "rotulo": "SLA de resposta P1 (horas)",
       "tipo": "numero",
-      "obrigatorio": false
+      "obrigatorio": false,
+      "min": 0
      },
      {
       "id": "data_oferta_continuidade",
@@ -9380,6 +9479,12 @@ export const CATALOGO = [
       "rotulo": "Cliente",
       "tipo": "texto",
       "obrigatorio": true
+     },
+     {
+      "id": "cliente_ref",
+      "rotulo": "Código do cliente (CLI-)",
+      "tipo": "texto",
+      "obrigatorio": false
      },
      {
       "id": "contrato_ref",
@@ -9463,6 +9568,12 @@ export const CATALOGO = [
       "obrigatorio": true
      },
      {
+      "id": "cliente_ref",
+      "rotulo": "Código do cliente (CLI-)",
+      "tipo": "texto",
+      "obrigatorio": false
+     },
+     {
       "id": "momento",
       "rotulo": "Momento",
       "tipo": "opcao",
@@ -9477,7 +9588,9 @@ export const CATALOGO = [
       "id": "nota_nps",
       "rotulo": "Nota (0 a 10)",
       "tipo": "numero",
-      "obrigatorio": false
+      "obrigatorio": false,
+      "min": 0,
+      "max": 10
      },
      {
       "id": "classificacao",
@@ -9543,7 +9656,26 @@ export const CATALOGO = [
       ],
       "obrigatorio": false
      }
-    ]
+    ],
+    "derivados": {
+     "classificacao": {
+      "de": "nota_nps",
+      "faixas": [
+       {
+        "ate": 6,
+        "valor": "detrator"
+       },
+       {
+        "ate": 8,
+        "valor": "neutro"
+       },
+       {
+        "ate": 10,
+        "valor": "promotor"
+       }
+      ]
+     }
+    }
    }
   ],
   "rotinas": [
@@ -9729,6 +9861,10 @@ export const CATALOGO = [
         "aberto",
         "triagem"
        ]
+      },
+      {
+       "campo": "data_primeira_resposta",
+       "vazio": true
       }
      ],
      "antecedencia_dias": 0
@@ -9765,7 +9901,9 @@ export const CATALOGO = [
       {
        "campo": "estado",
        "nao_em": [
-        "resolvido"
+        "resolvido",
+        "fechado",
+        "cancelado"
        ]
       }
      ],
@@ -10732,7 +10870,8 @@ export const CATALOGO = [
       "id": "carga_horaria",
       "rotulo": "Carga horária (h)",
       "tipo": "numero",
-      "obrigatorio": false
+      "obrigatorio": false,
+      "min": 0
      },
      {
       "id": "data_realizacao",
@@ -10811,7 +10950,8 @@ export const CATALOGO = [
       "id": "dias",
       "rotulo": "Dias",
       "tipo": "numero",
-      "obrigatorio": false
+      "obrigatorio": false,
+      "min": 0
      },
      {
       "id": "cobertura",
@@ -11951,7 +12091,8 @@ export const CATALOGO = [
       "id": "qtd_cobrancas",
       "rotulo": "Cobranças realizadas",
       "tipo": "numero",
-      "obrigatorio": false
+      "obrigatorio": false,
+      "min": 0
      }
     ]
    },
@@ -12029,7 +12170,8 @@ export const CATALOGO = [
       "id": "qtd_encaminhamentos",
       "rotulo": "Número de encaminhamentos",
       "tipo": "numero",
-      "obrigatorio": false
+      "obrigatorio": false,
+      "min": 0
      }
     ]
    },
@@ -12111,7 +12253,8 @@ export const CATALOGO = [
       "id": "qtd_cobrancas",
       "rotulo": "Cobranças realizadas",
       "tipo": "numero",
-      "obrigatorio": false
+      "obrigatorio": false,
+      "min": 0
      }
     ]
    },
