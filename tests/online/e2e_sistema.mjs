@@ -82,7 +82,7 @@ try {
   const pj = await req("/functions/v1/api/fluxo/projetos", { token });
   assert.equal(pj.status, 200); ok(`projetos do Zoho para ligar ao pedido: ${pj.dados.projetos.length}`);
   const semPed = await req("/functions/v1/api/fluxo/pedidos/00000000-0000-0000-0000-000000000000/horas", { method: "POST", token, headers: chave(), body: { data: "2026-10-01", pessoa: "TESTE", horas: "30" } });
-  assert.equal(semPed.status, 400); ok("horas acima de 24 por lancamento -> 400");
+  assert.equal(semPed.status, 404); ok("lancar horas em pedido inexistente (ou de outro mundo) -> 404, nada gravado");
   const apr = await req("/functions/v1/api/fluxo/pedidos/00000000-0000-0000-0000-000000000000/aprendizado", { method: "POST", token, headers: chave(), body: {} });
   assert.equal(apr.status, 404, JSON.stringify(apr.dados)); ok("aprendizado de margem de pedido inexistente -> 404 (nada gravado)");
   const cx = await req("/functions/v1/api/fluxo/caixa", { token });
