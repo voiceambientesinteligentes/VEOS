@@ -18,6 +18,8 @@ Object.assign(api, {
   radar: async () => RADAR, concluirTarefa: async (id) => { feitas.push(id); return { id }; },
   comercialOrcamentos: async () => ({ orcamentos: caso === "vazio" ? [] : [{ estado: "enviado", valor_total: "12000" }, { estado: "rascunho", valor_total: "8000" }, { estado: "aceito", valor_total: "5000" }] }),
   setores: async () => ({ setores: [{ id: "vendas", sigla: "CSO", nome: "Comercial", descricao: "TESTE" }, { id: "financas", sigla: "CFO", nome: "Finanças", descricao: "TESTE" }], diretores: [{ setor_id: "vendas", sigla: "CSO", nome: "Diretor TESTE" }] }),
+  comercialOrcamentosAguardando: async () => ({ orcamentos: caso === "vazio" ? [] : [{ id: "o1" }, { id: "o2" }] }),
+  mensagens: async () => ({ mensagens: caso === "vazio" ? [] : [{ id: "m1" }] }),
   fluxoPedidos: async () => ({ pedidos: caso === "vazio" ? [] : [{ estado: "confirmado", valor_total: "5000" }] }),
 });
 
@@ -32,6 +34,7 @@ rodar(async (v) => {
   if (itens[0] !== "Lead TESTE sem resposta há 2 horas") throw new Error(`crítico primeiro: ${itens}`);
   if (itens.includes("Info TESTE que não aparece") || itens.includes("Tarefa TESTE futura")) throw new Error("info e tarefa futura não entram");
   if (itens.length !== 4) throw new Error(`4 prioridades: ${itens}`);
+  if (!t.includes("Aguardando a direção") || !t.includes("Mensagens a enviar")) throw new Error("fila da direção e caixa de saída no Hoje");
   if (!t.includes("R$ 20.000,00")) throw new Error("valor em aberto (rascunho + enviado)");
   v.querySelector(".hj-tarefa button").click();
   await new Promise((r) => setTimeout(r, 20));

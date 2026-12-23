@@ -41,7 +41,7 @@ COMEÇO:
   Funções: npx -y supabase@2.118.0 functions deploy <api|saude|mcp|agentes|ia-fila|vigia|zoho-sync|zoho|entrevista|brevo> --use-api --project-ref vkrwxvnfstvriibjwuvw
   Testes: npm run test:regras · node scripts/testar-telas.mjs [filtro] · node scripts/online.mjs tests/online/<x>.mjs
   Mexeu em setores/*.json ou apps/web/js/domain/*.js: node scripts/gerar-catalogo.mjs.
-  Mudou tela: suba o cache em apps/web/sw.js (hoje veos-v30).
+  Mudou tela: suba o cache em apps/web/sw.js (hoje veos-v31). Manual do dono: edite apps/web/js/data/manual_dono.js e rode node scripts/gerar-manual-dono.mjs.
 
 REGRAS (não negociáveis):
 - Nada de dados antigos nem de exemplo no sistema. Não rode seed. Não reative módulos do Zoho removidos.

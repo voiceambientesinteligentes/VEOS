@@ -60,7 +60,8 @@ export async function telaHoje(root, eu = {}, signal = new AbortController().sig
   );
   renderIA(iaBox, signal, eu, { embutida: true });
 
-  const [radar, orcs, peds, cad] = await Promise.all([tentar(() => api.radar()), tentar(() => api.comercialOrcamentos()), tentar(() => api.fluxoPedidos()), tentar(() => api.setores())]);
+  const [radar, orcs, peds, cad, fila, caixa] = await Promise.all([tentar(() => api.radar()), tentar(() => api.comercialOrcamentos()), tentar(() => api.fluxoPedidos()), tentar(() => api.setores()),
+    tentar(() => api.comercialOrcamentosAguardando()), tentar(() => api.mensagens("rascunho"))]);
   // orbita: os setores com os alertas e tarefas do Radar (mesma regra da tela Orbita)
   if (cad && !signal.aborted) {
     const atividade = atividadeDoRadar(cad.setores, radar);
@@ -89,6 +90,10 @@ export async function telaHoje(root, eu = {}, signal = new AbortController().sig
   const enviados = o.filter((x) => x.estado === "enviado");
   const ativos = (peds?.pedidos ?? []).filter((p) => !["concluido", "cancelado"].includes(p.estado));
   const num = (rotulo, valor, sub, href) => h("a", { class: "hj-num", href }, h("span", null, rotulo), h("strong", null, valor), sub ? h("small", null, sub) : null);
+  // o que espera pelo dono: orcamento fora da alcada (aprovar/devolver) e mensagens preparadas (nada sai sem o OK dele)
+  const naFila = fila?.orcamentos?.length ?? 0, naCaixa = caixa?.mensagens?.length ?? 0;
+  if (fila) numeros.append(num("Aguardando a direção", String(naFila), naFila ? "aprovar ou devolver" : "nenhum orçamento", "#/orcamentos"));
+  if (caixa) numeros.append(num("Mensagens a enviar", String(naCaixa), naCaixa ? "confirme o envio" : "nada pendente", "#/mensagens"));
   numeros.append(
     num("Orçamentos em aberto", String(aberto.length), aberto.length ? brl(aberto.reduce((a, x) => a + Number(x.valor_total), 0)) : "nenhum ainda", "#/orcamentos"),
     num("Aguardando o cliente", String(enviados.length), enviados.length ? "ligue em 2 dias" : "—", "#/orcamentos?estado=enviado"),

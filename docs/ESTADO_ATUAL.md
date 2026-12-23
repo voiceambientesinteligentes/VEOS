@@ -1,5 +1,14 @@
 # Estado atual — 23/12/2026 (as seções do topo são as mais recentes)
 
+## 23/12/2026 (noite) — Como o Fernando comanda o VEOS: mapa, testes e Manual do dono
+
+- **Mapa conferido no código**: Hoje, Alertas e tarefas, fila "Aguardando a direção", IA VEOS (texto e voz), Perguntar aos diretores, chat flutuante, avisos no celular (Web Push), MCP remoto, Caixa de saída, Biblioteca e Painel do dono. Está no **Manual do dono**: tela `#/manual-dono` (menu Hoje, direção e secretaria) e `docs/MANUAL_DO_DONO.md` (gerado por `node scripts/gerar-manual-dono.mjs` a partir de `apps/web/js/data/manual_dono.js`; edite só o arquivo de dados).
+- **Correção**: o Hoje não mostrava o que espera pelo dono. Agora "Agora na VOICE" traz "Aguardando a direção" (orçamentos a aprovar/devolver) e "Mensagens a enviar" (Caixa de saída). Cache `veos-v31`.
+- **Testado em 23/12 (robô TESTE, inativo no fim)**: online `e2e_mcp_remoto` 22/22, `e2e_ia_executa` 17/17, `e2e_caixa` 10/10, `e2e_push` 7/7 (servidor assinou e o serviço de push aceitou; aparelho de mentira), `e2e_alcada_orcamento` 10/10, `e2e_ia` 4/4; pedidos reais à IA ("Cadastre o lead…" e "Crie uma tarefa…") executados com ferramentas; regras 381/381; telas hoje 4/4 e manual 2/2.
+- **NÃO testado**: voz no celular real (microfone e fala), aviso push chegando num aparelho real com o VEOS fechado, conexão real no ChatGPT/Claude pelo link do MCP, envio real de e-mail pela caixa de saída nesta sessão, aprovar/devolver clicando na tela do Hoje no site publicado.
+- Ajuste: `uso_ia_executa.mjs` com pedido próprio passa a só exigir que o motor tenha chamado ferramenta (antes exigia pesquisa).
+- **Propostas para o comando ficar mais simples** (não feitas): botão "Aprovar" direto no Hoje; resumo diário por aviso/e-mail às 8h (a IA já prepara "resumo da semana"); frases prontas fixas no Hoje (hoje há 4 sugestões na IA embutida).
+
 ## 23/12/2026 — Duas varreduras por setor (9 funcionários TESTE) e fiscalização técnica
 
 Pedido do Fernando: um agente com subagentes, um funcionário por setor, operando o VEOS como ele operaria, para achar o que falta; depois corrigir um problema por vez, repetir a varredura e colocar uma fiscalização técnica.

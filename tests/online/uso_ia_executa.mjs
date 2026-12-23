@@ -53,9 +53,14 @@ try {
   rascunhos = m.dados?.mensagens ?? [];
   for (const r of rascunhos) console.log(`\nRASCUNHO para ${r.destinatario} · ${r.assunto}\n${String(r.corpo).slice(0, 700)}`);
   assert.equal(q?.estado, "respondida");
-  assert.ok(passos.some((x) => /encontrar_contatos|pesquisar_web/.test(x)), "pesquisou");
-  assert.ok(rascunhos.length >= 1, "preparou ao menos um e-mail");
-  console.log(`\nOK: ${rascunhos.length} e-mail(s) preparado(s) pela IA (nada enviado)`);
+  if (process.argv[2]) { // pedido proprio (ex.: "Cadastre o lead..."): so confere que o motor chamou alguma ferramenta
+    assert.ok(passos.length >= 1, "executou ao menos uma ferramenta");
+    console.log(`\nOK: o pedido foi executado com ${passos.length} passo(s)`);
+  } else {
+    assert.ok(passos.some((x) => /encontrar_contatos|pesquisar_web/.test(x)), "pesquisou");
+    assert.ok(rascunhos.length >= 1, "preparou ao menos um e-mail");
+    console.log(`\nOK: ${rascunhos.length} e-mail(s) preparado(s) pela IA (nada enviado)`);
+  }
 } finally {
   for (const r of rascunhos) await api("POST", `mensagens/${r.id}/descartada`, { motivo: "teste automático (uso da IA)" }).catch(() => {});
   await membro("direcao", false);
