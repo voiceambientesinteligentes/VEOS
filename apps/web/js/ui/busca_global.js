@@ -1,7 +1,8 @@
 // Busca global (Ctrl+K ou "/"): telas do menu, pedidos, Biblioteca e orcamentos do Zoho.
 // So mostra o que o perfil ja acessa (as listas vem da mesma API, com as mesmas permissoes).
 import { api } from "../data/api.js";
-import { buscar, buscarSolto } from "../domain/busca.js";
+import { buscarInteligente } from "../domain/busca.js";
+import { exemplosDeBusca, itensDeIntencao } from "../domain/intencoes.js";
 import { clear, h } from "./dom.js";
 
 let dialogo = null;
@@ -26,10 +27,13 @@ export function abrirBusca(nav) {
   if (dialogo?.open) return;
   const entrada = h("input", { class: "input", type: "search", placeholder: "Buscar qualquer função: e-mail, clientes, alexa, orçamento…", "aria-label": "Buscar no VEOS", autocomplete: "off" });
   const lista = h("ul", { class: "list-plain busca-lista", role: "listbox", "aria-label": "Resultados" });
-  const dica = h("p", { class: "field-hint" }, "↑ ↓ para escolher · Enter para abrir · Esc para fechar");
+  const dica = h("p", { class: "field-hint" }, "Aceita erro de escrita (“emial”, “orcameto”) · ↑ ↓ escolhe · Enter abre · Esc fecha");
   dialogo = h("dialog", { class: "busca-dialogo", "aria-label": "Busca global" }, entrada, lista, dica);
   document.body.append(dialogo);
-  const menu = typeof nav === "function" ? nav() : itensDoMenu(nav);
+  const telas = typeof nav === "function" ? nav() : itensDoMenu(nav);
+  // so sugere o que a pessoa acessa: a intencao vale se a tela de destino esta no menu do perfil
+  const permitido = (href) => { const base = href.split("?")[0]; return telas.some((m) => { const mb = String(m.href).split("?")[0]; return base === mb || base.startsWith(`${mb}/`); }); };
+  const menu = [...itensDeIntencao(permitido), ...telas];
   const fontes = {};
   let atuais = [], sel = 0, versao = 0, t;
   const ir = (i) => { if (!i) return; dialogo.close(); location.hash = i.href; };
@@ -38,19 +42,17 @@ export function abrirBusca(nav) {
       const li = h("li", { role: "option", "aria-selected": String(k === sel), class: `busca-item${k === sel ? " is-sel" : ""}` }, h("span", { class: "busca-tipo" }, i.tipo), h("span", null, i.titulo));
       li.addEventListener("click", () => ir(i));
       return li;
-    }) : [h("li", { class: "field-hint" }, entrada.value.trim() ? "Nada encontrado." : "Digite para buscar.")]));
+    }) : [h("li", { class: "field-hint" }, entrada.value.trim() ? "Nada encontrado. Tente com outras palavras, ex.: “fazer orçamento”, “e-mails”, “cadastrar cliente”." : "Escreva o que quer fazer, certo ou errado. Ex.:")]));
   };
   const atualizar = async () => {
     const q = entrada.value.trim(), v = ++versao;
-    atuais = buscar(q, menu, 8);
-    if (!atuais.length) atuais = buscarSolto(q, menu, 6);
+    atuais = q ? buscarInteligente(q, menu, 8) : exemplosDeBusca(permitido, 6);
     sel = 0;
     pintar();
     if (q.length < 3) return;
     const remotos = await itensRemotos(q, fontes);
     if (v !== versao) return;
-    atuais = buscar(q, [...menu, ...remotos], 14);
-    if (!atuais.length) atuais = buscarSolto(q, [...menu, ...remotos], 8);
+    atuais = buscarInteligente(q, [...menu, ...remotos], 14);
     pintar();
   };
   entrada.addEventListener("input", () => { clearTimeout(t); t = setTimeout(atualizar, 200); });
@@ -62,6 +64,7 @@ export function abrirBusca(nav) {
   dialogo.addEventListener("close", () => { dialogo.remove(); dialogo = null; });
   dialogo.addEventListener("click", (e) => { if (e.target === dialogo) dialogo.close(); });
   dialogo.showModal();
+  atuais = exemplosDeBusca(permitido, 6);
   pintar();
   entrada.focus();
   return dialogo;

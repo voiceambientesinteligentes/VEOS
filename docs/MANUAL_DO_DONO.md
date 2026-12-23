@@ -131,9 +131,10 @@
 *Onde:* lupa no topo de qualquer tela
 
 - **Para que serve:** Achar qualquer função do VEOS pelo nome ou por palavras comuns, sem saber em que menu está.
-- **Como pedir:** Aperte Ctrl K (ou “/”) e digite: email, alexa, cliente, whatsapp, aprovar orçamento, como comandar… A busca entende plural, hífen (e-mail = email) e sinônimos, e também acha pedidos, orçamentos e itens da Biblioteca.
+- **Como pedir:** Aperte Ctrl K (ou “/”). Com a caixa vazia ela mostra exemplos; escreva o que quer fazer, certo ou errado: “preciso fazer orçamento”, “emial”, “cadastrar cliente”, “marcar reunião”. Ela entende erro de digitação, plural, hífen e sinônimos, sugere a ação (“Fazer um orçamento”) antes da tela e também acha pedidos, orçamentos e itens da Biblioteca. Na IA VEOS, um desejo geral (“preciso fazer um orçamento”) abre a tela certa; pedido com dados (“Cadastre o cliente Carlos Lima…”) a IA executa.
 - **Frases de exemplo:**
-  - “email”
+  - “preciso fazer orçamento”
+  - “emial”
   - “código amazon”
   - “aprovar orçamento”
 - **O VEOS faz sozinho:** Mostra só o que o seu perfil acessa.

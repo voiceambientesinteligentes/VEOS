@@ -1,6 +1,7 @@
 // GERADO por scripts/gerar-catalogo.mjs a partir de apps/web/js/domain/comandos.js - nao editar a mao.
 // Interpretacao deterministica de comandos de voz/texto do VEOS (sem IA): pedido de tela abre a tela;
 // o resto vai ao diretor indicado aqui, que responde pelo motor de IA do servidor (ui/assistente.js).
+import { intencaoDaFala } from "./intencoes.js";
 
 const normalizar = (t) =>
   String(t || "")
@@ -88,6 +89,9 @@ export function interpretar(bruto) {
   const querNavegar = /\b(abrir|abre|abra|ir|va|vai|mostrar|mostre|mostra|ver|voltar|volte)\b/.test(texto);
   const nav = NAVEGACAO.find((n) => n.termos.some((t) => temTermo(texto, t)));
   const acao = pedidoDeAcao(bruto);
+  // desejo geral, sem dados ("preciso fazer um orçamento", "quero cadastrar um cliente"): abre a tela certa em vez de pedir dados ao diretor
+  const desejo = !nav ? intencaoDaFala(bruto) : null;
+  if (desejo) return { texto, rota: desejo.href, fala: `Abrindo: ${desejo.frase.toLowerCase()}.`, acao: false };
   // pedido curto de tela abre a tela; pedido longo de acao ("abra um chamado para o cliente X") vai para a IA
   if (nav && ((querNavegar && (palavras <= 6 || !acao)) || (palavras <= 3 && !acao))) return { texto, rota: nav.rota, fala: nav.fala, acao: false };
   const pontos = DIRETORES.map((d, i) => ({ d, i, n: d.termos.filter((t) => temTermo(texto, t)).length })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n || a.i - b.i);

@@ -1,5 +1,11 @@
 # Estado atual — 23/12/2026 (as seções do topo são as mais recentes)
 
+## 23/12/2026 (noite) — Busca inteligente, intenções e backup do Workspace
+
+- **Busca (Ctrl K) inteligente**: aceita erro de escrita ("emial", "orcameto", "clinte", "alexsa"; troca de letras vizinhas conta 1 erro), plural, hífen e frase solta ("preciso fazer orçamento"); com a caixa vazia mostra **exemplos**; sugere a **ação** ("Fazer um orçamento") antes da tela e só o que o perfil acessa. Código: `domain/busca.js` (`buscarInteligente`), `domain/intencoes.js` (17 intenções), `ui/busca_global.js`.
+- **IA VEOS**: desejo geral sem dados ("preciso fazer um orçamento", "quero cadastrar um cliente", "ver os e-mails que chegaram") abre a tela certa; pedido com nome, número ou e-mail ("Cadastre o cliente Carlos Lima") continua indo para a IA executar. Testes em `tests/web/busca_funcoes.test.mjs`.
+- **Workspace — situação para cancelar**: o Perfil da Empresa (Balneário Camboriú, 5,0 e 20 avaliações) tem como **proprietário principal o Gmail voiceambientesinteligentes@gmail.com** (o contato@ é só outro dono e voiceautomacaoresidencial@gmail.com é gerente): cancelar o Workspace não o perde. contato@ tem 1.166 e-mails, voice@ tem 302 (todos ficam; nada foi apagado). Takeout completo pedido para as duas contas (contato@ 13:47, voice@ 15:32); o Google avisa por e-mail. **Só cancelar depois de baixar os dois backups.**
+
 ## 23/12/2026 (tarde) — Busca que acha qualquer função e Gestão de e-mail
 
 - **Busca global (Ctrl K)**: "email" voltava "Nada encontrado" porque o título é "e-mail" (hífen). Agora o hífen e o plural não atrapalham, cada tela tem **sinônimos** (`PALAVRAS` em `data/navegacao.js`) e, se a busca exata não acha, tenta por palavras soltas. Testes: `tests/web/busca_funcoes.test.mjs`.
