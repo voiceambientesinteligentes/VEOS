@@ -56,3 +56,15 @@ test("pedido de coisa sem verbo de acao tambem executa (preciso de um e-mail, qu
   for (const t of ["PRECISO DE UM EMAIL VOICE PARA O CLIENTE JOAO", "Preciso de uma conta Alexa para a Maria", "quero um orçamento para a Casa Praia", "me passe o contato do Paulo"]) assert.equal(pedidoDeAcao(t), true, t);
   for (const t of ["Como está o caixa?", "quero saber quanto vendemos"]) assert.equal(pedidoDeAcao(t), false, t);
 });
+
+test("telas de e-mail, Alexa e manual abrem por comando; pedido de acao curto nao vira navegacao", () => {
+  assert.equal(interpretar("abra a gestão de e-mail").rota, "#/email");
+  assert.equal(interpretar("email").rota, "#/email");
+  assert.equal(interpretar("abrir a caixa de saída").rota, "#/mensagens");
+  assert.equal(interpretar("abre os modelos de e-mail").rota, "#/modelos");
+  assert.equal(interpretar("alexa por cliente").rota, "#/alexa");
+  assert.equal(interpretar("abrir o manual do dono").rota, "#/manual-dono");
+  assert.equal(interpretar("abra os clientes").rota, "#/clientes");
+  assert.equal(interpretar("mande email").rota, undefined, "mande email e uma acao (vai para a IA), nao abre tela");
+  assert.equal(interpretar("mande email").acao, true);
+});

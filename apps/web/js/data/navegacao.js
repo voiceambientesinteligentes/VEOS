@@ -22,7 +22,7 @@ export const ZOHO = {
 
 export const SECOES = [
   { id: "hoje", rotulo: "Hoje", icone: "hoje", itens: [
-    ["#/hoje", "Hoje"], ["#/tour", "Tour guiado", DIR], ["#/agenda", "Agenda", AGENDA], ["#/radar", "Alertas e tarefas"], ["#/mensagens", "Mensagens a enviar"], ["#/manual-dono", "Manual do dono", ["direcao", "secretaria"]], ["#/alexa", "Alexa por cliente", ["direcao", "tecnologia", "posvenda"]], ["#/operar", "Começar a operar"],
+    ["#/hoje", "Hoje"], ["#/tour", "Tour guiado", DIR], ["#/agenda", "Agenda", AGENDA], ["#/radar", "Alertas e tarefas"], ["#/email", "Gestão de e-mail", ["direcao"]], ["#/mensagens", "Mensagens a enviar"], ["#/manual-dono", "Manual do dono", ["direcao", "secretaria"]], ["#/alexa", "Alexa por cliente", ["direcao", "tecnologia", "posvenda"]], ["#/operar", "Começar a operar"],
   ] },
   { id: "orbita", rotulo: "Órbita", icone: "orbita", itens: [["#/orbita", "Órbita dos setores"]] },
   { id: "ia", rotulo: "IA VEOS", icone: "ia", itens: [["#/ia", "IA VEOS"]] },
@@ -54,6 +54,29 @@ export const SECOES = [
     ["#/sistema/independencia", "Independência do Zoho", DIR], ["#/sistema/acessos", "Acessos (LGPD)", ["direcao", "tecnologia", "pessoas"]], ["#/sistema/validacao", "Validação guiada"], ["#/pendencias", "Pendências do projeto", DIR], ["#/entrevista", "Entrevista da empresa", DIR],
   ] },
 ];
+
+// Palavras que a pessoa usa e que nao estao no titulo da tela (a busca global acha a tela por elas). Sem acento, minusculo.
+export const PALAVRAS = {
+  "#/hoje": "inicio pagina inicial meu dia prioridades",
+  "#/radar": "alertas tarefas pendencias avisos",
+  "#/email": "email e-mail emails recebidos caixa de entrada gmail inbox responder codigo amazon catch-all cloudflare",
+  "#/mensagens": "email e-mail caixa de saida enviar whatsapp rascunho mensagem aprovar envio",
+  "#/modelos": "email e-mail template modelo apresentacao arquiteto",
+  "#/whatsapp": "whatsapp zap mensagem modelo",
+  "#/alexa": "alexa amazon email da voice conta cliente roteiro rotinas dispositivos implantacao",
+  "#/agenda": "agenda calendario reuniao compromisso visita google",
+  "#/clientes": "cliente cadastro contato obra arquiteto lead",
+  "#/funil": "leads negocios pipeline follow-up oportunidade",
+  "#/orcamentos": "orcamento proposta aprovar devolver aguardando direcao alcada",
+  "#/integracoes": "email gmail brevo conexao mcp chatgpt claude zoho google ponte celular",
+  "#/manual-dono": "manual ajuda como comandar frases pedir ia voz",
+  "#/ia": "ia veos assistente voz pedir comando chat",
+  "#/diretores": "perguntar diretor cfo cso cmo coo cio cxo chro ia",
+  "#/painel-dono": "dono ponto de equilibrio meta faturamento",
+  "#/conta": "senha mfa avisos notificacao push celular minha conta",
+  "#/biblioteca/decisoes": "decisao politica precedente governanca",
+  "#/sistema/usuarios": "usuarios convidar equipe acesso papel",
+};
 
 /** Atalhos do botao "+ Novo" (o que mais se cria no dia a dia). */
 export const NOVOS = [
@@ -100,4 +123,4 @@ export function abaDaRota(rota, secao) {
 }
 
 /** Itens para a busca global (todas as telas do perfil, com a area). */
-export const itensDeBusca = (menu) => menu.flatMap((s) => s.itens.map((i) => ({ titulo: i.rotulo, href: i.href, tipo: "Tela", extra: s.rotulo })));
+export const itensDeBusca = (menu) => menu.flatMap((s) => s.itens.map((i) => ({ titulo: i.rotulo, href: i.href, tipo: "Tela", extra: `${s.rotulo} ${PALAVRAS[i.href] ?? ""}`.trim() })));

@@ -113,6 +113,32 @@
 - **O VEOS faz sozinho:** Prepara o texto, confere travas (custo e margem nunca saem; RT/comissão só a direção; campanha precisa de aprovação) e acompanha entrega e resposta.
 - **Volta para você:** O envio. Nada sai sozinho.
 
+## Gestão de e-mail
+
+*Onde:* #/email (menu Hoje)
+
+- **Para que serve:** Ver os e-mails recebidos no Gmail da VOICE (qualquer endereço @voiceambientesinteligentes.com chega ali) e ir para caixa de saída, modelos, clientes e conexão.
+- **Como pedir:** Abra a tela, filtre (2 dias, 7 dias, não lidos) ou busque por endereço, assunto ou “código Amazon”. Toque num e-mail para ler e em “Pedir resposta à IA” para a IA preparar a resposta (você confirma o envio).
+- **Frases de exemplo:**
+  - “abra a gestão de e-mail”
+  - “abrir a caixa de saída”
+  - “Algum arquiteto respondeu? Prepare a resposta.”
+- **O VEOS faz sozinho:** Lê o Gmail pela ponte e mostra; a IA prepara respostas.
+- **Volta para você:** Enviar qualquer resposta (botão Enviar na caixa de saída).
+
+## Busca (Ctrl K ou /)
+
+*Onde:* lupa no topo de qualquer tela
+
+- **Para que serve:** Achar qualquer função do VEOS pelo nome ou por palavras comuns, sem saber em que menu está.
+- **Como pedir:** Aperte Ctrl K (ou “/”) e digite: email, alexa, cliente, whatsapp, aprovar orçamento, como comandar… A busca entende plural, hífen (e-mail = email) e sinônimos, e também acha pedidos, orçamentos e itens da Biblioteca.
+- **Frases de exemplo:**
+  - “email”
+  - “código amazon”
+  - “aprovar orçamento”
+- **O VEOS faz sozinho:** Mostra só o que o seu perfil acessa.
+- **Volta para você:** Nada: só abre a tela.
+
 ## Biblioteca
 
 *Onde:* menu Biblioteca

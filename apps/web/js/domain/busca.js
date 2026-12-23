@@ -1,10 +1,10 @@
 // Busca global (Ctrl+K): normaliza texto (sem acento, minusculo) e pontua resultados.
 // Todas as palavras precisam aparecer; comeco de palavra e titulo pesam mais.
 
-export const normalizar = (t) => String(t ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+export const normalizar = (t) => String(t ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/([a-z0-9])-(?=[a-z0-9])/g, "$1"); // "e-mail" = "email"
 
 export function pontuar(consulta, item) {
-  const termos = normalizar(consulta).split(/\s+/).filter(Boolean);
+  const termos = normalizar(consulta).split(/\s+/).filter(Boolean).map((w) => (w.length > 4 && /[^s]s$/.test(w) ? w.slice(0, -1) : w)); // plural: emails = email
   if (!termos.length) return 0;
   const titulo = normalizar(item.titulo), extra = normalizar(item.extra ?? "");
   let p = 0;

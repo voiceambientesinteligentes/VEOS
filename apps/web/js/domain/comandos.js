@@ -13,6 +13,12 @@ const normalizar = (t) =>
 // Ordem importa: o primeiro que casar vence.
 const NAVEGACAO = [
   { rota: "#/hoje", fala: "Abrindo o seu dia.", termos: ["hoje", "inicio", "tela inicial", "pagina inicial", "meu dia"] },
+  { rota: "#/mensagens", fala: "Abrindo as mensagens a enviar.", termos: ["caixa de saida", "mensagens a enviar", "mensagens para enviar", "rascunhos"] },
+  { rota: "#/modelos", fala: "Abrindo os modelos de e-mail.", termos: ["modelos de email", "modelos de e mail", "modelo de email"] },
+  { rota: "#/email", fala: "Abrindo a gestão de e-mail.", termos: ["gestao de email", "gestao de e mail", "gestao de emails", "caixa de entrada", "emails recebidos", "email", "emails", "e mail", "e mails"] },
+  { rota: "#/alexa", fala: "Abrindo a Alexa por cliente.", termos: ["alexa", "alexa por cliente", "implantacao da alexa"] },
+  { rota: "#/integracoes", fala: "Abrindo as integrações.", termos: ["integracoes", "conexao do email", "conectar email", "conexoes"] },
+  { rota: "#/manual-dono", fala: "Abrindo o manual do dono.", termos: ["manual", "manual do dono", "como comandar", "ajuda"] },
   { rota: "#/orcamentos/novo", fala: "Abrindo um orçamento novo.", termos: ["novo orcamento", "orcamento novo", "montar orcamento", "fazer orcamento"] },
   { rota: "#/radar", fala: "Abrindo o radar de alertas e tarefas.", termos: ["radar", "alertas", "pendencias", "tarefas"] },
   { rota: "#/conselho", fala: "Abrindo o conselho consultivo.", termos: ["conselho", "diretores"] },
@@ -82,7 +88,7 @@ export function interpretar(bruto) {
   const nav = NAVEGACAO.find((n) => n.termos.some((t) => temTermo(texto, t)));
   const acao = pedidoDeAcao(bruto);
   // pedido curto de tela abre a tela; pedido longo de acao ("abra um chamado para o cliente X") vai para a IA
-  if (nav && ((querNavegar && (palavras <= 6 || !acao)) || palavras <= 3)) return { texto, rota: nav.rota, fala: nav.fala, acao: false };
+  if (nav && ((querNavegar && (palavras <= 6 || !acao)) || (palavras <= 3 && !acao))) return { texto, rota: nav.rota, fala: nav.fala, acao: false };
   const pontos = DIRETORES.map((d, i) => ({ d, i, n: d.termos.filter((t) => temTermo(texto, t)).length })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n || a.i - b.i);
   const diretor = pontos[0]?.d ?? null;
   const quem = diretor ? `o ${diretor.sigla}, ${diretor.nome}` : "a Direção";

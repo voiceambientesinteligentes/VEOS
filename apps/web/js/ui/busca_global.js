@@ -1,7 +1,7 @@
 // Busca global (Ctrl+K ou "/"): telas do menu, pedidos, Biblioteca e orcamentos do Zoho.
 // So mostra o que o perfil ja acessa (as listas vem da mesma API, com as mesmas permissoes).
 import { api } from "../data/api.js";
-import { buscar } from "../domain/busca.js";
+import { buscar, buscarSolto } from "../domain/busca.js";
 import { clear, h } from "./dom.js";
 
 let dialogo = null;
@@ -24,7 +24,7 @@ async function itensRemotos(q, fontes) {
 
 export function abrirBusca(nav) {
   if (dialogo?.open) return;
-  const entrada = h("input", { class: "input", type: "search", placeholder: "Buscar telas, pedidos, Biblioteca, orçamentos…", "aria-label": "Buscar no VEOS", autocomplete: "off" });
+  const entrada = h("input", { class: "input", type: "search", placeholder: "Buscar qualquer função: e-mail, clientes, alexa, orçamento…", "aria-label": "Buscar no VEOS", autocomplete: "off" });
   const lista = h("ul", { class: "list-plain busca-lista", role: "listbox", "aria-label": "Resultados" });
   const dica = h("p", { class: "field-hint" }, "↑ ↓ para escolher · Enter para abrir · Esc para fechar");
   dialogo = h("dialog", { class: "busca-dialogo", "aria-label": "Busca global" }, entrada, lista, dica);
@@ -43,12 +43,14 @@ export function abrirBusca(nav) {
   const atualizar = async () => {
     const q = entrada.value.trim(), v = ++versao;
     atuais = buscar(q, menu, 8);
+    if (!atuais.length) atuais = buscarSolto(q, menu, 6);
     sel = 0;
     pintar();
     if (q.length < 3) return;
     const remotos = await itensRemotos(q, fontes);
     if (v !== versao) return;
     atuais = buscar(q, [...menu, ...remotos], 14);
+    if (!atuais.length) atuais = buscarSolto(q, [...menu, ...remotos], 8);
     pintar();
   };
   entrada.addEventListener("input", () => { clearTimeout(t); t = setTimeout(atualizar, 200); });

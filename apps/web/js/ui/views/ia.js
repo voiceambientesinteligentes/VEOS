@@ -37,6 +37,8 @@ export function renderIA(root, signal, eu = {}, { embutida = false } = {}) {
   const orbe = h("div", { class: "ia2-orbe" }, canvas);
   const lista = h("div", { class: "ia2-lista", "aria-live": "polite" });
   const { form, campo } = caixaDeEntrada({ grande: true, placeholder: "Peça para fazer, pergunte ou abra uma tela… (Enter envia)", aoOuvir: (v) => energia(v ? 0.7 : 0.12) });
+  const pedidoDaUrl = new URLSearchParams(location.hash.split("?")[1] ?? "").get("pedido");
+  if (pedidoDaUrl && !embutida) campo.value = pedidoDaUrl;
   const sugestoes = h("div", { class: "ia2-sugestoes" }, SUGESTOES.map(([t, tag]) => {
     const b = h("button", { class: "ia2-sugestao", type: "button" }, h("small", null, tag), h("span", null, t));
     b.addEventListener("click", () => enviar(t));
