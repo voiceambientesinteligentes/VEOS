@@ -97,8 +97,7 @@ export async function telaDiretores(root) {
     const voltar = h("button", { class: "btn btn-ghost btn-mini cv-voltar", type: "button", "aria-label": "Voltar às conversas" }, "‹");
     voltar.addEventListener("click", () => { chat.classList.remove("cv-aberta"); });
     return h("div", { class: "cv-cabecalho" }, voltar,
-      s ? h("span", { class: "cv-sigla" }, s.sigla) : null,
-      h("div", { class: "cv-cab-texto" }, h("strong", null, s ? s.diretor.nome : "Nova conversa"), h("small", null, s ? `${s.diretor.titulo} · responde com IA (opinião, não decisão)` : "Escolha o diretor")),
+      h("div", { class: "cv-cab-texto" }, h("strong", null, s ? "VEOS" : "Nova conversa"), h("small", null, s ? "Peça ou pergunte; a resposta vem direta" : "Escolha o assunto")),
       s ? h("a", { class: "btn btn-ghost btn-mini", href: `#/setor/${s.id}/manual` }, "Manual") : null);
   }
 

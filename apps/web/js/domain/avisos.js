@@ -31,7 +31,7 @@ export function avisosNovos({ alertas = [], tarefas = [], perguntas = [], vistos
     if (p.estado !== "respondida" || !euId || p.autor !== euId) continue;
     const r = (p.respostas ?? []).slice(-1)[0];
     if (!r || agora - Date.parse(r.em) > 3 * 86_400_000) continue;
-    lista.push({ chave: `p:${p.id}`, tipo: "resposta", texto: `O ${sigla(p.setor_id)} respondeu: «${resumo(p.pergunta, 80)}»`, href: `#/diretores?conversa=${p.conversa_id ?? p.id}` });
+    lista.push({ chave: `p:${p.id}`, tipo: "resposta", texto: `Resposta pronta: «${resumo(p.pergunta, 80)}»`, href: `#/diretores?conversa=${p.conversa_id ?? p.id}` });
   }
   return lista.filter((x) => !vistos.has(x.chave));
 }

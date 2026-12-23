@@ -15,7 +15,7 @@ test("avisos: só alertas graves; tarefas atrasadas; agenda minha de hoje; respo
       { id: "p4", estado: "respondida", autor: "eu", setor_id: "vendas", pergunta: "velha", respostas: [{ em: "2026-10-20T10:00:00Z" }] }] });
   assert.deepEqual(r.map((x) => x.chave), ["A1", "t:t1:atrasada", "t:t2:hoje", "p:p1"]);
   assert.match(r[0].texto, /^Alerta · CFO: Caixa/);
-  assert.match(r[3].texto, /CFO respondeu: «Como está o caixa\?»/);
+  assert.match(r[3].texto, /Resposta pronta: «Como está o caixa\?»/);
 });
 test("avisos: o que já foi visto não volta", () => {
   const r = avisosNovos({ ...base, alertas: [{ chave: "A1", severidade: "CRITICO", setor_id: "vendas", titulo: "t" }], tarefas: [{ id: "t1", titulo: "x", prazo: "2026-11-01", setor_id: "vendas" }], vistos: new Set(["A1", "t:t1:atrasada"]) });

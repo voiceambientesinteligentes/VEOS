@@ -95,7 +95,7 @@ function resumoDasAcoes(coletados: { nome: string; args: unknown; texto: string 
     else if (x.nome === "encontrar_contatos") linhas.push(`• Pesquisa de contatos "${a.busca ?? ""}": ${(o.encontrados ?? []).length} empresa(s) com e-mail`);
     else linhas.push(`• ${x.nome.replace(/_/g, " ")}: feito${o?.codigo ? ` (${o.codigo})` : o?.id ? ` (id ${String(o.id).slice(0, 8)})` : ""}`);
   }
-  return `RESUMO\nO motor de IA não terminou de escrever a resposta, mas estas ações foram feitas no VEOS:\n\nFEITO\n${linhas.join("\n") || "• nada"}\n\nPARA CONFIRMAR\n• Os e-mails preparados aparecem abaixo com o botão Enviar (e na Caixa de saída).`;
+  return `O texto final não saiu, mas isto foi feito no VEOS:\n${linhas.join("\n") || "• nada"}\nOs e-mails preparados aparecem abaixo com o botão Enviar.`;
 }
 
 /** Processa uma pergunta pendente. Nunca lanca: falha volta a pergunta para a fila com o motivo. */
@@ -143,11 +143,11 @@ export async function responderPergunta(perguntaId: string) {
     }
     // MODO EXECUCAO: a mensagem pede para FAZER ("ache", "cadastre", "mande"...), ou continua uma execucao com um "pode fazer"
     const curta = reservada.pergunta.trim().split(/\s+/).length <= 10;
-    const execucao = pedidoDeAcao(reservada.pergunta) || (curta && /\b(FEITO|PARA CONFIRMAR)\b/.test(historico.slice(-2500)) && /\b(sim|pode|faça|faca|isso|ok|segue|continue|manda|cadastra|prepara)\b/i.test(reservada.pergunta));
+    const execucao = pedidoDeAcao(reservada.pergunta) || (curta && /\b(FEITO|PARA CONFIRMAR|preparei|preparado|cadastrei|cadastrado)\b/i.test(historico.slice(-2500)) && /\b(sim|pode|faça|faca|isso|ok|segue|continue|manda|cadastra|prepara)\b/i.test(reservada.pergunta));
     const membro = await membroDoPedido(reservada.autor).catch(() => null);
     const sistema = montarSistema({ diretor: dir.diretor, setorNome: dir.setorNome, hoje: hojeBR(), quem: gratuito ? `membro (papel: ${ctx.papel})` : `${autor?.nome ?? "membro"} (papel: ${ctx.papel})`, gratuito, procedimentos: procedimentosDoSetor(ctx.setor), execucao }) + (await licoesDoSetor(ctx.setor));
     const pergunta = `${historico ? `CONVERSA ATÉ AQUI (continue a mesma conversa: responda à mensagem nova considerando o que já foi dito; não repita o que já explicou; se a mensagem for curta, como "e isso?" ou "detalhe o item 2", ela se refere ao que veio antes):\n${historico}\n\n` : ""}${historico ? "MENSAGEM NOVA" : execucao ? "PEDIDO" : "PERGUNTA"} (feita no VEOS em ${new Date(reservada.criada_em).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}${reservada.contexto ? `; referência: ${reservada.contexto}` : ""}):\n${reservada.pergunta}\n\nPRECEDENTES JÁ CONSULTADOS (termos: ${termos}):\n${resumoPrec}\n\n${execucao
-      ? "LEMBRE: EXECUTE o pedido com as ferramentas de ação (procure antes de criar; e-mail = preparar_email, a pessoa confirma o envio). Nada de inventar contato ou número. No fim: FEITO / PARA CONFIRMAR / LACUNAS."
+      ? "LEMBRE: EXECUTE o pedido com as ferramentas de ação (procure antes de criar; e-mail = preparar_email, a pessoa confirma o envio). Nada de inventar contato ou número. Responda curto e direto: o que foi feito (ou Não consegui: motivo), sem títulos."
       : "LEMBRE: número (percentual, valor, quantidade) só se vier de uma ferramenta chamada nesta resposta ou do histórico acima; para falar de vendas, funil, clientes ou caixa, CHAME a ferramenta antes. Sem dado, escreva LACUNA."}`;
 
     const resultados: unknown[] = [precedentes];

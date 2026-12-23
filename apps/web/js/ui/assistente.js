@@ -216,10 +216,10 @@ export async function enviar(texto) {
         falar(`${trechoParaFalar(fim.resposta.resposta)} Preparei ${itens.length} e-mail${itens.length === 1 ? "" : "s"}. ${st.envio ? `Diga confirmo para enviar ${st.envio.pelo}, ou toque em Enviar.` : "Para eu enviar, conecte a Brevo ou o Gmail em Integrações."}`);
       } else falar(trechoParaFalar(fim.resposta.resposta));
     } else {
-      adicionar({ de: "veos", texto: `Não consegui a resposta do ${SIGLA[setor]} agora: ${fim.erro}.`, href: `#/diretores?conversa=${conversas[setor]}` });
+      adicionar({ de: "veos", texto: `Não consegui responder agora: ${fim.erro}.`, href: `#/diretores?conversa=${conversas[setor]}` });
     }
   } catch (e) {
-    adicionar({ de: "veos", texto: e.status === 409 ? `O ${SIGLA[setor]} ainda está respondendo a mensagem anterior. Aguarde um instante.` : `Não consegui enviar: ${e.message}` });
+    adicionar({ de: "veos", texto: e.status === 409 ? "Ainda estou respondendo a mensagem anterior. Aguarde um instante." : `Não consegui enviar: ${e.message}` });
   } finally {
     pensando = null;
     avisar();
@@ -290,17 +290,15 @@ export function desenharMensagens(alvo, { compacto = false } = {}) {
     if (m.de === "eu") { alvo.append(h("div", { class: "as-msg as-eu" }, h("div", { class: "as-balao" }, m.texto))); continue; }
     if (m.de === "acoes") { alvo.append(h("div", { class: "as-msg as-ia as-msg-acoes" }, h("span", { class: "as-avatar", "aria-hidden": "true" }, "✉"), h("div", { class: "as-corpo" }, cartoesDeEmail(m)))); continue; }
     if (m.de === "aviso") { alvo.append(h("div", { class: "as-msg as-aviso" }, h("span", { class: "as-avatar as-avatar-aviso", "aria-hidden": "true" }, "!"), h("div", { class: "as-corpo" }, h("p", null, m.texto), m.href ? h("a", { href: m.href, class: "as-link" }, "Abrir") : null))); continue; }
-    const sigla = m.de === "diretor" ? SIGLA[m.setor] : null;
     alvo.append(h("div", { class: `as-msg as-ia${m.de === "diretor" ? "" : " as-veos"}` },
-      h("span", { class: "as-avatar", "aria-hidden": "true" }, sigla ?? "✦"),
+      h("span", { class: "as-avatar", "aria-hidden": "true" }, "✦"),
       h("div", { class: "as-corpo" },
-        m.de === "diretor" ? h("div", { class: "as-autor" }, h("strong", null, NOME[m.setor] ?? "Diretor"), h("span", { class: "cv-selo" }, m.acao ? "IA · ação" : "IA · opinião")) : null,
         m.de === "diretor" ? textoFormatado(compacto ? m.texto : m.texto) : h("p", null, m.texto),
-        m.de === "diretor" && m.conversa ? h("a", { href: `#/diretores?conversa=${m.conversa}`, class: "as-link" }, "Continuar com fontes e histórico") : m.href ? h("a", { href: m.href, class: "as-link" }, "Abrir") : null)));
+        m.href ? h("a", { href: m.href, class: "as-link" }, "Abrir") : null)));
   }
-  if (st.pensando) alvo.append(h("div", { class: "as-msg as-ia" }, h("span", { class: "as-avatar", "aria-hidden": "true" }, SIGLA[st.pensando.setor] ?? "✦"),
+  if (st.pensando) alvo.append(h("div", { class: "as-msg as-ia" }, h("span", { class: "as-avatar", "aria-hidden": "true" }, "✦"),
     h("div", { class: "as-corpo as-pensando" }, h("span", { class: "cv-pontos", "aria-hidden": "true" }, h("i"), h("i"), h("i")),
-      h("small", null, st.pensando.envio ? `Enviando ${st.pensando.pelo ?? "o e-mail"}…` : st.pensando.acao ? `${NOME[st.pensando.setor] ?? "O diretor"} está executando o pedido (pesquisa, cadastros, e-mails)… pode levar até 1 minuto.` : `${NOME[st.pensando.setor] ?? "O diretor"} está analisando com os dados do VEOS…`))));
+      h("small", null, st.pensando.envio ? `Enviando ${st.pensando.pelo ?? "o e-mail"}…` : st.pensando.acao ? "Fazendo… pode levar até 1 minuto." : "Pensando…"))));
   alvo.scrollTop = alvo.scrollHeight;
 }
 

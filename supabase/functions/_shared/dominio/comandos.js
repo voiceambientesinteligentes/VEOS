@@ -58,10 +58,14 @@ const temTermo = (texto, termo) => ` ${texto} `.includes(` ${termo} `);
 const VERBOS_ACAO = "ache|achar|encontre|encontrar|procure|procurar|busque|buscar|pesquise|pesquisar|mande|mandar|envie|enviar|escreva|escrever|redija|redigir|prepare|preparar|responda|responder|crie|criar|cadastre|cadastrar|registre|registrar|lance|lancar|abra um|abra uma|abrir um|abrir uma|agende|agendar|marque|marcar|mova|mover|atualize|atualizar|mude|mudar|altere|alterar|conclua|concluir|cancele|cancelar|delegue|delegar|convide|convidar|cobre|cobrar|monte|montar|organize|organizar|planeje|planejar|guarde|guardar|anote|anotar|peca|pedir|contate|contatar|faca o follow up|faca um orcamento|faca uma proposta";
 const ACAO_RE = new RegExp(`(?:^(?:(?:oi|ola|ei)\\s+)?(?:veos\\s+)?|\\b(?:pode|podes|voce pode|consegue|quero que|preciso que|gostaria que|favor|por favor)\\s+(?:voce\\s+|me\\s+|nos\\s+)?)(?:${VERBOS_ACAO})\\b`);
 
+// Pedido de coisa sem verbo de acao: "preciso de um e-mail da VOICE", "quero um orcamento", "me passe o contato".
+const PEDIDO_DE_COISA = /^(?:(?:oi|ola|ei)\s+)?(?:veos\s+)?(?:preciso d[eo]s?|precisamos d[eo]s?|necessito d[eo]s?|quero (?:um|uma|o|a|os|as|criar)|queria (?:um|uma)|me (?:de|passe|arranje|consiga|traga|mostre|mande|envie|ache))\b/;
+
 /** O texto pede para executar algo (e nao so uma opiniao)? */
 export function pedidoDeAcao(bruto) {
   const t = normalizar(bruto);
   if (!t) return false;
+  if (PEDIDO_DE_COISA.test(t)) return true;
   if (ACAO_RE.test(t) || /\b(e (mande|envie|mandar|enviar|cadastre|crie|agende|marque))\b/.test(t)) return true;
   // verbo no comeco de uma frase depois de ":", ".", "!", "?" ou quebra de linha ("Teste do e-mail: prepare um e-mail...")
   return String(bruto).split(/[:.!?;\n]+/).slice(1).some((frase) => {

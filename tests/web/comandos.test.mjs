@@ -51,3 +51,8 @@ test("sem termo conhecido vai para a Secretaria; vazio pede repeticao", () => {
   assert.equal(interpretar("bom dia").diretor, null);
   assert.match(interpretar("   ").fala, /Não entendi/);
 });
+
+test("pedido de coisa sem verbo de acao tambem executa (preciso de um e-mail, quero um orcamento)", () => {
+  for (const t of ["PRECISO DE UM EMAIL VOICE PARA O CLIENTE JOAO", "Preciso de uma conta Alexa para a Maria", "quero um orçamento para a Casa Praia", "me passe o contato do Paulo"]) assert.equal(pedidoDeAcao(t), true, t);
+  for (const t of ["Como está o caixa?", "quero saber quanto vendemos"]) assert.equal(pedidoDeAcao(t), false, t);
+});
