@@ -57,7 +57,7 @@ export async function telaAlexa(root) {
       copiar.addEventListener("click", async () => { try { await navigator.clipboard.writeText(rot.markdown); copiar.textContent = "Copiado ✓"; } catch { copiar.textContent = "Não consegui copiar"; } });
       saida.append(panel({ title: "E-mail da conta Amazon" },
         h("p", null, h("strong", null, mail.endereco), " ", h("a", { class: "btn btn-ghost btn-mini", href: mail.cadastro_amazon, target: "_blank", rel: "noopener noreferrer" }, "Abrir cadastro da Amazon")),
-        h("p", { class: "field-hint" }, "A caixa ainda precisa existir no Google (peça ao agente email-voice-alexa) ou o catch-all do domínio precisa estar ligado. O captcha e o código do SMS são seus."),
+        h("p", { class: "field-hint" }, "Não precisa criar caixa: o catch-all do domínio entrega no Gmail da VOICE (ligado em 23/12/2026). O captcha e o código do SMS são seus."),
         h("p", { class: "field-hint" }, "O código por e-mail chega em até alguns minutos: peça à IA “busque o código da Amazon para " + mail.endereco + "”.")),
         panel({ title: `Roteiro: ${rot.dispositivos.length} dispositivos e ${rot.rotinas.length} rotinas`, actions: copiar },
           h("pre", { class: "mono alexa-roteiro" }, rot.markdown)));

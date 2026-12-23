@@ -1,5 +1,12 @@
 # Estado atual — 23/12/2026 (as seções do topo são as mais recentes)
 
+## 23/12/2026 (tarde) — Alexa por cliente e catch-all do e-mail
+
+- **Google Workspace da VOICE descoberto** (cobrado pelo Squarespace): plano Business Starter, **2 licenças, as 2 em uso** (voice@ e contato@), cerca de **R$ 65,44 por mês** (R$ 32,70 por licença; o desconto muda em 01/01/2027, então sobe). O login do admin é uma conta do domínio (não serve @gmail.com). Cada e-mail novo de usuário custa uma licença: por isso **não se cria usuário por cliente**.
+- **Catch-all ligado** no admin do Google (Gmail → Roteamento → regra "Catch-all VEOS": mensagens recebidas, só contas inativas e não reconhecidas, entregar também a voiceambientesinteligentes@gmail.com). Conferido no registro de e-mail do Google: o endereço inexistente é descartado e a cópia é entregue ao Gmail da ponte. Limite do teste: o e-mail de teste saiu do mesmo Gmail que recebe, então o Gmail juntou as cópias; falta ver chegar um código real da Amazon.
+- Tela **Alexa por cliente** (`#/alexa`), agente `email-voice-alexa` e IA atualizados: dão o endereço, o link da Amazon e o roteiro; não criam caixa no Google.
+- Atenção ao Squarespace: a forma de pagamento foi excluída em 22/09/2026 e o domínio antigo automação.net venceu em 07/10/2026; o domínio da VOICE renova em 03/04/2027 (cadastrar cartão antes).
+
 ## 23/12/2026 (noite) — Como o Fernando comanda o VEOS: mapa, testes e Manual do dono
 
 - **Mapa conferido no código**: Hoje, Alertas e tarefas, fila "Aguardando a direção", IA VEOS (texto e voz), Perguntar aos diretores, chat flutuante, avisos no celular (Web Push), MCP remoto, Caixa de saída, Biblioteca e Painel do dono. Está no **Manual do dono**: tela `#/manual-dono` (menu Hoje, direção e secretaria) e `docs/MANUAL_DO_DONO.md` (gerado por `node scripts/gerar-manual-dono.mjs` a partir de `apps/web/js/data/manual_dono.js`; edite só o arquivo de dados).

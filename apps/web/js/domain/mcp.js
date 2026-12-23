@@ -54,7 +54,7 @@ export function emailDaContaAlexa({ nome, em_uso } = {}) {
       "O código por e-mail aparece em veos_emails_recebidos com a busca acima.",
       "Depois, registre o endereço e o telefone usado no cadastro do cliente e de quem é a conta (VOICE ou cliente).",
     ],
-    aviso: "Se o código não chegar, o alias/catch-all do domínio ainda não está ligado no admin do Google: avise o dono.",
+    aviso: "O catch-all do domínio (Google Workspace, ligado em 23/12/2026) entrega no Gmail da VOICE qualquer endereço inexistente: não crie usuário no Google (cada um custa uma licença). Se o código não chegar, confira o Roteamento do Gmail no admin.",
   };
 }
 
