@@ -14,6 +14,12 @@ Pedido do Fernando: um agente com subagentes, um funcionário por setor, operand
   - **IA, agenda, gestão**: ação que falhou não conta como feita; agenda remarca e cancela (precisa da ponte do Google v3); demanda cancelada pelo solicitante; resumo no dia de Brasília; robôs fora da Saúde e de Usuários; LGPD registra leitura de dados de funcionários.
 - Migrations `20261223010000` a `20261223050100` aplicadas; 10 funções publicadas. Testes: regras 381/381, telas 258/258, 17 testes online OK (novos: `e2e_alcada_orcamento`, `e2e_isolamento`, incluídos no CI).
 - Cache do app `veos-v29`.
+- **Decisões do Fernando (23/12, depois das varreduras)** — commit 0ec821d e migração `20261223060000`:
+  - custo por hora fica 0; custo abaixo do catálogo, item sem custo, item fora do catálogo e canal não informado **não travam**: viram aviso no orçamento (`resumo.avisos`, regra da alçada 3). A margem usa o custo do catálogo quando o digitado é menor;
+  - baixa de parcela e de conta com valor diferente é permitida (sem modo = quitar; motivo opcional); a resposta sempre traz o aviso da diferença e o histórico guarda tudo;
+  - Secretaria lê todos os setores não restritos, com valores, e vê o Radar e o Hoje de todos (uma pessoa faz a gestão de todos os setores); gravar fora da Secretaria continua só o lead;
+  - prazos (SLA, aviso de contrato 45 dias) ficam como estão; pendências de banco, fornecedores e TOTP: seguir sem elas.
+- **Ponte do Google versão 3** publicada (23/12, 10h, pelo Chrome do Fernando): código novo no projeto "Ponte VEOS" do Apps Script, nova versão da mesma implantação (mesmo URL), reconectada no VEOS. Conferido: Gmail ok (versão 3) e um compromisso TESTE sem convidados foi criado, remarcado e cancelado.
 - **Com o Fernando**: Formulário do CFO (RBT12, impostos, custo-hora — sem ele quase todo orçamento cai na fila da direção), tolerância de custo, regra do canal, desconto na baixa com valor diferente, RT no estorno, crédito com fornecedor, acesso da secretaria a e-mails e a outros setores, tabela SLA P1–P4, prazo do aviso de contrato de suporte (45 dias proposto), quem aprova férias, alerta de NR (precisa ligar treinamento ao colaborador), TOTP, ponte do Google v3.
 
 ## 22/12/2026 (tarde) — Catálogo único executado, escritórios pelo CNPJ, manuais e piloto de campanha
