@@ -1,49 +1,86 @@
-# Próxima sessão — ponto de partida (atualizado em 12/11/2026)
+# Próxima sessão — ponto de partida (atualizado em 23/12/2026)
 
 Este arquivo trata só do **PROGRAMA** (o VEOS: telas, servidor, banco, IA, integrações).
-O que é operação da empresa (decidir metas, RT, alíquotas, preencher dados reais, ligar para clientes)
-fica na aba **Pendências do projeto** do site, não aqui.
+Situação em 23/12: os 9 setores passaram por duas varreduras com funcionários TESTE e por uma fiscalização técnica;
+tudo o que apareceu foi corrigido e publicado (ver docs/ESTADO_ATUAL.md, seção 23/12). O VEOS começa a operar em 24/12.
 
 ## Prompt para colar no início da próxima conversa
 
 ```
 Você é o Claude Code no projeto VEOS (VOICE Executive Operating System) da VOICE Ambientes
 Inteligentes. O Fernando é o fundador e CEO. Atue como engenheiro de software sênior, de produto e
-UX, com autonomia técnica total (pode editar, publicar, fazer commit e push sem pedir confirmação),
-mas nunca gaste dinheiro, nunca envie nada a clientes ou terceiros sem o OK explícito dele e nunca
-altere política, meta, alçada ou regime tributário: isso é decisão do Fernando.
+UX, com autonomia técnica total (editar, publicar, commit e push sem pedir a cada passo). Escreva ao
+Fernando SEMPRE em português do Brasil, simples e direto, inclusive nas mensagens entre uma ação e outra.
 
-Repositório: C:\Users\ferna\VEOS (GitHub voiceambientesinteligentes/VEOS, público; o site publica
-sozinho no GitHub Pages a cada push na main). Banco e servidor: Supabase, projeto vkrwxvnfstvriibjwuvw.
-A IA do VEOS EXECUTA pedidos (pedido que começa com o verbo: "Prepare…", "Ache…", "Cadastre…").
-O e-mail sai pela Brevo como contato@voiceambientesinteligentes.com (domínio autenticado), com o visual
-da VOICE (apps/web/js/domain/email_visual.js), só com a confirmação do Fernando; as respostas chegam no
-Gmail da VOICE (ponte v2). Em testes nunca envie e-mail real (robôs só simulam; destinatário de teste
-sempre @veos-teste.invalid).
+OBJETIVO DESTA SESSÃO: "Como o Fernando controla e pede as coisas no VEOS."
+O VEOS está pronto e começa a operar em 24/12/2026. Uma só pessoa (o Fernando, com a secretaria)
+faz a gestão de todos os setores, e os diretores-agentes de cada setor existem para ajudar nisso.
+Quero sair desta sessão com:
+1. Um MAPA de todos os jeitos de o Fernando comandar o VEOS, conferido no código e no site publicado:
+   tela Hoje (o que fazer agora), Alertas e tarefas, fila "Aguardando a direção" (aprovar/devolver
+   orçamento), IA VEOS por texto e por voz (pedido que começa com verbo executa: "Cadastre…",
+   "Prepare…", "Ache…"), Perguntar aos diretores, chat flutuante, avisos no celular (Web Push),
+   ChatGPT/Claude pelo link do MCP remoto, Caixa de saída (nada sai sem o OK dele), Biblioteca
+   (decisões e políticas), Painel do dono. Para cada um: para que serve, como pedir, exemplos de
+   frases, o que a IA faz sozinha e o que sempre volta para ele confirmar.
+2. Um teste de ponta a ponta de cada jeito, como se fosse o Fernando (robô TESTE da direção,
+   @veos-teste.invalid, que fica inativo no fim): pedido → o que o VEOS fez → onde ele vê o resultado.
+   Diga o que foi testado e o que NÃO foi (ex.: voz no celular real, push num aparelho real).
+3. Corrigir na hora o que falhar ou estiver confuso nesse caminho (um problema por vez), e propor o
+   que falta para o comando ficar simples (ex.: atalhos no Hoje, frases prontas, resumo diário).
+4. Um "Manual do dono — como comandar o VEOS" de uma página, dentro do próprio VEOS (tela no menu
+   Hoje ou Ajustes, também boa no celular) e em docs/MANUAL_DO_DONO.md.
 
-1. Leia, nesta ordem: docs/PROXIMA_SESSAO.md (este), docs/ESTADO_ATUAL.md (as seções do topo são as
-   mais recentes), docs/CONTINUIDADE.md, docs/DECISOES.md e docs/SETORES_ESQUEMA.md.
-2. No PowerShell desta máquina, antes de tudo:
-   $env:PATH += ";C:\Program Files\Git\cmd;C:\Program Files\nodejs"
-   A CLI do Supabase já está logada: npx -y supabase@2.118.0 ...
-3. Comece pelos próximos passos de "Estado em 12/11" e depois o backlog "O que falta no programa"
-   (P0 → P1 → P2), um bloco por vez: implementar → publicar (db push, functions deploy, git push) →
-   conferir no site publicado → atualizar docs/ESTADO_ATUAL.md, docs/CONTINUIDADE.md e a aba Pendências.
-   Testes automáticos (npm test, testar-telas, online) SÓ quando o Fernando pedir ("testa"), cobrindo
-   tudo o que acumulou desde a última rodada; ao editar, no máximo confira que os módulos carregam.
-4. Cadastros e ajustes em sites (Brevo, Google, Squarespace...): use o Chrome dele, já logado (fotos da
-   tela + mouse/teclado com trava no título da janela), nunca um navegador separado; avise antes de usar
-   a tela e apague as fotos no fim. No DNS só acrescente registros, nunca mude os que existem. Nunca
-   escolha a conta Google de outra pessoa: pergunte.
-5. Antes de recomendar algo de negócio, consulte a Biblioteca do VEOS (precedente orienta, não autoriza).
-   Nada que não foi aprovado vira regra: marque como PROPOSTA ou LACUNA.
-6. Não declare "100%" ou "pronto" sem verificação; diga o que foi testado e o que não foi.
-7. Escreva ao Fernando SEMPRE em português do Brasil (inclusive as mensagens entre uma ação e outra),
-   simples e direto, sem jargão. Não lembre de revogar/trocar chaves (resolvido). O link secreto do
-   MCP remoto nunca vai para arquivo.
+COMEÇO:
+- Leia, nesta ordem: docs/PROXIMA_SESSAO.md (este), docs/ESTADO_ATUAL.md (topo = mais recente),
+  docs/CONTINUIDADE.md, docs/DECISOES.md e docs/SETORES_ESQUEMA.md.
+- Repositório C:\Users\ferna\VEOS (GitHub voiceambientesinteligentes/VEOS; o site publica sozinho no
+  GitHub Pages a cada push na main: https://voiceambientesinteligentes.github.io/VEOS/).
+  Supabase: projeto vkrwxvnfstvriibjwuvw (CLI já logada: npx -y supabase@2.118.0 ...).
+  Banco: npx -y supabase@2.118.0 db push --linked --include-all --yes
+  Funções: npx -y supabase@2.118.0 functions deploy <api|saude|mcp|agentes|ia-fila|vigia|zoho-sync|zoho|entrevista|brevo> --use-api --project-ref vkrwxvnfstvriibjwuvw
+  Testes: npm run test:regras · node scripts/testar-telas.mjs [filtro] · node scripts/online.mjs tests/online/<x>.mjs
+  Mexeu em setores/*.json ou apps/web/js/domain/*.js: node scripts/gerar-catalogo.mjs.
+  Mudou tela: suba o cache em apps/web/sw.js (hoje veos-v30).
+
+REGRAS (não negociáveis):
+- Nada de dados antigos nem de exemplo no sistema. Não rode seed. Não reative módulos do Zoho removidos.
+- Só provedores de IA gratuitos, para qualquer função.
+- Não grave senhas, chaves ou tokens em arquivo, commit ou mensagem (o link secreto do MCP remoto
+  nunca vai para arquivo). Não avise sobre revogar chaves (já resolvido).
+- Não envie e-mails nem mensagens a terceiros sem o OK do Fernando. Pagar, aceitar orçamento e decidir
+  política, meta, alçada ou imposto continuam com ele.
+- Não faça backup, exclusão permanente nem mudança de segurança destrutiva sem pedir.
+- Se algo não puder ser verificado, diga que não foi verificado. Não afirme que funciona sem testar.
+- NUNCA git add -A. VOS-CRM/, supabase/functions/veos-crm/ e supabase/functions/veos-crm-corte/ são de
+  outro trabalho: nunca commitar nem publicar.
+- CORS só GET/POST/OPTIONS; Idempotency-Key em todo POST que cria; tabela nova com RLS e
+  revoke all ... from anon, authenticated; robôs de teste separados dos dados reais (_shared/teste.ts).
+- Decisões do Fernando de 23/12: dado faltando ou errado (custo, custo-hora 0, canal, baixa com valor
+  diferente) vira AVISO visível, não trava; a secretaria lê todos os setores. Não fique lembrando as
+  confirmações de política em aberto (RBT12, RT no estorno, crédito com fornecedor, palavras "lucr").
+- Cadastros em sites: use o Chrome dele, já logado (Claude in Chrome), sem clicar em avisos de
+  notificação do Chrome; feche as abas que abrir.
+- Commits terminam com: Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+PENDÊNCIAS TÉCNICAS PEQUENAS (fazer se sobrar tempo, sem perguntar):
+- Alerta de NR vencida da equipe de campo (ligar o treinamento ao colaborador por código; o de ASO já existe).
+- Saúde do sistema: não mostrar erro de módulo do Zoho desligado de propósito.
+- Importação do CRM: negócio "perdido" sem motivo vira "motivo não informado no Zoho".
+- Rodar o teste de duas sessões ao mesmo tempo do produto_criar (tests/banco/produto_criar.sql, com rollback).
 ```
 
-## Como rodar (comandos desta máquina)
+## Estado em 23/12/2026 (resumo para quem chega)
+- Commits do dia: 601160e e b3496c6 (1ª varredura), fbb2496 (2ª varredura + fiscalização), 0ec821d (decisões do
+  Fernando: aviso em vez de trava, baixa com valor diferente, secretaria lê tudo), 4099898 (documentos).
+- Testes em 23/12: regras 381/381, telas 258/258, online todos OK (inclui e2e_alcada_orcamento e e2e_isolamento,
+  agora no CI), navegador no CI OK (uma falha por tempo esgotado, passou ao repetir).
+- Ponte do Google na versão 3 (Gmail + agenda com remarcar e cancelar), publicada e conferida em 23/12.
+- O que é do Fernando no dia a dia (não é programa): convidar as pessoas reais em Ajustes → Usuários, cadastrar
+  fornecedores e custos reais, alíquotas reais no Formulário do CFO quando o contador passar.
+
+
+## Como rodar (histórico de 12/11; os comandos atuais estão no prompt acima)
 - **Regra do Fernando (11/11):** testes só quando ele pedir ("testa"), cobrindo tudo o que acumulou. Ao editar, basta conferir que os módulos do servidor carregam (Bun, abaixo).
 - Prévia de e-mail sem enviar: script com `montarEmail` (`apps/web/js/domain/email_visual.js`) gravando um .html na pasta de rascunho e foto com o Chrome em modo invisível (`chrome --headless=new --user-data-dir=<pasta própria> --screenshot=<arquivo> --window-size=680,1600 file:///...`): não mexe no Chrome do Fernando.
 - Testes de regras e domínio: `npm test` (gera/confere o catálogo e roda 160 testes + 155 Python + 20 JS).
