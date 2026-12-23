@@ -579,3 +579,9 @@ Pedido do Fernando: preço correto dos produtos pelas skills do CFO, informaçõ
   com Claude Code no portal (itens B6, C7 e D4 de `apps/portal/CRITERIOS-CONCLUSAO.md`).
 - Nenhuma bateria do pipeline V2 foi reexecutada: não houve alteração que justificasse.
 
+
+
+## VEOS <-> CRM VEOS (24/12/2026)
+- Migracoes `20261224000000_ponte_crm.sql` (VEOS -> CRM) e `20261224000100_ponte_crm_para_veos.sql` (CRM -> VEOS). Gatilhos no banco (mesmo banco dos dois): cliente do VEOS vira Conta+Contato+Cliente do Books; orcamento vira Orcamento do Books + Negocio (Orcamento/Ganho/Closed Lost); mudanca de situacao atualiza o CRM. Cliente/orcamento criado na tela do CRM (chave vos:...) entra no VEOS (origem crm_veos; orcamento como rascunho, sem espelhar de volta). Erros ficam em `crm_ponte.erro`; nunca travam o VEOS. Clientes vindos do Zoho nao duplicam. Mapa em `crm_ponte`.
+- Testado com pessoa ficticia nos dois sentidos e limpo em seguida (linhas de teste do VEOS ficaram como inativo/substituido: historico e append-only).
+- Menu Ajustes: `#/crm-veos` + Zoho (antigo). Catalogo/precos ainda leem a copia do Zoho ate o cancelamento; remover de vez e passo seguinte (migrar catalogo para o CRM).

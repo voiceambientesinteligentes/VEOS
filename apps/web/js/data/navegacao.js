@@ -49,8 +49,8 @@ export const SECOES = [
     ["#/biblioteca/referencias", "Referências"], ["#/biblioteca/governanca", "Governança"], ["#/biblioteca/consultar", "Consultar precedentes"],
   ] },
   { id: "ajustes", rotulo: "Ajustes", icone: "ajustes", itens: [
-    ["#/conta", "Minha conta"], ["#/sistema/usuarios", "Usuários", ["direcao", "tecnologia", "pessoas"]], ["#/integracoes", "Integrações"], ["#/zoho/books", "Zoho Books", ZOHO.books], ["#/zoho/crm", "Zoho CRM", ZOHO.crm],
-    ["#/zoho/projects", "Zoho Projects", ZOHO.projects], ["#/sistema/saude", "Saúde do sistema", ["direcao", "tecnologia"]], ["#/sistema/exportar", "Exportar", FIN],
+    ["#/conta", "Minha conta"], ["#/sistema/usuarios", "Usuários", ["direcao", "tecnologia", "pessoas"]], ["#/integracoes", "Integrações"], ["#/crm-veos", "CRM VEOS", ["direcao", "vendas", "financas", "marketing", "secretaria", "posvenda", "operacoes"]], ["#/zoho/books", "Zoho Books (antigo)", ZOHO.books], ["#/zoho/crm", "Zoho CRM (antigo)", ZOHO.crm],
+    ["#/zoho/projects", "Zoho Projects (antigo)", ZOHO.projects], ["#/sistema/saude", "Saúde do sistema", ["direcao", "tecnologia"]], ["#/sistema/exportar", "Exportar", FIN],
     ["#/sistema/independencia", "Independência do Zoho", DIR], ["#/sistema/acessos", "Acessos (LGPD)", ["direcao", "tecnologia", "pessoas"]], ["#/sistema/validacao", "Validação guiada"], ["#/pendencias", "Pendências do projeto", DIR], ["#/entrevista", "Entrevista da empresa", DIR],
   ] },
 ];

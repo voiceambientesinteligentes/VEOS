@@ -14,6 +14,7 @@ import { telaSetor } from "./ui/views/setor.js";
 import { telaRadar } from "./ui/views/radar.js";
 import { telaConselho } from "./ui/views/conselho.js";
 import { telaManualDono } from "./ui/views/manual_dono.js";
+import { telaCrmVeos } from "./ui/views/crm_veos.js";
 import { telaAlexa } from "./ui/views/alexa.js";
 import { telaEmail } from "./ui/views/email.js";
 import { telaCalculadora, telaNegociacao } from "./ui/views/precificacao.js";
@@ -145,6 +146,7 @@ const TELAS = {
   "#/modelos": { fn: (root) => telaModelos(root), titulo: ["Modelos de e-mail", "Chamadas prontas para arquitetos: cada uma responde a uma dúvida e convida para uma reunião"] },
   "#/whatsapp": { fn: (root) => telaModelosWhatsapp(root), titulo: ["Modelos de WhatsApp", "Mensagens curtas para arquitetos, prontas para abrir no WhatsApp"] },
   "#/conteudo": { fn: (root) => telaConteudo(root), titulo: ["Calendário do Instagram", "Pautas com legenda, roteiro e hashtags; cada post vira conteúdo no Marketing"] },
+  "#/crm-veos": { fn: telaCrmVeos, titulo: ["CRM VEOS", "O CRM que substitui o Zoho e como ele conversa com o VEOS"] },
   "#/manual-dono": { fn: telaManualDono, titulo: ["Manual do dono", "Como comandar o VEOS: o que pedir, onde e o que sempre volta para você"] },
   "#/email": { fn: telaEmail, titulo: ["Gestão de e-mail", "E-mails recebidos, caixa de saída, modelos, clientes e a conexão do envio"] },
   "#/alexa": { fn: telaAlexa, titulo: ["Alexa por cliente", "E-mail da VOICE, roteiro com os nomes e rotinas padrão e a situação da implantação de cada casa"] },

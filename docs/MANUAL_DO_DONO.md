@@ -126,6 +126,17 @@
 - **O VEOS faz sozinho:** Lê o Gmail pela ponte e mostra; a IA prepara respostas.
 - **Volta para você:** Enviar qualquer resposta (botão Enviar na caixa de saída).
 
+## CRM VEOS (ligado ao VEOS)
+
+*Onde:* Ajustes → CRM VEOS (#/crm-veos)
+
+- **Para que serve:** O CRM que substitui o Zoho (Books, CRM e Projects). Cliente e orçamento passam sozinhos entre o VEOS e o CRM.
+- **Como pedir:** Cadastre o cliente e faça o orçamento no VEOS (ou peça à IA): eles aparecem no CRM como Conta, Contato, Orçamento e Negócio na etapa certa. O que for criado na tela do CRM também aparece no VEOS.
+- **Frases de exemplo:**
+  - “Cadastre o cliente Carlos Lima e faça um orçamento de automação.” (aparece nos dois)
+- **O VEOS faz sozinho:** Espelha cliente, orçamento e a situação dele (enviado, aceito, recusado). Falha na ligação nunca trava o VEOS.
+- **Volta para você:** Orçamento criado só no CRM entra no VEOS como rascunho: a alçada continua sendo sua.
+
 ## Busca (Ctrl K ou /)
 
 *Onde:* lupa no topo de qualquer tela
