@@ -5,6 +5,7 @@ import { api } from "../../data/api.js";
 import { DICA_EVIDENCIA, ESTADOS, FINAIS, PRIORIDADES, SIGLA_SETOR, TIPOS, TRANSICOES } from "../../domain/demandas.js";
 import { formatDate, formatDateTime } from "../../domain/format.js";
 import { clear, errorNotice, h, panel, stamp, table } from "../dom.js";
+import { nomeCodigo } from "../nome.js";
 
 const SETORES = Object.fromEntries(Object.entries(SIGLA_SETOR).map(([sigla, id]) => [id, sigla.toUpperCase()]));
 const EXC_ROTULO = { sem_responsavel: ["Sem responsável", "risk"], bloqueada: ["Bloqueada", "warn"], vencida: ["Vencida", "risk"], triagem_parada: ["Triagem parada", "warn"] };
@@ -60,7 +61,7 @@ async function caixa(corpo, eu, recarregar) {
     ...grupos.map(([t, xs]) => h("div", { class: "stack-s" }, h("h3", null, `${t} (${xs.length})`), xs.length ? lista(xs) : h("p", { class: "result-empty" }, "Nada aqui.")))));
 }
 
-const lista = (xs) => table({ caption: "Demandas", head: ["Código", "Título", "Tipo", "Estado", "Prazo", "Responsável"], rows: xs.map((d) => [d.codigo, d.titulo, TIPOS[d.tipo], ESTADOS[d.estado], data(d.prazo), d.responsavel_nome ?? "sem responsável"]) });
+const lista = (xs) => table({ caption: "Demandas", head: ["Título", "Tipo", "Estado", "Prazo", "Responsável"], rows: xs.map((d) => [nomeCodigo(d.titulo, d.codigo), TIPOS[d.tipo], ESTADOS[d.estado], data(d.prazo), d.responsavel_nome ?? "sem responsável"]) });
 
 // ---------------------------------------------------------------- Demandas
 async function demandas(corpo, eu, recarregar) {
@@ -80,11 +81,11 @@ async function demandas(corpo, eu, recarregar) {
     const r = await api.gestaoDemandas(q.toString());
     membros = r.membros;
     clear(tabela).append(r.demandas.length ? table({
-      caption: "Demandas", head: ["Código", "Título", "Tipo", "Diretoria", "Estado", "Prazo", "Responsável", "Alertas", ""],
+      caption: "Demandas", head: ["Título", "Tipo", "Diretoria", "Estado", "Prazo", "Responsável", "Alertas", ""],
       rows: r.demandas.map((d) => {
         const ver = botao("Abrir");
         ver.addEventListener("click", () => abrir(d.id));
-        return [d.codigo, d.titulo, TIPOS[d.tipo], SETORES[d.setor_id] ?? d.setor_id, ESTADOS[d.estado], data(d.prazo), d.responsavel_nome ?? "sem responsável", h("span", null, ...d.excecoes.map((x) => stamp(EXC_ROTULO[x][0], EXC_ROTULO[x][1]))), ver];
+        return [nomeCodigo(d.titulo, d.codigo), TIPOS[d.tipo], SETORES[d.setor_id] ?? d.setor_id, ESTADOS[d.estado], data(d.prazo), d.responsavel_nome ?? "sem responsável", h("span", null, ...d.excecoes.map((x) => stamp(EXC_ROTULO[x][0], EXC_ROTULO[x][1]))), ver];
       }),
     }) : h("p", { class: "result-empty" }, "Nenhuma demanda com esses filtros."));
   }
@@ -101,12 +102,12 @@ async function demandas(corpo, eu, recarregar) {
     const mover = executar(botao("Mover demanda", "primary"), saida, () => api.gestaoTransicao(id, { para: para.value, nota: nota.value, evidencia: evid.value, bloqueio_motivo: motivo.value, responsavel: resp.value }), async () => { await carregar(); await abrir(id); });
     const comentario = input({ placeholder: "Comentário (cite uma diretoria com @cfo, @coo, @sec...)" });
     const comentar = executar(botao("Comentar"), saida, () => api.gestaoComentar(id, comentario.value), async () => abrir(id));
-    clear(detalhe).append(panel({ title: `${d.codigo} · ${d.titulo}`, subtitle: `${TIPOS[d.tipo]} · ${SETORES[d.setor_id] ?? d.setor_id} · ${ESTADOS[d.estado]} · prioridade ${PRIORIDADES[d.prioridade]} · prazo ${data(d.prazo)}` },
+    clear(detalhe).append(panel({ title: d.titulo, subtitle: `${d.codigo} · ${TIPOS[d.tipo]} · ${SETORES[d.setor_id] ?? d.setor_id} · ${ESTADOS[d.estado]} · prioridade ${PRIORIDADES[d.prioridade]} · prazo ${data(d.prazo)}` },
       h("p", null, d.descricao ?? "Sem descrição."),
       h("p", { class: "field-hint" }, `Solicitante: ${d.solicitante_nome} · responsável: ${d.responsavel_nome ?? "SEM RESPONSÁVEL"}${d.criterio_de_aceite ? ` · aceite: ${d.criterio_de_aceite}` : ""}${d.bloqueio_motivo ? ` · bloqueio: ${d.bloqueio_motivo}` : ""}${d.evidencia ? ` · evidência: ${d.evidencia}` : ""}`),
       d.excecoes.length ? h("p", null, ...d.excecoes.map((x) => stamp(EXC_ROTULO[x][0], EXC_ROTULO[x][1]))) : null,
       proximos.length ? h("div", { class: "stack-s" }, h("h3", null, "Mover"), h("div", { class: "row" }, campo("Para", para), campo("Responsável (para atribuir)", resp)), nota, evid, motivo, mover) : null,
-      r.subtarefas.length ? table({ caption: "Subtarefas", head: ["Código", "Título", "Estado", "Prazo"], rows: r.subtarefas.map((x) => [x.codigo, x.titulo, ESTADOS[x.estado], data(x.prazo)]) }) : null,
+      r.subtarefas.length ? table({ caption: "Subtarefas", head: ["Título", "Estado", "Prazo"], rows: r.subtarefas.map((x) => [nomeCodigo(x.titulo, x.codigo), ESTADOS[x.estado], data(x.prazo)]) }) : null,
       h("details", { class: "method" }, h("summary", null, `Histórico (${r.historico.length})`), h("ul", { class: "list-plain" }, r.historico.map((x) => h("li", null, `${formatDateTime(x.em)} · ${x.nome}: ${ESTADOS[x.de_estado] ?? "—"} → ${ESTADOS[x.para_estado]}${x.nota ? ` — ${x.nota}` : ""}`)))),
       h("div", { class: "stack-s" }, h("h3", null, `Comentários (${r.comentarios.length})`), ...r.comentarios.map((x) => h("p", null, h("strong", null, `${x.nome} · ${formatDateTime(x.em)}: `), x.texto)), comentario, comentar), saida));
     detalhe.scrollIntoView?.({ behavior: "smooth" });
@@ -123,6 +124,8 @@ async function demandas(corpo, eu, recarregar) {
     detalhe,
     panel({ title: "Abrir nova demanda" }, h("div", { class: "row" }, campo("Tipo", f.tipo), campo("Diretoria responsável", f.setor), campo("Prioridade", f.prio), campo("Prazo", f.prazo)), campo("Título", f.titulo), campo("Descrição", f.desc), campo("Aceite", f.aceite), criar, saida));
   await carregar();
+  const pedido = new URLSearchParams(location.hash.split("?")[1] ?? "").get("id"); // veio da busca global
+  if (pedido) await abrir(pedido).catch((e) => clear(saida).append(errorNotice(e.message)));
 }
 
 // ---------------------------------------------------------------- Atas
@@ -143,7 +146,7 @@ async function atas(corpo, eu, recarregar) {
       lista.length ? h("div", { class: "stack-s" }, ...lista.map((a) => {
         const rev = botao("Revisar e gerar demandas", "primary");
         executar(rev, saida, () => api.gestaoRevisarAta(a.id), recarregar);
-        return h("details", { class: "method" }, h("summary", null, `${a.codigo} · ${a.titulo} · ${formatDateTime(a.reuniao_em)} · `, stamp(a.estado === "revisada" ? "Revisada" : "Rascunho", a.estado === "revisada" ? "ok" : "warn")),
+        return h("details", { class: "method" }, h("summary", null, nomeCodigo(a.titulo, a.codigo), ` · ${formatDateTime(a.reuniao_em)} · `, stamp(a.estado === "revisada" ? "Revisada" : "Rascunho", a.estado === "revisada" ? "ok" : "warn")),
           h("p", { class: "field-hint" }, `Presentes: ${(a.participantes ?? []).map((x) => SETORES[x] ?? x).join(", ") || "—"} · ausentes: ${(a.ausentes ?? []).map((x) => SETORES[x] ?? x).join(", ") || "—"}`),
           a.resumo ? h("p", null, a.resumo) : null, a.divergencias ? h("p", null, h("strong", null, "Divergências: "), a.divergencias) : null, a.reservado_ao_fundador ? h("p", null, h("strong", null, "Reservado ao fundador: "), a.reservado_ao_fundador) : null,
           h("ul", { class: "list-plain" }, (a.acoes ?? []).map((x) => h("li", null, `${x.tipo === "decisao" ? "Decisão" : "Ação"}: ${x.texto}${x.setor_id ? ` (${SETORES[x.setor_id] ?? x.setor_id})` : ""}${x.prazo ? ` · até ${data(x.prazo)}` : ""}${x.demanda_id ? " · já virou demanda" : ""}`))),
@@ -175,7 +178,7 @@ async function excecoes(corpo) {
   const saida = h("div", { role: "status" });
   const resumoBtn = botao("Gerar resumo do dia (só leitura)");
   resumoBtn.addEventListener("click", async () => { clear(saida); try { saida.append(h("pre", { class: "texto-pre" }, (await api.gestaoResumoDiario()).texto)); } catch (e) { saida.append(errorNotice(e.message)); } });
-  const bloco = (titulo, d) => h("div", { class: "stack-s" }, h("h3", null, `${titulo} (${d.total})`), d.total ? table({ caption: titulo, head: ["Código", "Título", "Diretoria", "Estado", "Prazo"], rows: d.itens.map((i) => [i.codigo, i.titulo, SETORES[i.setor_id] ?? i.setor_id, ESTADOS[i.estado], data(i.prazo)]) }) : h("p", { class: "result-empty" }, "Nenhuma."));
+  const bloco = (titulo, d) => h("div", { class: "stack-s" }, h("h3", null, `${titulo} (${d.total})`), d.total ? table({ caption: titulo, head: ["Título", "Diretoria", "Estado", "Prazo"], rows: d.itens.map((i) => [nomeCodigo(i.titulo, i.codigo), SETORES[i.setor_id] ?? i.setor_id, ESTADOS[i.estado], data(i.prazo)]) }) : h("p", { class: "result-empty" }, "Nenhuma."));
   const sit = (o) => (o.situacao === "indisponível" ? "indisponível agora" : Object.entries(o).map(([k, v]) => `${k.replace(/_/g, " ")}: ${v ?? "—"}`).join(" · "));
   corpo.append(panel({ title: "Exceções para a direção", subtitle: `Em um só lugar, sem abrir nove telas. Lido agora (${data(x.hoje)}).`, actions: resumoBtn },
     saida,

@@ -5,6 +5,7 @@ import { api } from "../../data/api.js";
 import { CATEGORIAS_FORNECEDOR, formatarDocumento, formatarTelefone, normalizarFornecedor, rotuloCategoria, UFS } from "../../domain/fornecedores.js";
 import { formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
 import { clear, errorNotice, field, h, panel, stat, table } from "../dom.js";
+import { nomeCodigo } from "../nome.js";
 
 const brl = (v) => formatBRL(String(Number(v ?? 0).toFixed(2)));
 
@@ -64,8 +65,8 @@ export async function telaFornecedores(root) {
     try {
       const { fornecedores } = await api.fornecedores(busca.value.trim());
       clear(lista).append(fornecedores.length
-        ? table({ caption: `${fornecedores.length} fornecedor(es)`, head: ["Código", "Fornecedor", "Categoria", "Contato", "Paga em", "Entrega"],
-          rows: fornecedores.map((x) => [h("a", { href: `#/fornecedores/${x.id}` }, x.codigo), h("a", { href: `#/fornecedores/${x.id}` }, x.nome), rotuloCategoria(x.categoria),
+        ? table({ caption: `${fornecedores.length} fornecedor(es)`, head: ["Fornecedor", "Categoria", "Contato", "Paga em", "Entrega"],
+          rows: fornecedores.map((x) => [nomeCodigo(x.nome, x.codigo, `#/fornecedores/${x.id}`), rotuloCategoria(x.categoria),
             x.telefone ? formatarTelefone(x.telefone) : x.email ?? "—", x.prazo_pagamento_dias != null ? `${x.prazo_pagamento_dias} dias` : "—", x.prazo_entrega_dias != null ? `${x.prazo_entrega_dias} dias` : "—"]) })
         : h("div", { class: "stack-s" }, h("p", { class: "result-empty" }, busca.value.trim() ? "Nenhum fornecedor encontrado." : "Nenhum fornecedor cadastrado ainda."),
           h("p", { class: "field-hint" }, "Cadastre aqui quem vende para a VOICE. A empresa começa zerada: use + Novo. Ao registrar uma compra ou conta a pagar, escolha o fornecedor da lista; a ficha mostra as compras e contas dele.")));
@@ -82,7 +83,7 @@ export async function telaFornecedor(root, id) {
   const f = d.fornecedor;
   const area = h("div", { class: "stack" });
   const editar = h("button", { class: "btn btn-ghost", type: "button" }, "Editar dados");
-  editar.addEventListener("click", () => clear(area).append(panel({ title: `Editar ${f.codigo}` }, formularioFornecedor(f, () => location.reload()))));
+  editar.addEventListener("click", () => clear(area).append(panel({ title: `Editar ${f.nome}` }, formularioFornecedor(f, () => location.reload()))));
   const alternar = h("button", { class: "btn btn-ghost", type: "button" }, f.estado === "ativo" ? "Inativar" : "Reativar");
   alternar.addEventListener("click", async () => {
     alternar.disabled = true;

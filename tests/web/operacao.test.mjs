@@ -7,7 +7,7 @@ import { CATALOGO } from "../../apps/web/js/data/catalogo.js";
 import { clienteDoZoho, cnpjValido, cpfValido, formatarDocumento, formatarTelefone, normalizarCliente } from "../../apps/web/js/domain/clientes.js";
 import { analise, errosOrcamento, linhasDosItens, paraSalvar, precoDoProduto, precoHora, proximoPasso, totais } from "../../apps/web/js/domain/orcamento.js";
 import { gerarCalendario, PAUTAS, PILARES, registroConteudo, textoPost } from "../../apps/web/js/domain/conteudo.js";
-import { mensagemPara, ondeEncontrar, PUBLICOS, registroParceiro } from "../../apps/web/js/domain/prospeccao.js";
+import { enderecoCompleto, mensagemPara, ondeEncontrar, PUBLICOS, registroParceiro } from "../../apps/web/js/domain/prospeccao.js";
 import { ferramentaDaAtividade } from "../../apps/web/js/domain/estrutura.js";
 import { margem, precoPolitica } from "../../apps/web/js/domain/formacao_preco.js";
 
@@ -187,6 +187,9 @@ test("prospeccao: links publicos, mensagem personalizada e registro de parceiro 
   for (const c of parceiro.campos.filter((x) => x.obrigatorio)) assert.ok(registro.dados[c.id], `obrigatorio ${c.id}`);
   assert.equal(registro.estado, "prospectado");
   assert.ok(registroParceiro(arq, { escritorio: "", contato: "" }).erros.length >= 2);
+  const com = registroParceiro(arq, { escritorio: "Studio TESTE", contato: "Marina", telefone: "47", endereco: " Rua TESTE, 10 ", cidade: "Itajaí" }, "2026-11-04").registro.dados;
+  assert.equal(enderecoCompleto({ ...com, uf: "SC", cep: "88300-000" }), "Rua TESTE, 10, Itajaí/SC, 88300-000");
+  assert.equal(enderecoCompleto(registro.dados), "");
 });
 
 // ---------------------------------------------------------------- atividade -> ferramenta

@@ -3694,6 +3694,36 @@ export const CATALOGO = [
       "obrigatorio": false
      },
      {
+      "id": "endereco",
+      "rotulo": "Endereço (rua, número e sala)",
+      "tipo": "texto",
+      "obrigatorio": false
+     },
+     {
+      "id": "bairro",
+      "rotulo": "Bairro",
+      "tipo": "texto",
+      "obrigatorio": false
+     },
+     {
+      "id": "cidade",
+      "rotulo": "Cidade",
+      "tipo": "texto",
+      "obrigatorio": false
+     },
+     {
+      "id": "uf",
+      "rotulo": "UF",
+      "tipo": "texto",
+      "obrigatorio": false
+     },
+     {
+      "id": "cep",
+      "rotulo": "CEP",
+      "tipo": "texto",
+      "obrigatorio": false
+     },
+     {
       "id": "nivel",
       "rotulo": "Nível (A/B/C)",
       "tipo": "opcao",

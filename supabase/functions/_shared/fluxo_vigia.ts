@@ -143,10 +143,10 @@ export async function vigiarFluxo(agora = Date.now()) {
   for (const c of supVencendo) {
     const venceu = c.fim < hoje;
     add({ chave: `FLX_SUP_VENCENDO:${c.id}`, setor: "posvenda", sentinela: "FLX_SUP_VENCENDO", severidade: venceu ? "ALTO" : "MEDIO",
-      titulo: `Contrato de suporte ${c.codigo} ${venceu ? "venceu" : "termina"} em ${dataBR(c.fim)}`,
+      titulo: `Contrato de suporte de ${c.cliente_nome} ${venceu ? "venceu" : "termina"} em ${dataBR(c.fim)} (${c.codigo})`.slice(0, 240),
       mensagem: `${c.cliente_nome} (${c.descricao}): ${venceu ? "o contrato passou do fim e continua ativo. Renove, encerre ou registre a prorrogação em Contratos de suporte." : "ofereça a renovação antes do fim e registre o resultado em Contratos de suporte."}`,
       fonte: "Contratos de suporte do VEOS · antecedência de 45 dias = Proposta (varredura de 23/12/2026)",
-      tarefas: [{ titulo: `${venceu ? "Resolver o contrato vencido" : "Oferecer a renovação do contrato"} ${c.codigo} (${c.cliente_nome})`.slice(0, 240), papel: "gestor_contratos", prazo: dia(agora + (venceu ? 1 : 5) * DIA) }] });
+      tarefas: [{ titulo: `${venceu ? "Resolver o contrato vencido" : "Oferecer a renovação do contrato"} de ${c.cliente_nome} (${c.codigo})`.slice(0, 240), papel: "gestor_contratos", prazo: dia(agora + (venceu ? 1 : 5) * DIA) }] });
   }
   // 3. entregue sem nota fiscal ha mais de 2 dias
   for (const p of entregues) {
@@ -231,14 +231,14 @@ export async function vigiarBiblioteca(agora = Date.now()) {
   for (const p of semResposta) {
     if (!p.registro || !["rascunho", "em_consulta", "aberta", "em_analise"].includes(p.registro.estado)) continue;
     alvos.set(`BIB_PARECER_SEM_RESPOSTA:${p.id}`, { chave: `BIB_PARECER_SEM_RESPOSTA:${p.id}`, setor: "direcao", sentinela: "BIB_PARECER_SEM_RESPOSTA", severidade: "MEDIO",
-      titulo: `Parecer sem resposta: ${p.setor_id} em ${p.registro.codigo}`,
+      titulo: `Parecer sem resposta (${p.setor_id}): ${p.registro.titulo}`.slice(0, 200) + ` (${p.registro.codigo})`,
       mensagem: `O setor ${p.setor_id} (${p.participacao}) não respondeu até ${dataBR(p.prazo)} sobre "${p.registro.titulo}". Ausência de resposta NÃO é aprovação: ${p.responsavel_conclusao} decide como concluir (novo prazo, decisão com a informação disponível ou encaminhamento).`,
       fonte: "Biblioteca do VEOS (governança de pareceres)", notificar: [String(p.responsavel_conclusao)], rascunhos: [], tarefas: [] });
   }
   for (const p of encaminhados) {
     if (!p.registro) continue;
     alvos.set(`BIB_CONFLITO_ENCAMINHADO:${p.id}`, { chave: `BIB_CONFLITO_ENCAMINHADO:${p.id}`, setor: "direcao", sentinela: "BIB_CONFLITO_ENCAMINHADO", severidade: p.encaminhamento === "fundador" ? "ALTO" : "MEDIO",
-      titulo: `Conflito encaminhado ${p.encaminhamento === "fundador" ? "ao fundador" : "à CEO"}: ${p.registro.codigo}`,
+      titulo: `Conflito encaminhado ${p.encaminhamento === "fundador" ? "ao fundador" : "à CEO"}: ${p.registro.titulo}`.slice(0, 200) + ` (${p.registro.codigo})`,
       mensagem: `${p.registro.titulo}. Motivo: ${p.motivo}`, fonte: "Biblioteca do VEOS (encaminhamento de conflitos)", notificar: [p.encaminhamento === "fundador" ? "fundador" : "CEO"], rascunhos: [], tarefas: [] });
   }
   return await sincronizarAlertas("BIB_", alvos, agora);

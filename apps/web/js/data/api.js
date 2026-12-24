@@ -56,6 +56,7 @@ export const api = {
   radar: () => request("GET", "radar"),
   varrer: () => request("POST", "radar/varrer", {}, { "Idempotency-Key": crypto.randomUUID() }),
   setor: (id) => request("GET", `setor/${encodeURIComponent(id)}`),
+  setorBusca: (id, tipo, busca) => request("GET", `setor/${encodeURIComponent(id)}?${new URLSearchParams({ tipo, busca, limite: "6" })}`),
   criarRegistro: (dados) => request("POST", "registros", dados, { "Idempotency-Key": crypto.randomUUID() }),
   alterarRegistro: (id, dados) => request("POST", `registros/${encodeURIComponent(id)}`, dados, { "Idempotency-Key": crypto.randomUUID() }),
   criarTarefa: (dados) => request("POST", "tarefas", dados, { "Idempotency-Key": crypto.randomUUID() }),

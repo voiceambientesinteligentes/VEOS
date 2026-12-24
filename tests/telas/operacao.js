@@ -111,7 +111,7 @@ rodar(async (v) => {
     v.querySelector("#ct-nome").value = "Lead TESTE"; v.querySelector("#ct-tel").value = "(47) 99999-8888";
     v.querySelector("form").dispatchEvent(new Event("submit", { cancelable: true }));
     await new Promise((r) => setTimeout(r, 30));
-    exigir("Este telefone já está no VEOS", "Cliente CLI-00001 · Cliente TESTE Silva", "Registrar mesmo assim");
+    exigir("Este telefone já está no VEOS", "Cliente Cliente TESTE Silva (CLI-00001)", "Registrar mesmo assim");
     if (t().includes("Contato registrado")) throw new Error("gravou sem avisar");
     v.querySelector("form").dispatchEvent(new Event("submit", { cancelable: true }));
     await new Promise((r) => setTimeout(r, 30));

@@ -6,6 +6,7 @@ import { api } from "../../data/api.js";
 import { CATALOGO } from "../../data/catalogo.js";
 import { formatDate, formatDateTime } from "../../domain/format.js";
 import { clear, errorNotice, field, h, method, panel, stamp, table } from "../dom.js";
+import { nomeCodigo } from "../nome.js";
 
 export const TIPOS = { preferencia: "Preferência", ideia: "Ideia", proposta: "Proposta", decisao: "Decisão", politica: "Política", excecao: "Exceção", incidente: "Erro / incidente", aprendizado: "Aprendizado", referencia: "Pesquisa / referência" };
 const ESTADOS = {
@@ -72,7 +73,7 @@ export async function telaBiblioteca(root, areaAtual = "decisoes", eu) {
 async function listar(corpo, areaAtual, eu) {
   const tipos = AREA_TIPOS[areaAtual] ?? [];
   const f = {
-    busca: entrada("bib-busca", { type: "search", placeholder: "Assunto, título ou código (BIB-0001)" }),
+    busca: entrada("bib-busca", { type: "search", placeholder: "Assunto ou título" }),
     setor: escolha("bib-setor", [["", "Todos os setores"], ...CATALOGO.map((s) => [s.id, s.nome])]),
     tipo: escolha("bib-tipo", [["", "Todos os tipos"], ...tipos.map((t) => [t, TIPOS[t]])]),
     estado: escolha("bib-estado", [["", "Todas as situações"], ...[...new Set(tipos.flatMap((t) => ESTADOS_TIPO[t]))].map((e) => [e, ESTADOS[e]?.[0] ?? e])]),
@@ -91,12 +92,12 @@ async function listar(corpo, areaAtual, eu) {
       const d = await api.bibListar(f.tipo.value ? { ...filtros, tipo: f.tipo.value } : { ...filtros, area: areaAtual });
       por(clear(lista), 
         d.registros.length
-          ? table({ caption: `${d.registros.length} registro(s)`, head: ["Código", "Tipo", "Título", "Situação", "Escopo", "Autoridade", "Registrado"],
-              rows: d.registros.map((r) => [h("a", { href: `#/biblioteca/r/${r.id}` }, r.codigo), TIPOS[r.tipo], h("span", null, r.titulo, r.hipotese ? h("span", null, " ", stamp("HIPÓTESE A VALIDAR", "warn")) : null, r.restrito ? h("span", null, " ", stamp("Restrito", "neutral")) : null, r.versao > 1 ? h("span", { class: "field-hint" }, ` v${r.versao}`) : null),
+          ? table({ caption: `${d.registros.length} registro(s)`, head: ["Título", "Tipo", "Situação", "Escopo", "Autoridade", "Registrado"],
+              rows: d.registros.map((r) => [h("span", null, nomeCodigo(r.titulo, r.codigo, `#/biblioteca/r/${r.id}`), r.hipotese ? h("span", null, " ", stamp("HIPÓTESE A VALIDAR", "warn")) : null, r.restrito ? h("span", null, " ", stamp("Restrito", "neutral")) : null, r.versao > 1 ? h("span", { class: "field-hint" }, ` v${r.versao}`) : null), TIPOS[r.tipo],
                 est(r.estado), r.setores?.length ? r.setores.map(nomeSetor).join(", ") : "Empresa toda", nomeAut(r.autoridade), formatDate(r.registrado_em)]) })
           : h("p", { class: "result-empty" }, "Nenhum registro com estes filtros."),
         d.pareceres_pendentes?.length ? panel({ title: "Pareceres pendentes", subtitle: "Ausência de resposta não é aprovação." },
-          table({ head: ["Registro", "Setor", "Participação", "Motivo", "Prazo", "Conclui"], rows: d.pareceres_pendentes.map((p) => [h("a", { href: `#/biblioteca/r/${p.registro_id}` }, p.registro?.codigo ?? "—"), nomeSetor(p.setor_id), p.encaminhamento ? `Encaminhado: ${p.encaminhamento === "ceo" ? "CEO" : "fundador"}` : PARTICIPACAO[p.participacao], p.motivo, p.prazo ? formatDate(p.prazo) : "—", p.responsavel_conclusao]) })) : null);
+          table({ head: ["Registro", "Setor", "Participação", "Motivo", "Prazo", "Conclui"], rows: d.pareceres_pendentes.map((p) => [nomeCodigo(p.registro?.titulo, p.registro?.codigo, `#/biblioteca/r/${p.registro_id}`), nomeSetor(p.setor_id), p.encaminhamento ? `Encaminhado: ${p.encaminhamento === "ceo" ? "CEO" : "fundador"}` : PARTICIPACAO[p.participacao], p.motivo, p.prazo ? formatDate(p.prazo) : "—", p.responsavel_conclusao]) })) : null);
     } catch (e) { por(clear(lista), errorNotice(e.message)); }
   }
   for (const c of Object.values(f)) c.addEventListener(c.tagName === "SELECT" || c.type === "date" ? "change" : "input", () => { clearTimeout(t); t = setTimeout(carregar, 300); });
@@ -126,9 +127,9 @@ async function governanca(corpo, eu) {
     panel({ title: "Alçadas conhecidas e lacunas", subtitle: "Só o que tem fonte. O que não está definido aparece como lacuna para decisão — nada inventado." },
       table({ head: ["Assunto", "Regra", "Quem decide", "Fonte"], rows: g.alcadas.map((x) => [x.assunto, x.regra, x.autoridade === "lacuna" ? stamp("LACUNA · a definir", "warn") : nomeAut(x.autoridade), x.fonte]) })),
     g.encaminhamentos.length ? panel({ title: "Conflitos encaminhados", subtitle: "Aguardando a CEO ou o fundador." },
-      table({ head: ["Registro", "Para", "Motivo", "Prazo"], rows: g.encaminhamentos.map((p) => [h("a", { href: `#/biblioteca/r/${p.registro.id}` }, p.registro.codigo), p.encaminhamento === "ceo" ? "CEO" : "Fundador", p.motivo, p.prazo ? formatDate(p.prazo) : "—"]) })) : null,
+      table({ head: ["Registro", "Para", "Motivo", "Prazo"], rows: g.encaminhamentos.map((p) => [nomeCodigo(p.registro.titulo, p.registro.codigo, `#/biblioteca/r/${p.registro.id}`), p.encaminhamento === "ceo" ? "CEO" : "Fundador", p.motivo, p.prazo ? formatDate(p.prazo) : "—"]) })) : null,
     g.meus_pareceres.length ? panel({ title: "Pareceres pedidos ao seu setor" },
-      table({ head: ["Registro", "Participação", "Motivo", "Prazo"], rows: g.meus_pareceres.map((p) => [h("a", { href: `#/biblioteca/r/${p.registro.id}` }, `${p.registro.codigo} · ${p.registro.titulo}`), PARTICIPACAO[p.participacao], p.motivo, p.prazo ? formatDate(p.prazo) : "—"]) })) : null);
+      table({ head: ["Registro", "Participação", "Motivo", "Prazo"], rows: g.meus_pareceres.map((p) => [nomeCodigo(p.registro.titulo, p.registro.codigo, `#/biblioteca/r/${p.registro.id}`), PARTICIPACAO[p.participacao], p.motivo, p.prazo ? formatDate(p.prazo) : "—"]) })) : null);
 }
 
 // ---------------------------------------------------------------- consultar precedentes
@@ -148,8 +149,8 @@ export function renderConsulta(alvo, c) {
     c.faltantes ? h("p", { class: "notice notice-warn" }, c.faltantes) : null,
     c.conflitos?.length ? h("div", { class: "notice notice-risk" }, c.conflitos.map((x) => h("p", null, `Conflito: ${x.motivo} (${(x.registros ?? []).join(", ")})`))) : null,
     c.considerados?.length ? h("ul", { class: "list-plain stack-s" }, c.considerados.map((x) => h("li", { class: "panel panel-tight" },
-      h("div", { class: "row" }, x.aplicavel ? stamp("Aplicável", "ok") : stamp("Não aplicável", "neutral"), h("a", { href: `#/biblioteca/r/${x.id}` }, `${x.codigo} · ${TIPOS[x.tipo]}${x.versao > 1 ? ` v${x.versao}` : ""}`), est(x.estado)),
-      h("strong", null, x.titulo), h("p", { class: "field-hint" }, x.motivo)))) : null,
+      h("div", { class: "row" }, x.aplicavel ? stamp("Aplicável", "ok") : stamp("Não aplicável", "neutral"), h("span", { class: "field-hint" }, `${TIPOS[x.tipo]}${x.versao > 1 ? ` v${x.versao}` : ""}`), est(x.estado)),
+      h("strong", null, nomeCodigo(x.titulo, x.codigo, `#/biblioteca/r/${x.id}`)), h("p", { class: "field-hint" }, x.motivo)))) : null,
     h("p", { class: "field-hint" }, `Consulta registrada (${c.consulta_id}) para rastreabilidade.`));
 }
 
@@ -264,7 +265,7 @@ export async function telaRegistroBiblioteca(root, id, eu) {
 
   por(root,
     h("p", null, h("a", { href: "#/biblioteca/decisoes" }, "‹ Biblioteca")),
-    panel({ title: `${r.codigo} · ${r.titulo}`, subtitle: `${TIPOS[r.tipo]}${r.versao > 1 ? ` · versão ${r.versao}` : ""} · registrado por ${r.autor_nome} em ${formatDateTime(r.registrado_em)}`,
+    panel({ title: r.titulo, subtitle: `${r.codigo} · ${TIPOS[r.tipo]}${r.versao > 1 ? ` · versão ${r.versao}` : ""} · registrado por ${r.autor_nome} em ${formatDateTime(r.registrado_em)}`,
       actions: h("div", { class: "row" }, est(r.estado), r.restrito ? stamp("Restrito", "neutral") : null, r.dados?.hipotese_a_validar ? stamp("HIPÓTESE A VALIDAR", "warn") : null, r.dados?.importado ? stamp("Importado do histórico", "neutral") : null) },
       r.estado === "substituida" && r.substituido_por ? h("p", { class: "notice notice-warn" }, "Esta versão foi SUBSTITUÍDA e não vale mais. ", h("a", { href: `#/biblioteca/r/${r.substituido_por}` }, "Ver a versão vigente")) : null,
       r.estado === "rejeitada" ? h("p", { class: "notice notice-warn" }, `Rejeitada. Motivo preservado: ${r.dados?.motivo_rejeitada ?? "—"}. Rejeição não é proibição permanente em qualquer contexto futuro.`) : null,
@@ -291,7 +292,7 @@ export async function telaRegistroBiblioteca(root, id, eu) {
     d.vinculos.length ? panel({ title: "Relações" }, table({ head: ["Relação", "Registro"], rows: d.vinculos.map((x) => {
       const alvo = x.sentido === "de" ? x.para : x.de;
       const rel = { substitui: "substitui", questiona: "questiona", revisa: "revisa", baseado_em: "baseado em", contradiz: "contradiz", excecao_de: "exceção de", aprendizado_de: "aprendizado de", aplicado_em: "aplicado em", execucao: "execução", relacionado: "relacionado" }[x.relacao];
-      return [x.sentido === "de" ? `Este registro ${rel}` : `${rel} este registro`, alvo ? h("a", { href: `#/biblioteca/r/${alvo.id}` }, `${alvo.codigo} · ${alvo.titulo} (${ESTADOS[alvo.estado]?.[0] ?? alvo.estado})`) : x.para_externo];
+      return [x.sentido === "de" ? `Este registro ${rel}` : `${rel} este registro`, alvo ? nomeCodigo(`${alvo.titulo} (${ESTADOS[alvo.estado]?.[0] ?? alvo.estado})`, alvo.codigo, `#/biblioteca/r/${alvo.id}`) : x.para_externo];
     }) })) : null,
     panel({ title: "Pareceres", subtitle: "Informado recebe ciência; consultado opina; aprovador decide quando a alçada exige. Ausência de resposta não é aprovação." },
       d.pareceres.length ? h("ul", { class: "list-plain stack-s" }, d.pareceres.map((p) => itemParecer(p, d.eu))) : h("p", { class: "result-empty" }, "Nenhum parecer pedido.")),

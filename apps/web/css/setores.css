@@ -313,3 +313,7 @@ a.pill { text-decoration: none; }
 .barra-progresso { height: 10px; border-radius: 6px; background: var(--line); overflow: hidden; }
 .barra-progresso > span { display: block; height: 100%; background: var(--gold, #a8862f); border-radius: 6px; }
 .btn-mini { padding: 4px 10px; font-size: 0.85rem; }
+
+/* nome primeiro, codigo discreto (ui/nome.js) */
+.codigo-ref { font-size: var(--fs-xs); font-weight: 400; color: var(--text-2); letter-spacing: .02em; white-space: nowrap; }
+.nome-codigo .codigo-ref { margin-left: 8px; }

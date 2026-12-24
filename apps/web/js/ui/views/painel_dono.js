@@ -10,6 +10,7 @@ import { impostosSimulados } from "../../domain/cfo_cenarios.js";
 import { comCompatibilidade, numeroBR, parametros } from "../../domain/formulario_cfo.js";
 import { formatBRL } from "../../domain/format.js";
 import { clear, field, h, method, panel, stamp, stat, table } from "../dom.js";
+import { nomeCodigo } from "../nome.js";
 import { barrasMensais } from "../grafico.js";
 
 const brl = (v) => (v === null || v === undefined || Number.isNaN(v) ? "—" : formatBRL(String(Number(v).toFixed(2))));
@@ -180,7 +181,7 @@ export async function telaPainelDono(root) {
       h("div", { class: "row" }, perguntar("vendas", "Analise meu funil dos últimos 12 meses e diga onde estou perdendo vendas."))),
     panel({ title: "Plano da VOICE", subtitle: "Onde está cada meta e ação." },
       h("div", { class: "cfo-stats" }, stat("Aguardando sua decisão", String(est("proposto"))), stat("Em andamento", String(est("em_andamento") + est("aprovado"))), stat("Feitos", String(est("feito")))),
-      proximos.length ? h("ul", { class: "list-plain stack-s" }, proximos.map((i) => h("li", { class: "row" }, stamp(i.codigo, "neutral"), h("a", { href: `#/plano` }, i.titulo), h("span", { class: "field-hint" }, `prazo ${i.prazo.split("-").reverse().join("/")}`)))) : h("p", { class: "field-hint" }, "Nenhum item aprovado com prazo ainda."),
+      proximos.length ? h("ul", { class: "list-plain stack-s" }, proximos.map((i) => h("li", { class: "row" }, nomeCodigo(i.titulo, i.codigo, "#/plano"), h("span", { class: "field-hint" }, `prazo ${i.prazo.split("-").reverse().join("/")}`)))) : h("p", { class: "field-hint" }, "Nenhum item aprovado com prazo ainda."),
       h("a", { class: "btn btn-primary", href: "#/plano" }, "Abrir o plano")),
     panel({ title: "O que falta para fechar custos, preços e metas", subtitle: `${falta.filter((x) => x.ok).length} de ${falta.length} itens resolvidos.` },
       h("ul", { class: "list-plain stack-s" }, falta.map((x) => h("li", { class: "row" }, stamp(x.ok ? "ok" : "falta", x.ok ? "ok" : "warn"), h("span", null, x.texto), x.ok ? null : linkSecao(x.secao))))),

@@ -109,7 +109,7 @@ test("virar parceiro: registro 'parceiro' prospectado (cadencia de parceiro), ni
   assert.equal(registro.tipo, "parceiro");
   assert.equal(registro.estado, "prospectado");
   assert.equal(registro.titulo, "Estudio Teste Arquitetura · Itajai (prospecção)");
-  assert.deepEqual(registro.dados, { tipo_parceiro: "arquiteto", escritorio: "Estudio Teste Arquitetura", contato: "a descobrir", nivel: "C", ultimo_contato: "2026-12-22", telefone: "(47) 3333-4444", email: "contato@estudioteste.example" });
+  assert.deepEqual(registro.dados, { tipo_parceiro: "arquiteto", escritorio: "Estudio Teste Arquitetura", contato: "a descobrir", nivel: "C", ultimo_contato: "2026-12-22", telefone: "(47) 3333-4444", email: "contato@estudioteste.example", bairro: "Centro", cidade: "Itajai" });
   assert.equal(cadenciaDoRegistro(registro).id, "parceiro_prospeccao");
   assert.equal(montarParceiro(E({ area: "interiores" }), "2026-12-22").registro.dados.tipo_parceiro, "designer_interiores");
   const soEmail = montarParceiro(E({ telefones: [] }), "2026-12-22");

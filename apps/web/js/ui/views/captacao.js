@@ -17,9 +17,12 @@ import { MODELOS_ARQUITETO, modeloPreenchido } from "../../domain/modelos_arquit
 import { montarEmail } from "../../domain/email_visual.js";
 import { linkWhatsapp, MODELOS_WHATSAPP, whatsPreenchido } from "../../domain/modelos_whatsapp.js";
 import { avisoVazamento, vazamentosDeCusto } from "../../domain/campanha.js";
-import { CUIDADOS, mensagemPara, ondeEncontrar, PUBLICOS, registroParceiro } from "../../domain/prospeccao.js";
+import { CUIDADOS, enderecoCompleto, mensagemPara, ondeEncontrar, PUBLICOS, registroParceiro } from "../../domain/prospeccao.js";
 import { telaEscritoriosCnpj } from "./escritorios_cnpj.js";
 import { clear, errorNotice, field, h, method, panel, stamp, table } from "../dom.js";
+
+/** Endereco do parceiro com o mapa (para a visita); travessao se nao foi informado. */
+const linkMapa = (d) => { const e = enderecoCompleto(d); return e ? h("a", { href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e)}`, target: "_blank", rel: "noopener noreferrer" }, e) : "—"; };
 
 const opc = (lista, atual, vazio) => [vazio ? h("option", { value: "" }, vazio) : null, ...lista.map(([v, t]) => h("option", { value: v, selected: v === atual }, t))];
 const copiar = (texto, rotulo = "Copiar") => {
@@ -67,7 +70,7 @@ export async function telaContatoRapido(root, eu = null) {
       api.setorFiltrado("vendas", { tipo: "lead", busca: fim }).then((r) => r.registros ?? []).catch(() => []),
     ]);
     return [
-      ...cli.filter((c) => mesmoTelefone(c.telefone, digitos)).map((c) => ({ texto: `Cliente ${c.codigo ? `${c.codigo} · ` : ""}${c.nome}`, href: recepcao ? null : `#/clientes/${c.id}` })),
+      ...cli.filter((c) => mesmoTelefone(c.telefone, digitos)).map((c) => ({ texto: `Cliente ${c.nome}${c.codigo ? ` (${c.codigo})` : ""}`, href: recepcao ? null : `#/clientes/${c.id}` })),
       ...leads.filter((l) => mesmoTelefone(l.dados?.telefone, digitos)).map((l) => ({ texto: `Lead ${l.titulo} (${l.estado})`, href: recepcao ? null : "#/funil?aba=leads" })),
     ].slice(0, 5);
   }
@@ -162,7 +165,7 @@ async function guiaProspeccao(root) {
     const p = PUBLICOS.find((x) => x.id === publico.value);
     const vars = { cidade: cidade.value, remetente: remetente.value };
     const campos = { escritorio: h("input", { class: "input", id: "pa-esc", autocomplete: "off" }), contato: h("input", { class: "input", id: "pa-contato", autocomplete: "off", placeholder: "Nome (ou 'a descobrir')" }),
-      telefone: h("input", { class: "input", id: "pa-tel", inputmode: "tel", autocomplete: "off" }), email: h("input", { class: "input", id: "pa-email", type: "email", autocomplete: "off" }),
+      telefone: h("input", { class: "input", id: "pa-tel", inputmode: "tel", autocomplete: "off" }), email: h("input", { class: "input", id: "pa-email", type: "email", autocomplete: "off" }), endereco: h("input", { class: "input", id: "pa-end", autocomplete: "off", placeholder: "Rua, número e sala" }),
       projeto: h("input", { class: "input", id: "pa-proj", autocomplete: "off", placeholder: "Projeto que você viu (para personalizar)" }), detalhe: h("input", { class: "input", id: "pa-det", autocomplete: "off", placeholder: "O que gostou nele" }) };
     const nivel = h("select", { class: "select", id: "pa-nivel" }, [["A", "A — faz alto padrão com frequência"], ["B", "B — faz alto padrão às vezes"], ["C", "C — potencial a confirmar"]].map(([v, t]) => h("option", { value: v, selected: v === "B" }, t)));
     const msg = h("pre", { class: "rascunho-corpo" });
@@ -184,7 +187,7 @@ async function guiaProspeccao(root) {
     const salvar = h("button", { class: "btn btn-primary", type: "button" }, "Adicionar alvo e iniciar a cadência");
     salvar.addEventListener("click", async () => {
       clear(erro);
-      const { erros, registro } = registroParceiro(p, { escritorio: campos.escritorio.value, contato: campos.contato.value, telefone: campos.telefone.value, email: campos.email.value, nivel: nivel.value });
+      const { erros, registro } = registroParceiro(p, { escritorio: campos.escritorio.value, contato: campos.contato.value, telefone: campos.telefone.value, email: campos.email.value, endereco: campos.endereco.value, cidade: campos.endereco.value.trim() ? cidade.value : "", nivel: nivel.value });
       if (erros.length) return erro.append(h("ul", { class: "list-plain" }, erros.map((x) => h("li", { class: "field-error" }, x))));
       salvar.disabled = true;
       try {
@@ -201,7 +204,7 @@ async function guiaProspeccao(root) {
         h("p", null, h("strong", null, "Para qualificar: "), p.qualificar.join(" · "))),
       panel({ title: "2. Registrar o alvo e preparar a mensagem", subtitle: `Oferta: ${p.oferta}` },
         h("div", { class: "form-grid" }, field("pa-esc", "Escritório / empresa *", campos.escritorio), field("pa-contato", "Pessoa de contato *", campos.contato), field("pa-tel", "Telefone / WhatsApp", campos.telefone),
-          field("pa-email", "E-mail", campos.email), field("pa-nivel", "Nível", nivel), field("pa-proj", "Projeto visto", campos.projeto), field("pa-det", "Detalhe que gostou", campos.detalhe)),
+          field("pa-email", "E-mail", campos.email), field("pa-end", "Endereço", campos.endereco), field("pa-nivel", "Nível", nivel), field("pa-proj", "Projeto visto", campos.projeto), field("pa-det", "Detalhe que gostou", campos.detalhe)),
         modelo ? field("pa-modelo", "Modelo de chamada (cada um responde a uma dúvida de arquiteto e convida para uma reunião curta)", modelo) : null,
         h("div", { class: "stack-s" }, h("div", { class: "row" }, h("strong", null, "Mensagem 1:1 (revise antes de enviar)"), bMsg), duvida, msg),
         h("div", { class: "row" }, salvar), erro),
@@ -213,8 +216,8 @@ async function guiaProspeccao(root) {
       const parceiros = d.registros.filter((r) => r.tipo === "parceiro");
       const est = { prospectado: ["Prospectado", "neutral"], ativo: ["Ativo", "ok"], inativo: ["Inativo", "warn"], encerrado: ["Encerrado", "risk"] };
       clear(lista).append(panel({ title: "Parceiros e alvos", subtitle: `${parceiros.filter((p) => p.estado === "prospectado").length} em prospecção · ${parceiros.filter((p) => p.estado === "ativo").length} ativos (indicaram)` },
-        parceiros.length ? table({ head: ["Escritório", "Contato", "Nível", "Situação", "Último contato", "Próximo"],
-          rows: parceiros.map((p) => [p.dados?.escritorio ?? p.titulo, p.dados?.contato ?? "—", p.dados?.nivel ?? "—", stamp(...(est[p.estado] ?? [p.estado, "neutral"])), p.dados?.ultimo_contato ? formatDate(p.dados.ultimo_contato) : "—", p.dados?.proximo_contato ? formatDate(p.dados.proximo_contato) : "—"]) })
+        parceiros.length ? table({ head: ["Escritório", "Contato", "Endereço", "Nível", "Situação", "Último contato", "Próximo"],
+          rows: parceiros.map((p) => [p.dados?.escritorio ?? p.titulo, p.dados?.contato ?? "—", linkMapa(p.dados), p.dados?.nivel ?? "—", stamp(...(est[p.estado] ?? [p.estado, "neutral"])), p.dados?.ultimo_contato ? formatDate(p.dados.ultimo_contato) : "—", p.dados?.proximo_contato ? formatDate(p.dados.proximo_contato) : "—"]) })
           : h("p", { class: "result-empty" }, "Nenhum alvo ainda. Meta sugerida (PROPOSTA): 10 alvos novos por semana, 3 cafés técnicos por mês.")));
     } catch (e) { clear(lista).append(errorNotice(e.message)); }
   }

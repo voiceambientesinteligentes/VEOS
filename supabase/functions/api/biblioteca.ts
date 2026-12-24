@@ -122,7 +122,7 @@ export async function rotearBiblioteca(req: Request, partes: string[], eu: Membr
         // vai para o Radar do setor como tarefa (depende de atuacao humana; nada e simulado)
         const [r] = await servico(`/rest/v1/biblioteca_registros?id=eq.${a}&select=codigo,titulo`);
         await servico("/rest/v1/tarefas?on_conflict=chave", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates" }, body: JSON.stringify({
-          setor_id: setor, titulo: `${corpo.participacao === "informado" ? "Tomar ciência" : corpo.participacao === "aprovador" ? "Decidir (alçada)" : "Dar parecer"}: ${r.codigo} ${r.titulo}`.slice(0, 240),
+          setor_id: setor, titulo: `${corpo.participacao === "informado" ? "Tomar ciência" : corpo.participacao === "aprovador" ? "Decidir (alçada)" : "Dar parecer"}: ${r.titulo}`.slice(0, 220) + ` (${r.codigo})`,
           prazo: txt(corpo.prazo, 10), origem: "BIBLIOTECA", chave: `parecer:${id}`, criado_por: u }) });
         return { parecer_id: id };
       }
@@ -130,7 +130,7 @@ export async function rotearBiblioteca(req: Request, partes: string[], eu: Membr
         const id = await rpc("bib_encaminhar", { p: { usuario: u, registro_id: a, nivel: txt(corpo.nivel, 10), motivo: txt(corpo.motivo, 3000), prazo: txt(corpo.prazo, 10) } });
         const [r] = await servico(`/rest/v1/biblioteca_registros?id=eq.${a}&select=codigo,titulo`);
         await servico("/rest/v1/tarefas?on_conflict=chave", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates" }, body: JSON.stringify({
-          setor_id: "direcao", titulo: `Conflito encaminhado ${corpo.nivel === "fundador" ? "ao fundador" : "à CEO"}: ${r.codigo} ${r.titulo}`.slice(0, 240), prazo: txt(corpo.prazo, 10), origem: "BIBLIOTECA", chave: `parecer:${id}`, criado_por: u }) });
+          setor_id: "direcao", titulo: `Conflito encaminhado ${corpo.nivel === "fundador" ? "ao fundador" : "à CEO"}: ${r.titulo}`.slice(0, 220) + ` (${r.codigo})`, prazo: txt(corpo.prazo, 10), origem: "BIBLIOTECA", chave: `parecer:${id}`, criado_por: u }) });
         return { parecer_id: id };
       }
       case "fonte": {

@@ -6,6 +6,7 @@ import { parseMoneyInput } from "../../domain/controls.js";
 import { formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
 import { custoAquisicao, precoSugerido } from "../../domain/preco.js";
 import { clear, errorNotice, field, h, method, panel, stamp, stat, table } from "../dom.js";
+import { nomeCodigo } from "../nome.js";
 
 const brl = (v) => (v === null || v === undefined || v === "" ? "—" : formatBRL(String(Number(v).toFixed(2))));
 const SIT = { ativo: ["Ativo", "ok"], inativo: ["Inativo", "neutral"], revisar: ["Conferir", "warn"], excluido: ["Excluído", "risk"] };
@@ -106,8 +107,8 @@ export async function telaProdutos(root) {
       d.produtos.length
         ? h("ul", { class: "produtos-grade list-plain" }, d.produtos.map((p) => h("li", null, h("a", { class: "produto-cartao", href: `#/produtos/${p.id}` },
           foto(p.foto, p.nome),
-          h("span", { class: "produto-codigo" }, p.codigo),
           h("strong", { class: "produto-nome" }, p.nome),
+          h("small", { class: "codigo-ref" }, p.codigo),
           h("span", { class: "field-hint" }, [p.marca, p.modelo].filter(Boolean).join(" · ") || " "),
           h("span", { class: "produto-precos" }, `Compra ${brl(p.custo_ultimo)}`, h("br"), p.preco_venda ? `Venda ${brl(p.preco_venda)}` : "Venda: não definido"),
           h("span", { class: "row" }, p.situacao !== "ativo" ? stamp(...SIT[p.situacao]) : null, p.duplicados_a_revisar ? stamp(`${p.duplicados_a_revisar} duplicado(s) a revisar`, "warn") : null)))))
@@ -259,7 +260,7 @@ export async function telaProduto(root, id) {
     clear(root).append(...[
       h("p", null, h("a", { href: "#/produtos" }, "‹ Catálogo")),
       msg ? h("p", { class: "notice notice-ok", role: "status" }, msg) : null,
-      panel({ title: `${p.codigo} · ${p.nome}`, subtitle: [p.marca, p.modelo, p.unidade].filter(Boolean).join(" · "), actions: stamp(...SIT[p.situacao]) },
+      panel({ title: p.nome, subtitle: [p.codigo, p.marca, p.modelo, p.unidade].filter(Boolean).join(" · "), actions: stamp(...SIT[p.situacao]) },
         h("div", { class: "produto-topo" }, foto(p.foto, p.nome, "produto-foto produto-foto-grande"),
           h("div", { class: "stack-s produto-dados" },
             d.pode.editar ? h("div", { class: "form-grid" }, field(nomeEd.id, "Nome interno", nomeEd), field(marcaEd.id, "Marca", marcaEd), field(modeloEd.id, "Modelo", modeloEd),
@@ -306,7 +307,7 @@ export async function telaRevisaoProdutos(root) {
       panel({ title: `Possíveis duplicados (${porProduto.size} produto(s))`, subtitle: "Os dois cadastros ficam até você decidir. Abra o item do Zoho para comparar." },
         porProduto.size ? h("ul", { class: "list-plain stack-s" }, [...porProduto.values()].map((g) => h("li", { class: "panel panel-tight produto-fonte" },
           foto(g.foto, g.produto.nome, "produto-foto produto-foto-mini"),
-          h("div", { class: "stack-s" }, h("a", { href: `#/produtos/${g.produto.id}` }, h("strong", null, `${g.produto.codigo} · ${g.produto.nome}`)),
+          h("div", { class: "stack-s" }, h("strong", null, nomeCodigo(g.produto.nome, g.produto.codigo, `#/produtos/${g.produto.id}`)),
             h("ul", { class: "list-plain stack-s" }, g.vinculos.map((v) => {
               const acoes = h("span", { class: "row" });
               for (const [sit, pref, rot] of [["confirmado", "novo", "Mesmo: fica o novo"], ["confirmado", "ambos", "Mesmo: manter os dois"], ["descartado", null, "Não é o mesmo"]]) {
@@ -318,7 +319,7 @@ export async function telaRevisaoProdutos(root) {
             })))))) : h("p", { class: "notice notice-ok" }, "Nada a revisar."),
         saida),
       panel({ title: `Agrupamentos a conferir pela foto (${d.agrupamentos.length})`, subtitle: "Anúncios diferentes juntados no mesmo código por modelo/aparência. Abra e confira as fotos das variantes; depois marque como Ativo." },
-        d.agrupamentos.length ? h("ul", { class: "produtos-grade list-plain" }, d.agrupamentos.map((p) => h("li", null, h("a", { class: "produto-cartao", href: `#/produtos/${p.id}` }, foto(p.foto, p.nome), h("span", { class: "produto-codigo" }, p.codigo), h("strong", { class: "produto-nome" }, p.nome)))))
+        d.agrupamentos.length ? h("ul", { class: "produtos-grade list-plain" }, d.agrupamentos.map((p) => h("li", null, h("a", { class: "produto-cartao", href: `#/produtos/${p.id}` }, foto(p.foto, p.nome), h("strong", { class: "produto-nome" }, p.nome), h("small", { class: "codigo-ref" }, p.codigo)))))
           : h("p", { class: "notice notice-ok" }, "Nada a conferir.")),
     ].filter(Boolean));
   }
@@ -359,7 +360,7 @@ export async function telaPendentesProdutos(root) {
           if (busca.value.trim().length < 2) { clear(opcoes); return; }
           const d = await api.produtos({ busca: busca.value });
           clear(opcoes).append(d.produtos.length ? h("ul", { class: "list-plain stack-s" }, d.produtos.slice(0, 8).map((p) => {
-            const b = h("button", { class: "btn btn-ghost btn-mini", type: "button" }, `Ligar a ${p.codigo} · ${p.nome}`);
+            const b = h("button", { class: "btn btn-ghost btn-mini", type: "button" }, `Ligar a ${p.nome} (${p.codigo})`);
             b.addEventListener("click", () => feito({ acao: "ligar", produto_id: p.id }, `${it.nome}: ligado a ${p.codigo}.`));
             return h("li", null, b);
           })) : h("p", { class: "field-hint" }, "Nenhum produto com esse nome."));
@@ -381,7 +382,7 @@ export async function telaPendentesProdutos(root) {
         `${it.ocorrencias} vez(es) em ${it.orcamentos.length} orçamento(s): ${it.orcamentos.join(", ")}`,
         it.ultimo_preco_venda !== null ? ` · último preço cobrado ${brl(it.ultimo_preco_venda)}${it.unidade ? `/${it.unidade}` : ""}` : "",
         it.primeiro_em ? ` · desde ${formatDate(it.primeiro_em)}` : ""),
-      it.situacao === "cadastrado" && it.produto ? h("p", null, "Produto: ", h("a", { href: `#/produtos/${it.produto.id}` }, `${it.produto.codigo} · ${it.produto.nome}`)) : null,
+      it.situacao === "cadastrado" && it.produto ? h("p", null, "Produto: ", nomeCodigo(it.produto.nome, it.produto.codigo, `#/produtos/${it.produto.id}`)) : null,
       it.situacao === "dispensado" ? h("p", { class: "field-hint" }, `Dispensado: ${it.motivo_dispensa ?? "—"}`) : null,
       ...acoes, saida);
   }

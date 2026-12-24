@@ -238,6 +238,7 @@ export function montarParceiro(e, hoje) {
   };
   if (telefone) dados.telefone = telefone;
   if (email) dados.email = email;
+  for (const [campo, v] of [["endereco", e.logradouro], ["bairro", e.bairro], ["cidade", cidade], ["uf", e.uf], ["cep", e.cep]]) if (String(v ?? "").trim()) dados[campo] = (["endereco", "bairro"].includes(campo) ? capitalizar(v) : String(v)).trim().slice(0, 300);
   return { erros: [], registro: { setor: "vendas", tipo: "parceiro", titulo: `${nome}${cidade ? ` · ${cidade}` : ""} (prospecção)`.slice(0, 200), estado: "prospectado", responsavel: "gestor_parceiros", dados } };
 }
 

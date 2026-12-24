@@ -6,6 +6,7 @@ import { api } from "../../data/api.js";
 import { parseMoneyInput } from "../../domain/controls.js";
 import { formatBRL, formatDate, formatPct } from "../../domain/format.js";
 import { clear, errorNotice, field, h, panel, stamp, stat, table } from "../dom.js";
+import { nomeCodigo } from "../nome.js";
 
 // A empresa usa dados reais: o selo TESTE so existe para os robos de teste (nao aparece na tela do dia a dia).
 const testTag = () => null;
@@ -65,8 +66,7 @@ function valor(id, rotulo, problemas, obrigatorio = true) {
 export async function telaProjetos(root) {
   const { projetos } = await api.projetos();
   const linhas = projetos.map((p) => [
-    h("a", { href: `#/projetos/${p.id}` }, p.codigo),
-    p.nome,
+    nomeCodigo(p.nome, p.codigo, `#/projetos/${p.id}`),
     formatBRL(p.resumo.valor_contrato),
     formatBRL(p.resumo.recebido_efetivo),
     formatBRL(p.resumo.compromissos),
@@ -106,7 +106,7 @@ export async function telaProjeto(root, id) {
   function desenharCaixa(av, destaque) {
     const r = av.resumo;
     clear(caixa).append(
-      panel({ title: `${dados.projeto.codigo} · ${dados.projeto.nome}`, subtitle: dados.projeto.cliente || "Cliente não informado", actions: h("div", { class: "row" }, dados.projeto.status && dados.projeto.status !== "ativo" ? stamp(dados.projeto.status === "concluido" ? "Encerrado" : "Cancelado", "neutral") : null, situacao(av.situacao), testTag(), ...botoesSituacao()) },
+      panel({ title: dados.projeto.nome, subtitle: `${dados.projeto.codigo} · ${dados.projeto.cliente || "Cliente não informado"}`, actions: h("div", { class: "row" }, dados.projeto.status && dados.projeto.status !== "ativo" ? stamp(dados.projeto.status === "concluido" ? "Encerrado" : "Cancelado", "neutral") : null, situacao(av.situacao), testTag(), ...botoesSituacao()) },
         h("div", { class: "form-grid" },
           stat("Valor do Contrato", formatBRL(r.valor_contrato)),
           stat("Recebido efetivo", formatBRL(r.recebido_efetivo)),

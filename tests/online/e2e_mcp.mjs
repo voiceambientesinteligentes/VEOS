@@ -63,6 +63,11 @@ try {
   assert.ok(JSON.parse(ficha.content[0].text).clientes.some((x) => x.id === cliente.id)); ok("veos_clientes acha o cliente criado");
   const conta = (await rpc("tools/call", { name: "veos_criar_conta_a_pagar", arguments: { descricao: "TESTE", fornecedor: "TESTE", categoria: "frete", vencimento: "2027-01-10", valor: "10.00" } })).result;
   assert.equal(conta.isError, true); assert.match(conta.content[0].text, /perfil/); ok("permissoes valem na criacao: vendas nao lanca conta a pagar");
+  // escritorio parceiro com e-mail, telefone e endereco, achado depois pelo nome e pela rua (DEM-00007)
+  const esc = (await rpc("tools/call", { name: "veos_criar_registro", arguments: { setor: "vendas", tipo: "parceiro", titulo: `Studio TESTE ${sufixo}`, dados: { tipo_parceiro: "arquiteto", escritorio: `Studio TESTE ${sufixo}`, contato: "Ana TESTE", telefone: "(47) 90000-0000", email: `studio-${sufixo}@veos-teste.invalid`, endereco: `Rua TESTE ${sufixo}, 100`, bairro: "Centro", cidade: "Itajaí", uf: "SC", cep: "88300-000", nivel: "B", ultimo_contato: "2026-12-24" } } })).result;
+  assert.ok(!esc.isError, esc.content[0].text);
+  const achado = JSON.parse((await rpc("tools/call", { name: "veos_registros", arguments: { setor: "vendas", tipo: "parceiro", busca: `rua teste ${sufixo}` } })).result.content[0].text).registros[0];
+  assert.equal(achado?.dados?.escritorio, `Studio TESTE ${sufixo}`); assert.equal(achado.dados.cep, "88300-000"); assert.equal(achado.dados.uf, "SC"); ok("escritorio parceiro cadastrado com e-mail, telefone e endereco, e achado pela rua");
   const vazio = (await rpc("tools/call", { name: "veos_criar_cliente", arguments: { nome: "Sem contato" } })).result;
   assert.equal(vazio.isError, true); ok("regras de validacao valem no MCP (cliente sem telefone nem e-mail recusado)");
 

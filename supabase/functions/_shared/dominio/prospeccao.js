@@ -55,8 +55,11 @@ export function mensagemPara(publico, vars = {}) {
   return publico.mensagem.replace(/\{\{(\w+)\}\}/g, (_, k) => (vars[k] && String(vars[k]).trim()) || `[${k.replace(/_/g, " ")}]`);
 }
 
+/** Endereco do parceiro numa linha so (para a lista, a visita e o mapa); vazio se nao foi informado. */
+export const enderecoCompleto = (d) => [d?.endereco, d?.bairro, [d?.cidade, d?.uf].filter(Boolean).join("/"), d?.cep].map((x) => String(x ?? "").trim()).filter(Boolean).join(", ");
+
 /** Registro "parceiro" (prospectado) do setor Comercial. */
-export function registroParceiro(publico, { escritorio, contato, telefone, email, nivel = "B" }, hoje = new Date().toISOString().slice(0, 10)) {
+export function registroParceiro(publico, { escritorio, contato, telefone, email, endereco, cidade, nivel = "B" }, hoje = new Date().toISOString().slice(0, 10)) {
   const erros = [];
   if (!String(escritorio ?? "").trim()) erros.push("Informe o escritório/empresa.");
   if (!String(contato ?? "").trim()) erros.push("Informe a pessoa de contato (ou 'a descobrir').");
@@ -65,6 +68,8 @@ export function registroParceiro(publico, { escritorio, contato, telefone, email
   const dados = { tipo_parceiro: publico.tipo_parceiro, escritorio: escritorio.trim(), contato: contato.trim(), nivel, ultimo_contato: hoje };
   if (String(telefone ?? "").trim()) dados.telefone = telefone.trim();
   if (String(email ?? "").trim()) dados.email = email.trim();
+  if (String(endereco ?? "").trim()) dados.endereco = endereco.trim();
+  if (String(cidade ?? "").trim()) dados.cidade = cidade.trim();
   return { erros: [], registro: { setor: "vendas", tipo: "parceiro", titulo: `${escritorio.trim()} (${publico.nome})`.slice(0, 200), estado: "prospectado", dados } };
 }
 

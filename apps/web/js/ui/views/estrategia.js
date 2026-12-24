@@ -8,6 +8,7 @@ import { curvaItens, gatilhoEstoque, momentoDolar } from "../../domain/estoque_s
 import { numeroBR, parametros } from "../../domain/formulario_cfo.js";
 import { formatBRL, formatDateTime } from "../../domain/format.js";
 import { clear, errorNotice, field, h, method, panel, stamp, stat, table } from "../dom.js";
+import { nomeCodigo } from "../nome.js";
 
 const brl = (v) => (v === null || v === undefined || Number.isNaN(v) ? "—" : formatBRL(String(Number(v).toFixed(2))));
 const pct = (v) => (v === null || v === undefined ? "—" : `${String(Math.round(v * 10) / 10).replace(".", ",")}%`);
@@ -47,8 +48,8 @@ function cartaoItem(i, pode, recarregar) {
   if (["feito", "cancelado"].includes(i.estado) && pode.aprovar) botoes.push(acao("Reabrir", "aprovado"));
   const s = SETOR[i.area];
   return h("li", { class: `panel panel-tight stack-s plano-item plano-${i.estado}`, id: `item-${i.codigo}` },
-    h("div", { class: "row" }, stamp(i.codigo, "neutral"), stamp(TIPO[i.tipo] ?? i.tipo, i.tipo === "meta" ? "live" : "neutral"), stamp(s ? `${s.sigla} · ${s.diretor.nome}` : i.area, "neutral"), stamp(...ESTADO[i.estado])),
-    h("strong", null, i.titulo),
+    h("div", { class: "row" }, stamp(TIPO[i.tipo] ?? i.tipo, i.tipo === "meta" ? "live" : "neutral"), stamp(s ? `${s.sigla} · ${s.diretor.nome}` : i.area, "neutral"), stamp(...ESTADO[i.estado])),
+    h("strong", null, nomeCodigo(i.titulo, i.codigo)),
     h("div", { class: "zoho-texto" }, i.descricao),
     h("dl", { class: "plano-dados" },
       i.responsavel ? [h("dt", null, "Quem faz"), h("dd", null, i.responsavel)] : null,

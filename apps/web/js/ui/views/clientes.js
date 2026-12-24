@@ -12,6 +12,7 @@ import { formularioAtividade } from "./funil.js";
 import { diaSP, horaSP, rotuloEtapa, rotuloTipoAtividade, SITUACAO_ATIVIDADE, situacaoAtividade } from "../../domain/funil.js";
 import { painelInstalacoes } from "./instalacoes.js";
 import { clear, errorNotice, field, h, panel, stamp, stat, table } from "../dom.js";
+import { nomeCodigo } from "../nome.js";
 
 const brl = (v) => formatBRL(String(Number(v ?? 0).toFixed(2)));
 const opcoes = (lista, atual, vazio = "—") => [h("option", { value: "" }, vazio), ...lista.map(([v, t]) => h("option", { value: v, selected: v === atual }, t))];
@@ -81,8 +82,8 @@ export async function telaClientes(root) {
     try {
       const { clientes } = await api.clientes(busca.value.trim());
       clear(lista).append(clientes.length
-        ? table({ caption: `${clientes.length} cliente(s)`, head: ["Código", "Cliente", "Cidade", "Contato", "Origem", "Cadastro"],
-          rows: clientes.map((x) => [h("a", { href: `#/clientes/${x.id}` }, x.codigo), h("a", { href: `#/clientes/${x.id}` }, x.nome), [x.cidade, x.uf].filter(Boolean).join("/") || "—",
+        ? table({ caption: `${clientes.length} cliente(s)`, head: ["Cliente", "Cidade", "Contato", "Origem", "Cadastro"],
+          rows: clientes.map((x) => [nomeCodigo(x.nome, x.codigo, `#/clientes/${x.id}`), [x.cidade, x.uf].filter(Boolean).join("/") || "—",
             x.telefone ? formatarTelefone(x.telefone) : x.email ?? "—", rotulo(ORIGENS, x.origem), formatDate(x.criado_em)]) })
         : h("div", { class: "stack-s" }, h("p", { class: "result-empty" }, busca.value.trim() ? "Nenhum cliente encontrado." : "Nenhum cliente cadastrado ainda. Comece pelo primeiro:"),
           h("p", { class: "field-hint" }, "Todo contato que virar conversa de projeto vira cliente aqui. Orçamentos antigos do Zoho podem ser retomados em Orçamentos → Retomar do Zoho (o cliente é criado junto).")));
@@ -117,7 +118,7 @@ export async function telaCliente(root, id) {
   const tel = telefoneWhatsApp(c.telefone);
   const area = h("div", { class: "stack" });
   const editar = h("button", { class: "btn btn-ghost", type: "button" }, "Editar dados");
-  editar.addEventListener("click", () => clear(area).append(panel({ title: `Editar ${c.codigo}` }, formularioCliente(c, () => location.reload()))));
+  editar.addEventListener("click", () => clear(area).append(panel({ title: `Editar ${c.nome}` }, formularioCliente(c, () => location.reload()))));
   const oport = h("button", { class: "btn btn-ghost", type: "button" }, "+ Oportunidade no funil");
   oport.addEventListener("click", () => {
     const tipo = vendas.registros.find((r) => r.tipo === "oportunidade");
@@ -159,7 +160,7 @@ export async function telaCliente(root, id) {
           x.estado === "recebida" ? stamp(`recebida em ${formatDate(x.recebido_em)}`, "ok") : x.vencimento < diaSP(new Date().toISOString()) ? stamp("atrasada", "risk") : stamp("a receber", "warn")]) })
       : h("p", { class: "result-empty" }, "Nenhuma parcela: as contas a receber nascem quando um pedido deste cliente é criado.")) : null,
     d.contratos ? panel({ title: "Contratos de suporte", actions: h("a", { class: "btn btn-ghost", href: "#/contratos?novo=1" }, "+ Contrato") }, d.contratos.length
-      ? table({ head: ["Contrato", "Cobre", "Valor mensal", "Situação"], align: ["", "", "r", ""], rows: d.contratos.map((x) => [h("a", { href: `#/contratos/${x.id}` }, x.codigo), x.descricao, brl(x.valor_mensal), x.estado]) })
+      ? table({ head: ["Contrato", "Valor mensal", "Situação"], align: ["", "r", ""], rows: d.contratos.map((x) => [nomeCodigo(x.descricao, x.codigo, `#/contratos/${x.id}`), brl(x.valor_mensal), x.estado]) })
       : h("p", { class: "result-empty" }, "Nenhum contrato de suporte com este cliente.")) : null,
     d.posvenda?.length ? panel({ title: "Pós-venda", subtitle: "Chamados, garantias, visitas e pesquisas registrados com o código deste cliente." },
       table({ head: ["Registro", "Tipo", "Estado", "Atualizado"], rows: d.posvenda.map((r) => [h("a", { href: `#/setor/posvenda/registros?registro=${encodeURIComponent(r.id)}` }, r.titulo), r.tipo.replace(/_/g, " "), r.estado, formatDate(r.atualizado_em)]) })) : null,

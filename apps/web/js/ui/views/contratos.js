@@ -4,6 +4,7 @@ import { api } from "../../data/api.js";
 import { ESTADOS_CONTRATO, indicadoresRecorrencia, normalizarContrato, previsaoMensal, rotuloMes } from "../../domain/contratos.js";
 import { formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
 import { clear, errorNotice, field, h, panel, stamp, stat, table } from "../dom.js";
+import { nomeCodigo } from "../nome.js";
 
 const brl = (v) => formatBRL(String(Number(v ?? 0).toFixed(2)));
 const hojeISO = () => new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
@@ -79,8 +80,8 @@ export async function telaContratos(root) {
         ? h("div", { class: "cfo-stats" }, stat("Receita mensal recorrente", brl(ind.mrr), `${ind.contratos_ativos} contrato(s) ativo(s)`), stat("Por ano", brl(ind.arr), "receita mensal × 12"),
           stat("Cobranças atrasadas", String(ind.atrasadas), ind.atrasadas ? brl(ind.valor_atrasado) : "nenhuma"), stat("Próximo recebimento", ind.proxima ? formatDate(ind.proxima.vencimento) : "—", ind.proxima ? brl(ind.proxima.valor) : "sem cobrança aberta"))
         : h("div", { class: "cfo-stats" }, stat("Receita mensal recorrente", "sem dados", "nenhum contrato cadastrado")),
-      d.contratos.length ? table({ head: ["Código", "Cliente", "Cobre", "Valor mensal", "Vence dia", "Próxima cobrança", "Situação"], align: ["", "", "", "r", "", "", ""],
-        rows: d.contratos.map((c) => { const p = proxima(c); return [h("a", { href: `#/contratos/${c.id}` }, c.codigo), c.cliente_nome, c.descricao, brl(c.valor_mensal), String(c.dia_vencimento), p ? `${formatDate(p.vencimento)} · ${brl(p.valor)}` : "—", selo(c.estado)]; }) })
+      d.contratos.length ? table({ head: ["Cliente", "Cobre", "Valor mensal", "Vence dia", "Próxima cobrança", "Situação"], align: ["", "", "r", "", "", ""],
+        rows: d.contratos.map((c) => { const p = proxima(c); return [nomeCodigo(c.cliente_nome, c.codigo, `#/contratos/${c.id}`), c.descricao, brl(c.valor_mensal), String(c.dia_vencimento), p ? `${formatDate(p.vencimento)} · ${brl(p.valor)}` : "—", selo(c.estado)]; }) })
         : h("p", { class: "result-empty" }, "Nenhum contrato de suporte cadastrado ainda. A empresa começa zerada: use + Novo contrato para começar a prever a receita recorrente.")),
     novo,
     ...(d.contratos.length ? [painelReceitaRecorrente(d, { hoje })] : []));
