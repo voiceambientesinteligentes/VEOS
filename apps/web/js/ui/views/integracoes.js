@@ -6,6 +6,8 @@ import { codigoDaPonte, PASSOS_PONTE, urlDaPonteValida } from "../../domain/pont
 import { chaveBrevoValida, ehChaveSmtpBrevo, LINKS_BREVO, PASSOS_BREVO, ROTULO_EVENTO } from "../../domain/brevo.js";
 import { clear, errorNotice, h, method, panel, stamp, table } from "../dom.js";
 
+// validade do link do MCP: "sem validade" (data no ano 2100+) ou a data COM o ano (o formato curto escondia o ano)
+const validadeDoLink = (iso) => (new Date(iso).getFullYear() >= 2100 ? "sem validade (vale até você revogar)" : `vale até ${new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}`);
 const RETORNO = {
   ok: ["Zoho conectado. O VEOS já pode ler orçamentos, faturas, negócios e projetos.", "ok"],
   recusado: ["Você não autorizou no Zoho. Nada foi conectado.", "warn"],
@@ -82,7 +84,7 @@ function painelMcpRemoto(eu) {
           try { await api.mcpRemotoRevogar(l.id); clear(saida); await desenhar(); } catch (e) { clear(saida); saida.append(errorNotice(e.message)); }
         });
         return h("li", { class: "row" }, stamp(l.escopo === "consulta" ? "Só consulta" : "Consulta e cadastro", l.escopo === "consulta" ? "neutral" : "live"),
-          h("span", null, `${l.rotulo || "sem nome"} · vale até ${formatDateTime(l.expira_em)} · ${l.usos} chamada(s)${l.ultimo_uso ? ` · último uso ${formatDateTime(l.ultimo_uso)}` : " · ainda não usado"}`), rev);
+          h("span", null, `${l.rotulo || "sem nome"} · ${validadeDoLink(l.expira_em)} · ${l.usos} chamada(s)${l.ultimo_uso ? ` · último uso ${formatDateTime(l.ultimo_uso)}` : " · ainda não usado"}`), rev);
       }))
       : h("p", { class: "field-hint" }, direcao ? "Nenhum link ativo. Crie um abaixo." : "Só a direção cria o link do MCP.");
     const uso = est.chamadas.length
@@ -375,7 +377,7 @@ function painelEntrevista(eu) {
         l ? stamp("Link ativo", "ok") : stamp("Sem link ativo", "neutral"),
         stamp(`${p.respondidas} de ${p.total} perguntas (${p.porcentagem}%)`, p.respondidas ? "live" : "neutral"),
         p.nao_sei ? stamp(`${p.nao_sei} "não sei"`, "warn") : null),
-      l ? h("p", { class: "field-hint" }, `Vale até ${formatDateTime(l.expira_em)} · ${l.usos} chamada(s)${l.ultimo_uso ? ` · último uso ${formatDateTime(l.ultimo_uso)}` : " · ainda não usado"}.`) : h("p", null, direcao ? "Crie o link, conecte no ChatGPT e comece. Você pode parar e continuar depois: as respostas ficam salvas. Se o ChatGPT perder o fio, responda direto no VEOS em Sistema → Entrevista da empresa (#/entrevista)." : "Só a direção cria o link da entrevista."),
+      l ? h("p", { class: "field-hint" }, `${validadeDoLink(l.expira_em)} · ${l.usos} chamada(s)${l.ultimo_uso ? ` · último uso ${formatDateTime(l.ultimo_uso)}` : " · ainda não usado"}.`) : h("p", null, direcao ? "Crie o link, conecte no ChatGPT e comece. Você pode parar e continuar depois: as respostas ficam salvas. Se o ChatGPT perder o fio, responda direto no VEOS em Sistema → Entrevista da empresa (#/entrevista)." : "Só a direção cria o link da entrevista."),
       h("div", { class: "row" }, criar, revogar, md, js),
       method("Segurança", "O link só permite ao ChatGPT ler as perguntas e gravar as respostas da entrevista; ele não enxerga nenhum outro dado do VEOS. Só o código do link fica guardado (não dá para recuperá-lo), vale 21 dias e você revoga quando quiser. Não responda senhas, chaves nem número de cartão: o servidor recusa respostas que parecem conter isso.",
         "Lembre-se de que o que você escreve no ChatGPT também fica com a OpenAI. Responda só o que a empresa aceita compartilhar."));
