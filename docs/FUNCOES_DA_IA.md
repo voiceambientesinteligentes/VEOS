@@ -1,0 +1,39 @@
+# O que a IA do VEOS e o muse já sabem fazer (23/12/2026)
+
+Fonte: `apps/web/js/domain/mcp.js` (as mesmas funções valem para a IA do painel, o muse e o Claude Code). Tudo passa pela API do VEOS, com as permissões do Fernando. Pedir/fazer algo que não está aqui = `veos_pedir_funcao_nova`.
+
+## Conta Alexa e e-mails
+- Gerar o e-mail do cliente para a conta Amazon/Alexa (nome@dominio) e o link do cadastro (`veos_email_conta_alexa`). A pessoa só resolve o captcha e o código do SMS.
+- Roteiro de implantação da Alexa de uma casa: dispositivos, nomes e rotinas padrão (`veos_roteiro_alexa`).
+- Preparar e-mail 1:1 com o visual da VOICE, produtos com foto e prospecção (`veos_preparar_email`); enviar pela Brevo ou pelo Gmail, só com o OK do Fernando (`veos_enviar_email`); ver a caixa de saída (`veos_caixa_de_saida`).
+- Ler a caixa de entrada e as conversas do Gmail da VOICE (`veos_emails_recebidos`, `veos_ler_conversa_email`); rascunho de WhatsApp (`veos_rascunho_mensagem`).
+
+## Vendas e funil
+- Funil, leads, negócios e atividades com lembrete (`veos_funil`, `veos_criar_lead`, `veos_criar_negocio`, `veos_criar_atividade`, `veos_atualizar_atividade`).
+- Clientes e rascunho de orçamento (`veos_clientes`, `veos_criar_cliente`, `veos_criar_orcamento_rascunho`); pedidos e itens (`veos_pedidos`, `veos_pedido`).
+- Achar empresas e escritórios de arquitetura com contato público (`veos_encontrar_contatos`); pesquisar na web e ler páginas (`veos_pesquisar_web`, `veos_ler_pagina`).
+- Buscar produtos do catálogo, com código e foto (`veos_buscar_produtos`).
+
+## Agenda e tarefas
+- Ver a agenda do Google e criar compromisso (`veos_agenda`, `veos_criar_evento`); convite a terceiros só com OK.
+- Criar e concluir tarefas do Radar (`veos_criar_tarefa`, `veos_concluir_tarefa`); alertas e tarefas abertas (`veos_radar`); resumo do dia (`veos_resumo_do_dia`).
+- Demandas internas: solicitação, tarefa, projeto, decisão, incidente (`veos_demandas`, `veos_criar_demanda`).
+
+## Operação, compras e finanças
+- Faltas de estoque e compras em andamento (`veos_faltas_e_compras`); fornecedores (`veos_fornecedores`, `veos_criar_fornecedor`).
+- Conta a pagar (cadastrar; pagar é do Fernando) (`veos_criar_conta_a_pagar`); contrato de suporte (`veos_criar_contrato_suporte`).
+- Previsão de caixa e painel executivo (`veos_previsao_caixa`, `veos_painel`); leitura livre de telas de dados (`veos_ler`).
+
+## Cadastros de qualquer setor
+- Ver o que se pode cadastrar e criar/atualizar registros (lead, parceiro, obra, compra, chamado, colaborador, treinamento, reunião, risco...) (`veos_tipos_de_registro`, `veos_registros`, `veos_criar_registro`, `veos_atualizar_registro`).
+- Cadastros internos (colaborador, treinamento, equipamento...) (`veos_cadastros_tipos`, `veos_cadastros`, `veos_criar_cadastro`).
+
+## Direção e conhecimento
+- Agir como diretor de um setor, com o manual de atuação (`veos_manual_diretor`); consultar precedentes antes de recomendar (`veos_consultar_precedentes`); Biblioteca (`veos_biblioteca_listar`, `veos_biblioteca_registro`); registrar ideia ou proposta (`veos_registrar_ideia_ou_proposta`).
+- Perguntas pendentes dos diretores (`veos_perguntas_pendentes`, `veos_responder_pergunta`); saúde do sistema (`veos_saude`).
+
+## Pedir o que não existe
+- `veos_pedir_funcao_nova`: abre a demanda e manda o e-mail; o Claude Code cria, testa e publica.
+
+## Sempre com o Fernando (a IA só registra como ideia/proposta)
+- Pagar, aceitar orçamento, gerar pedido, decidir política, meta, alçada ou imposto, enviar a terceiros sem OK, apagar dados.

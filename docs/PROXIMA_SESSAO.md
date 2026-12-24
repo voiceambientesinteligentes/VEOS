@@ -238,8 +238,13 @@ Tudo do backlog abaixo que não depende do Fernando está feito e testado (ver C
 
 
 
-## Pedir função nova (23/12/2026)
-- Quando a IA do painel ou o MCP (ChatGPT/Claude, link remoto) não consegue fazer algo, ela chama `veos_pedir_funcao_nova`: abre uma demanda "[FUNÇÃO NOVA] ..." em Tecnologia (triagem) e responde "Anotei, o Claude Code vai criar."
-- No início da sessão (e durante): `node scripts/mcp/vigia-pedidos.mjs` (sem IA, sem token) imprime uma linha por pedido novo; rode com o Monitor. Precisa do MCP configurado (`--configurar <código>`).
-- Para cada pedido: criar a função, testar, subir cache se mudou tela, catálogo, commit, push, deploy (api, mcp, ia-fila) e encerrar a demanda com a evidência. Autorizado pelo Fernando: pode fazer sem perguntar, EXCETO pagar, aceitar, política/imposto, enviar a terceiros e apagar dados.
+## Pedir função nova (23/12/2026) - FLUXO FINAL
+- A IA do painel e o muse (ChatGPT/Claude pelo link do MCP remoto) NUNCA dizem "não consigo": chamam `veos_pedir_funcao_nova` (pedido, o que faltou, ideia). Isso abre a demanda "[FUNÇÃO NOVA] ..." em Tecnologia e o VEOS manda e-mail (Brevo, remetente contato@, para o Gmail da VOICE) com assunto "VEOS-FUNCAO-NOVA DEM-xxxxx".
+- Rotina na nuvem `trig_01X6sV5NArmAaEeCeQ5rpgRf` (claude.ai/code/routines), de hora em hora: lê o e-mail, debate com subagente especialista do setor + revisor técnico, implementa, roda os testes, dá push na main e põe o rótulo VEOS-processado. Registra em `docs/PEDIDOS_FUNCAO_NOVA.md`. Está DESLIGADA até o VEOS ter uso; um agendamento local liga em 29/12/2026 8h03 (só vale com o VS Code aberto; senão ligar pelo link).
+- O GitHub publica sozinho: `publicar-site` (apps/**) e `publicar-funcoes` (supabase/functions/**, usa o segredo SUPABASE_ACCESS_TOKEN, já criado; token `github-publicar-funcoes-2` no Supabase, sem validade). Testado em 24/12/2026: sucesso.
+- Em sessão local: `node scripts/mcp/vigia-pedidos.mjs` (sem IA) lê as demandas pendentes; encerrar a demanda no VEOS (transição) com base em `docs/PEDIDOS_FUNCAO_NOVA.md`. MCP local configurado em ~/.veos (se "MCP sem acesso": gerar outro código em Minha conta).
+- Link do muse: Integrações, escopo completo, SEM validade (segredo só aparece uma vez; nunca gravar). Não serve a chave do Claude Code (é sessão pessoal que gira a cada uso).
+- Autorizado pelo Fernando: criar, testar, commit, push e publicar sem perguntar, EXCETO pagar, aceitar orçamento, gerar pedido, política/meta/alçada/imposto, enviar a terceiros e apagar dados.
 - Tirado do plano: botão Aprovar no Hoje, resumo diário das 8h, frases prontas no Hoje.
+- Pendente do Workspace: cancelar só na renovação (15/05/2027, sem taxa); backups do Takeout (contato@ e voice@) baixados em VOICE_backup_google_20261223 na pasta do usuário (fora do repo). Não cancelar o "Registro do domínio".
+- Lista das funções que a IA já tem: `docs/FUNCOES_DA_IA.md`.
