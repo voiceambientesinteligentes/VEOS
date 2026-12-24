@@ -79,6 +79,15 @@ function chamarApi(dono: Membro, linkId: string, ferramenta: string, marca: { re
   };
 }
 
+// so a FORMA do cabecalho Authorization (esquema, tamanho do que vem depois, se so tem caractere valido): nunca o valor
+function formaDoCabecalho(req: Request) {
+  const a = req.headers.get("authorization");
+  if (!a) return { auth_esquema: "(ausente)", auth_tamanho: 0, auth_charset_ok: false };
+  const [esquema, ...resto] = a.split(" ");
+  const valor = resto.join(" ");
+  return { auth_esquema: esquema.slice(0, 20), auth_tamanho: valor.length, auth_charset_ok: /^[A-Za-z0-9_-]+$/.test(valor) };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CABECALHOS });
   const partes = new URL(req.url).pathname.split("/").filter(Boolean); // functions/v1/mcp/<segredo>
@@ -86,7 +95,7 @@ Deno.serve(async (req) => {
   // o codigo vai no caminho (/mcp/<codigo>) ou, para clientes com cofre (Muse), no cabecalho Authorization: Bearer <codigo>
   const doCabecalho = (req.headers.get("authorization") ?? "").match(/^Bearer\s+([A-Za-z0-9_-]{32,80})\s*$/i)?.[1] ?? "";
   const segredo = (i >= 0 ? (partes[i + 1] ?? "") : "") || doCabecalho;
-  const falha = (motivo: string) => servico("/rest/v1/mcp_falhas", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ metodo: req.method, tamanho_segredo: segredo.length, charset_ok: /^[A-Za-z0-9_-]+$/.test(segredo), partes: partes.length, user_agent: (req.headers.get("user-agent") ?? "").slice(0, 120), motivo }) }).catch(() => {});
+  const falha = (motivo: string) => servico("/rest/v1/mcp_falhas", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ metodo: req.method, tamanho_segredo: segredo.length, charset_ok: /^[A-Za-z0-9_-]+$/.test(segredo), partes: partes.length, user_agent: (req.headers.get("user-agent") ?? "").slice(0, 120), motivo, ...formaDoCabecalho(req), cabecalhos: [...req.headers.keys()].filter((k) => !/^(x-forwarded|x-real|cf-|sb-|x-sb|x-deno|x-request|traceparent|forwarded|via|host|connection)/i.test(k)).join(",").slice(0, 300) }) }).catch(() => {});
   if (req.method !== "POST") { await falha("metodo"); return resp(405, { erro: "use POST (MCP Streamable HTTP)" }); }
   let link: Link | null;
   try {

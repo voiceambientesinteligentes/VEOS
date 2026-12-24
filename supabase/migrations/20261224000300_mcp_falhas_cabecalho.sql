@@ -1,0 +1,1 @@
+alter table public.mcp_falhas add column if not exists auth_esquema text, add column if not exists auth_tamanho int, add column if not exists auth_charset_ok boolean, add column if not exists cabecalhos text;
