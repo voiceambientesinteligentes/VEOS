@@ -70,7 +70,9 @@ const backup = randomBytes(5000);
 assert.equal((await enviar(tec, arqBase, "Backup", "casa.tar", backup, { trocar: randomBytes(5000) })).s, 409);
 const bk = certo(await enviar(tec, arqBase, "Backup", "casa.tar", backup), "backup").arquivo; ok("conteudo trocado no caminho e recusado; reenvio certo entra");
 const enviado = await enviar(tec, arqBase, "Evidência", "foto.png", Buffer.from("foto" + marca), { parar: true });
-assert.equal(enviado, 200); certo(await enviar(tec, arqBase, "Evidência", "foto.png", Buffer.from("foto" + marca)), "retomar"); ok("envio interrompido antes de confirmar e retomado sem duplicar");
+assert.equal(enviado, 200); assert.equal((await enviar(tec, arqBase, "Evidência", "foto.png", Buffer.from("foto" + marca))).retomado, true); ok("envio interrompido antes de confirmar e retomado sem duplicar nem enviar de novo");
+assert.equal(await enviar(tec, arqBase, "Evidência", "foto2.png", Buffer.from("foto2" + marca), { trocar: Buffer.from("outra coisa"), parar: true }), 200);
+assert.equal(certo(await enviar(tec, arqBase, "Evidência", "foto2.png", Buffer.from("foto2" + marca)), "retomar errado").arquivo.na_nuvem, true); ok("envio interrompido com conteudo errado e apagado e refeito");
 assert.equal((await tec("POST", `${arqBase}/confirmar`, { tipo: "Backup", nome: "casa.tar", tamanho: 1, sha256: sha(backup) })).s, 400); // tamanho errado nao pode apagar o backup guardado
 const link = certo(await tec("POST", `${arqBase}/${bk.id}/link`, {}), "link");
 assert.equal(sha(Buffer.from(await (await fetch(link.url)).arrayBuffer())), sha(backup)); ok("backup baixado e identico ao original, mesmo depois de uma confirmacao com tamanho errado");
@@ -133,7 +135,7 @@ const par = certo(await bancada()("POST", "parear", { codigo: cod.codigo, estaca
 assert.equal((await bancada()("POST", "parear", { codigo: cod.codigo, estacao: "OUTRA" })).s, 409); ok("codigo da bancada vale uma vez so");
 const b = bancada(par.token);
 const dos = certo(await b("GET", "dossie"), "dossie da bancada");
-assert.equal(dos.instalacao_id, i1.id); assert.equal(dos.revisao, 2); assert.equal(dos.arquivos.length, 4);
+assert.equal(dos.instalacao_id, i1.id); assert.equal(dos.revisao, 2); assert.equal(dos.arquivos.length, 5);
 const evid = Buffer.from("evidencia da bancada " + marca);
 certo(await enviar(b, "arquivos", "Evidência", "bancada.txt", evid), "arquivo da bancada");
 const fb = { ...dos.ficha, etapa: "Pronta para visita" }, k1 = randomUUID();

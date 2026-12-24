@@ -3,7 +3,9 @@ import { acalmar, revelar } from "../js/ui/calma.js";
 import { clear, errorNotice, h, panel, table } from "../js/ui/dom.js";
 import { rodar } from "./_kit.js";
 
-const caso = location.hash.slice(1) || "paineis", quadros = () => new Promise((r) => setTimeout(r, 60));
+const caso = location.hash.slice(1) || "paineis";
+// espera a tela ser desenhada de fato (o modo calmo age antes de cada quadro); tempo fixo falhava em maquina lenta
+const quadro = () => new Promise((r) => requestAnimationFrame(r)), quadros = async () => { await quadro(); await quadro(); await quadro(); };
 localStorage.removeItem("veos.calma.abertos");
 const P = (title, ...c) => panel({ title, subtitle: `Explicação longa do painel ${title}, que polui a leitura.` }, h("p", null, `conteúdo ${title}`), ...c);
 

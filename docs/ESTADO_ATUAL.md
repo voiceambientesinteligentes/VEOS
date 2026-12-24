@@ -19,7 +19,7 @@
 - **Modo calmo** (`ui/calma.js`, `domain/calma.js`, `css/calma.css`): em toda tela, só o primeiro painel nasce aberto, explicações ficam no "?", e o que a pessoa abre fica lembrado. Nada foi removido ("Abrir tudo"). Uma tela que quer um painel aberto usa `manterAberto(painel)`; tela com desenho próprio usa `calmo: false` na rota.
 - Hoje ficou só com a lista do dia e os números que pedem ação. No máximo 5 abas por área; o resto em "Mais".
 
-**Testes**: `tests/web/instalacao.test.mjs`, `calma.test.mjs`; `tests/telas/instalacoes`, `calma`; `tests/banco/instalacoes.sql`; `tests/online/e2e_instalacoes.mjs` (31, inclui as ferramentas por conversa); bancada `testar.py`. Três testes de banco antigos foram atualizados para a regra "aviso, não trava" de 23/12 e para a virada do mês (`compras`, `fluxo_vivo`, `caixa_real`).
+**Testes**: `tests/web/instalacao.test.mjs`, `calma.test.mjs`; `tests/telas/instalacoes`, `calma`; `tests/banco/instalacoes.sql`; `tests/online/e2e_instalacoes.mjs` (32, inclui as ferramentas por conversa); bancada `testar.py`. Três testes de banco antigos foram atualizados para a regra "aviso, não trava" de 23/12 e para a virada do mês (`compras`, `fluxo_vivo`, `caixa_real`).
 **NÃO testado**: Home Assistant, Zigbee, Echo ou satélite reais; conta Alexa real; restauração de backup real; envio real de e-mail; voz num celular real.
 
 ## 24/12/2026 — Playbooks e cadeias de uma frase no MCP e na IA do painel

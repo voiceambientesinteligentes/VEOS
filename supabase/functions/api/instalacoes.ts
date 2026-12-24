@@ -100,6 +100,8 @@ const cabecalhos = { apikey: SERVICE, Authorization: `Bearer ${SERVICE}`, "Conte
 async function storage(caminho: string, corpo: unknown): Promise<Obj> {
   const r = await fetch(`${URL_BASE}/storage/v1${caminho}`, { method: "POST", headers: cabecalhos, body: JSON.stringify(corpo) });
   const d = await r.json().catch(() => ({}));
+  // o Storage recusa assinar um caminho que ja tem objeto: quem chama decide (envio que caiu antes de confirmar)
+  if (d.statusCode === "409" || d.code === "KeyAlreadyExists") throw Object.assign(new HttpError(409, "o arquivo já está no armazenamento"), { jaChegou: true });
   if (!r.ok) { console.error("storage", r.status, JSON.stringify(d).slice(0, 200)); throw new HttpError(502, "falha no armazenamento de arquivos"); }
   return d;
 }
@@ -149,7 +151,14 @@ async function pedirEnvio(k: Obj, corpo: Obj, usuario: string) {
     await evento(k.id, "arquivo", `${a.tipo} anexado: ${a.nome}`, usuario);
     return { arquivo: x, reaproveitado: true };
   }
-  const s = await storage(`/object/upload/sign/instalacoes/${caminho}`, {});
+  const assinar = () => storage(`/object/upload/sign/instalacoes/${caminho}`, {});
+  const s: Obj = await assinar().catch(async (e) => {
+    if (!e.jaChegou) throw e;
+    // chegou numa tentativa que caiu antes de confirmar: confere e registra agora, sem enviar de novo
+    try { return { pronto: await confirmarEnvio(k, corpo, usuario) }; } catch (x) { if (!(x instanceof HttpError) || x.status !== 409) throw x; }
+    return await assinar(); // o que tinha chegado estava errado e foi apagado
+  });
+  if (s.pronto) return { ...s.pronto, retomado: true };
   return { url: `${URL_BASE}/storage/v1${s.url}` };
 }
 /** Passo 2: baixa de volta, confere o conteudo e so entao registra. Conteudo trocado e apagado do armazenamento (nunca o de um arquivo ja registrado). */
