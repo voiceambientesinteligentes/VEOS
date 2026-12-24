@@ -1,5 +1,12 @@
 # Estado atual — 23/12/2026 (as seções do topo são as mais recentes)
 
+## 24/12/2026 — Playbooks e cadeias de uma frase no MCP e na IA do painel
+
+- **Decisão técnica**: nada de agente ligado (gasta token toda rodada). Playbooks são dados; as cadeias são passos fixos sobre a mesma API (custo zero de IA no servidor). Quem pensa é o ChatGPT/Claude do Fernando e a IA grátis do painel.
+- Novas funções (ver `docs/FUNCOES_DA_IA.md`): `veos_playbook`, `veos_historico_contato`, `veos_tudo_sobre`, `veos_onboarding_cliente`, `veos_agendar_visita`, `veos_projeto_automacao`, `veos_fechamento`, `veos_contas_no_email`, `veos_remarcar_evento`, `veos_atualizar_cliente`. Código: `apps/web/js/domain/playbooks.js` e `fluxos.js`; mecanismo `composta` em `mcp.js` e `acoes_ia.ts`.
+- Testes: `tests/web/playbooks.test.mjs` (lógica pura e cadeias com API simulada). NÃO testado contra o banco real nem com Gmail/Agenda reais.
+- Pendente: ler os vídeos do Instagram da VOICE para alimentar os protocolos; modelos de e-mail com [colchetes] dependem de cases autorizados e do caderno técnico (perguntas em aberto nos playbooks).
+
 ## 23/12/2026 (noite) — Busca inteligente, intenções e backup do Workspace
 
 - **Busca (Ctrl K) inteligente**: aceita erro de escrita ("emial", "orcameto", "clinte", "alexsa"; troca de letras vizinhas conta 1 erro), plural, hífen e frase solta ("preciso fazer orçamento"); com a caixa vazia mostra **exemplos**; sugere a **ação** ("Fazer um orçamento") antes da tela e só o que o perfil acessa. Código: `domain/busca.js` (`buscarInteligente`), `domain/intencoes.js` (17 intenções), `ui/busca_global.js`.

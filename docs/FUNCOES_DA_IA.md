@@ -37,3 +37,14 @@ Fonte: `apps/web/js/domain/mcp.js` (as mesmas funções valem para a IA do paine
 
 ## Sempre com o Fernando (a IA só registra como ideia/proposta)
 - Pagar, aceitar orçamento, gerar pedido, decidir política, meta, alçada ou imposto, enviar a terceiros sem OK, apagar dados.
+
+## Playbooks e cadeias de uma frase (24/12/2026)
+Sem agente ligado e sem gastar IA no servidor: o **playbook** é dado (`apps/web/js/domain/playbooks.js`) e as **cadeias** (`fluxos.js`) são passos fixos sobre a mesma API. Quem raciocina e escreve é o ChatGPT/Claude (ou a IA grátis do painel).
+- **`veos_playbook`**: passo a passo de cada atendimento (prospecção de arquitetos com 6 modelos de e-mail, lead, visita técnica, orçamento da planta, cliente novo, protocolo Zigbee/Alexa, entrega e pós-venda, follow-up de orçamento, conta a pagar do e-mail, fechamento). O que a VOICE ainda não definiu fica em `perguntas_em_aberto`/`perguntas_ao_tecnico` e NÃO é inventado.
+- **`veos_historico_contato`**: "já falamos com esse escritório?" Cruza parceiros, e-mails enviados/rascunhos/descartados e o Gmail e devolve a situação (nunca contatado, aguardando, hora de ligar, follow-up, esgotou os toques, em conversa, pediu para sair) e o modelo de e-mail certo. Apoia-se na cadência `parceiro_prospeccao` (dias 0, 4, 10, 20, 45).
+- **`veos_tudo_sobre`**: pesquisa completa de um cliente/escritório (ficha única, funil, pós-venda, Alexa, caixa de saída, Gmail).
+- **`veos_onboarding_cliente`**: cliente (sem duplicar) + negócio + e-mail da Alexa + visita (agenda sem convidados, atividade com lembrete, tarefa de preparo) + pré-programação e implantação quando há ambientes. O que falta volta em `pendencias`.
+- **`veos_agendar_visita`**, **`veos_projeto_automacao`** (planta → nomes, rotinas, infraestrutura Zigbee/Wi-Fi, checklist da planta e perguntas ao técnico; `registrar=true` só após o OK), **`veos_fechamento`** (dia/semana), **`veos_contas_no_email`** (boletos no Gmail; confirmar lendo a conversa).
+- **`veos_remarcar_evento`** (remarca/cancela, sem convidar ninguém) e **`veos_atualizar_cliente`**.
+- Responder e-mail: ler a conversa e preparar com `veos_preparar_email(responder_a)`; enviar só com o OK. Mover etapa do negócio: `veos_atualizar_registro`.
+- Fora do escopo por decisão do Fernando (24/12): contas a receber, extrato/conciliação; cadastro de produto novo é pedido por texto à IA (a IA pergunta o que falta).

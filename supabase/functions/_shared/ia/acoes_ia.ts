@@ -19,19 +19,19 @@ const POR_NOME = new Map<string, any>(MCP.map((f: any) => [f.name, f]));
 // leitura da web: para todos os diretores, inclusive quando so pedem opiniao
 const LEITURA_SEMPRE = ["veos_pesquisar_web", "veos_ler_pagina"];
 // execucao: o basico de qualquer setor + o que e do setor
-const BASE = ["veos_tipos_de_registro", "veos_registros", "veos_criar_registro", "veos_atualizar_registro", "veos_criar_tarefa", "veos_concluir_tarefa", "veos_preparar_email", "veos_buscar_produtos", "veos_caixa_de_saida", "veos_registrar_ideia_ou_proposta", "veos_demandas", "veos_criar_demanda", "veos_pedir_funcao_nova"];
+const BASE = ["veos_playbook", "veos_tipos_de_registro", "veos_registros", "veos_criar_registro", "veos_atualizar_registro", "veos_criar_tarefa", "veos_concluir_tarefa", "veos_preparar_email", "veos_buscar_produtos", "veos_caixa_de_saida", "veos_registrar_ideia_ou_proposta", "veos_demandas", "veos_criar_demanda", "veos_pedir_funcao_nova"];
 const FUNIL = ["veos_funil", "veos_criar_lead", "veos_criar_negocio", "veos_criar_atividade", "veos_atualizar_atividade"];
 const CADASTROS = ["veos_cadastros_tipos", "veos_cadastros", "veos_criar_cadastro"];
 const POR_SETOR: Record<string, string[]> = {
-  direcao: ["veos_email_conta_alexa", "veos_roteiro_alexa", ...FUNIL, ...CADASTROS, "veos_encontrar_contatos", "veos_clientes", "veos_criar_cliente", "veos_criar_orcamento_rascunho", "veos_criar_conta_a_pagar", "veos_fornecedores", "veos_emails_recebidos", "veos_ler_conversa_email", "veos_agenda", "veos_criar_evento"],
-  vendas: [...FUNIL, "veos_encontrar_contatos", "veos_clientes", "veos_criar_cliente", "veos_criar_orcamento_rascunho", "veos_emails_recebidos", "veos_ler_conversa_email", "veos_agenda", "veos_criar_evento"],
-  marketing: ["veos_funil", "veos_criar_lead", "veos_encontrar_contatos", "veos_clientes"],
+  direcao: ["veos_historico_contato", "veos_tudo_sobre", "veos_onboarding_cliente", "veos_agendar_visita", "veos_projeto_automacao", "veos_fechamento", "veos_contas_no_email", "veos_remarcar_evento", "veos_atualizar_cliente", "veos_email_conta_alexa", "veos_roteiro_alexa", ...FUNIL, ...CADASTROS, "veos_encontrar_contatos", "veos_clientes", "veos_criar_cliente", "veos_criar_orcamento_rascunho", "veos_criar_conta_a_pagar", "veos_fornecedores", "veos_emails_recebidos", "veos_ler_conversa_email", "veos_agenda", "veos_criar_evento"],
+  vendas: ["veos_historico_contato", "veos_tudo_sobre", "veos_onboarding_cliente", "veos_agendar_visita", "veos_projeto_automacao", "veos_remarcar_evento", "veos_atualizar_cliente", ...FUNIL, "veos_encontrar_contatos", "veos_clientes", "veos_criar_cliente", "veos_criar_orcamento_rascunho", "veos_emails_recebidos", "veos_ler_conversa_email", "veos_agenda", "veos_criar_evento"],
+  marketing: ["veos_historico_contato", "veos_funil", "veos_criar_lead", "veos_encontrar_contatos", "veos_clientes"],
   financas: ["veos_clientes", "veos_criar_conta_a_pagar", "veos_fornecedores", "veos_criar_fornecedor"],
   operacoes: ["veos_encontrar_contatos", "veos_fornecedores", "veos_criar_fornecedor"],
-  tecnologia: ["veos_encontrar_contatos", "veos_email_conta_alexa", "veos_roteiro_alexa", "veos_emails_recebidos"],
-  posvenda: ["veos_email_conta_alexa", "veos_roteiro_alexa", "veos_funil", "veos_criar_atividade", "veos_clientes", "veos_criar_contrato_suporte", "veos_agenda", "veos_criar_evento"],
+  tecnologia: ["veos_tudo_sobre", "veos_projeto_automacao", "veos_encontrar_contatos", "veos_email_conta_alexa", "veos_roteiro_alexa", "veos_emails_recebidos"],
+  posvenda: ["veos_tudo_sobre", "veos_agendar_visita", "veos_email_conta_alexa", "veos_roteiro_alexa", "veos_funil", "veos_criar_atividade", "veos_clientes", "veos_criar_contrato_suporte", "veos_agenda", "veos_criar_evento"],
   pessoas: [...CADASTROS],
-  secretaria: ["veos_email_conta_alexa", "veos_roteiro_alexa", ...CADASTROS, "veos_criar_atividade", "veos_encontrar_contatos", "veos_clientes", "veos_fornecedores", "veos_emails_recebidos", "veos_ler_conversa_email", "veos_agenda", "veos_criar_evento"],
+  secretaria: ["veos_tudo_sobre", "veos_agendar_visita", "veos_fechamento", "veos_remarcar_evento", "veos_email_conta_alexa", "veos_roteiro_alexa", ...CADASTROS, "veos_criar_atividade", "veos_encontrar_contatos", "veos_clientes", "veos_fornecedores", "veos_emails_recebidos", "veos_ler_conversa_email", "veos_agenda", "veos_criar_evento"],
 };
 // nunca pela IA do VEOS (so a pessoa, na tela ou confirmando)
 const PROIBIDAS = /enviar|pagar|aceitar|responder_pergunta|perguntas_pendentes|manual_diretor|consultar_precedentes/;
@@ -76,7 +76,7 @@ function normalizarArgs(schema: any, args: Record<string, unknown>) {
 export const nomeNaIA = (n: string) => n.replace(/^veos_/, "");
 export const ehAcao = (nome: string) => POR_NOME.has(`veos_${nome}`);
 
-const ESCREVE = /^veos_(criar_|atualizar_|concluir_|preparar_|registrar_|enviar_|rascunho_|pedir_)/;
+const ESCREVE = /^veos_(criar_|atualizar_|concluir_|preparar_|registrar_|enviar_|rascunho_|pedir_|onboarding_|agendar_|remarcar_|projeto_)/;
 
 /** Ferramentas oferecidas ao diretor: execucao = todas as do setor; opiniao = so as de leitura (web, registros, caixa, agenda). */
 export function ferramentasDeAcao(setor: string, execucao: boolean): DefFerramenta[] {
@@ -99,7 +99,7 @@ function semContatoPessoal(v: any, prof = 0): any {
   return out;
 }
 function minimizar(nome: string, d: any) {
-  if (["veos_clientes", "veos_registros", "veos_criar_cliente", "veos_criar_registro", "veos_atualizar_registro", "veos_fornecedores", "veos_funil", "veos_criar_lead", "veos_criar_negocio", "veos_cadastros", "veos_criar_cadastro", "veos_demandas"].includes(nome)) return semContatoPessoal(d);
+  if (["veos_tudo_sobre", "veos_onboarding_cliente", "veos_atualizar_cliente", "veos_clientes", "veos_registros", "veos_criar_cliente", "veos_criar_registro", "veos_atualizar_registro", "veos_fornecedores", "veos_funil", "veos_criar_lead", "veos_criar_negocio", "veos_cadastros", "veos_criar_cadastro", "veos_demandas"].includes(nome)) return semContatoPessoal(d);
   if (nome === "veos_caixa_de_saida") {
     return { mensagens: (d?.mensagens ?? []).slice(0, 30).map((m: any) => ({ id: m.id, canal: m.canal, tipo: m.tipo, estado: m.estado, para: m.destinatario ? String(m.destinatario).replace(/^[^@]+@/, "…@") : null, assunto: m.assunto, trecho: String(m.corpo ?? "").slice(0, 200), criado_em: m.criado_em, enviada_em: m.enviada_em, respondida_em: m.respondida_em, resposta_trecho: m.resposta_trecho ? String(m.resposta_trecho).slice(0, 200) : null })) };
   }
@@ -153,6 +153,19 @@ export async function executarAcao(nome: string, args: Record<string, unknown>, 
   if (faltando.length) return { erro: `faltou: ${faltando.join(", ")}` };
   try {
     if (f.local) return encolher(f.local(a));
+    if (f.composta) {
+      // cadeia de passos fixos (sem IA): cada chamada interna usa a mesma API, o mesmo membro e a mesma idempotencia
+      const chamar = async (metodo: string, rota: string, corpo?: any) => {
+        const bruto = corpo === undefined ? undefined : JSON.stringify(corpo);
+        const chave = (await sha256(`${ctx.perguntaId}|${f.name}|${metodo}|${rota}|${bruto ?? ""}`)).slice(0, 40);
+        const req = new Request(`https://interno.invalid/functions/v1/api/${rota}`, {
+          method: metodo, body: bruto,
+          headers: { "Content-Type": "application/json", "X-VEOS-Origem": `ia:${ctx.perguntaId}`.slice(0, 60), ...(metodo === "POST" ? { "Idempotency-Key": chave } : {}) },
+        });
+        return await rotearComMembro(req, rota.split("?")[0].replace(/\/$/, ""), ctx.membro as Membro);
+      };
+      return encolher(minimizar(f.name, await f.composta(a, chamar)));
+    }
     let [metodo, rota, corpo] = f.rota(a) as [string, string, any];
     if (f.name === "veos_preparar_email" && corpo) corpo = { ...corpo, origem: `ia:${ctx.perguntaId}` };
     const bruto = corpo === undefined ? undefined : JSON.stringify(corpo);
