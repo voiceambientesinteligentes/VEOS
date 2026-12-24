@@ -1,8 +1,18 @@
-# Próxima sessão — ponto de partida (atualizado em 23/12/2026, noite)
+# Próxima sessão — ponto de partida (atualizado em 24/12/2026, tarde)
 
 Este arquivo trata só do **PROGRAMA** (o VEOS: telas, servidor, banco, IA, integrações).
 Situação em 23/12: os 9 setores passaram por duas varreduras com funcionários TESTE e por uma fiscalização técnica;
 tudo o que apareceu foi corrigido e publicado (ver docs/ESTADO_ATUAL.md, seção 23/12). O VEOS começa a operar em 24/12.
+
+## ANTES DE TUDO (24/12/2026) — publicar Instalações e a tela inicial de conversa
+
+O trabalho está commitado na main local, sem push. A ordem importa: a tela consulta tabelas que só existem depois da migration.
+1. Banco: `npx -y supabase@2.118.0 db push --linked --include-all --yes` (só falta a `20261224100000_instalacoes.sql`; é só criação, não altera nem apaga nada que existe). Conferir com `db query --linked -f tests/banco/instalacoes.sql` (12 passos, tudo desfeito no fim).
+2. `git push` na main: publica o site e as funções sozinho. Acompanhar `publicar-site`, `publicar-funcoes` e `testes`.
+3. No ar: `node scripts/online.mjs tests/online/e2e_instalacoes.mjs` (31) e `navegador.mjs`. Só usuários TESTE; o protocolo do robô é simulado, nada é enviado.
+4. Com o Fernando: e-mail do Cláudio em Instalações → "E-mail do Cláudio"; fechar e reabrir a bancada (`ABRIR-BANCADA.cmd`) para pegar a versão que conversa com o VEOS.
+Se `#/negociacao` falhar no `navegador.mjs` com 409: é "Zoho não conectado" (já acontecia antes, 24/12 13:29); a tela mostra o aviso.
+`docs/entrega-painel-residencial/README.md`, `painel-anterior/`, o mp4 e `sistema/painel-residencial.png` NÃO vão ao repositório público (citam ou mostram clientes).
 
 ## PROMPT DA PRÓXIMA SESSÃO (23/12/2026, noite) — encerrar o Workspace e o que ficou faltando
 
@@ -40,7 +50,7 @@ supabase/functions/veos-crm/ e veos-crm-corte/ são de outro trabalho (nunca com
 mudou sem ser desta sessão (não commitar sem checar). CORS só GET/POST/OPTIONS; Idempotency-Key em todo POST
 que cria; tabela nova com RLS. Cadastros em sites: usar o Chrome do Fernando (já logado), fechar as abas que
 abrir, nunca digitar senha. Mexeu em setores/*.json ou apps/web/js/domain/*.js: node scripts/gerar-catalogo.mjs.
-Mudou tela: subir o cache em apps/web/sw.js (hoje veos-v37). Manual do dono: editar apps/web/js/data/manual_dono.js
+Mudou tela: subir o cache em apps/web/sw.js (hoje veos-v42). Manual do dono: editar apps/web/js/data/manual_dono.js
 e rodar node scripts/gerar-manual-dono.mjs. O workflow publicar-site NÃO dispara quando só tests/ ou docs/ mudam:
 use gh workflow run publicar-site. Funções: npx -y supabase@2.118.0 functions deploy <api|mcp|ia-fila|agentes|saude|...>
 --use-api --project-ref vkrwxvnfstvriibjwuvw (mcp com --no-verify-jwt). Testes: npm run test:regras (388) ·

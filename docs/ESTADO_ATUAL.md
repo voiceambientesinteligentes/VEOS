@@ -2,6 +2,8 @@
 
 ## 24/12/2026 (tarde) — Instalações residenciais (bancada + painel do morador) e tela inicial de conversa
 
+**SITUAÇÃO: pronto e testado no computador do Fernando; ainda NÃO publicado** (commit local, sem push). Ordem para publicar em `docs/PROXIMA_SESSAO.md`.
+
 **Instalações** (a pasta técnica de cada imóvel)
 - Onde: ficha do cliente, do projeto e do pedido (painel "Instalações": Preparar / Abrir) e menu Operação → Instalações (`#/instalacoes`). Um cliente tem vários imóveis; cada imóvel tem UMA instalação, ligada aos IDs reais de cliente, imóvel, projeto, pedido e orçamento.
 - Banco: `20261224100000_instalacoes.sql` (imóveis, instalações, revisões imutáveis, arquivos, eventos, solicitações, config, acessos da bancada; RLS sem policy). Arquivos no bucket privado `instalacoes`, em `<cliente>/<sha256>`: conteúdo igual do mesmo cliente é guardado uma vez e nunca cruza clientes. Limite de 50 MB por arquivo na nuvem; o maior fica só na bancada, com registro.
