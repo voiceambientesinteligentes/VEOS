@@ -6,8 +6,8 @@ tudo o que apareceu foi corrigido e publicado (ver docs/ESTADO_ATUAL.md, seção
 
 ## ANTES DE TUDO (24/12/2026) — publicar Instalações e a tela inicial de conversa
 
-O trabalho está commitado na main local, sem push. A ordem importa: a tela consulta tabelas que só existem depois da migration.
-1. Banco: `npx -y supabase@2.118.0 db push --linked --include-all --yes` (só falta a `20261224100000_instalacoes.sql`; é só criação, não altera nem apaga nada que existe). Conferir com `db query --linked -f tests/banco/instalacoes.sql` (12 passos, tudo desfeito no fim).
+Conferir com `git status -sb` se o push já saiu (se não aparecer "ahead", já saiu).
+1. Banco: FEITO em 24/12 (`20261224100000_instalacoes.sql` aplicada; `tests/banco/instalacoes.sql` 12/12 em produção, tudo desfeito no fim).
 2. `git push` na main: publica o site e as funções sozinho. Acompanhar `publicar-site`, `publicar-funcoes` e `testes`.
 3. No ar: `node scripts/online.mjs tests/online/e2e_instalacoes.mjs` (31) e `navegador.mjs`. Só usuários TESTE; o protocolo do robô é simulado, nada é enviado.
 4. Com o Fernando: e-mail do Cláudio em Instalações → "E-mail do Cláudio"; fechar e reabrir a bancada (`ABRIR-BANCADA.cmd`) para pegar a versão que conversa com o VEOS.

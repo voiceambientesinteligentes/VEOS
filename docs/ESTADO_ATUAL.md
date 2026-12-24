@@ -2,7 +2,7 @@
 
 ## 24/12/2026 (tarde) — Instalações residenciais (bancada + painel do morador) e tela inicial de conversa
 
-**SITUAÇÃO: pronto e testado no computador do Fernando; ainda NÃO publicado** (commit local, sem push). Ordem para publicar em `docs/PROXIMA_SESSAO.md`.
+**SITUAÇÃO: banco de produção pronto (migration aplicada em 24/12, 12/12 passos conferidos); site e funções vão ao ar com o push na main; testes online ainda não rodaram.** Ordem para publicar em `docs/PROXIMA_SESSAO.md`.
 
 **Instalações** (a pasta técnica de cada imóvel)
 - Onde: ficha do cliente, do projeto e do pedido (painel "Instalações": Preparar / Abrir) e menu Operação → Instalações (`#/instalacoes`). Um cliente tem vários imóveis; cada imóvel tem UMA instalação, ligada aos IDs reais de cliente, imóvel, projeto, pedido e orçamento.
