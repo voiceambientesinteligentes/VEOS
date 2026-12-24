@@ -57,10 +57,12 @@ async function percorrer(nome, viewport, telas, { extras = true } = {}) {
       lateral: document.documentElement.scrollWidth > window.innerWidth + 1,
     }));
     const prob = [];
-    if (/Não foi possível abrir esta tela|Entrar|Enviar link de acesso/.test(r.titulo + r.texto.slice(0, 200))) prob.push(`não abriu (${r.titulo}: ${r.texto.slice(0, 120).replace(/\s+/g, " ")})`);
+    if (r.titulo === "Entrar" || /Não foi possível abrir esta tela|Enviar link de acesso/.test(r.titulo + r.texto.slice(0, 200))) prob.push(`não abriu (${r.titulo}: ${r.texto.slice(0, 120).replace(/\s+/g, " ")})`);
     if (/\b(undefined|NaN)\b/.test(r.texto)) prob.push("texto undefined/NaN");
     if (t !== "#/ia" && r.titulo === "IA VEOS") prob.push("rota caiu na tela inicial (tela não publicada?)");
     if (r.lateral) prob.push("rolagem lateral");
+    // Zoho desligado e um estado previsto: a tela avisa e funciona a mao; o 409 da consulta so vale como erro sem o aviso
+    if (r.texto.includes("Zoho não conectado")) errosJs.splice(0, Infinity, ...errosJs.filter((x) => !/status of 409/.test(x)));
     if (errosJs.length) prob.push(`erro JS: ${errosJs.join(" | ").slice(0, 300)}`);
     const linha = `${nome} ${t}${prob.length ? ` -> ${prob.join("; ")}` : ""}`;
     (prob.length ? falhas : oks).push(linha);

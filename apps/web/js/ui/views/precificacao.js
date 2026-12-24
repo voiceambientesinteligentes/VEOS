@@ -486,14 +486,18 @@ export function telaNegociacao(root, fontes = null) {
   for (const c of [cliente, tabela, descValor, overhead]) c.addEventListener("input", calcular);
   novoCusto();
 
+  // modo calmo: o resultado fica sempre a vista e os dados nascem abertos (e onde a conta comeca)
+  status.dataset.calma = "nao";
+  const dados = panel({ title: "Dados da negociação" }, origem,
+        h("div", { class: "form-grid" },
+          field("neg-cliente", "Cliente", cliente), field("neg-tabela", "Preço de venda (R$) — total do orçamento", tabela),
+          field("neg-ref", "Referência (orçamento)", referencia), field("neg-condicao", "Condição de pagamento", condicao, sugerir), field("neg-canal", "Canal de venda", canal, "Lança comissão e RT/indicação do canal como custos adicionais.")));
+  dados.dataset.calma = "aberto";
   root.append(h("div", { class: "negociacao" },
     fontes?.orcamentos ? h("div", { class: "negociacao-esq" }, painelOrcamentos()) : null,
     h("div", { class: "stack negociacao-dir" },
       status,
-      panel({ title: "Dados da negociação" }, origem,
-        h("div", { class: "form-grid" },
-          field("neg-cliente", "Cliente", cliente), field("neg-tabela", "Preço de venda (R$) — total do orçamento", tabela),
-          field("neg-ref", "Referência (orçamento)", referencia), field("neg-condicao", "Condição de pagamento", condicao, sugerir), field("neg-canal", "Canal de venda", canal, "Lança comissão e RT/indicação do canal como custos adicionais."))),
+      dados,
       panel({ title: "Ajustes financeiros", subtitle: "Desconto concedido, impostos com nota e custos adicionais (RT, comissão, frete)." },
         h("div", { class: "form-grid" }, h("div", { class: "field" }, h("span", { class: "field-label" }, "Desconto em"), descModo), field("neg-desc", "Desconto", descValor, "Política V1: até 2% com MC ≥ 32% é autonomia comercial; acima disso, direção.")),
         regime.el,

@@ -152,7 +152,7 @@ async function pedirEnvio(k: Obj, corpo: Obj, usuario: string) {
   const s = await storage(`/object/upload/sign/instalacoes/${caminho}`, {});
   return { url: `${URL_BASE}/storage/v1${s.url}` };
 }
-/** Passo 2: baixa de volta, confere o conteudo e so entao registra. Conteudo trocado e apagado do armazenamento. */
+/** Passo 2: baixa de volta, confere o conteudo e so entao registra. Conteudo trocado e apagado do armazenamento (nunca o de um arquivo ja registrado). */
 async function confirmarEnvio(k: Obj, corpo: Obj, usuario: string) {
   const a = dadosDoArquivo(corpo), caminho = `${k.cliente_id}/${a.sha256}`;
   const r = await fetch(`${URL_BASE}/storage/v1/object/instalacoes/${caminho}`, { headers: cabecalhos });
@@ -160,10 +160,12 @@ async function confirmarEnvio(k: Obj, corpo: Obj, usuario: string) {
   const h = createHash("sha256");
   let n = 0;
   for await (const p of r.body as unknown as AsyncIterable<Uint8Array>) { h.update(p); n += p.length; }
-  if (h.digest("hex") !== a.sha256 || n !== a.tamanho) {
+  // so conteudo trocado e apagado: tamanho informado errado nunca pode apagar um arquivo bom que ja estava guardado
+  if (h.digest("hex") !== a.sha256) {
     await fetch(`${URL_BASE}/storage/v1/object/instalacoes`, { method: "DELETE", headers: cabecalhos, body: JSON.stringify({ prefixes: [caminho] }) }).catch(() => {});
     throw new HttpError(409, "o arquivo chegou diferente do original; envie de novo");
   }
+  if (n !== a.tamanho) throw new HttpError(400, "o tamanho informado não confere com o arquivo");
   const x = await registrarArquivo(k, a, caminho, usuario, detalheDoArquivo(corpo.detalhe));
   await evento(k.id, "arquivo", `${a.tipo} anexado: ${a.nome}`, usuario);
   return { arquivo: x };

@@ -71,8 +71,9 @@ assert.equal((await enviar(tec, arqBase, "Backup", "casa.tar", backup, { trocar:
 const bk = certo(await enviar(tec, arqBase, "Backup", "casa.tar", backup), "backup").arquivo; ok("conteudo trocado no caminho e recusado; reenvio certo entra");
 const enviado = await enviar(tec, arqBase, "Evidência", "foto.png", Buffer.from("foto" + marca), { parar: true });
 assert.equal(enviado, 200); certo(await enviar(tec, arqBase, "Evidência", "foto.png", Buffer.from("foto" + marca)), "retomar"); ok("envio interrompido antes de confirmar e retomado sem duplicar");
+assert.equal((await tec("POST", `${arqBase}/confirmar`, { tipo: "Backup", nome: "casa.tar", tamanho: 1, sha256: sha(backup) })).s, 400); // tamanho errado nao pode apagar o backup guardado
 const link = certo(await tec("POST", `${arqBase}/${bk.id}/link`, {}), "link");
-assert.equal(sha(Buffer.from(await (await fetch(link.url)).arrayBuffer())), sha(backup)); ok("backup baixado e identico ao original");
+assert.equal(sha(Buffer.from(await (await fetch(link.url)).arrayBuffer())), sha(backup)); ok("backup baixado e identico ao original, mesmo depois de uma confirmacao com tamanho errado");
 assert.equal((await tec("POST", `instalacoes/${iB.id}/arquivos/${bk.id}/link`, {})).s, 404);
 assert.equal((await enviar(tec, `instalacoes/${iB.id}/arquivos`, "Backup", "casa.tar", backup)).s, 200);
 const chaves = (await (await fetch(`${URL_BASE}/rest/v1/instalacao_arquivos?sha256=eq.${sha(backup)}&select=caminho`, { headers: admin })).json()).map((x) => x.caminho);
