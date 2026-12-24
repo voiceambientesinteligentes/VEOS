@@ -44,8 +44,7 @@ async function avisarFuncaoNova(d: any, corpo: any) {
       String(d.descricao ?? corpo?.descricao ?? ""),
       "",
       "O que fazer (Claude Code): ler o pedido, debater com o especialista do setor (manual do diretor), criar a função, testar, publicar e encerrar a demanda com a evidência. Não pagar, aceitar orçamento, mudar política/imposto, enviar a terceiros nem apagar dados sem o OK do Fernando.",
-    ].join("
-");
+    ].join("\n");
     await enviarPelaBrevo(b, { id: crypto.randomUUID(), para, assunto: `VEOS-FUNCAO-NOVA ${d.codigo}: ${String(d.titulo).replace("[FUNÇÃO NOVA] ", "").slice(0, 120)}`, texto, tipo: "interna", responderPara: para, nome: NOME_REMETENTE });
   } catch (e) {
     console.error("aviso de função nova por e-mail", (e as Error).message);
