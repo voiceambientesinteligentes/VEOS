@@ -598,3 +598,12 @@ Pedido do Fernando: preço correto dos produtos pelas skills do CFO, informaçõ
 - Testes de 24/12: regras 364 ok / 0 falhas; telas 258/258.
 - Marcado como FEITO pelo Fernando em 24/12/2026: cancelar o Workspace, Squarespace (cartao/2FA), lixeira da pasta de teste do Drive e data de cancelar o Zoho (a data nao foi informada: o desligamento do Zoho no VEOS segue NAO executado ate ele pedir). Falta so a tarefa "Revisao da Automacao Blueview" no CRM (Claude cria pelo Chrome) e novo link do MCP para a Muse da Meta (o link antigo expirou/foi revogado).
 - 24/12/2026, decisao do Fernando: o VEOS NAO usa mais o Zoho, so o CRM VEOS. Executado: integracao `zoho` apagada e job `veos-zoho-sync` desagendado (sem sync, sem alerta, sem fotos, sem gravacao no Zoho). Menu sem as telas Zoho Books/CRM/Projects (rotas continuam no codigo, sem link). Dados ja copiados ficam nas tabelas `zoho_*`.
+
+## MCP do VEOS: Muse da Meta conectada (24/12/2026)
+- A Muse (muse.ai) conectou e leu `veos_radar`. O cofre dela NAO troca o marcador no caminho da URL nem no Bearer; funciona em `POST /functions/v1/mcp?key=<43 caracteres>` e no cabecalho `x-api-key: <43 caracteres>`. O servidor `mcp` aceita 4 formatos (caminho, Authorization: Bearer, ?key=, x-api-key), mesma validacao (hash, escopo, validade, revogacao).
+- Tabela `mcp_falhas` (migracoes 20261224000200 e 20261224000300): cada tentativa recusada registra metodo, tamanho do codigo, se so tem caractere valido, forma do cabecalho Authorization e nomes dos cabecalhos. Nunca guarda o segredo. Serve para diagnosticar qualquer cliente que nao conecta.
+- Tela de integracoes: a validade do link agora mostra o ano; "sem validade" aparece como tal (a Muse leu 29/11/2126 como 2026).
+- Pendente (Fernando): gerar o link definitivo (Ajustes > Integracoes > MCP do VEOS), salvar so os 43 caracteres no cartao do formato ?key= da Muse e revogar as chaves de teste.
+- Cliente real Blueview cadastrado (CLI-00001) e tarefa "Revisao da Automacao Blueview" criada no CRM VEOS (projeto MANUTENCAO EM GARANTIA, sem ligacao a cliente).
+- Zoho desligado no VEOS (24/12/2026): integracao e job `veos-zoho-sync` removidos. Cliente real tem codigo CLI-0000N (usuario Fernando); os usuarios "TESTE" geram CLI-T.
+- Aprendizado: `git add supabase` pega as pastas veos-crm e veos-crm-corte (proibidas); sempre listar arquivos. Uma vez foi commitado por engano e refeito com --force-with-lease (commit 4e54118 ficou minutos no GitHub).
