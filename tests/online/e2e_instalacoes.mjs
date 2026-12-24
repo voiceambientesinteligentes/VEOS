@@ -13,10 +13,12 @@ const sha = (b) => createHash("sha256").update(b).digest("hex");
 let n = 0;
 const ok = (t) => { n++; console.log(`ok ${n} - ${t}`); };
 
+let novos = false; // robo recem-criado: a API guarda por 5 min a lista de robos (_shared/teste.ts)
 async function usuario(nome, papel) {
   const email = `teste-instalacoes-${nome}${process.env.CI ? "-ci" : ""}@veos-teste.invalid`, password = randomBytes(24).toString("base64url");
   const { users } = await (await fetch(`${URL_BASE}/auth/v1/admin/users?per_page=1000`, { headers: admin })).json();
   let u = users.find((x) => x.email === email);
+  if (!u) novos = true;
   if (!u) u = await (await fetch(`${URL_BASE}/auth/v1/admin/users`, { method: "POST", headers: admin, body: JSON.stringify({ email, password, email_confirm: true }) })).json();
   else await fetch(`${URL_BASE}/auth/v1/admin/users/${u.id}`, { method: "PUT", headers: admin, body: JSON.stringify({ password }) });
   await fetch(`${URL_BASE}/rest/v1/membros`, { method: "POST", headers: { ...admin, Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ user_id: u.id, nome: `Usuario TESTE ${papel}`, papel, ativo: true }) });
@@ -34,6 +36,7 @@ const bancada = (token) => async (metodo, rota, corpo, chave = randomUUID()) => 
 const certo = (r, t) => { assert.equal(r.s, 200, `${t}: ${r.s} ${JSON.stringify(r.d)}`); return r.d; };
 
 const [tec, vendas, dir, sec] = await Promise.all([usuario("tec", "tecnologia"), usuario("ven", "vendas"), usuario("dir", "direcao"), usuario("sec", "secretaria")]);
+if (novos && URL_BASE.endsWith(".supabase.co")) { console.log("robos novos: esperando 5 min ate a API reconhecer (so na primeira vez)"); await new Promise((r) => setTimeout(r, 305_000)); }
 const marca = randomBytes(3).toString("hex");
 const cliente = async (nome) => certo(await vendas("POST", "comercial/clientes", { nome: `${nome} TESTE ${marca}`, telefone: "47999990000", tipo: "pf" }), "cliente").id;
 const [cA, cB] = [await cliente("Residencia Alfa"), await cliente("Residencia Beta")];

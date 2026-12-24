@@ -2,7 +2,8 @@
 
 ## 24/12/2026 (tarde) — Instalações residenciais (bancada + painel do morador) e tela inicial de conversa
 
-**SITUAÇÃO: banco de produção pronto (migration aplicada em 24/12, 12/12 passos conferidos); site e funções vão ao ar com o push na main; testes online ainda não rodaram.** Ordem para publicar em `docs/PROXIMA_SESSAO.md`.
+**SITUAÇÃO: no ar desde 24/12 (15:23).** Conferido em produção: banco 12/12, `e2e_instalacoes` 31 (a 32ª, "robô não enxerga instalação real", só roda quando existir a primeira instalação de verdade), navegador 83/83, e a bancada real (processo Python, pasta temporária) pareando, recebendo e devolvendo a ficha.
+**Lições do ambiente real** (o servidor local não mostrava): o Storage recusa assinar um caminho que já tem objeto (envio retomado agora confere o que chegou); a chave pública do site não é igual à do ambiente da função (não comparar); robô de teste recém-criado leva até 5 min para ser reconhecido (`_shared/teste.ts`).
 
 **Instalações** (a pasta técnica de cada imóvel)
 - Onde: ficha do cliente, do projeto e do pedido (painel "Instalações": Preparar / Abrir) e menu Operação → Instalações (`#/instalacoes`). Um cliente tem vários imóveis; cada imóvel tem UMA instalação, ligada aos IDs reais de cliente, imóvel, projeto, pedido e orçamento.

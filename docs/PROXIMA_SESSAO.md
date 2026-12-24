@@ -4,14 +4,13 @@ Este arquivo trata só do **PROGRAMA** (o VEOS: telas, servidor, banco, IA, inte
 Situação em 23/12: os 9 setores passaram por duas varreduras com funcionários TESTE e por uma fiscalização técnica;
 tudo o que apareceu foi corrigido e publicado (ver docs/ESTADO_ATUAL.md, seção 23/12). O VEOS começa a operar em 24/12.
 
-## ANTES DE TUDO (24/12/2026) — publicar Instalações e a tela inicial de conversa
+## 24/12/2026 — Instalações e tela inicial de conversa: NO AR
 
-Conferir com `git status -sb` se o push já saiu (se não aparecer "ahead", já saiu).
-1. Banco: FEITO em 24/12 (`20261224100000_instalacoes.sql` aplicada; `tests/banco/instalacoes.sql` 12/12 em produção, tudo desfeito no fim).
-2. `git push` na main: publica o site e as funções sozinho. Acompanhar `publicar-site`, `publicar-funcoes` e `testes`.
-3. No ar: `node scripts/online.mjs tests/online/e2e_instalacoes.mjs` (32) e `navegador.mjs`. Só usuários TESTE; o protocolo do robô é simulado, nada é enviado.
-4. Com o Fernando: e-mail do Cláudio em Instalações → "E-mail do Cláudio"; fechar e reabrir a bancada (`ABRIR-BANCADA.cmd`) para pegar a versão que conversa com o VEOS.
-Se `#/negociacao` falhar no `navegador.mjs` com 409: é "Zoho não conectado" (já acontecia antes, 24/12 13:29); a tela mostra o aviso.
+Nada a publicar. Falta, com o Fernando:
+1. E-mail do Cláudio em Instalações → "E-mail do Cláudio para pedidos de protocolo" (até lá, o pedido fica em rascunho).
+2. Fechar e reabrir a bancada (`ABRIR-BANCADA.cmd`): a que está aberta é a versão antiga, que não conversa com o VEOS.
+3. Primeira casa de verdade: Home Assistant, Zigbee, Echo, restauração de backup e voz no celular ainda não foram testados com equipamento.
+O fluxo `publicar-site` não dispara quando só mudam testes, docs ou servidor: `gh workflow run publicar-site`.
 `docs/entrega-painel-residencial/README.md`, `painel-anterior/`, o mp4 e `sistema/painel-residencial.png` NÃO vão ao repositório público (citam ou mostram clientes).
 
 ## PROMPT DA PRÓXIMA SESSÃO (23/12/2026, noite) — encerrar o Workspace e o que ficou faltando
