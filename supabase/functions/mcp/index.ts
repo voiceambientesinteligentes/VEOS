@@ -83,7 +83,9 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CABECALHOS });
   const partes = new URL(req.url).pathname.split("/").filter(Boolean); // functions/v1/mcp/<segredo>
   const i = partes.indexOf("mcp");
-  const segredo = i >= 0 ? (partes[i + 1] ?? "") : "";
+  // o codigo vai no caminho (/mcp/<codigo>) ou, para clientes com cofre (Muse), no cabecalho Authorization: Bearer <codigo>
+  const doCabecalho = (req.headers.get("authorization") ?? "").match(/^Bearer\s+([A-Za-z0-9_-]{32,80})\s*$/i)?.[1] ?? "";
+  const segredo = (i >= 0 ? (partes[i + 1] ?? "") : "") || doCabecalho;
   const falha = (motivo: string) => servico("/rest/v1/mcp_falhas", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ metodo: req.method, tamanho_segredo: segredo.length, charset_ok: /^[A-Za-z0-9_-]+$/.test(segredo), partes: partes.length, user_agent: (req.headers.get("user-agent") ?? "").slice(0, 120), motivo }) }).catch(() => {});
   if (req.method !== "POST") { await falha("metodo"); return resp(405, { erro: "use POST (MCP Streamable HTTP)" }); }
   let link: Link | null;
