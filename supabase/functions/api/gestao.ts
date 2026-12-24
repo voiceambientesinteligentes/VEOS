@@ -15,6 +15,8 @@ import {
   classificarDemanda, ESTADOS, mencoesDe, montarResumoDiario, PRIORIDADES, situacaoDaMeta, tendencia, TIPOS, validarTransicao, visivelPara,
 } from "../_shared/dominio/demandas.js";
 import { ehTeste, filtroAutor, idsTeste } from "../_shared/teste.ts";
+import { brevoPronta, enviarPelaBrevo, NOME_REMETENTE } from "../_shared/brevo.ts";
+import { ponteLigada } from "../_shared/google.ts";
 
 const CHAVE_RE = /^[A-Za-z0-9-]{16,64}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -22,6 +24,33 @@ const txt = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.
 const setorValido = (id: string) => (CATALOGO as { id: string }[]).some((s) => s.id === id);
 const hojeSP = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
 const DATA_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+
+/**
+ * PEDIDO DE FUNCAO NOVA (23/12/2026): quando a IA do painel ou o muse nao consegue fazer algo, abre uma demanda
+ * "[FUNÇÃO NOVA] ..." e AQUI o VEOS manda um e-mail ao Gmail da VOICE com o pedido e a ideia. Uma rotina do Claude Code
+ * (na nuvem) le esse e-mail, debate com um especialista do setor, cria a funcao, publica e encerra a demanda.
+ * A marca "VEOS-FUNCAO-NOVA" no assunto e no texto e o que a rotina confere. Falha de e-mail so e registrada.
+ */
+async function avisarFuncaoNova(d: any, corpo: any) {
+  try {
+    const [b, ponte] = await Promise.all([brevoPronta(), ponteLigada().catch(() => null)]);
+    const para = ponte?.conta ?? b?.conta ?? b?.remetente?.email ?? null;
+    if (!b || !para) return;
+    const texto = [
+      `VEOS-FUNCAO-NOVA ${d.codigo} (id ${d.id})`,
+      `Setor: ${d.setor_id} · Prioridade: ${d.prioridade}`,
+      "",
+      String(d.descricao ?? corpo?.descricao ?? ""),
+      "",
+      "O que fazer (Claude Code): ler o pedido, debater com o especialista do setor (manual do diretor), criar a função, testar, publicar e encerrar a demanda com a evidência. Não pagar, aceitar orçamento, mudar política/imposto, enviar a terceiros nem apagar dados sem o OK do Fernando.",
+    ].join("
+");
+    await enviarPelaBrevo(b, { id: crypto.randomUUID(), para, assunto: `VEOS-FUNCAO-NOVA ${d.codigo}: ${String(d.titulo).replace("[FUNÇÃO NOVA] ", "").slice(0, 120)}`, texto, tipo: "interna", responderPara: para, nome: NOME_REMETENTE });
+  } catch (e) {
+    console.error("aviso de função nova por e-mail", (e as Error).message);
+  }
+}
 
 // Membros ativos do mesmo "mundo": quem usa de verdade nao ve (nem atribui a) os robos de teste; o robo so ve robos.
 async function nomes(eu: Membro) {
@@ -76,6 +105,7 @@ export async function rotearGestao(req: Request, partes: string[], eu: Membro) {
     if (principal && !UUID_RE.test(principal)) throw new HttpError(400, "demanda principal inválida");
     const [nova] = await servico("/rest/v1/demandas", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ tipo, titulo, descricao: txt(corpo.descricao, 4000), setor_id: setor, principal_id: principal, solicitante: eu.user_id, prioridade, prazo, criterio_de_aceite: txt(corpo.criterio_de_aceite, 600) }) });
     await servico("/rest/v1/demandas_historico", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ demanda_id: nova.id, de_estado: null, para_estado: "triagem", usuario: eu.user_id, nota: "aberta" }) });
+    if (titulo.startsWith("[FUNÇÃO NOVA]") && !ehTeste(eu)) await avisarFuncaoNova(nova, corpo); // e-mail para o agente do Claude Code (nunca derruba a criacao)
     return nova;
   }
   if (a === "demandas" && b && UUID_RE.test(b)) {
