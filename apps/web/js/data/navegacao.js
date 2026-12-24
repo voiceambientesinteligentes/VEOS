@@ -29,7 +29,7 @@ export const SECOES = [
   { id: "vender", rotulo: "Vender", icone: "vender", papeis: CONTATO, itens: [
     ["#/funil", "Funil", VENDER], ["#/orcamentos", "Orçamentos", VENDER], ["#/clientes", "Clientes", VENDER], ["#/contato", "Contato rápido", CONTATO], ["#/prospeccao", "Prospecção", VENDER],
     ["#/modelos", "Modelos de e-mail", VENDER], ["#/whatsapp", "Modelos de WhatsApp", VENDER], ["#/conteudo", "Instagram", VENDER], ["#/setor/vendas", "Setor comercial", VENDER],
-    ["#/comercial", "Plano comercial", VENDER], ["#/negociacao", "Negociação ao vivo", VENDER], ["#/propostas", "Propostas do Zoho", VENDER],
+    ["#/comercial", "Plano comercial", VENDER], ["#/negociacao", "Negociação ao vivo", VENDER], ["#/propostas", "Propostas antigas", VENDER],
   ] },
   { id: "operacao", rotulo: "Operação", icone: "operacao", itens: [
     ["#/pedidos", "Pedidos", FLUXO], ["#/compras", "Compras", COMPRAS], ["#/fornecedores", "Fornecedores", COMPRAS], ["#/estoque", "Estoque", FLUXO], ["#/produtos", "Catálogo", CATALOGO_PAPEIS],
@@ -49,8 +49,8 @@ export const SECOES = [
     ["#/biblioteca/referencias", "Referências"], ["#/biblioteca/governanca", "Governança"], ["#/biblioteca/consultar", "Consultar precedentes"],
   ] },
   { id: "ajustes", rotulo: "Ajustes", icone: "ajustes", itens: [
-    ["#/conta", "Minha conta"], ["#/sistema/usuarios", "Usuários", ["direcao", "tecnologia", "pessoas"]], ["#/integracoes", "Integrações"], ["#/crm-veos", "CRM VEOS", ["direcao", "vendas", "financas", "marketing", "secretaria", "posvenda", "operacoes"]], ["#/zoho/books", "Zoho Books (antigo)", ZOHO.books], ["#/zoho/crm", "Zoho CRM (antigo)", ZOHO.crm],
-    ["#/zoho/projects", "Zoho Projects (antigo)", ZOHO.projects], ["#/sistema/saude", "Saúde do sistema", ["direcao", "tecnologia"]], ["#/sistema/exportar", "Exportar", FIN],
+    ["#/conta", "Minha conta"], ["#/sistema/usuarios", "Usuários", ["direcao", "tecnologia", "pessoas"]], ["#/integracoes", "Integrações"], ["#/crm-veos", "CRM VEOS", ["direcao", "vendas", "financas", "marketing", "secretaria", "posvenda", "operacoes"]],
+    ["#/sistema/saude", "Saúde do sistema", ["direcao", "tecnologia"]], ["#/sistema/exportar", "Exportar", FIN],
     ["#/sistema/independencia", "Independência do Zoho", DIR], ["#/sistema/acessos", "Acessos (LGPD)", ["direcao", "tecnologia", "pessoas"]], ["#/sistema/validacao", "Validação guiada"], ["#/pendencias", "Pendências do projeto", DIR], ["#/entrevista", "Entrevista da empresa", DIR],
   ] },
 ];

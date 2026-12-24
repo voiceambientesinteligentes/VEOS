@@ -26,7 +26,7 @@ test("nenhuma tela do menu antigo ficou sem lugar (busca e areas cobrem todas)",
     "#/contato", "#/clientes", "#/orcamentos", "#/prospeccao", "#/conteudo", "#/cfo/diagnostico", "#/cfo/caixa", "#/cfo/fluxo", "#/cfo/fechamento", "#/cfo/indicadores", "#/cfo/recorrentes", "#/cfo/precos",
     "#/cfo/formulario", "#/cfo/estoque", "#/negociacao", "#/propostas", "#/calculadora", "#/projetos", "#/cfo", "#/historico", "#/biblioteca/governanca", "#/biblioteca/decisoes", "#/biblioteca/aprendizados",
     "#/biblioteca/referencias", "#/biblioteca/politicas", "#/biblioteca/revisoes", "#/biblioteca/consultar", "#/pedidos", "#/estoque", "#/produtos", "#/compras", "#/recebimentos", "#/contas-pagar",
-    "#/zoho/books", "#/zoho/crm", "#/zoho/projects", "#/sistema/saude", "#/sistema/usuarios", "#/sistema/exportar", "#/sistema/independencia", "#/sistema/acessos", "#/sistema/validacao", "#/conta"];
+    "#/sistema/saude", "#/sistema/usuarios", "#/sistema/exportar", "#/sistema/independencia", "#/sistema/acessos", "#/sistema/validacao", "#/conta"];
   const direcao = itensDeBusca(menuDoPerfil("direcao")).map((i) => i.href);
   for (const a of antigas) assert.ok(direcao.includes(a), `tela sumiu para a direcao: ${a}`);
 });
@@ -53,6 +53,5 @@ test("rota -> area e aba (inclui fichas e setores)", () => {
   caso("#/setor/financas", "orbita", "#/orbita");
   caso("#/orbita", "orbita", "#/orbita");
   caso("#/ia", "ia", "#/ia");
-  caso("#/zoho/crm", "ajustes", "#/zoho/crm");
   caso("#/cfo/caixa", "financeiro", "#/cfo/caixa");
 });

@@ -187,7 +187,6 @@ test("menu: abas do Zoho só para quem o espelho libera (zoho.ts ACESSO); push/t
     assert.deepEqual(papeis, JSON.parse(`[${linha}]`), produto);
   }
   assert.ok(!hrefs("pessoas").includes("#/zoho/books") && !hrefs("pessoas").includes("#/zoho/crm") && !hrefs("pessoas").includes("#/zoho/projects"));
-  assert.ok(hrefs("vendas").includes("#/zoho/books") && hrefs("marketing").includes("#/zoho/crm") && !hrefs("marketing").includes("#/zoho/books"));
   assert.match(readFileSync("supabase/functions/api/notificacoes.ts", "utf8"), /\(await req\.clone\(\)\.text\(\)\)\.trim\(\) \? \(\(await lerCorpo\(req\)\) \?\? \{\}\) : \{\}/);
 });
 
