@@ -4,8 +4,10 @@
 // Este script consulta essas demandas a cada poucos minutos, com a mesma sessao do MCP (~/.veos/mcp-sessao.json), e
 // imprime UMA linha por pedido novo. O Claude Code roda isto com o Monitor: so e acordado quando ha pedido.
 //   node scripts/mcp/vigia-pedidos.mjs [--uma-vez] [--intervalo=300]
+//   node scripts/mcp/vigia-pedidos.mjs --encerrar <id> "o que foi publicado e testado"   (so depois de publicar)
 // Lista tambem os PROTOCOLOS que faltam nas instalacoes (veos_solicitar_protocolo); responder com veos_responder_protocolo.
 // Pedido novo = demanda em triagem/reaberta ainda nao vista. Quem encerra a demanda e o Claude Code, depois de publicar.
+import { randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
@@ -50,14 +52,26 @@ export function protocolosNovos(solicitacoes, vistos) {
     .map((s) => ({ id: s.id, linha: `PROTOCOLO FALTANDO ${s.instalacao?.codigo ?? ""} (${s.instalacao?.modo ?? ""}): ${s.modelo} · ${s.funcao} [pedido ${s.id}]` }));
 }
 
-async function uma_rodada() {
+async function ler(rota, corpo) {
   const t = await token();
-  const ler = async (rota) => {
-    const r = await fetch(`${URL_BASE}/functions/v1/api/${rota}`, { headers: { apikey: ANON, Authorization: `Bearer ${t}` } });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.erro ?? `HTTP ${r.status}`);
-    return d;
-  };
+  const r = await fetch(`${URL_BASE}/functions/v1/api/${rota}`, { method: corpo ? "POST" : "GET", headers: { apikey: ANON, Authorization: `Bearer ${t}`, ...(corpo ? { "Content-Type": "application/json", "Idempotency-Key": randomUUID() } : {}) }, body: corpo ? JSON.stringify(corpo) : undefined });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.erro ?? `HTTP ${r.status}`);
+  return d;
+}
+
+/** Leva um pedido [FUNÇÃO NOVA] ate "encerrada" pelos passos normais, com a evidencia. */
+async function encerrar(id, evidencia) {
+  const { demanda } = await ler(`gestao/demandas/${id}`);
+  if (!String(demanda.titulo).startsWith("[FUNÇÃO NOVA]")) throw new Error("só encerra pedidos [FUNÇÃO NOVA]");
+  if (["encerrada", "cancelada", "bloqueada"].includes(demanda.estado)) throw new Error(`o pedido está ${demanda.estado}`);
+  const ordem = ["atribuida", "aceita", "andamento", "revisao", "encerrada"], passos = ordem.slice(ordem.indexOf(demanda.estado) + 1); // triagem e reaberta comecam do inicio
+  for (const para of passos) await ler(`gestao/demandas/${id}/transicao`, { para, responsavel: demanda.responsavel ?? demanda.solicitante, nota: "Claude Code", ...(para === "encerrada" ? { evidencia, nota: evidencia } : {}) });
+  console.log(`ENCERRADO ${demanda.codigo}: ${demanda.titulo.replace("[FUNÇÃO NOVA] ", "")}`);
+}
+
+async function uma_rodada() {
+  await token();
   const [d, p] = await Promise.all([ler(`gestao/demandas?visao=todas&q=${encodeURIComponent("FUNÇÃO NOVA")}`), ler("instalacoes/solicitacoes")]);
   const vistos = lerVistos();
   const novos = [...pedidosNovos(d.demandas, vistos), ...protocolosNovos(p.solicitacoes, vistos)];
@@ -66,6 +80,8 @@ async function uma_rodada() {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const e = process.argv.indexOf("--encerrar");
+  if (e > 0) { await encerrar(process.argv[e + 1], process.argv[e + 2] ?? ""); process.exit(0); }
   let avisouErro = "";
   do {
     try { await uma_rodada(); avisouErro = ""; } catch (e) {

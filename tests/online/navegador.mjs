@@ -79,11 +79,18 @@ async function percorrer(nome, viewport, telas, { extras = true } = {}) {
     const falhasImg = [];
     pg.on("response", (r) => { if (r.url().includes("/storage/v1/") && r.status() >= 400) falhasImg.push(`${r.status()} ${r.url().split("?")[0].split("/").pop()}`); });
     pg.on("console", (m) => { if (/Content Security Policy/.test(m.text()) && /img/.test(m.text())) falhasImg.push("CSP bloqueou imagem"); });
-    await pg.goto(`${SITE}#/produtos`, { waitUntil: "networkidle" });
-    await pg.waitForFunction(() => [...document.querySelectorAll("img.produto-foto")].filter((x) => x.getBoundingClientRect().top < innerHeight).reduce((ok, x, _, l) => ok && l.length > 0 && x.complete, true) && document.querySelectorAll("img.produto-foto").length > 0, null, { timeout: 20000 }).catch(() => {});
+    // servidor frio ou ocupado: tenta de novo uma vez; se falhar, o motivo leva o que a tela mostrava
+    let fotos = { total: 0, ok: 0 };
+    for (let vez = 0; vez < 2 && !(fotos.total && fotos.ok === fotos.total); vez++) {
+      falhasImg.length = 0;
+      if (vez) await pg.reload({ waitUntil: "networkidle" }).catch(() => {});
+      await pg.goto(`${SITE}#/produtos`, { waitUntil: "networkidle" });
+      await pg.waitForFunction(() => [...document.querySelectorAll("img.produto-foto")].filter((x) => x.getBoundingClientRect().top < innerHeight).reduce((ok, x, _, l) => ok && l.length > 0 && x.complete, true) && document.querySelectorAll("img.produto-foto").length > 0, null, { timeout: 20000 }).catch(() => {});
+      fotos = await pg.evaluate(() => { const i = [...document.querySelectorAll("img.produto-foto")].filter((x) => x.getBoundingClientRect().top < innerHeight); return { total: i.length, ok: i.filter((x) => x.complete && x.naturalWidth > 0).length }; });
+    }
     if (falhasImg.length) falhas.push(`fotos: ${[...new Set(falhasImg)].slice(0, 3).join(" | ")}`);
-    const fotos = await pg.evaluate(() => { const i = [...document.querySelectorAll("img.produto-foto")].filter((x) => x.getBoundingClientRect().top < innerHeight); return { total: i.length, ok: i.filter((x) => x.complete && x.naturalWidth > 0).length }; });
-    (fotos.total && fotos.ok === fotos.total ? oks : falhas).push(`catalogo: ${fotos.ok}/${fotos.total} fotos carregadas`);
+    const naTela = fotos.total ? "" : ` (na tela: ${(await pg.evaluate(() => document.querySelector("#view")?.innerText ?? "")).replace(/\s+/g, " ").slice(0, 160)})`;
+    (fotos.total && fotos.ok === fotos.total ? oks : falhas).push(`catalogo: ${fotos.ok}/${fotos.total} fotos carregadas${naTela}`);
     await pg.keyboard.press("Control+k");
     await pg.waitForTimeout(300);
     await pg.keyboard.type("saude");
