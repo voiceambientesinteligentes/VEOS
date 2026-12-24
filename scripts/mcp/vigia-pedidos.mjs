@@ -4,6 +4,7 @@
 // Este script consulta essas demandas a cada poucos minutos, com a mesma sessao do MCP (~/.veos/mcp-sessao.json), e
 // imprime UMA linha por pedido novo. O Claude Code roda isto com o Monitor: so e acordado quando ha pedido.
 //   node scripts/mcp/vigia-pedidos.mjs [--uma-vez] [--intervalo=300]
+// Lista tambem os PROTOCOLOS que faltam nas instalacoes (veos_solicitar_protocolo); responder com veos_responder_protocolo.
 // Pedido novo = demanda em triagem/reaberta ainda nao vista. Quem encerra a demanda e o Claude Code, depois de publicar.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -43,13 +44,23 @@ export function pedidosNovos(demandas, vistos) {
     .map((d) => ({ id: d.id, linha: `PEDIDO NOVO ${d.codigo ?? ""} (${d.prioridade ?? "normal"}): ${String(d.titulo).replace("[FUNÇÃO NOVA] ", "")} [id ${d.id}]` }));
 }
 
+/** Protocolos pedidos nas instalacoes e ainda sem resposta (so codigo da instalacao, sem nome de cliente). Exportada para teste. */
+export function protocolosNovos(solicitacoes, vistos) {
+  return (solicitacoes ?? []).filter((s) => !vistos.has(s.id))
+    .map((s) => ({ id: s.id, linha: `PROTOCOLO FALTANDO ${s.instalacao?.codigo ?? ""} (${s.instalacao?.modo ?? ""}): ${s.modelo} · ${s.funcao} [pedido ${s.id}]` }));
+}
+
 async function uma_rodada() {
   const t = await token();
-  const r = await fetch(`${URL_BASE}/functions/v1/api/gestao/demandas?visao=todas&q=${encodeURIComponent("FUNÇÃO NOVA")}`, { headers: { apikey: ANON, Authorization: `Bearer ${t}` } });
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(d.erro ?? `HTTP ${r.status}`);
+  const ler = async (rota) => {
+    const r = await fetch(`${URL_BASE}/functions/v1/api/${rota}`, { headers: { apikey: ANON, Authorization: `Bearer ${t}` } });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.erro ?? `HTTP ${r.status}`);
+    return d;
+  };
+  const [d, p] = await Promise.all([ler(`gestao/demandas?visao=todas&q=${encodeURIComponent("FUNÇÃO NOVA")}`), ler("instalacoes/solicitacoes")]);
   const vistos = lerVistos();
-  const novos = pedidosNovos(d.demandas, vistos);
+  const novos = [...pedidosNovos(d.demandas, vistos), ...protocolosNovos(p.solicitacoes, vistos)];
   for (const n of novos) { console.log(n.linha); vistos.add(n.id); }
   if (novos.length) gravarVistos(vistos);
 }

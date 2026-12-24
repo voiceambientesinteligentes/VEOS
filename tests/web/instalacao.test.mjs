@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { inflateRawSync } from "node:zlib";
 import { backupRecomendado, controlesDoMorador, dashboardDoKit, diferencas, ETAPAS, fichaNova, itemVazio, kitDeLuzes, localizar, mensagemDeProtocolo, MODOS, motivoSemKit, normalizarFicha, PASSOS, passosDoModo, pendencias, TIPOS_ARQUIVO } from "../../apps/web/js/domain/instalacao.js";
 import { criarZip, crc32 } from "../../apps/web/js/domain/zip.js";
-import { atualizarInstalacao, prepararInstalacao, solicitarProtocolo, verInstalacao } from "../../apps/web/js/domain/instalacao_fluxos.js";
+import { atualizarInstalacao, prepararInstalacao, protocolosPendentes, responderProtocolo, solicitarProtocolo, verInstalacao } from "../../apps/web/js/domain/instalacao_fluxos.js";
 import { criarMcp } from "../../apps/web/js/domain/mcp.js";
 
 const [ZIGBEE, ALEXA, ASSIST] = MODOS;
@@ -96,10 +96,13 @@ test("zip: nomes com acento, conteúdo e CRC conferem", () => {
   assert.equal(z.readUInt16LE(z.length - 22 + 10), 2);
 });
 
-test("pedido de protocolo: assunto com a referência e sem inventar destinatário", () => {
-  const m = mensagemDeProtocolo({ referencia: "INS-00001", imovel: "Casa", modo: ZIGBEE, modelo: "TV X", funcao: "volume", detalhe: "" });
-  assert.equal(m.assunto, "[Protocolo VOS] INS-00001 · TV X · volume");
+test("pedido de protocolo: vai com a marca que o Claude lê, o número do pedido e sem nome de casa ou e-mail", () => {
+  const m = mensagemDeProtocolo({ id: "ped-1", referencia: "INS-00001", imovel: "Casa da Ana", modo: ZIGBEE, modelo: "TV X", funcao: "volume", detalhe: "" });
+  assert.equal(m.assunto, "VEOS-FUNCAO-NOVA PROTOCOLO INS-00001: TV X · volume");
+  assert.ok(m.corpo.startsWith("VEOS-FUNCAO-NOVA PROTOCOLO INS-00001 (pedido ped-1)"));
   assert.match(m.corpo, /ainda sem teste/);
+  assert.match(m.corpo, /Nunca inventar/);
+  assert.ok(!m.corpo.includes("Ana"));
   assert.ok(!/@/.test(m.corpo));
 });
 
@@ -147,19 +150,35 @@ test("conversa: preparar pergunta a modalidade e o cliente quando há dúvida", 
   assert.equal((await prepararInstalacao({ cliente: "zz", imovel: "Casa", modalidade: ZIGBEE }, falsa([], clientes(0)).chamar)).nao_encontrado, true);
 });
 
-test("conversa: pedir protocolo só prepara rascunho", async () => {
-  const f = falsa(uma, { [`POST instalacoes/${ID}/solicitacoes`]: () => ({ id: "s", repetido: false, envio: "rascunho", destinatario: null }) });
-  const r = await solicitarProtocolo({ instalacao: "praia", equipamento: "TV", funcao: "volume" }, f.chamar);
-  assert.match(r.situacao, /nada foi enviado/);
-  assert.equal(r.falta_destinatario, true);
-  assert.ok(!f.chamadas.some(([, rota]) => /enviar/.test(rota)));
+test("conversa: pedir protocolo manda ao Claude, reaproveita o que já existe e avisa se o e-mail não saiu", async () => {
+  const pedir = async (resposta) => solicitarProtocolo({ instalacao: "praia", equipamento: "TV", funcao: "volume" }, falsa(uma, { [`POST instalacoes/${ID}/solicitacoes`]: () => ({ id: "s", ...resposta }) }).chamar);
+  assert.match((await pedir({ envio: "enviado" })).situacao, /enviado ao Claude/);
+  assert.match((await pedir({ envio: "enviado", repetido: true })).situacao, /Já estava pedido/);
+  assert.equal((await pedir({ reaproveitado: true, retorno: "1. Ligue" })).passo_a_passo, "1. Ligue");
+  const f = await pedir({ envio: "rascunho", aviso: "o e-mail do VEOS não está conectado (Integrações)" });
+  assert.match(f.situacao, /não saiu/);
+  assert.match(f.aviso, /não está conectado/);
+});
+
+test("Claude: lista o que falta sem nome de casa e só responde com fonte, ou devolve pergunta", async () => {
+  const P = "0b5e8f1a-1111-4222-8333-444455556666", rota = `POST instalacoes/${ID}/solicitacoes/${P}/resolver`;
+  const f = falsa([], { "GET instalacoes/solicitacoes": () => ({ solicitacoes: [{ id: P, modelo: "TV", funcao: "volume", detalhe: null, criado_em: "2026-12-24", envio: "enviado", instalacao: { id: ID, codigo: "INS-1", modo: ZIGBEE, imovel: { nome: "Casa da Ana" } } }] }), [rota]: () => ({ ok: true }) });
+  const l = await protocolosPendentes(f.chamar);
+  assert.equal(l.total, 1);
+  assert.ok(!JSON.stringify(l).includes("Ana"));
+  await assert.rejects(responderProtocolo({ pedido: P, passo_a_passo: "1. x", teste: "y" }, f.chamar), /fonte/);
+  await assert.rejects(responderProtocolo({ pedido: "outro", pergunta: "Qual o modelo?" }, f.chamar), /não encontrado/);
+  await responderProtocolo({ pedido: P, passo_a_passo: "1. x", teste: "y", fonte: "https://exemplo.invalid" }, f.chamar);
+  assert.equal(f.chamadas.at(-1)[2].retorno, "1. x\n\nTeste: y\nFonte: https://exemplo.invalid");
+  await responderProtocolo({ pedido: P, pergunta: "Qual o modelo?" }, f.chamar);
+  assert.equal(f.chamadas.at(-1)[2].retorno, "Pergunta ao técnico: Qual o modelo?");
 });
 
 test("MCP: consulta só lê instalações; completo prepara e atualiza", () => {
   const nomes = (escopo) => criarMcp({ manualDiretor: () => ({}), escopo }).FERRAMENTAS.map((f) => f.name);
   const c = nomes("consulta"), t = nomes("completo");
-  assert.ok(c.includes("veos_instalacoes") && c.includes("veos_instalacao"));
-  for (const n of ["veos_preparar_instalacao", "veos_atualizar_instalacao", "veos_solicitar_protocolo"]) assert.ok(t.includes(n) && !c.includes(n), n);
+  assert.ok(c.includes("veos_instalacoes") && c.includes("veos_instalacao") && c.includes("veos_protocolos_pendentes"));
+  for (const n of ["veos_preparar_instalacao", "veos_atualizar_instalacao", "veos_solicitar_protocolo", "veos_responder_protocolo"]) assert.ok(t.includes(n) && !c.includes(n), n);
 });
 
 test("rede cabeada entra em todas as modalidades e o guia do morador não vaza dado técnico", async () => {

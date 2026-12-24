@@ -43,8 +43,6 @@ export const api = {
   instalacaoCriar: (dados, chave = crypto.randomUUID()) => request("POST", "instalacoes", dados, { "Idempotency-Key": chave }),
   instalacaoSalvar: (id, dados) => request("POST", `instalacoes/${encodeURIComponent(id)}`, dados, { "Idempotency-Key": crypto.randomUUID() }),
   instalacaoAcao: (id, acao, dados = {}) => request("POST", `instalacoes/${encodeURIComponent(id)}/${acao}`, dados, { "Idempotency-Key": crypto.randomUUID() }),
-  instalacaoConfig: () => request("GET", "instalacoes/config"),
-  instalacaoConfigSalvar: (dados) => request("POST", "instalacoes/config", dados, { "Idempotency-Key": crypto.randomUUID() }),
   /** Envia ao acervo privado: pergunta se o conteudo ja existe, sobe so se faltar e pede a conferencia do servidor. */
   instalacaoArquivo: async (id, dados, conteudo) => {
     const acao = (a, corpo) => request("POST", `instalacoes/${encodeURIComponent(id)}/${a}`, corpo, { "Idempotency-Key": crypto.randomUUID() });

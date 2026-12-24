@@ -1,7 +1,7 @@
 // GERADO por scripts/gerar-catalogo.mjs a partir de apps/web/js/domain/instalacao_fluxos.js - nao editar a mao.
 // Instalacoes pela conversa (IA do VEOS e MCP): uma frase acha a casa pelo nome, le, prepara e atualiza a ficha.
 // Mesmas rotas e regras da tela; chamar(metodo, rota, corpo) devolve os dados ou lanca erro.
-import { backupRecomendado, ETAPAS, itemVazio, localizar, MODOS } from "./instalacao.js";
+import { backupRecomendado, ETAPAS, itemVazio, localizar, MODOS, PERGUNTA_TECNICO } from "./instalacao.js";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const q = (v) => encodeURIComponent(String(v ?? "").trim());
@@ -34,7 +34,8 @@ export async function verInstalacao({ instalacao, equipamento }, chamar) {
   const b = backupRecomendado(d.arquivos);
   return { ...cab, falta: d.pendencias.lista, passos: `${d.pendencias.feitos} de ${d.pendencias.total}`, observacoes: d.ficha.notas || undefined, equipamentos: d.ficha.itens.slice(0, 60).map(item), total_equipamentos: d.ficha.itens.length,
     backup_para_usar: b ? { nome: b.nome, enviado_em: b.enviado_em, versao: b.detalhe.versao || undefined, revisao_da_ficha: b.revisao, restauracao_testada: Boolean(b.detalhe.restauracao_testada), onde: b.na_nuvem ? "no VEOS (aba Arquivos)" : "só na bancada do escritório" } : "nenhum backup anexado",
-    pedidos_de_protocolo: d.solicitacoes.filter((s) => s.estado === "aberta").map((s) => ({ equipamento: s.modelo, funcao: s.funcao, envio: s.envio })), bancada: d.bancada[0]?.revisao_sincronizada ? `revisão ${d.bancada[0].revisao_sincronizada} em ${d.bancada[0].sincronizado_em}` : undefined };
+    pedidos_de_protocolo: d.solicitacoes.filter((s) => s.estado === "aberta").map((s) => ({ equipamento: s.modelo, funcao: s.funcao, envio: s.envio })),
+    protocolos_respondidos: d.solicitacoes.filter((s) => s.estado === "resolvida").slice(0, 20).map((s) => ({ equipamento: s.modelo, funcao: s.funcao, resposta: s.retorno })), bancada: d.bancada[0]?.revisao_sincronizada ? `revisão ${d.bancada[0].revisao_sincronizada} em ${d.bancada[0].sincronizado_em}` : undefined };
 }
 
 export async function prepararInstalacao({ cliente, imovel, modalidade, endereco, luzes, equipamentos }, chamar) {
@@ -71,10 +72,29 @@ export async function atualizarInstalacao({ instalacao, etapa, observacao, equip
   return { ok: true, revisao: r.revisao, feito, nao_encontrados: naoAchados.length ? naoAchados : undefined, link: `#/instalacoes/${a.id}` };
 }
 
-/** So prepara o rascunho: o envio e confirmado pela pessoa (tela da instalacao ou Caixa de saida). */
+/** Falta o passo a passo: se outra casa ja tem, devolve na hora; se nao, o e-mail vai ao Claude (interno, sem confirmacao). */
 export async function solicitarProtocolo({ instalacao, equipamento, funcao, testado }, chamar) {
   const a = await achar(instalacao, chamar);
   if (a.escolher) return a.escolher;
-  const r = await chamar("POST", `instalacoes/${a.id}/solicitacoes`, { modelo: equipamento, funcao, detalhe: testado });
-  return { id: r.id, repetido: r.repetido, situacao: { rascunho: "rascunho preparado, nada foi enviado", enviado: "já enviado", falha: "o envio falhou; pode tentar de novo" }[r.envio] ?? r.envio, falta_destinatario: !r.destinatario || undefined, link: `#/instalacoes/${a.id}?aba=suporte` };
+  const r = await chamar("POST", `instalacoes/${a.id}/solicitacoes`, { modelo: equipamento, funcao, detalhe: testado }), link = `#/instalacoes/${a.id}?aba=suporte`;
+  if (r.reaproveitado) return { id: r.id, situacao: "O VEOS já tinha este passo a passo.", passo_a_passo: r.retorno, link };
+  if (r.envio === "enviado") return { id: r.id, repetido: r.repetido, situacao: r.repetido ? "Já estava pedido: o Claude vai criar." : "Pedido enviado ao Claude. A resposta aparece na pasta da casa.", link };
+  return { id: r.id, repetido: r.repetido, situacao: "Pedido registrado, mas o e-mail não saiu.", aviso: r.aviso ?? r.erro_envio ?? undefined, link };
+}
+
+/** O que ainda falta criar, de todas as casas (sem nome de cliente). */
+export async function protocolosPendentes(chamar) {
+  const { solicitacoes } = await chamar("GET", "instalacoes/solicitacoes");
+  return { total: solicitacoes.length, pendentes: solicitacoes.map((s) => ({ pedido: s.id, equipamento: s.modelo, falta: s.funcao, testado: s.detalhe || undefined, instalacao: s.instalacao.codigo, modalidade: s.instalacao.modo, pedido_em: s.criado_em, email: s.envio === "enviado" ? undefined : "não saiu" })) };
+}
+
+/** Resposta do Claude: passo a passo com teste e fonte, ou uma pergunta quando nao ha fonte segura. */
+export async function responderProtocolo({ pedido, passo_a_passo, teste, fonte, pergunta }, chamar) {
+  const t = (v) => String(v ?? "").trim();
+  if (!t(pergunta) && !(t(passo_a_passo) && t(teste) && t(fonte))) throw new Error("mande passo_a_passo, teste e fonte; sem fonte segura, mande só a pergunta ao técnico");
+  const { solicitacoes } = await chamar("GET", "instalacoes/solicitacoes"), s = solicitacoes.find((x) => x.id === t(pedido));
+  if (!s) throw new Error("pedido não encontrado entre os pendentes (veja veos_protocolos_pendentes)");
+  const retorno = t(pergunta) ? PERGUNTA_TECNICO + t(pergunta) : `${t(passo_a_passo)}\n\nTeste: ${t(teste)}\nFonte: ${t(fonte)}`;
+  await chamar("POST", `instalacoes/${s.instalacao.id}/solicitacoes/${s.id}/resolver`, { retorno });
+  return { ok: true, situacao: t(pergunta) ? "Pergunta registrada na pasta da casa." : "Passo a passo registrado na pasta da casa.", link: `#/instalacoes/${s.instalacao.id}?aba=suporte` };
 }

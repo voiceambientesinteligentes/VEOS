@@ -163,9 +163,9 @@
 - **Frases de exemplo:**
   - “Qual backup eu uso para restaurar a casa do Carlos?”
   - “Na casa da praia da Ana, a L03 funcionou.”
-  - “Falta o protocolo do volume da TV na casa da Ana: prepare o pedido ao Cláudio.”
+  - “Falta o protocolo do volume da TV na casa da Ana: peça ao Claude.”
 - **O VEOS faz sozinho:** Guarda cada mudança como revisão, não duplica imóvel nem arquivo e separa um cliente do outro.
-- **Volta para você:** Enviar o pedido ao Cláudio e o aceite do cliente.
+- **Volta para você:** O aceite do cliente. O passo a passo que faltava volta pronto na aba Suporte da casa.
 
 ## Biblioteca
 

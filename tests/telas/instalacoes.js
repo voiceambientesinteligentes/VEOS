@@ -11,7 +11,7 @@ const ficha = normalizarFicha(fichaNova({ modo, itens: [
   itemVazio({ nome: "Arandela", ambiente: "Suíte", identificador: "L02" })] })).ficha;
 const arq = (tipo, nome, extra = {}) => ({ id: crypto.randomUUID(), tipo, nome, sha256: SHA, tamanho: 2_500_000, revisao: 2, detalhe: {}, na_nuvem: true, enviado_em: "2026-12-20T12:00:00Z", quem: "Técnico TESTE", ...extra });
 const arquivos = [arq("Planta", "planta-teste.png"), arq("Backup", "backup-teste.tar", { detalhe: { versao: "2026.12", restauracao_testada: true } })];
-const solicitacoes = [{ id: "s1", modelo: "TV TESTE", funcao: "volume", estado: "aberta", envio: "rascunho", destinatario: null, quem: "Técnico TESTE" }, { id: "s2", modelo: "Projetor TESTE", funcao: "ligar", estado: "aberta", envio: "falha", destinatario: "claudio@exemplo.invalid", erro: "caixa cheia" }];
+const solicitacoes = [{ id: "s1", modelo: "TV TESTE", funcao: "volume", estado: "aberta", envio: "rascunho", destinatario: null, quem: "Técnico TESTE" }, { id: "s2", modelo: "Projetor TESTE", funcao: "ligar", estado: "aberta", envio: "falha", destinatario: "claude@exemplo.invalid", erro_envio: "caixa cheia" }, { id: "s3", modelo: "Cortina TESTE", funcao: "abrir", estado: "aberta", envio: "enviado", enviada_em: "2026-12-20T12:00:00Z" }, { id: "s4", modelo: "Lâmpada TESTE", funcao: "cor", estado: "resolvida", retorno: "1. Abra o aplicativo\n2. Escolha a cor" }];
 const K = { id: ID, codigo: "INS-T00001", cliente_id: CLI, cliente: { nome: "Família TESTE", codigo: "CLI-T1" }, imovel: { nome: "Casa da praia TESTE", endereco: "Rua TESTE, 10" }, revisao: 2, modo, etapa: "Em bancada" };
 const resumo = { ...K, equipamentos: 2, pendencias: pendencias(ficha, { arquivos, solicitacoes }) };
 const gravacoes = [], criadas = [];
@@ -19,7 +19,6 @@ Object.assign(api, {
   instalacoes: async () => ({ instalacoes: caso === "vazia" || caso === "preparar" ? [] : [resumo, { ...resumo, id: ID.replace(/^1/, "2"), codigo: "INS-T00002", imovel: { nome: "Apartamento TESTE" } }], imoveis_sem_instalacao: [{ id: "im1", nome: "Escritório TESTE" }], pode: { ver: true, editar: true } }),
   instalacaoClientes: async () => ({ clientes: [{ id: CLI, codigo: "CLI-T1", nome: "Família TESTE" }] }),
   instalacaoCriar: async (d) => { criadas.push(d); return { id: ID, codigo: "INS-T00001", repetido: false }; },
-  instalacaoConfig: async () => ({ destinatario_protocolos: null }),
   instalacao: async () => ({ eu: "Técnico TESTE", papel: "direcao", instalacao: K, ficha: structuredClone(ficha), arquivos, eventos: [{ tipo: "criada", texto: "Instalação preparada", quem: "Técnico TESTE", em: "2026-12-20T12:00:00Z" }], revisoes: [{ revisao: 2, resumo: "2 equipamentos", quem: "Técnico TESTE", em: "2026-12-20T12:00:00Z" }], solicitacoes, bancada: [{ id: "b", ativo: true, estacao: "PC TESTE", sincronizado_em: "2026-12-20T12:00:00Z", revisao_sincronizada: 1 }], vizinhas: [{ id: "x", codigo: "INS-T00002", imovel: { nome: "Apartamento TESTE" } }], opcoes: { orcamentos: [], pedidos: [], projetos: [] }, orcamento_itens: [], projeto: null, pedido: null, destinatario_configurado: false, pode: { editar: true, configurar: true } }),
   instalacaoSalvar: async (_id, d) => { gravacoes.push(d); return { revisao: d.base + 1, ficha: d.ficha }; },
   instalacaoAcao: async (_id, a) => (a.endsWith("/link") ? { url: "../icons/icone.svg" } : {}),
@@ -70,7 +69,7 @@ rodar(async (v) => {
   } else if (caso === "casa") {
     await aba("Levar para a casa"); exigir("1 controle", "Baixar kit", "Revisão 1 sincronizada", "O VEOS já está na revisão 2");
   } else if (caso === "suporte") {
-    await aba("Suporte"); exigir("Rascunho pronto, não enviado", "Falha no envio", "sem e-mail do Cláudio configurado", "Apartamento TESTE");
+    await aba("Suporte"); exigir("E-mail não saiu", "caixa cheia", "Com o Claude", "Tentar de novo", "Escolha a cor", "Apartamento TESTE");
     await aba("Arquivos"); exigir("backup-teste.tar", "Use este");
   }
 });

@@ -148,4 +148,10 @@ test("vigia de pedidos: só avisa [FUNÇÃO NOVA] abertas e ainda não vistas", 
   const r = pedidosNovos(lista, new Set(["d"]));
   assert.deepEqual(r.map((x) => x.id), ["a"]);
   assert.match(r[0].linha, /PEDIDO NOVO DEM-00001 \(alta\): resumo às 8h/);
+  const { protocolosNovos } = await import("../../scripts/mcp/vigia-pedidos.mjs");
+  const s = (id) => ({ id, modelo: "TV X", funcao: "volume", instalacao: { codigo: "INS-00001", modo: "Zigbee local", imovel: { nome: "Casa da Ana" } } });
+  const p = protocolosNovos([s("x"), s("y")], new Set(["y"]));
+  assert.deepEqual(p.map((x) => x.id), ["x"]);
+  assert.match(p[0].linha, /PROTOCOLO FALTANDO INS-00001 \(Zigbee local\): TV X · volume \[pedido x\]/);
+  assert.ok(!p[0].linha.includes("Ana"));
 });

@@ -4,7 +4,7 @@
 //   GET  /instalacoes/clientes?busca=                        so nome e codigo, para o tecnico escolher o cliente
 //   POST /instalacoes                {cliente_id, imovel_id? | imovel_nome, imovel_endereco?, modo, luzes?, itens?, projeto_id?, pedido_id?, orcamento_id?}
 //                                    cria, ou devolve a que ja existe naquele imovel (nunca duplica)
-//   GET|POST /instalacoes/config     destinatario dos pedidos de protocolo (gravar: direcao)
+//   GET  /instalacoes/solicitacoes   protocolos que ainda faltam responder, de todas as instalacoes (o Claude Code le aqui)
 //   GET  /instalacoes/:id            dossie completo; /instalacoes/:id/revisoes/:n = ficha daquela revisao
 //   POST /instalacoes/:id            {base, ficha}  -> nova revisao (409 se outra pessoa salvou antes)
 //   POST /instalacoes/:id/vinculos   {projeto_id?, pedido_id?, orcamento_id?}
@@ -17,9 +17,11 @@
 import { createHash } from "node:crypto";
 import { comQuem, HttpError, type Membro, registrarAcesso, SERVICE, servico, URL_BASE } from "../_shared/banco.ts";
 import { ehTeste, filtroAutor } from "../_shared/teste.ts";
-import { fichaNova, kitDeLuzes, LIMITE_NUVEM, mensagemDeProtocolo, MODOS, normalizarFicha, pendencias, TIPOS_ARQUIVO } from "../_shared/dominio/instalacao.js";
+import { fichaNova, kitDeLuzes, LIMITE_NUVEM, mensagemDeProtocolo, MODOS, normalizarFicha, pendencias, PERGUNTA_TECNICO, TIPOS_ARQUIVO } from "../_shared/dominio/instalacao.js";
 import { visivel } from "./comercial.ts";
 import { rotearNotificacoes } from "./notificacoes.ts";
+import { brevoPronta } from "../_shared/brevo.ts";
+import { ponteLigada } from "../_shared/google.ts";
 
 const EDITAR = ["direcao", "operacoes", "tecnologia", "posvenda"];
 const VER = [...EDITAR, "secretaria"];
@@ -198,18 +200,50 @@ async function salvarFicha(k: Obj, corpo: Obj, chave: string, quem: { usuario: s
   return { ...r, ficha: r.conflito ? undefined : ficha };
 }
 
-const configDe = async (eu: Membro) => (await servico(`/rest/v1/instalacao_config?id=eq.${ehTeste(eu) ? "teste" : "geral"}&select=destinatario_protocolos`))[0]?.destinatario_protocolos ?? null;
+/** Onde o Claude Code le os pedidos: o Gmail da VOICE (mesma caixa da funcao nova, gestao.ts). Robo: endereco que nao existe. */
+async function caixaDoClaude(eu: Membro): Promise<string | null> {
+  if (ehTeste(eu)) return "claude@veos-teste.invalid";
+  const [b, ponte] = await Promise.all([brevoPronta().catch(() => null), ponteLigada().catch(() => null)]);
+  return ponte?.conta ?? b?.conta ?? b?.remetente?.email ?? null;
+}
 
+/** O que a pessoa precisa saber: rascunho (nada saiu), enviado (confirmado pelo provedor) ou falha (pode repetir). */
+const envioDe = (m: Obj | null) => !m ? "sem_mensagem" : m.estado === "enviada" ? "enviado" : m.estado === "descartada" ? "descartado" : m.erro_envio ? "falha" : "rascunho";
 async function solicitacoesDe(id: string): Promise<Obj[]> {
   const l = await servico(`/rest/v1/instalacao_solicitacoes?instalacao_id=eq.${id}&select=id,modelo,funcao,detalhe,estado,retorno,criado_por,criado_em,resolvida_em,mensagem:mensagens_saida(id,estado,destinatario,erro_envio,enviada_em,via)&order=criado_em.desc&limit=100`);
   return l.map(({ criado_por, mensagem: m, ...s }: Obj) => ({ ...s, usuario: criado_por, destinatario: m?.destinatario ?? null, enviada_em: m?.enviada_em ?? null, erro_envio: m?.erro_envio ?? null, simulado: m?.via === "simulado",
-    // o que a pessoa precisa saber: preparado (nada saiu), enviado (confirmado pelo provedor) ou falha (pode repetir)
-    envio: !m ? "sem_mensagem" : m.estado === "enviada" ? "enviado" : m.estado === "descartada" ? "descartado" : m.erro_envio ? "falha" : "rascunho" }));
+    envio: envioDe(m) }));
 }
 /** Chama a Caixa de saida existente com o mesmo usuario (mesmas travas, limites e registros). */
 async function mensagens(eu: Membro, rota: string, chave: string, corpo: unknown) {
   const req = new Request(`https://interno.invalid/functions/v1/api/${rota}`, { method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": chave }, body: JSON.stringify(corpo) });
   return await rotearNotificacoes(req, rota.split("/"), eu);
+}
+
+/** Manda o pedido ao Claude Code: e-mail interno, sem confirmacao (Fernando, 24/12/2026: "o MCP envia o e-mail e voce verifica
+ *  o que falta"). Se o e-mail nao sair, o pedido continua registrado e pode ser repetido. Devolve o motivo da falha, ou null. */
+async function enviarAoClaude(eu: Membro, k: Obj, id: string, chave: string, origem: string): Promise<string | null> {
+  const [s] = await servico(`/rest/v1/instalacao_solicitacoes?id=eq.${id}&select=id,modelo,funcao,detalhe,mensagem:mensagens_saida(id,estado,destinatario)`);
+  if (s.mensagem?.estado === "enviada") return null;
+  const para = await caixaDoClaude(eu);
+  try {
+    let msg = s.mensagem?.estado === "rascunho" ? s.mensagem : null;
+    if (!msg) {
+      const [ped] = k.pedido_id ? await servico(`/rest/v1/pedidos?id=eq.${k.pedido_id}&select=numero`) : [];
+      const m = mensagemDeProtocolo({ id, referencia: ped ? `OS ${ped.numero} · ${k.codigo}` : k.codigo, modo: k.modo, modelo: s.modelo, funcao: s.funcao, detalhe: s.detalhe ?? "" });
+      msg = await mensagens(eu, "mensagens", chave, { canal: "email", tipo: "interna", setor_id: "tecnologia", destinatario: para, assunto: m.assunto, corpo: m.corpo, origem: `instalacao:${k.id}` }) as Obj;
+      await servico(`/rest/v1/instalacao_solicitacoes?id=eq.${id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ mensagem_id: msg.id }) });
+    } else if (para && msg.destinatario !== para) {
+      await servico(`/rest/v1/mensagens_saida?id=eq.${msg.id}&estado=eq.rascunho`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ destinatario: para }) });
+    }
+    if (!para) throw new HttpError(409, "o e-mail do VEOS não está conectado (Integrações)");
+    await mensagens(eu, `mensagens/${msg.id}/enviar`, chave, { confirmacao: origem === "ia" ? "mcp" : "tela" });
+  } catch (e) {
+    await evento(k.id, "protocolo", `O e-mail do pedido de protocolo não saiu: ${s.modelo} · ${s.funcao}`, eu.user_id);
+    return (e as Error).message;
+  }
+  await evento(k.id, "protocolo", `Pedido de protocolo enviado ao Claude: ${s.modelo} · ${s.funcao}`, eu.user_id);
+  return null;
 }
 
 /** Cliente do pedido (pelo orcamento que o gerou): quem abre pela OS nao precisa procurar o cliente. */
@@ -243,7 +277,7 @@ async function criar(eu: Membro, corpo: Obj, chave: string, origem: string) {
 }
 
 async function dossie(eu: Membro, k: Obj) {
-  const [arquivos, eventos, revisoes, solicitacoes, acessos, vizinhas, opcoes, itensOrc, projeto, pedido, destinatario] = await Promise.all([
+  const [arquivos, eventos, revisoes, solicitacoes, acessos, vizinhas, opcoes, itensOrc, projeto, pedido] = await Promise.all([
     arquivosDe(k.id),
     servico(`/rest/v1/instalacao_eventos?instalacao_id=eq.${k.id}&select=tipo,texto,usuario,em&order=id.desc&limit=200`).then(comQuem),
     servico(`/rest/v1/instalacao_revisoes?instalacao_id=eq.${k.id}&select=revisao,origem,estacao,resumo,usuario,em&order=revisao.desc&limit=100`).then(comQuem),
@@ -254,13 +288,12 @@ async function dossie(eu: Membro, k: Obj) {
     k.orcamento_id ? servico(`/rest/v1/comercial_orcamento_itens?orcamento_id=eq.${k.orcamento_id}&select=ordem,secao,nome,quantidade,unidade&order=ordem&limit=500`) : [],
     k.projeto_id ? servico(`/rest/v1/projetos?id=eq.${k.projeto_id}&select=id,codigo,nome`) : [],
     k.pedido_id ? servico(`/rest/v1/pedidos?id=eq.${k.pedido_id}&select=id,numero,estado`) : [],
-    configDe(eu),
   ]);
   const { criado_por: _c, ficha, ...resto } = k;
   const agora = new Date().toISOString();
   return { eu: eu.nome, papel: eu.papel, instalacao: resto, ficha, arquivos: await comQuem(arquivos.map((a) => ({ ...publico(a), usuario: a.enviado_por }))), eventos, revisoes, solicitacoes: await comQuem(solicitacoes as (Obj & { usuario: string })[]),
     bancada: acessos.map((a: Obj) => ({ ...a, ativo: !a.revogado_em && a.expira_em > agora })), vizinhas, opcoes, orcamento_itens: itensOrc, projeto: projeto[0] ?? null, pedido: pedido[0] ?? null,
-    destinatario_configurado: Boolean(destinatario), pendencias: pendencias(ficha, { arquivos, solicitacoes }), pode: { editar: EDITAR.includes(eu.papel), configurar: eu.papel === "direcao" } };
+    pendencias: pendencias(ficha, { arquivos, solicitacoes }), pode: { editar: EDITAR.includes(eu.papel) } };
 }
 
 export async function rotearInstalacoes(req: Request, partes: string[], eu: Membro) {
@@ -293,14 +326,10 @@ export async function rotearInstalacoes(req: Request, partes: string[], eu: Memb
     const f = termo ? `&or=(nome.ilike.*${encodeURIComponent(termo)}*,codigo.ilike.*${encodeURIComponent(termo)}*)` : "";
     return { clientes: await servico(`/rest/v1/clientes?estado=eq.ativo${f}${await filtroAutor(eu)}&select=id,codigo,nome&order=atualizado_em.desc&limit=20`) };
   }
-  if (a === "config" && !b) {
-    exigir(eu, post ? ["direcao"] : VER);
-    if (post) {
-      const email = txt(corpo.destinatario_protocolos, 200)?.toLowerCase() ?? null;
-      if (email && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(email)) throw new HttpError(400, "e-mail inválido");
-      await servico("/rest/v1/instalacao_config?on_conflict=id", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ id: ehTeste(eu) ? "teste" : "geral", destinatario_protocolos: email, atualizado_por: eu.user_id, atualizado_em: new Date().toISOString() }) });
-    }
-    return { destinatario_protocolos: await configDe(eu) };
+  if (!post && a === "solicitacoes" && !b) {
+    exigir(eu, VER);
+    const l: Obj[] = await servico(`/rest/v1/instalacao_solicitacoes?estado=eq.aberta${await filtroAutor(eu)}&select=id,modelo,funcao,detalhe,criado_em,instalacao:instalacoes(id,codigo,modo,imovel:imoveis!instalacoes_imovel_id_cliente_id_fkey(nome)),mensagem:mensagens_saida(estado,erro_envio)&order=criado_em&limit=200`);
+    return { solicitacoes: l.map(({ mensagem: m, ...s }) => ({ ...s, envio: envioDe(m) })) };
   }
   if (post && !a) { exigir(eu, EDITAR); return await criar(eu, corpo, chave, origem); }
 
@@ -347,44 +376,46 @@ export async function rotearInstalacoes(req: Request, partes: string[], eu: Memb
   if (post && b === "solicitacoes" && !c) {
     const modelo = txt(corpo.modelo, 200), funcao = txt(corpo.funcao, 200), detalhe = txt(corpo.detalhe, 2000);
     if (!modelo || modelo.length < 2 || !funcao || funcao.length < 2) throw new HttpError(400, "informe o equipamento e a função que falta");
-    const abertas = (await solicitacoesDe(k.id)).filter((s) => s.estado === "aberta");
-    const igual = abertas.find((s) => s.modelo.toLowerCase() === modelo.toLowerCase() && s.funcao.toLowerCase() === funcao.toLowerCase());
-    if (igual && igual.envio !== "descartado" && igual.envio !== "sem_mensagem") return { ...igual, repetido: true };
-    const [ped] = k.pedido_id ? await servico(`/rest/v1/pedidos?id=eq.${k.pedido_id}&select=numero`) : [];
-    const m = mensagemDeProtocolo({ referencia: ped ? `OS ${ped.numero} · ${k.codigo}` : k.codigo, imovel: k.imovel.nome, modo: k.modo, modelo, funcao, detalhe: detalhe ?? "" });
-    const msg = await mensagens(eu, "mensagens", chave, { canal: "email", tipo: "interna", setor_id: "tecnologia", destinatario: await configDe(eu), assunto: m.assunto, corpo: m.corpo, origem: `instalacao:${k.id}` }) as Obj;
-    let id = igual?.id;
-    if (id) await servico(`/rest/v1/instalacao_solicitacoes?id=eq.${id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ mensagem_id: msg.id, detalhe }) });
-    else {
-      id = crypto.randomUUID();
-      await servico("/rest/v1/instalacao_solicitacoes", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ id, instalacao_id: k.id, modelo, funcao, detalhe, mensagem_id: msg.id, criado_por: eu.user_id }) });
-      await evento(k.id, "protocolo", `Protocolo solicitado (rascunho preparado): ${modelo} · ${funcao}`, eu.user_id);
+    const igual = (s: Obj) => s.modelo.toLowerCase() === modelo.toLowerCase() && s.funcao.toLowerCase() === funcao.toLowerCase();
+    const daqui = (await solicitacoesDe(k.id)).filter(igual), aberta = daqui.find((s) => s.estado === "aberta");
+    const ver = async (id: string, mais: Obj) => ({ ...(await solicitacoesDe(k.id)).find((s) => s.id === id), ...mais });
+    if (aberta) return await ver(aberta.id, { repetido: true, aviso: await enviarAoClaude(eu, k, aberta.id, chave, origem) });
+    const nova: Obj = { id: crypto.randomUUID(), instalacao_id: k.id, modelo, funcao, detalhe, criado_por: eu.user_id };
+    const inserir = (x: Obj) => servico("/rest/v1/instalacao_solicitacoes", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(x) });
+    // so se pede o que falta: outra casa ja tem este passo a passo? (se ja foi respondido AQUI, pedir de novo quer dizer que nao resolveu)
+    if (!daqui.length) {
+      const como = (v: string) => encodeURIComponent(v.replace(/[%_*\\,()"]/g, "_"));
+      const prontas: Obj[] = await servico(`/rest/v1/instalacao_solicitacoes?estado=eq.resolvida&modelo=ilike.${como(modelo)}&funcao=ilike.${como(funcao)}${await filtroAutor(eu)}&select=modelo,funcao,retorno&order=resolvida_em.desc&limit=20`);
+      const pronta = prontas.find((s) => igual(s) && !s.retorno.startsWith(PERGUNTA_TECNICO));
+      if (pronta) {
+        await inserir({ ...nova, estado: "resolvida", retorno: pronta.retorno, resolvida_em: new Date().toISOString() });
+        await evento(k.id, "protocolo", `Protocolo já conhecido, reaproveitado: ${modelo} · ${funcao}`, eu.user_id);
+        return await ver(nova.id, { reaproveitado: true });
+      }
     }
-    return { ...(await solicitacoesDe(k.id)).find((s) => s.id === id), falta_destinatario: !msg.destinatario };
+    // registra antes de mandar: dois cliques juntos nunca viram dois e-mails (um pedido aberto por equipamento e funcao)
+    try { await inserir(nova); } catch (e) {
+      const ja = (await solicitacoesDe(k.id)).find((s) => s.estado === "aberta" && igual(s));
+      if (ja) return { ...ja, repetido: true };
+      throw e;
+    }
+    return await ver(nova.id, { aviso: await enviarAoClaude(eu, k, nova.id, chave, origem) });
   }
   if (post && b === "solicitacoes" && UUID_RE.test(c ?? "") && d) {
     const [s] = await servico(`/rest/v1/instalacao_solicitacoes?id=eq.${c}&instalacao_id=eq.${k.id}&select=*,mensagem:mensagens_saida(id,estado,destinatario)`);
     if (!s) throw new HttpError(404, "solicitação inexistente nesta instalação");
     if (d === "resolver") {
-      const retorno = txt(corpo.retorno, 2000);
+      const retorno = txt(corpo.retorno, 100_000);
       if (!retorno) throw new HttpError(400, "registre o que foi respondido");
+      if (retorno.length > 2000) throw new HttpError(400, `a resposta tem ${retorno.length} caracteres; o limite é 2.000: resuma (nada foi gravado)`);
       await servico(`/rest/v1/instalacao_solicitacoes?id=eq.${c}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ estado: "resolvida", retorno, resolvida_em: new Date().toISOString() }) });
       await evento(k.id, "protocolo", `Protocolo respondido: ${s.modelo} · ${s.funcao}`, eu.user_id);
       return { ok: true };
     }
     if (d === "enviar") {
-      if (!s.mensagem) throw new HttpError(409, "prepare a solicitação de novo: o rascunho não existe mais");
-      if (!s.mensagem.destinatario) {
-        const dest = await configDe(eu);
-        if (!dest) throw new HttpError(409, "falta configurar o e-mail do Cláudio (a direção preenche em Instalações)");
-        await servico(`/rest/v1/mensagens_saida?id=eq.${s.mensagem.id}&estado=eq.rascunho`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ destinatario: dest }) });
-      }
-      try { await mensagens(eu, `mensagens/${s.mensagem.id}/enviar`, chave, { confirmacao: "tela" }); } catch (e) {
-        await evento(k.id, "protocolo", `Falha ao enviar o pedido de protocolo: ${s.modelo} · ${s.funcao}`, eu.user_id);
-        throw e;
-      }
-      await evento(k.id, "protocolo", `Pedido de protocolo enviado: ${s.modelo} · ${s.funcao}`, eu.user_id);
-      return (await solicitacoesDe(k.id)).find((x) => x.id === c);
+      if (s.estado !== "aberta") throw new HttpError(409, "este pedido já foi respondido");
+      const aviso = await enviarAoClaude(eu, k, c, chave, origem);
+      return { ...(await solicitacoesDe(k.id)).find((x) => x.id === c), aviso };
     }
   }
   if (post && b === "bancada" && !c) {

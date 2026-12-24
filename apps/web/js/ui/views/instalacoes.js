@@ -99,27 +99,9 @@ export async function telaInstalacoes(root) {
   };
   bNovo.addEventListener("click", () => { clear(novo).append(panel({ title: "Preparar instalação" }, formPreparar())); novo.querySelector("input")?.focus(); });
   busca.addEventListener("input", () => { clearTimeout(t); t = setTimeout(desenhar, 250); });
-  const config = h("div");
-  root.append(h("div", { class: "row in-barra" }, busca, bNovo), novo, lista, config);
+  root.append(h("div", { class: "row in-barra" }, busca, bNovo), novo, lista);
   await desenhar();
   if (new URLSearchParams(location.hash.split("?")[1] ?? "").get("novo") && pode?.editar) bNovo.click();
-  if (pode?.ver) config.append(caixaDestinatario());
-}
-
-/** Quem recebe os pedidos de protocolo. So a direcao grava. */
-function caixaDestinatario() {
-  const corpo = h("div", { class: "stack-s" }), caixa = h("details", { class: "in-config" }, h("summary", null, "E-mail do Cláudio para pedidos de protocolo"), corpo);
-  caixa.addEventListener("toggle", async () => {
-    if (!caixa.open || corpo.firstChild) return;
-    try {
-      const { destinatario_protocolos: atual } = await api.instalacaoConfig();
-      const campo = entrada("in-dest", atual ?? "", { type: "email", placeholder: "nome@empresa.com" }), salvar = h("button", { class: "btn btn-primary", type: "submit" }, "Salvar"), saida = h("p", { class: "field-hint", role: "status" });
-      const f = h("form", { class: "stack-s" }, field("in-dest", "E-mail", campo), h("div", { class: "row" }, salvar), saida);
-      f.addEventListener("submit", async (e) => { e.preventDefault(); try { await api.instalacaoConfigSalvar({ destinatario_protocolos: campo.value.trim() }); saida.textContent = "Salvo."; } catch (x) { saida.textContent = x.message; } });
-      corpo.append(f);
-    } catch (e) { corpo.append(errorNotice(e.message)); }
-  });
-  return caixa;
 }
 
 // ---------------------------------------------------------------- pasta do imovel
@@ -377,22 +359,22 @@ export async function telaInstalacao(root, id, signal) {
   }
 
   // ---- suporte: protocolo que falta + historico
-  const ENVIO = { rascunho: ["Rascunho pronto, não enviado", "warn"], enviado: ["Enviado", "ok"], falha: ["Falha no envio", "risk"], descartado: ["Descartado", "neutral"], sem_mensagem: ["Sem mensagem", "neutral"] };
+  const ENVIO = { enviado: ["Com o Claude", "ok"], falha: ["E-mail não saiu", "risk"] }, NAO_SAIU = ["E-mail não saiu", "warn"];
   function verSuporte() {
     const modelo = entrada("sp-modelo", "", { required: true, placeholder: "Marca e modelo" }), funcao = entrada("sp-funcao", "", { required: true, placeholder: "Ex.: controlar o volume" }), detalhe = h("textarea", { class: "textarea", id: "sp-det", rows: 3 }), saida = h("div", { role: "status" });
-    const f = h("form", { class: "stack-s" }, h("div", { class: "form-grid" }, field("sp-modelo", "Equipamento", modelo), field("sp-funcao", "O que falta saber fazer", funcao)), field("sp-det", "O que já foi testado", detalhe, "Sem senhas."), h("div", { class: "row" }, h("button", { class: "btn btn-primary", type: "submit" }, "Preparar pedido")), saida);
-    f.addEventListener("submit", async (e) => { e.preventDefault(); clear(saida); try { const r = await api.instalacaoAcao(id, "solicitacoes", { modelo: modelo.value, funcao: funcao.value, detalhe: detalhe.value }); await recarregar(); dizer(r.repetido ? "Já havia um pedido aberto igual" : "Rascunho preparado"); } catch (x) { saida.append(errorNotice(x.message)); } });
+    const f = h("form", { class: "stack-s" }, h("div", { class: "form-grid" }, field("sp-modelo", "Equipamento", modelo), field("sp-funcao", "O que falta saber fazer", funcao)), field("sp-det", "O que já foi testado", detalhe, "Sem senhas."), h("div", { class: "row" }, h("button", { class: "btn btn-primary", type: "submit" }, "Pedir ao Claude")), saida);
+    f.addEventListener("submit", async (e) => { e.preventDefault(); clear(saida); try { const r = await api.instalacaoAcao(id, "solicitacoes", { modelo: modelo.value, funcao: funcao.value, detalhe: detalhe.value }); await recarregar(); if (r.aviso) clear(aviso).append(errorNotice(`Pedido registrado, mas o e-mail não saiu: ${r.aviso}`)); else dizer(r.reaproveitado ? "O VEOS já tinha este passo a passo" : r.repetido ? "Já estava pedido" : "Pedido enviado ao Claude"); } catch (x) { saida.append(errorNotice(x.message)); } });
     const linhas = d.solicitacoes.map((s) => {
-      const [t, tom] = ENVIO[s.envio] ?? [s.envio, "neutral"], enviar = botao(s.envio === "falha" ? "Tentar de novo" : "Enviar", "primary"), resposta = botao("Registrar resposta"), erro = h("div", { role: "status" });
-      enviar.addEventListener("click", async () => { if (!confirm(`Enviar o pedido por e-mail${s.destinatario ? ` para ${s.destinatario}` : ""}?`)) return; enviar.disabled = true; try { await api.instalacaoAcao(id, `solicitacoes/${s.id}/enviar`); await recarregar(); } catch (e) { const m = e.message; await recarregar(); clear(aviso).append(errorNotice(m)); } });
+      const [t, tom] = ENVIO[s.envio] ?? NAO_SAIU, enviar = botao("Tentar de novo", "primary"), resposta = botao("Registrar resposta"), erro = h("div", { role: "status" });
+      enviar.addEventListener("click", async () => { enviar.disabled = true; try { const r = await api.instalacaoAcao(id, `solicitacoes/${s.id}/enviar`); await recarregar(); if (r?.aviso) clear(aviso).append(errorNotice(r.aviso)); } catch (e) { const m = e.message; await recarregar(); clear(aviso).append(errorNotice(m)); } });
       resposta.addEventListener("click", async () => { const r = prompt("O que foi respondido?"); if (!r?.trim()) return; try { await api.instalacaoAcao(id, `solicitacoes/${s.id}/resolver`, { retorno: r }); await recarregar(); } catch (e) { erro.append(errorNotice(e.message)); } });
-      return h("li", { class: "in-arquivo" }, h("div", null, h("strong", null, `${s.modelo} · ${s.funcao}`), s.estado === "resolvida" ? stamp("Respondido", "ok") : stamp(t, tom), h("small", null, s.estado === "resolvida" ? s.retorno : [s.destinatario ?? "sem e-mail do Cláudio configurado", s.enviada_em ? `enviado em ${formatDateTime(s.enviada_em)}` : null, s.simulado ? "simulado" : null, s.erro_envio].filter(Boolean).join(" · ")), erro),
-        editar && s.estado === "aberta" ? h("div", { class: "row" }, ["rascunho", "falha"].includes(s.envio) ? enviar : null, resposta) : null);
+      return h("li", { class: "in-arquivo" }, h("div", null, h("strong", null, `${s.modelo} · ${s.funcao}`), s.estado === "resolvida" ? stamp("Respondido", "ok") : stamp(t, tom), h("small", { class: "in-resposta" }, s.estado === "resolvida" ? s.retorno : [s.enviada_em ? `enviado em ${formatDateTime(s.enviada_em)}` : null, s.simulado ? "simulado" : null, s.erro_envio].filter(Boolean).join(" · ")), erro),
+        editar && s.estado === "aberta" ? h("div", { class: "row" }, s.envio !== "enviado" ? enviar : null, resposta) : null);
     });
     const hist = h("ul", { class: "list-plain stack-s" }, d.eventos.map((e) => h("li", { class: "field-hint" }, `${formatDateTime(e.em)} · ${e.quem} · ${e.texto}`)));
     const revs = h("div", { class: "stack-s" }, d.revisoes.map((r) => { const b = botao(`Revisão ${r.revisao} · ${r.resumo ?? ""}`); b.addEventListener("click", async () => { try { const x = await api.instalacaoRevisao(id, r.revisao), dif = diferencas(x.ficha, ficha); clear(alvo).append(h("p", { class: "notice" }, `Da revisão ${r.revisao} para agora: ${dif.length ? dif.join("; ") : "nada mudou"}.`)); } catch (e) { clear(alvo).append(errorNotice(e.message)); } }); return h("div", null, b, h("small", { class: "muted" }, ` ${formatDateTime(r.em)} · ${r.quem} · ${r.origem === "bancada" ? `bancada ${r.estacao ?? ""}` : r.origem === "ia" ? "pela IA" : "VEOS"}`)); })), alvo = h("div", { "aria-live": "polite" });
     return [linhas.length ? h("section", null, h("h3", null, "Pedidos de protocolo"), h("ul", { class: "in-arquivos" }, linhas)) : null,
-      editar ? h("details", { class: "in-fase", open: !linhas.length }, h("summary", null, h("strong", null, "Falta um passo a passo?"), h("span", { class: "muted" }, "Pedir ao Cláudio")), f) : null,
+      editar ? h("details", { class: "in-fase", open: !linhas.length }, h("summary", null, h("strong", null, "Falta um passo a passo?"), h("span", { class: "muted" }, "Pedir ao Claude")), f) : null,
       h("details", { class: "in-fase" }, h("summary", null, h("strong", null, "Histórico"), h("span", { class: "muted" }, `${d.eventos.length} registros`)), hist),
       h("details", { class: "in-fase" }, h("summary", null, h("strong", null, "Revisões da ficha"), h("span", { class: "muted" }, `atual: ${base}`)), alvo, revs),
       d.vizinhas.length ? h("section", null, h("h3", null, "Outros imóveis deste cliente"), h("div", { class: "row" }, d.vizinhas.map((v) => h("a", { class: "btn btn-ghost", href: `#/instalacoes/${v.id}` }, v.imovel.nome)))) : null];

@@ -7,9 +7,9 @@ tudo o que apareceu foi corrigido e publicado (ver docs/ESTADO_ATUAL.md, seção
 ## 24/12/2026 — Instalações e tela inicial de conversa: NO AR
 
 Nada a publicar. Falta, com o Fernando:
-1. E-mail do Cláudio em Instalações → "E-mail do Cláudio para pedidos de protocolo" (até lá, o pedido fica em rascunho).
-2. Fechar e reabrir a bancada (`ABRIR-BANCADA.cmd`): a que está aberta é a versão antiga, que não conversa com o VEOS.
-3. Primeira casa de verdade: Home Assistant, Zigbee, Echo, restauração de backup e voz no celular ainda não foram testados com equipamento.
+1. Fechar e reabrir a bancada (`ABRIR-BANCADA.cmd`): a que está aberta é a versão antiga, que não conversa com o VEOS.
+2. Primeira casa de verdade: Home Assistant, Zigbee, Echo, restauração de backup e voz no celular ainda não foram testados com equipamento.
+Todo começo de sessão: `node scripts/mcp/vigia-pedidos.mjs --uma-vez` mostra as funções novas e os PROTOCOLOS que faltam; pesquisar na documentação oficial e responder com `veos_responder_protocolo` (nunca inventar). A rotina na nuvem que lê o Gmail está desligada até 29/12/2026.
 O fluxo `publicar-site` não dispara quando só mudam testes, docs ou servidor: `gh workflow run publicar-site`.
 `docs/entrega-painel-residencial/README.md`, `painel-anterior/`, o mp4 e `sistema/painel-residencial.png` NÃO vão ao repositório público (citam ou mostram clientes).
 

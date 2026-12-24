@@ -118,18 +118,24 @@ assert.ok(!/preco|custo|valor_total|margem/i.test(JSON.stringify(certo(await tec
 const [real] = await (await fetch(`${URL_BASE}/rest/v1/instalacoes?codigo=not.like.INS-T*&select=id&limit=1`, { headers: admin })).json();
 if (real) { assert.equal((await dir("GET", `instalacoes/${real.id}`)).s, 404); ok("robo nao enxerga instalacao real"); }
 
-// ---- protocolo ausente
-certo(await dir("POST", "instalacoes/config", { destinatario_protocolos: "" }), "config vazia");
-const pedido = { modelo: "TV 65 modelo teste", funcao: "Volume", detalhe: "Liga e desliga, volume nao responde" };
+// ---- protocolo ausente: o e-mail vai sozinho ao Claude (robo so simula), sem repetir e sem pedir o que o VEOS ja sabe
+const pedido = { modelo: `TV 65 TESTE ${marca}`, funcao: "Volume", detalhe: "Liga e desliga, volume nao responde" };
 const p1 = certo(await tec("POST", `instalacoes/${i1.id}/solicitacoes`, pedido), "solicitar");
-assert.equal(p1.envio, "rascunho"); assert.equal(p1.destinatario, null); assert.equal(p1.falta_destinatario, true);
-assert.equal((await tec("POST", `instalacoes/${i1.id}/solicitacoes/${p1.id}/enviar`, {})).s, 409); ok("sem destinatario: rascunho preparado e envio recusado com aviso");
-assert.equal((await tec("POST", "instalacoes/config", { destinatario_protocolos: "x@exemplo.com" })).s, 403);
-certo(await dir("POST", "instalacoes/config", { destinatario_protocolos: "protocolos@exemplo.com" }), "config");
-assert.equal(certo(await tec("POST", `instalacoes/${i1.id}/solicitacoes`, { ...pedido, modelo: pedido.modelo.toUpperCase() }), "de novo").id, p1.id); ok("mesmo equipamento e funcao reaproveita o pedido aberto");
-const p2 = certo(await tec("POST", `instalacoes/${i1.id}/solicitacoes/${p1.id}/enviar`, {}), "enviar");
-assert.equal(p2.envio, "enviado"); assert.equal(p2.simulado, true); assert.equal(p2.destinatario, "protocolos@exemplo.com"); ok("envio confirmado (robo so simula, nada saiu)");
-certo(await tec("POST", `instalacoes/${i1.id}/solicitacoes/${p1.id}/resolver`, { retorno: "Usar integracao local da TV" }), "resolver");
+assert.equal(p1.envio, "enviado", JSON.stringify(p1)); assert.equal(p1.simulado, true); assert.equal(p1.destinatario, "claude@veos-teste.invalid"); assert.equal(p1.aviso, null); ok("protocolo ausente: pedido enviado ao Claude na hora (simulado, nada saiu)");
+const p2 = certo(await tec("POST", `instalacoes/${i1.id}/solicitacoes`, { ...pedido, modelo: pedido.modelo.toUpperCase() }), "de novo");
+assert.equal(p2.id, p1.id); assert.equal(p2.repetido, true);
+const juntos = await Promise.all([1, 2].map(() => tec("POST", `instalacoes/${i1.id}/solicitacoes`, { ...pedido, funcao: "Trocar de canal" })));
+assert.equal(new Set(juntos.map((x) => certo(x, "juntos").id)).size, 1); ok("mesmo equipamento e funcao reaproveita o pedido aberto, mesmo com dois cliques juntos");
+const pend = certo(await tec("GET", "instalacoes/solicitacoes"), "pendentes").solicitacoes;
+assert.ok(pend.some((s) => s.id === p1.id && s.instalacao.id === i1.id)); assert.equal((await vendas("GET", "instalacoes/solicitacoes")).s, 403); ok("lista do que falta, de todas as casas");
+const resp = `instalacoes/${i1.id}/solicitacoes/${p1.id}`;
+assert.equal((await tec("POST", `${resp}/resolver`, { retorno: "x".repeat(2001) })).s, 400);
+certo(await tec("POST", `${resp}/resolver`, { retorno: "Usar integracao local da TV" }), "resolver");
+assert.equal((await tec("POST", `${resp}/enviar`, {})).s, 409); ok("resposta longa demais e recusada sem cortar; pedido respondido nao e reenviado");
+const p3 = certo(await tec("POST", `instalacoes/${i2.id}/solicitacoes`, pedido), "outra casa");
+assert.equal(p3.reaproveitado, true); assert.equal(p3.retorno, "Usar integracao local da TV"); assert.equal(p3.envio, "sem_mensagem"); ok("outra casa com o mesmo equipamento recebe a resposta na hora, sem novo e-mail");
+certo(await tec("POST", `instalacoes/${i1.id}/solicitacoes/${juntos[0].d.id}/resolver`, { retorno: "Pergunta ao técnico: qual o modelo exato?" }), "pergunta");
+assert.ok(!certo(await tec("POST", `instalacoes/${i2.id}/solicitacoes`, { ...pedido, funcao: "Trocar de canal" }), "pergunta nao vale").reaproveitado); ok("pergunta sem resposta nao vira passo a passo de outra casa");
 
 // ---- bancada
 const cod = certo(await tec("POST", `instalacoes/${i1.id}/bancada`, {}), "codigo");
@@ -165,6 +171,10 @@ const av = await falar("veos_atualizar_instalacao", { instalacao: casaV, etapa: 
 assert.equal(av.revisao, 2); const vv = await falar("veos_instalacao", { instalacao: casaV, equipamento: "lustre" });
 assert.equal(vv.equipamentos.length, 1); assert.equal(vv.equipamentos[0].ambiente, "Sala"); assert.equal(vv.etapa, "Pronta para visita"); ok("pela conversa: atualiza o equipamento e o localiza depois");
 assert.equal((await falar("veos_instalacao", { instalacao: `Alfa TESTE ${marca}` })).precisa_escolher, true); ok("pela conversa: cliente com varios imoveis pergunta qual, sem chutar");
-const sv = await falar("veos_solicitar_protocolo", { instalacao: casaV, equipamento: "Interfone XPTO", funcao: "Abrir portao" });
-assert.match(sv.situacao, /nada foi enviado/); ok("pela conversa: protocolo ausente vira rascunho, nada enviado");
+const xp = `Interfone TESTE ${marca}`, sv = await falar("veos_solicitar_protocolo", { instalacao: casaV, equipamento: xp, funcao: "Abrir portao" });
+assert.match(sv.situacao, /enviado ao Claude/); const falta = (await falar("veos_protocolos_pendentes", {})).pendentes.find((x) => x.equipamento === xp);
+assert.equal(falta.pedido, sv.id); assert.ok(!JSON.stringify(falta).includes(casaV)); ok("pela conversa: protocolo ausente vai ao Claude e entra na lista do que falta, sem nome da casa");
+await falar("veos_responder_protocolo", { pedido: sv.id, passo_a_passo: "1. Ligar o rele TESTE", teste: "Portao abre uma vez", fonte: "https://exemplo.invalid/manual" });
+const rv = (await falar("veos_instalacao", { instalacao: casaV })).protocolos_respondidos[0];
+assert.match(rv.resposta, /rele TESTE[\s\S]*Fonte:/); assert.ok(!(await falar("veos_protocolos_pendentes", {})).pendentes.some((x) => x.pedido === sv.id)); ok("pela conversa: a resposta do Claude aparece na pasta da casa");
 console.log(`\n${n} verificacoes OK`);

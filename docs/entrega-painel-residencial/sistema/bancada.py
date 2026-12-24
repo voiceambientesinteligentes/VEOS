@@ -363,9 +363,9 @@ def solicitar(pid):
     funcao=request.form.get("funcao","").strip()
     if not modelo or not funcao: abort(400)
     msg=EmailMessage(policy=SMTP)
-    msg["Subject"]=f"[Protocolo VOS] {data['os']} · {' '.join(modelo.splitlines())}"
+    msg["Subject"]=f"VEOS-FUNCAO-NOVA PROTOCOLO {data['os']} · {' '.join(modelo.splitlines())}"
     msg["X-Unsent"]="1"
-    msg.set_content(f"Imóvel: {data['imovel']}\nEquipamento: {modelo}\nFunção desejada: {funcao}\nTeste e evidência: {request.form.get('teste','')}\n")
+    msg.set_content(f"VEOS-FUNCAO-NOVA PROTOCOLO (preparado na bancada, sem internet)\nImóvel: {data['imovel']}\nEquipamento: {modelo}\nFunção desejada: {funcao}\nTeste e evidência: {request.form.get('teste','')}\n")
     with database() as db:
         evento=f"Solicitação de protocolo preparada · {modelo} · {funcao}"
         db.execute("INSERT INTO historico(projeto,evento) SELECT ?,? WHERE NOT EXISTS (SELECT 1 FROM historico WHERE projeto=? AND evento=?)",(pid,evento,pid,evento))
