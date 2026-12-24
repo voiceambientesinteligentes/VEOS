@@ -50,7 +50,7 @@ export const MODELOS_EMAIL_ARQUITETO = {
 // Fonte: legendas dos 34 posts/reels publicos de @voiceambientesinteligentes (41 posts, ~10 mil seguidores). NAO inclui o que
 // e falado dentro dos videos (sem transcricao): protocolos tecnicos finos continuam em perguntas ao tecnico.
 export const CONHECIMENTO_VOICE = {
-  fonte: "Instagram @voiceambientesinteligentes (legendas), lido em 24/12/2026",
+  fonte: "Instagram @voiceambientesinteligentes: legendas dos posts e fala do Fernando em 3 reels (transcrição automática), 24/12/2026",
   posicionamento: "Serviço de automação: 'Transformamos ambientes em experiências inteligentes. Tecnologia, conforto e sofisticação integrados ao seu projeto.' Alto padrão, em parceria com arquitetos e designers.",
   mensagens_chave: [
     "Automação de alto padrão não se vende sozinha: ela se projeta junto. A VOICE acompanha o projeto da planta baixa à entrega das chaves.",
@@ -67,8 +67,23 @@ export const CONHECIMENTO_VOICE = {
     { projeto: "Yachthouse, duplex", parceiro: "não creditado na legenda", fonte: "post 'Projeto entregue | YACHTHOUSE' (2025)" },
     { projeto: "One Tower", parceiro: "não creditado na legenda", fonte: "post antigo (2023)" },
   ],
+  metodo_de_trabalho_em_4_etapas: {
+    fonte: "Fala do Fernando no reel 'Em que momento devo contratar a automação?' (transcrição automática, docs/conhecimento/instagram_videos_voice.md)",
+    etapas: [
+      "1. ESTRUTURAL (início da obra): cabeamento e fiação. É onde se garante que no final tudo saia perfeito.",
+      "2. MONTAGEM / INSTALAÇÃO (obra ganha vida, marcenaria e marmoraria): instalação dos dispositivos, do sistema de rede/Wi-Fi e dos televisores.",
+      "3. CONFIGURAÇÃO (final da obra): cenas básicas, comandos de voz e NOMES dos dispositivos. É aqui que se dá vida ao apartamento.",
+      "4. PERSONALIDADE DO CLIENTE (a mais importante, segundo o Fernando): após a entrega o cliente recebe um canal com toda a nomenclatura dos comandos de voz e as instruções de uso; depois a VOICE volta à casa, faz adequações e conversa com ele sobre as cenas e as rotinas que ele executa, para chegar à performance mais alta possível.",
+    ],
+  },
+  regras_de_produto_ditas_pelo_fernando: [
+    "Fazemos uma ENTREVISTA rigorosa com o cliente: prioridades, necessidades e as sensações que espera ter com a automação.",
+    "Trabalhamos com automação CABEADA e SEM FIO, e com todas as marcas do mercado.",
+    "Automação Wi-Fi NÃO entra nos critérios de venda da VOICE (pequenas falhas e dificuldades). A automação sem fio da VOICE usa um PROTOCOLO ESPECÍFICO de automação (o interruptor parece comum, mas por dentro tem um chip com protocolo próprio, não Wi-Fi): ganha-se estabilidade, clareza na configuração e agilidade.",
+    "O nome do protocolo não foi dito nos vídeos já ouvidos: confirmar com o Fernando antes de afirmar 'Zigbee' ao cliente.",
+  ],
   uso_seguro: "Estes projetos já são PÚBLICOS no Instagram da VOICE; ao citar em e-mail, credite o escritório e confirme com o dono que pode. Não cite cliente final nem dados da casa.",
-  lacunas: ["O que é explicado em voz nos vídeos/reels (protocolos, escolhas técnicas) não está nas legendas: o dono ou o técnico precisam ditar ou transcrever.", "Quais produtos e marcas aparecem nos projetos não consta nas legendas."],
+  lacunas: ["Reels já ouvidos: DZN_WgTOQCk e DZnGFC-OrkA (completos) e DY7XTKBon1y (só o início). Faltam DgqlgcRuTnl, DcJ3PSRp853, DYziZCGOZAi, DYhk7rSBHD6 (Wi-Fi e infraestrutura), DWB_YwNDjrI, DVtTGycDhgb, DKSsp9YO-li e os posts em vídeo.", "Quais produtos e marcas aparecem nos projetos não consta nas legendas nem no que foi ouvido."],
 };
 
 // ---------------------------------------------------------------- playbooks
@@ -137,7 +152,7 @@ export const PLAYBOOKS = {
     ferramentas_em_ordem: ["veos_agendar_visita", "veos_tudo_sobre", "veos_atualizar_atividade (feita + resultado)"],
     passos: [
       "1. Antes: ler tudo sobre o cliente (veos_tudo_sobre), ver planta e fase da obra, e levar o checklist.",
-      "2. Na visita: confirmar o que cada ambiente precisa; medir/observar quadro de luz, pontos de rede, forro, neutro nas caixas, posição provável do rack e do hub.",
+      "2. Na visita (entrevista rigorosa: prioridades, necessidades e as sensações que o cliente espera): confirmar o que cada ambiente precisa; medir/observar quadro de luz, pontos de rede, forro, neutro nas caixas, posição provável do rack e do hub.",
       "3. Registrar: marcar a atividade como feita com o resultado (veos_atualizar_atividade) e atualizar o negócio (próximo passo e data).",
       "4. Em até 2 dias úteis: devolver o pré-projeto/orçamento (playbook orcamento_da_planta).",
     ],
@@ -178,7 +193,7 @@ export const PLAYBOOKS = {
     quando_usar: "O dono diz 'cadastra o cliente X, ...' ou fecha um negócio novo.",
     ferramentas_em_ordem: ["veos_onboarding_cliente"],
     passos: [
-      "1. Reunir o mínimo: nome e telefone OU e-mail; se houver negócio: tipo de imóvel, fase da obra, valor estimado; se houver visita: data e hora.",
+      "0. A VOICE faz uma ENTREVISTA rigorosa com o cliente (prioridades, necessidades, sensações esperadas): o que o cliente respondeu entra nas observações. 1. Reunir o mínimo: nome e telefone OU e-mail; se houver negócio: tipo de imóvel, fase da obra, valor estimado; se houver visita: data e hora.",
       "2. Chamar veos_onboarding_cliente: cadastra (ou acha) o cliente, abre o negócio, gera o e-mail da Alexa, monta o roteiro (se tiver ambientes), agenda a visita (agenda + lembrete) e abre a implantação.",
       "3. Ler a resposta: o que foi feito, o que ficou PENDENTE (dados que faltam) e o que só uma pessoa faz (captcha/SMS da Amazon, confirmar visita).",
       "4. Perguntar ao dono apenas o que está em 'pendencias'. Nada é inventado.",
@@ -189,6 +204,8 @@ export const PLAYBOOKS = {
   implantacao_zigbee: {
     nome: "Protocolo técnico: rede Zigbee/Alexa da casa",
     quando_usar: "O técnico vai instalar ou pré-programar a automação de uma casa (hub, módulos, sensores, cortinas).",
+    processo_voice: "Siga as 4 etapas ditas pelo Fernando (veos_playbook marca_voice, metodo_de_trabalho_em_4_etapas): estrutural → instalação → configuração → personalidade do cliente.",
+    regra_da_voice: "Não use automação Wi-Fi: a VOICE só vende sem fio por protocolo específico de automação (ou cabeada). Hub e dispositivos pelo protocolo, Wi-Fi só como rede da casa.",
     aviso: "Padrão SUGERIDO com base em prática geral de Zigbee. O que depender de marca/modelo da VOICE está em 'perguntas_ao_tecnico': o técnico responde e a resposta vira padrão.",
     ferramentas_em_ordem: ["veos_projeto_automacao", "veos_roteiro_alexa", "veos_email_conta_alexa"],
     passos: [
@@ -198,7 +215,7 @@ export const PLAYBOOKS = {
       "4. PAREAR em ordem: do hub para fora, primeiro os dispositivos de energia (viram repetidores), depois os de bateria. Parear já no lugar final ou perto do hub e só então levar, conforme o fabricante.",
       "5. NOMES: seguir o padrão da VOICE ('Luz Sala', 'Cortina Suíte'); nada de nomes particulares nos dispositivos (variação só no ambiente).",
       "6. ROTINAS: montar a conta modelo e refazer com o roteiro (veos_roteiro_alexa). Testar cada frase.",
-      "7. ENTREGA: registrar dono da conta (cliente/VOICE), e-mail da conta, nomes particulares e rotinas ativas; treinar o cliente (2 rotinas + comandos de voz).",
+      "7. ENTREGA (etapa 4 da VOICE): registrar dono da conta (cliente/VOICE), e-mail da conta, nomes particulares e rotinas ativas; enviar ao cliente o canal com a nomenclatura dos comandos de voz e as instruções de uso; voltar à casa depois para adequações e para conversar sobre as cenas e rotinas dele.",
     ],
     checklist_teste: [
       "Todos os dispositivos descobertos com o nome exato da lista",
@@ -208,7 +225,7 @@ export const PLAYBOOKS = {
       "Backup: anotar IDs/códigos de instalação e fotografar o quadro",
     ],
     perguntas_ao_tecnico: [
-      "Qual hub/Echo com Zigbee a VOICE usa como padrão (modelo)?",
+      "Qual é o PROTOCOLO sem fio padrão da VOICE (o Fernando só diz 'protocolo específico'; é Zigbee?) e qual hub/Echo é o coordenador (modelo)?",
       "Quais marcas/modelos de módulo de luz, cortina e sensor são homologados? (Biblioteca/homologação)",
       "Qual o padrão de repetidor e de quantos metros/ambientes por repetidor?",
       "Há padrão de fechadura e de portão e como integram com a Alexa?",
@@ -235,7 +252,7 @@ export const PLAYBOOKS = {
     quando_usar: "A obra foi concluída ou o negócio foi ganho.",
     ferramentas_em_ordem: ["veos_atualizar_registro (ganha)", "veos_criar_contrato_suporte", "veos_criar_atividade"],
     passos: [
-      "1. Entrega: conferir as rotinas, treinar o cliente e entregar o as-built (planta com o que foi instalado).",
+      "1. Entrega: conferir as rotinas, treinar o cliente, entregar o as-built (planta com o que foi instalado) e o CANAL com a nomenclatura dos comandos de voz e as instruções de uso. Depois, voltar à casa para adequações e conversar sobre as cenas e rotinas que ele executa (etapa 4 do método da VOICE).",
       "2. Oferecer contrato de suporte (veos_criar_contrato_suporte, o VEOS gera as cobranças).",
       "3. A cadência 'pos_venda' agenda boas-vindas (dia 1), NPS (30), ligação de indicação (90) e revisão anual (365).",
       "4. Pedir indicação ao cliente e ao arquiteto, e dar o CRÉDITO ao escritório.",
