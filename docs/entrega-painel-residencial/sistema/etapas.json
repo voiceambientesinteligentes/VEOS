@@ -39,6 +39,19 @@
     "texto": "Anexar a planta e marcar os pontos"
    },
    {
+    "id": "rede_pontos",
+    "fase": "Antes da visita",
+    "protocolo": "REDE-01",
+    "texto": "Definir os pontos de rede cabeada por ambiente (TV, central, ponto de Wi-Fi, automação) e anotar em Rede"
+   },
+   {
+    "id": "rede_obra",
+    "fase": "Antes da visita",
+    "protocolo": "REDE-01",
+    "opcional": true,
+    "texto": "Obra em andamento: conferir que o cabo chegou em cada ponto antes de fechar forro e parede (opcional)"
+   },
+   {
     "id": "kit_host",
     "fase": "Bancada",
     "protocolo": "KIT-01",
@@ -74,6 +87,12 @@
     "fase": "Visita",
     "protocolo": "KIT-01",
     "texto": "Ligar a central na rede da casa e reservar o endereço"
+   },
+   {
+    "id": "rede_teste",
+    "fase": "Visita",
+    "protocolo": "REDE-01",
+    "texto": "Testar cada ponto de rede cabeada; TVs e central no cabo, Wi-Fi só para celulares, tablets e automação sem fio"
    },
    {
     "id": "vis_pontos",
@@ -118,6 +137,19 @@
     "texto": "Fazer o backup final e anexar aqui"
    },
    {
+    "id": "entrega_guia",
+    "fase": "Entrega",
+    "protocolo": "KIT-01",
+    "texto": "Entregar o guia do morador (nomes e frases de voz) e explicar a nomenclatura"
+   },
+   {
+    "id": "entrega_retorno",
+    "fase": "Entrega",
+    "protocolo": "KIT-01",
+    "opcional": true,
+    "texto": "Agendar a visita de retorno para ajustes (opcional)"
+   },
+   {
     "id": "kit_aceite",
     "fase": "Entrega",
     "protocolo": "KIT-01",
@@ -148,6 +180,25 @@
     "fase": "Antes da visita",
     "protocolo": "AMZ-01",
     "texto": "Definir nomes, cômodos, grupos, frases e rotinas"
+   },
+   {
+    "id": "rede_pontos",
+    "fase": "Antes da visita",
+    "protocolo": "REDE-01",
+    "texto": "Definir os pontos de rede cabeada por ambiente (TV, central, ponto de Wi-Fi, automação) e anotar em Rede"
+   },
+   {
+    "id": "rede_obra",
+    "fase": "Antes da visita",
+    "protocolo": "REDE-01",
+    "opcional": true,
+    "texto": "Obra em andamento: conferir que o cabo chegou em cada ponto antes de fechar forro e parede (opcional)"
+   },
+   {
+    "id": "rede_teste",
+    "fase": "Visita",
+    "protocolo": "REDE-01",
+    "texto": "Testar cada ponto de rede cabeada; TVs e central no cabo, Wi-Fi só para celulares, tablets e automação sem fio"
    },
    {
     "id": "amz_conta",
@@ -199,6 +250,19 @@
     "texto": "O titular executa uma rotina pelo próprio aplicativo"
    },
    {
+    "id": "entrega_guia",
+    "fase": "Entrega",
+    "protocolo": "KIT-01",
+    "texto": "Entregar o guia do morador (nomes e frases de voz) e explicar a nomenclatura"
+   },
+   {
+    "id": "entrega_retorno",
+    "fase": "Entrega",
+    "protocolo": "KIT-01",
+    "opcional": true,
+    "texto": "Agendar a visita de retorno para ajustes (opcional)"
+   },
+   {
     "id": "kit_aceite",
     "fase": "Entrega",
     "protocolo": "KIT-01",
@@ -217,6 +281,19 @@
     "fase": "Antes da visita",
     "protocolo": "KIT-01",
     "texto": "Anexar a planta e marcar os pontos"
+   },
+   {
+    "id": "rede_pontos",
+    "fase": "Antes da visita",
+    "protocolo": "REDE-01",
+    "texto": "Definir os pontos de rede cabeada por ambiente (TV, central, ponto de Wi-Fi, automação) e anotar em Rede"
+   },
+   {
+    "id": "rede_obra",
+    "fase": "Antes da visita",
+    "protocolo": "REDE-01",
+    "opcional": true,
+    "texto": "Obra em andamento: conferir que o cabo chegou em cada ponto antes de fechar forro e parede (opcional)"
    },
    {
     "id": "kit_host",
@@ -259,6 +336,12 @@
     "fase": "Visita",
     "protocolo": "KIT-01",
     "texto": "Ligar a central na rede da casa e reservar o endereço"
+   },
+   {
+    "id": "rede_teste",
+    "fase": "Visita",
+    "protocolo": "REDE-01",
+    "texto": "Testar cada ponto de rede cabeada; TVs e central no cabo, Wi-Fi só para celulares, tablets e automação sem fio"
    },
    {
     "id": "vis_pontos",
@@ -307,6 +390,19 @@
     "fase": "Entrega",
     "protocolo": "KIT-01",
     "texto": "Fazer o backup final e anexar aqui"
+   },
+   {
+    "id": "entrega_guia",
+    "fase": "Entrega",
+    "protocolo": "KIT-01",
+    "texto": "Entregar o guia do morador (nomes e frases de voz) e explicar a nomenclatura"
+   },
+   {
+    "id": "entrega_retorno",
+    "fase": "Entrega",
+    "protocolo": "KIT-01",
+    "opcional": true,
+    "texto": "Agendar a visita de retorno para ajustes (opcional)"
    },
    {
     "id": "kit_aceite",

@@ -23,6 +23,8 @@ export const PASSOS = [
   { id: "prep_planta", fase: "Antes da visita", protocolo: "KIT-01", modos: TODAS, texto: "Anexar a planta e marcar os pontos" },
   { id: "amz_modelo", fase: "Antes da visita", protocolo: "AMZ-01", modos: [A], texto: "Conferir se o Echo, as luzes e o hub são compatíveis entre si" },
   { id: "amz_nomes", fase: "Antes da visita", protocolo: "AMZ-01", modos: [A], texto: "Definir nomes, cômodos, grupos, frases e rotinas" },
+  { id: "rede_pontos", fase: "Antes da visita", protocolo: "REDE-01", modos: TODAS, texto: "Definir os pontos de rede cabeada por ambiente (TV, central, ponto de Wi-Fi, automação) e anotar em Rede" },
+  { id: "rede_obra", fase: "Antes da visita", protocolo: "REDE-01", modos: TODAS, opcional: true, texto: "Obra em andamento: conferir que o cabo chegou em cada ponto antes de fechar forro e parede (opcional)" },
   { id: "kit_host", fase: "Bancada", protocolo: "KIT-01", modos: LOCAL, texto: "Preparar a central exclusiva deste imóvel, com base limpa" },
   { id: "zb_coordenador", fase: "Bancada", protocolo: "ZB-01", modos: LOCAL, texto: "Ligar o coordenador Zigbee e confirmar uma única integração" },
   { id: "zb_parear", fase: "Bancada", protocolo: "ZB-01", modos: LOCAL, texto: "Parear e etiquetar uma luz por vez, conferindo o ponto" },
@@ -31,6 +33,7 @@ export const PASSOS = [
   { id: "voz_assist", fase: "Bancada", protocolo: "VOZ-01", modos: [S], texto: "Configurar o Assist em português e liberar só os dispositivos previstos" },
   { id: "voz_celular", fase: "Bancada", protocolo: "VOZ-01", modos: [Z], opcional: true, texto: "Testar a voz pelo Assist no celular (opcional)" },
   { id: "vis_rede", fase: "Visita", protocolo: "KIT-01", modos: LOCAL, texto: "Ligar a central na rede da casa e reservar o endereço" },
+  { id: "rede_teste", fase: "Visita", protocolo: "REDE-01", modos: TODAS, texto: "Testar cada ponto de rede cabeada; TVs e central no cabo, Wi-Fi só para celulares, tablets e automação sem fio" },
   { id: "vis_pontos", fase: "Visita", protocolo: "ZB-01", modos: LOCAL, texto: "Conferir cada ponto na posição final" },
   { id: "amz_conta", fase: "Visita", protocolo: "AMZ-01", modos: [A], texto: "Vincular na conta Amazon do titular, com o titular presente" },
   { id: "amz_descoberta", fase: "Visita", protocolo: "AMZ-01", modos: [A], texto: "Descobrir cada luz na Alexa e conferir o ponto" },
@@ -43,6 +46,8 @@ export const PASSOS = [
   { id: "kit_painel", fase: "Entrega", protocolo: "KIT-01", modos: LOCAL, texto: "Abrir o painel com o acesso do morador, no celular e no tablet" },
   { id: "amz_rotina", fase: "Entrega", protocolo: "AMZ-01", modos: [A], texto: "O titular executa uma rotina pelo próprio aplicativo" },
   { id: "kit_backup", fase: "Entrega", protocolo: "KIT-01", modos: LOCAL, texto: "Fazer o backup final e anexar aqui" },
+  { id: "entrega_guia", fase: "Entrega", protocolo: "KIT-01", modos: TODAS, texto: "Entregar o guia do morador (nomes e frases de voz) e explicar a nomenclatura" },
+  { id: "entrega_retorno", fase: "Entrega", protocolo: "KIT-01", modos: TODAS, opcional: true, texto: "Agendar a visita de retorno para ajustes (opcional)" },
   { id: "kit_aceite", fase: "Entrega", protocolo: "KIT-01", modos: TODAS, texto: "Registrar o aceite do cliente" },
 ];
 export const FASES = ["Antes da visita", "Bancada", "Visita", "Entrega"];
@@ -123,6 +128,7 @@ export function pendencias(ficha, { arquivos = [], solicitacoes = [] } = {}) {
   const falhas = itens.filter((i) => i.situacao === "falha").length;
   if (falhas) r.push(`resolver ${falhas} teste${falhas > 1 ? "s" : ""} com falha`);
   if (usaCentralLocal(ficha.modo) && ["Instalada", "Aceita"].includes(ficha.etapa) && !arquivos.some((a) => a.tipo === "Backup")) r.push("anexar o backup");
+  if (!String(ficha.rede ?? "").trim()) r.push("descrever a rede cabeada (pontos por ambiente) no campo Rede");
   const abertas = solicitacoes.filter((s) => s.estado === "aberta").length;
   if (abertas) r.push(`${abertas} protocolo${abertas > 1 ? "s" : ""} aguardando resposta`);
   const feitos = passos.filter((p) => ficha.passos?.[p.id]).length;
@@ -179,4 +185,29 @@ export function mensagemDeProtocolo({ referencia, imovel, modo, modelo, funcao, 
   return { assunto: `[Protocolo VOS] ${referencia} · ${modelo} · ${funcao}`.slice(0, 300),
     corpo: ["Falta um protocolo de instalação para concluir este atendimento.", "", `Instalação: ${referencia}`, `Imóvel: ${imovel}`, `Modalidade: ${modo}`, `Equipamento: ${modelo}`, `Função desejada: ${funcao}`, "",
       "O que já foi testado:", detalhe || "(ainda sem teste registrado)", "", "Preciso do passo a passo e do teste que comprova que funcionou."].join("\n") };
+}
+
+/** Guia do morador (so nomes, ambientes e frases; nada de orcamento, rede, notas ou backup). Frases de voz so onde ha voz. */
+const FRASES = { light: ["Ligue", "Desligue"], switch: ["Ligue", "Desligue"], cover: ["Abra", "Feche"], climate: ["Ligue", "Desligue"], media_player: ["Ligue", "Desligue"] };
+export function guiaDoMorador(titulo, ficha) {
+  const voz = ficha.modo !== MODOS[0], ass = ficha.modo === MODOS[2] ? "Assist" : "Alexa";
+  const itens = (ficha.itens ?? []).filter((i) => i.nome && i.ambiente && i.ambiente !== "Definir ambiente");
+  const por = new Map();
+  for (const i of itens) por.set(i.ambiente, [...(por.get(i.ambiente) ?? []), i]);
+  const L = [`# Guia da casa — ${titulo}`, "", voz ? `Fale com a ${ass} usando os nomes abaixo, exatamente como estão escritos. Cada equipamento tem um nome só.` : "Use o painel da casa (celular, tablet ou navegador): escolha o ambiente e toque no equipamento.", ""];
+  for (const [amb, lista] of por) {
+    L.push(`## ${amb}`);
+    for (const i of lista) {
+      const f = FRASES[dominioDaEntidade(i.entidade)] ?? FRASES.light;
+      L.push(voz ? `- **${i.nome}**: “${ass}, ${f[0].toLowerCase()} ${i.nome}” · “${ass}, ${f[1].toLowerCase()} ${i.nome}”` : `- **${i.nome}**`);
+    }
+    L.push("");
+  }
+  if (!itens.length) L.push("Ainda não há equipamentos com ambiente definido.", "");
+  L.push("## Dicas", "- TVs e a central ficam no cabo de rede; o Wi-Fi da casa é para celulares, tablets e automação sem fio.");
+  if (ficha.modo === MODOS[1]) L.push("- A Alexa depende da internet. Sem internet, use o interruptor.");
+  else if (ficha.modo === MODOS[2]) L.push("- A voz local do Assist e o painel continuam funcionando sem internet.");
+  else L.push("- O painel da casa funciona mesmo sem internet.");
+  L.push("- Algo não responde? Chame a VOICE e informe o nome do equipamento.");
+  return L.join("\n") + "\n";
 }

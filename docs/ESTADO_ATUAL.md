@@ -14,6 +14,8 @@
 - Protocolo ausente: vira rascunho na Caixa de saída, ligado à instalação; envio só com confirmação. O e-mail do Cláudio é configurado em Instalações (só direção); enquanto não houver, fica em rascunho com aviso.
 - Por voz (IA e MCP): `veos_instalacoes`, `veos_instalacao`, `veos_preparar_instalacao`, `veos_atualizar_instalacao`, `veos_solicitar_protocolo` (`domain/instalacao_fluxos.js`).
 
+- **Rede cabeada e guia do morador (24/12, vindos dos reels)**: passos REDE-01 em todas as modalidades (definir pontos de rede por ambiente, conferir na obra [opcional], testar cada ponto: TV e central no cabo, Wi-Fi só para celular/tablet/automação sem fio); pendência "descrever a rede cabeada" se o campo Rede estiver vazio. O kit do morador agora leva `GUIA-DO-MORADOR.md` (`guiaDoMorador` em `domain/instalacao.js`): nomes e frases de voz por ambiente, só onde há voz (Alexa/Assist); sem orçamento, rede, notas nem backup. Passos novos de entrega: entregar o guia e agendar visita de retorno (opcional). Não mexi no banco: a modalidade cabeada ainda NÃO é uma modalidade à parte (exigiria migration); por ora a rede cabeada é um conjunto de passos transversal.
+
 **Interface** (pedido do Fernando: ele comanda por áudio; páginas estavam poluídas)
 - Tela inicial = a conversa (`#/ia`): campo, microfone e uma linha com o que pede atenção. O menu é uma gaveta que só abre quando ele quer.
 - **Modo calmo** (`ui/calma.js`, `domain/calma.js`, `css/calma.css`): em toda tela, só o primeiro painel nasce aberto, explicações ficam no "?", e o que a pessoa abre fica lembrado. Nada foi removido ("Abrir tudo"). Uma tela que quer um painel aberto usa `manterAberto(painel)`; tela com desenho próprio usa `calmo: false` na rota.

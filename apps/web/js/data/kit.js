@@ -1,6 +1,6 @@
 // Kit do painel do morador, gerado neste navegador: o mesmo pacote da bancada (painel, estilo, instrucoes) + o
 // dashboard.yaml deste imovel. Vai so nome, ambiente e entidade: nada de cliente, orcamento, rede, notas ou backup.
-import { controlesDoMorador, dashboardDoKit, VERSAO_PAINEL } from "../domain/instalacao.js";
+import { controlesDoMorador, dashboardDoKit, guiaDoMorador, VERSAO_PAINEL } from "../domain/instalacao.js";
 import { criarZip } from "../domain/zip.js";
 
 const ler = async (nome) => { const r = await fetch(`kit/${nome}`); if (!r.ok) throw new Error("não foi possível montar o kit; recarregue a página"); return new Uint8Array(await r.arrayBuffer()); };
@@ -9,7 +9,7 @@ export async function gerarKit({ titulo, ficha }) {
   const [js, css, instalar, ps1] = await Promise.all(["voice-casa.js", "soft.css", "INSTALAR.md", "instalar-recursos.ps1"].map(ler));
   return criarZip([
     { nome: `www/voice-casa/${VERSAO_PAINEL}/voice-casa.js`, dados: js }, { nome: `www/voice-casa/${VERSAO_PAINEL}/soft.css`, dados: css },
-    { nome: "dashboard.yaml", dados: JSON.stringify(dashboardDoKit(titulo, ficha), null, 2) }, { nome: "INSTALAR.md", dados: instalar }, { nome: "instalar-recursos.ps1", dados: ps1 },
+    { nome: "dashboard.yaml", dados: JSON.stringify(dashboardDoKit(titulo, ficha), null, 2) }, { nome: "GUIA-DO-MORADOR.md", dados: guiaDoMorador(titulo, ficha) }, { nome: "INSTALAR.md", dados: instalar }, { nome: "instalar-recursos.ps1", dados: ps1 },
   ]);
 }
 

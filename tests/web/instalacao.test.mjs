@@ -161,3 +161,13 @@ test("MCP: consulta só lê instalações; completo prepara e atualiza", () => {
   assert.ok(c.includes("veos_instalacoes") && c.includes("veos_instalacao"));
   for (const n of ["veos_preparar_instalacao", "veos_atualizar_instalacao", "veos_solicitar_protocolo"]) assert.ok(t.includes(n) && !c.includes(n), n);
 });
+
+test("rede cabeada entra em todas as modalidades e o guia do morador não vaza dado técnico", async () => {
+  const { guiaDoMorador } = await import("../../apps/web/js/domain/instalacao.js");
+  for (const m of MODOS) assert.ok(passosDoModo(m).some((p) => p.id === "rede_pontos") && passosDoModo(m).some((p) => p.id === "entrega_guia"));
+  const f = fichaNova({ modo: ALEXA, orcamento: "ORC SECRETO", rede: "REDE SECRETA", notas: "NOTA SECRETA", itens: [itemVazio({ nome: "Luz da sala", ambiente: "Sala", entidade: "light.sala" }), itemVazio({ nome: "Sem ambiente", ambiente: "Definir ambiente" })] });
+  const g = guiaDoMorador("Casa Ana", f);
+  assert.match(g, /## Sala/); assert.match(g, /Alexa, ligue Luz da sala/); assert.doesNotMatch(g, /SECRETO|SECRETA|Sem ambiente/);
+  assert.doesNotMatch(guiaDoMorador("Casa", { ...f, modo: ZIGBEE }), /Alexa,/);
+  assert.match(pendencias(fichaNova({ modo: ZIGBEE }), {}).lista.join(" "), /rede cabeada/);
+});
