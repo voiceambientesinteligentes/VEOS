@@ -94,7 +94,9 @@ Deno.serve(async (req) => {
   const i = partes.indexOf("mcp");
   // o codigo vai no caminho (/mcp/<codigo>) ou, para clientes com cofre (Muse), no cabecalho Authorization: Bearer <codigo>
   const doCabecalho = (req.headers.get("authorization") ?? "").match(/^Bearer\s+([A-Za-z0-9_-]{32,80})\s*$/i)?.[1] ?? "";
-  const segredo = (i >= 0 ? (partes[i + 1] ?? "") : "") || doCabecalho;
+  // outros dois formatos (Muse): ?key=<codigo> e cabecalho x-api-key; mesma validacao
+  const aceito = (v: string | null) => (v && /^[A-Za-z0-9_-]{32,80}$/.test(v.trim()) ? v.trim() : "");
+  const segredo = (i >= 0 ? (partes[i + 1] ?? "") : "") || doCabecalho || aceito(req.headers.get("x-api-key")) || aceito(new URL(req.url).searchParams.get("key"));
   const falha = (motivo: string) => servico("/rest/v1/mcp_falhas", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ metodo: req.method, tamanho_segredo: segredo.length, charset_ok: /^[A-Za-z0-9_-]+$/.test(segredo), partes: partes.length, user_agent: (req.headers.get("user-agent") ?? "").slice(0, 120), motivo, ...formaDoCabecalho(req), cabecalhos: [...req.headers.keys()].filter((k) => !/^(x-forwarded|x-real|cf-|sb-|x-sb|x-deno|x-request|traceparent|forwarded|via|host|connection)/i.test(k)).join(",").slice(0, 300) }) }).catch(() => {});
   if (req.method !== "POST") { await falha("metodo"); return resp(405, { erro: "use POST (MCP Streamable HTTP)" }); }
   let link: Link | null;
