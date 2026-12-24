@@ -8,7 +8,7 @@ const main = readFileSync("apps/web/js/main.js", "utf8");
 
 test("no maximo 9 areas no menu (Orbita e IA proprias) e nenhuma tela repetida", () => {
   assert.ok(SECOES.length <= 9);
-  assert.deepEqual(SECOES.slice(0, 3).map((s) => s.id), ["hoje", "orbita", "ia"]);
+  assert.deepEqual(SECOES.slice(0, 3).map((s) => s.id), ["ia", "hoje", "orbita"]);
   const hrefs = SECOES.flatMap((s) => s.itens.map(([h]) => h));
   assert.equal(new Set(hrefs).size, hrefs.length);
 });

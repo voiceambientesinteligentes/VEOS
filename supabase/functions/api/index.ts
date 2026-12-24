@@ -14,6 +14,7 @@
 //   /api/plano/...       -> Plano da VOICE: metas, acoes e rotinas (ver plano.ts)
 //   /api/caixa/...       -> caixa real: extrato, conciliacao, recorrentes, 13 semanas, DRE e indicadores (ver caixa.ts)
 //   /api/radar, /setor, /registros, /tarefas, /alertas -> setores vivos (ver setores.ts)
+//   /api/instalacoes/... -> imoveis e dossie tecnico das instalacoes; /api/bancada/... = estacao do tecnico (ver instalacoes.ts)
 //   /api/prospeccao/... -> escritorios de arquitetura/interiores pelos dados abertos do CNPJ (ver prospeccao.ts)
 // Escritas exigem header Idempotency-Key (repetir nao duplica).
 // Identidade: token do Supabase Auth validado no servidor + cadastro ativo em `membros`.
@@ -21,6 +22,7 @@
 import { RegraError } from "../_shared/regras/vigia.ts";
 import { ANON, HttpError, type Membro, SERVICE, servico, URL_BASE } from "../_shared/banco.ts";
 import { rotearComMembro } from "./roteador.ts";
+import { rotearBancada } from "./instalacoes.ts";
 
 const ORIGENS = [
   /^https:\/\/voiceambientesinteligentes\.github\.io$/,
@@ -69,7 +71,9 @@ async function membro(req: Request): Promise<Membro> {
   return { ...m, email: user.email as string, aal, exige_mfa };
 }
 
-const rotear = async (req: Request, rota: string) => rotearComMembro(req, rota, await membro(req));
+// bancada/...: acesso temporario de UMA instalacao (cabecalho X-Bancada), sem login de pessoa (ver instalacoes.ts)
+const rotear = async (req: Request, rota: string) =>
+  rota.startsWith("bancada/") ? await rotearBancada(req, rota.split("/")) : rotearComMembro(req, rota, await membro(req));
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });

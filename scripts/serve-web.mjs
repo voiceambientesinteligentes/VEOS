@@ -1,9 +1,10 @@
 // Servidor local de teste para dist/ em http://127.0.0.1:8878, com os mesmos
-// cabecalhos de seguranca do netlify.toml (CSP etc.). Uso: node scripts/serve-web.mjs
+// cabecalhos de seguranca do netlify.toml (CSP etc.). Uso: [PORTA=8878] node scripts/serve-web.mjs
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize } from "node:path";
 
+const PORTA = Number(process.env.PORTA) || 8878;
 const RAIZ = new URL("../dist/", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".webmanifest": "application/manifest+json" };
 const toml = readFileSync(new URL("../netlify.toml", import.meta.url), "utf8");
@@ -24,4 +25,4 @@ createServer((req, res) => {
   } catch {
     res.writeHead(404, CABECALHOS).end("nao encontrado");
   }
-}).listen(8878, "127.0.0.1", () => console.log("VEOS online (local) em http://127.0.0.1:8878"));
+}).listen(PORTA, "127.0.0.1", () => console.log(`VEOS online (local) em http://127.0.0.1:${PORTA}`));

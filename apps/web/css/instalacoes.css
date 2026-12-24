@@ -1,0 +1,78 @@
+/* INSTALACOES: pasta tecnica do imovel. Mesmos tokens do VEOS; toque de 44 px; sem caixa dentro de caixa. */
+.in-barra { align-items: end; }
+.in-barra > .input { flex: 1 1 240px; min-height: 44px; }
+.in-cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: var(--s4); }
+.in-cartao { display: grid; gap: 6px; padding: 18px 20px; border-radius: 14px; background: var(--bg-2); border: 1px solid var(--line); color: var(--text-0); text-decoration: none; }
+.panel .in-cartao { background: var(--bg-1); border-color: transparent; }
+a.in-cartao[href]:hover, a.in-cartao[href]:focus-visible { border-color: var(--gold-line); }
+.in-cartao-topo { display: flex; justify-content: space-between; gap: var(--s3); align-items: start; font-size: 1.05rem; }
+.in-cartao-pe { font-size: 0.92rem; color: var(--text-1); }
+.in-abrir { color: var(--gold); font-weight: 600; font-size: 0.92rem; }
+.in-preparar { max-width: 640px; }
+.in-achados { display: grid; gap: 6px; margin-top: 6px; }
+.in-achados .btn { justify-content: flex-start; }
+.in-modos { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+.in-modos legend { margin-bottom: 8px; }
+.in-modo, .in-marca { display: flex; gap: 12px; align-items: flex-start; min-height: 44px; padding: 10px 12px; border-radius: 10px; cursor: pointer; }
+.in-modo { background: var(--bg-1); }
+.in-modo:has(input:checked) { background: var(--gold-dim); }
+.in-marca:hover { background: var(--bg-1); }
+.in-modo span, .in-marca span { display: grid; gap: 2px; }
+.in-modo small, .in-marca small { color: var(--text-2); }
+.in-modo input, .in-marca input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: var(--gold); }
+.in-config { color: var(--text-2); }
+.in-config summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+
+.in-topo { display: flex; justify-content: space-between; gap: var(--s4); flex-wrap: wrap; align-items: end; }
+.in-topo h1 { margin: 4px 0 2px; font-family: var(--font-display); font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2rem); overflow-wrap: anywhere; }
+.in-topo p { margin: 0; }
+.in-topo-lado { display: grid; gap: 4px; min-width: 200px; }
+.in-volta { color: var(--text-2); text-decoration: none; display: inline-flex; min-height: 32px; align-items: center; }
+.in-estado { font-size: 0.85rem; color: var(--text-2); min-height: 1.3em; margin: 0; }
+.in-falta { margin: var(--s4) 0 0; color: var(--text-1); }
+.in-abas { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line); }
+.in-aba { flex: none; min-height: 46px; padding: 0 14px; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--text-2); font: inherit; cursor: pointer; }
+.in-aba:hover { color: var(--text-0); }
+.in-aba[aria-selected="true"] { color: var(--text-0); border-bottom-color: var(--gold); font-weight: 600; }
+.in-fase { background: var(--bg-2); border: 1px solid var(--line); border-radius: 14px; padding: 4px 18px; }
+.in-fase[open] { padding-bottom: 16px; }
+.in-fase > summary { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); min-height: 48px; cursor: pointer; list-style: none; }
+.in-fase > summary::-webkit-details-marker { display: none; }
+.in-fase > summary::after { content: "+"; color: var(--text-2); font-size: 1.2rem; }
+.in-fase[open] > summary::after { content: "–"; }
+.in-fase > summary > .muted { margin-left: auto; font-size: 0.9rem; }
+.in-fase .field { margin-top: var(--s3); }
+
+.in-lista { display: grid; gap: 2px; }
+.in-lista h3, .content section > h3 { margin: 18px 0 6px; font-size: 0.95rem; color: var(--text-2); font-weight: 600; }
+.in-item { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 14px; align-items: center; width: 100%; min-height: 56px; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--text-0); font: inherit; text-align: left; cursor: pointer; }
+.in-item:hover, .in-item:focus-visible { background: var(--bg-2); }
+.in-item > span:nth-child(2) { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.in-item small, .in-item-lado { color: var(--text-2); font-size: 0.86rem; }
+.in-bola { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--neutral); }
+.in-bola.ok { background: var(--ok); border-color: var(--ok); }
+.in-bola.falha { background: var(--risk); border-color: var(--risk); }
+
+.in-quadro { position: relative; width: fit-content; max-width: 100%; border-radius: 14px; overflow: hidden; background: #fff; }
+.in-quadro:not(:has(img)) { background: none; }
+.in-quadro img { display: block; max-width: 100%; max-height: 78vh; cursor: crosshair; }
+.in-ponto { position: absolute; transform: translate(-50%, -50%); min-width: 30px; height: 30px; padding: 0 6px; border-radius: 999px; border: 2px solid #fff; background: #3b4350; color: #fff; font-weight: 700; font-size: 0.82rem; cursor: pointer; box-shadow: 0 2px 8px rgb(0 0 0 / 40%); }
+.in-ponto::after { content: ""; position: absolute; inset: -9px; }
+.in-ponto.ok { background: #2f7a48; }
+.in-ponto.falha { background: #b23c2a; }
+.in-ponto.ativo { outline: 4px solid var(--gold); outline-offset: 2px; z-index: 2; }
+.in-cartao-item:empty { display: none; }
+.in-cartao-item { display: grid; gap: 4px; justify-items: start; padding: 14px 18px; border-left: 3px solid var(--gold); background: var(--bg-2); border-radius: 0 12px 12px 0; }
+.in-arquivos { list-style: none; margin: 0; padding: 0; }
+.in-arquivo { display: flex; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.in-arquivo > div:first-child { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
+.in-arquivo small { display: block; color: var(--text-2); }
+.in-arquivo .stamp { margin-left: 8px; }
+.in-previa { display: flex; gap: var(--s4); flex-wrap: wrap; }
+.in-moldura { border-radius: 18px; overflow: hidden; }
+@media (max-width: 640px) {
+  .in-topo-lado { width: 100%; }
+  .in-item { grid-template-columns: 12px minmax(0, 1fr); }
+  .in-item-lado { grid-column: 2; }
+  .in-moldura { margin: 0 calc(-1 * var(--s3)); border-radius: 0; }
+}

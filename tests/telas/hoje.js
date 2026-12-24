@@ -1,4 +1,4 @@
-// Pagina Hoje: prioridades do dia (alertas graves + tarefas vencidas/de hoje), atalhos e numeros.
+// Pagina Hoje: prioridades do dia (alertas graves + tarefas vencidas/de hoje) e so os numeros que pedem acao.
 import { api } from "../js/data/api.js";
 import { prioridades, telaHoje } from "../js/ui/views/hoje.js";
 import { rodar } from "./_kit.js";
@@ -17,7 +17,6 @@ const feitas = [];
 Object.assign(api, {
   radar: async () => RADAR, concluirTarefa: async (id) => { feitas.push(id); return { id }; },
   comercialOrcamentos: async () => ({ orcamentos: caso === "vazio" ? [] : [{ estado: "enviado", valor_total: "12000" }, { estado: "rascunho", valor_total: "8000" }, { estado: "aceito", valor_total: "5000" }] }),
-  setores: async () => ({ setores: [{ id: "vendas", sigla: "CSO", nome: "Comercial", descricao: "TESTE" }, { id: "financas", sigla: "CFO", nome: "Finanças", descricao: "TESTE" }], diretores: [{ setor_id: "vendas", sigla: "CSO", nome: "Diretor TESTE" }] }),
   comercialOrcamentosAguardando: async () => ({ orcamentos: caso === "vazio" ? [] : [{ id: "o1" }, { id: "o2" }] }),
   mensagens: async () => ({ mensagens: caso === "vazio" ? [] : [{ id: "m1" }] }),
   fluxoPedidos: async () => ({ pedidos: caso === "vazio" ? [] : [{ estado: "confirmado", valor_total: "5000" }] }),
@@ -26,10 +25,9 @@ Object.assign(api, {
 rodar(async (v) => {
   await telaHoje(v, { nome: "Fernando TESTE", papel: "direcao" });
   const t = v.textContent;
-  for (const x of ["Fernando", "Para fazer hoje", "Agora na VOICE", "Contato que chegou", "Orçamento", "Começar a operar"]) if (!t.includes(x)) throw new Error(`falta: ${x}`);
-  if (v.querySelectorAll(".hj-orbita .orbita-no").length !== 2) throw new Error("orbita na pagina inicial com os setores");
-  if (!v.querySelector(".hj-ia .as-mic") || !v.querySelector(".hj-ia .as-campo")) throw new Error("IA VEOS na pagina inicial");
-  if (caso === "vazio") { if (!t.includes("Tudo em dia.")) throw new Error("vazio"); return; }
+  for (const x of ["Fernando", "Para fazer hoje"]) if (!t.includes(x)) throw new Error(`falta: ${x}`);
+  if (v.querySelector(".as-campo, .orbita-no")) throw new Error("Hoje so com o dia: a conversa e a Orbita tem a propria tela");
+  if (caso === "vazio") { if (!t.includes("Tudo em dia.") || v.querySelector(".hj-num")) throw new Error("vazio: sem numeros zerados"); return; }
   const itens = [...v.querySelectorAll(".hj-item strong")].map((e) => e.textContent);
   if (itens[0] !== "Lead TESTE sem resposta há 2 horas") throw new Error(`crítico primeiro: ${itens}`);
   if (itens.includes("Info TESTE que não aparece") || itens.includes("Tarefa TESTE futura")) throw new Error("info e tarefa futura não entram");

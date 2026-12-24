@@ -1,0 +1,319 @@
+{
+ "versao_painel": "v2",
+ "modos": [
+  "Zigbee local",
+  "Alexa nativa",
+  "Assist local com satélite de voz"
+ ],
+ "etapas": [
+  "Planejada",
+  "Em bancada",
+  "Pronta para visita",
+  "Instalada",
+  "Aceita"
+ ],
+ "fases": [
+  "Antes da visita",
+  "Bancada",
+  "Visita",
+  "Entrega"
+ ],
+ "tipos": [
+  "Planta",
+  "Backup",
+  "Orçamento",
+  "Evidência"
+ ],
+ "passos": {
+  "Zigbee local": [
+   {
+    "id": "prep_fotos",
+    "fase": "Antes da visita",
+    "protocolo": "KIT-01",
+    "texto": "Receber fotos das etiquetas das luzes, do Echo e do hub"
+   },
+   {
+    "id": "prep_planta",
+    "fase": "Antes da visita",
+    "protocolo": "KIT-01",
+    "texto": "Anexar a planta e marcar os pontos"
+   },
+   {
+    "id": "kit_host",
+    "fase": "Bancada",
+    "protocolo": "KIT-01",
+    "texto": "Preparar a central exclusiva deste imóvel, com base limpa"
+   },
+   {
+    "id": "zb_coordenador",
+    "fase": "Bancada",
+    "protocolo": "ZB-01",
+    "texto": "Ligar o coordenador Zigbee e confirmar uma única integração"
+   },
+   {
+    "id": "zb_parear",
+    "fase": "Bancada",
+    "protocolo": "ZB-01",
+    "texto": "Parear e etiquetar uma luz por vez, conferindo o ponto"
+   },
+   {
+    "id": "zb_grupo",
+    "fase": "Bancada",
+    "protocolo": "ZB-01",
+    "texto": "Criar o grupo de luzes só com as conferidas"
+   },
+   {
+    "id": "voz_celular",
+    "fase": "Bancada",
+    "protocolo": "VOZ-01",
+    "opcional": true,
+    "texto": "Testar a voz pelo Assist no celular (opcional)"
+   },
+   {
+    "id": "vis_rede",
+    "fase": "Visita",
+    "protocolo": "KIT-01",
+    "texto": "Ligar a central na rede da casa e reservar o endereço"
+   },
+   {
+    "id": "vis_pontos",
+    "fase": "Visita",
+    "protocolo": "ZB-01",
+    "texto": "Conferir cada ponto na posição final"
+   },
+   {
+    "id": "demo_individual",
+    "fase": "Entrega",
+    "protocolo": "DEMO-01",
+    "texto": "Ligar e desligar cada ponto"
+   },
+   {
+    "id": "demo_coletivo",
+    "fase": "Entrega",
+    "protocolo": "DEMO-01",
+    "texto": "Apagar o grupo e conferir que o resto da casa não mudou"
+   },
+   {
+    "id": "demo_internet",
+    "fase": "Entrega",
+    "protocolo": "DEMO-01",
+    "texto": "Repetir sem internet e anotar o que continua funcionando"
+   },
+   {
+    "id": "demo_reinicio",
+    "fase": "Entrega",
+    "protocolo": "DEMO-01",
+    "texto": "Reiniciar a central, o Echo ou a ponte e repetir um comando"
+   },
+   {
+    "id": "kit_painel",
+    "fase": "Entrega",
+    "protocolo": "KIT-01",
+    "texto": "Abrir o painel com o acesso do morador, no celular e no tablet"
+   },
+   {
+    "id": "kit_backup",
+    "fase": "Entrega",
+    "protocolo": "KIT-01",
+    "texto": "Fazer o backup final e anexar aqui"
+   },
+   {
+    "id": "kit_aceite",
+    "fase": "Entrega",
+    "protocolo": "KIT-01",
+    "texto": "Registrar o aceite do cliente"
+   }
+  ],
+  "Alexa nativa": [
+   {
+    "id": "prep_fotos",
+    "fase": "Antes da visita",
+    "protocolo": "KIT-01",
+    "texto": "Receber fotos das etiquetas das luzes, do Echo e do hub"
+   },
+   {
+    "id": "prep_planta",
+    "fase": "Antes da visita",
+    "protocolo": "KIT-01",
+    "texto": "Anexar a planta e marcar os pontos"
+   },
+   {
+    "id": "amz_modelo",
+    "fase": "Antes da visita",
+    "protocolo": "AMZ-01",
+    "texto": "Conferir se o Echo, as luzes e o hub são compatíveis entre si"
+   },
+   {
+    "id": "amz_nomes",
+    "fase": "Antes da visita",
+    "protocolo": "AMZ-01",
+    "texto": "Definir nomes, cômodos, grupos, frases e rotinas"
+   },
+   {
+    "id": "amz_conta",
+    "fase": "Visita",
+    "protocolo": "AMZ-01",
+    "texto": "Vincular na conta Amazon do titular, com o titular presente"
+   },
+   {
+    "id": "amz_descoberta",
+    "fase": "Visita",
+    "protocolo": "AMZ-01",
+    "texto": "Descobrir cada luz na Alexa e conferir o ponto"
+   },
+   {
+    "id": "amz_local",
+    "fase": "Visita",
+    "protocolo": "AMZ-01",
+    "opcional": true,
+    "texto": "Registrar quais dispositivos também têm integração local confirmada"
+   },
+   {
+    "id": "demo_individual",
+    "fase": "Entrega",
+    "protocolo": "DEMO-01",
+    "texto": "Ligar e desligar cada ponto"
+   },
+   {
+    "id": "demo_coletivo",
+    "fase": "Entrega",
+    "protocolo": "DEMO-01",
+    "texto": "Apagar o grupo e conferir que o resto da casa não mudou"
+   },
+   {
+    "id": "demo_voz",
+    "fase": "Entrega",
+    "protocolo": "DEMO-01",
+    "texto": "Testar uma frase por ambiente"
+   },
+   {
+    "id": "demo_reinicio",
+    "fase": "Entrega",
+    "protocolo": "DEMO-01",
+    "texto": "Reiniciar a central, o Echo ou a ponte e repetir um comando"
+   },
+   {
+    "id": "amz_rotina",
+    "fase": "Entrega",
+    "protocolo": "AMZ-01",
+    "texto": "O titular executa uma rotina pelo próprio aplicativo"
+   },
+   {
+    "id": "kit_aceite",
+    "fase": "Entrega",
+    "protocolo": "KIT-01",
+    "texto": "Registrar o aceite do cliente"
+   }
+  ],
+  "Assist local com satélite de voz": [
+   {
+    "id": "prep_fotos",
+    "fase": "Antes da visita",
+    "protocolo": "KIT-01",
+    "texto": "Receber fotos das etiquetas das luzes, do Echo e do hub"
+   },
+   {
+    "id": "prep_planta",
+    "fase": "Antes da visita",
+    "protocolo": "KIT-01",
+    "texto": "Anexar a planta e marcar os pontos"
+   },
+   {
+    "id": "kit_host",
+    "fase": "Bancada",
+    "protocolo": "KIT-01",
+    "texto": "Preparar a central exclusiva deste imóvel, com base limpa"
+   },
+   {
+    "id": "zb_coordenador",
+    "fase": "Bancada",
+    "protocolo": "ZB-01",
+    "texto": "Ligar o coordenador Zigbee e confirmar uma única integração"
+   },
+   {
+    "id": "zb_parear",
+    "fase": "Bancada",
+    "protocolo": "ZB-01",
+    "texto": "Parear e etiquetar uma luz por vez, conferindo o ponto"
+   },
+   {
+    "id": "zb_grupo",
+    "fase": "Bancada",
+    "protocolo": "ZB-01",
+    "texto": "Criar o grupo de luzes só com as conferidas"
+   },
+   {
+    "id": "voz_satelite",
+    "fase": "Bancada",
+    "protocolo": "VOZ-01",
+    "texto": "Confirmar que o satélite é compatível e já veio preparado"
+   },
+   {
+    "id": "voz_assist",
+    "fase": "Bancada",
+    "protocolo": "VOZ-01",
+    "texto": "Configurar o Assist em português e liberar só os dispositivos previstos"
+   },
+   {
+    "id": "vis_rede",
+    "fase": "Visita",
+    "protocolo": "KIT-01",
+    "texto": "Ligar a central na rede da casa e reservar o endereço"
+   },
+   {
+    "id": "vis_pontos",
+    "fase": "Visita",
+    "protocolo": "ZB-01",
+    "texto": "Conferir cada ponto na posição final"
+   },
+   {
+    "id": "demo_individual",
+    "fase": "Entrega",
+    "protocolo": "DEMO-01",
+    "texto": "Ligar e desligar cada ponto"
+   },
+   {
+    "id": "demo_coletivo",
+    "fase": "Entrega",
+    "protocolo": "DEMO-01",
+    "texto": "Apagar o grupo e conferir que o resto da casa não mudou"
+   },
+   {
+    "id": "demo_voz",
+    "fase": "Entrega",
+    "protocolo": "DEMO-01",
+    "texto": "Testar uma frase por ambiente"
+   },
+   {
+    "id": "demo_internet",
+    "fase": "Entrega",
+    "protocolo": "DEMO-01",
+    "texto": "Repetir sem internet e anotar o que continua funcionando"
+   },
+   {
+    "id": "demo_reinicio",
+    "fase": "Entrega",
+    "protocolo": "DEMO-01",
+    "texto": "Reiniciar a central, o Echo ou a ponte e repetir um comando"
+   },
+   {
+    "id": "kit_painel",
+    "fase": "Entrega",
+    "protocolo": "KIT-01",
+    "texto": "Abrir o painel com o acesso do morador, no celular e no tablet"
+   },
+   {
+    "id": "kit_backup",
+    "fase": "Entrega",
+    "protocolo": "KIT-01",
+    "texto": "Fazer o backup final e anexar aqui"
+   },
+   {
+    "id": "kit_aceite",
+    "fase": "Entrega",
+    "protocolo": "KIT-01",
+    "texto": "Registrar o aceite do cliente"
+   }
+  ]
+ }
+}

@@ -1,13 +1,19 @@
 // MANUAL DO DONO: como o Fernando comanda o VEOS. Uma fonte so para a tela (#/manual-dono) e para docs/MANUAL_DO_DONO.md
 // (gerado por: node scripts/gerar-manual-dono.mjs). Cada jeito: onde fica, para que serve, como pedir, frases de exemplo,
-// o que o VEOS faz sozinho e o que sempre volta para o dono. Conferido no codigo em 23/12/2026.
+// o que o VEOS faz sozinho e o que sempre volta para o dono. Conferido no codigo em 24/12/2026.
 
 export const REGRA_DE_OURO = "Pedido que começa com verbo de ação (“Cadastre…”, “Prepare…”, “Ache…”, “Agende…”) é EXECUTADO pelo diretor do setor. Pergunta (“Como está…?”, “Devo…?”) é só opinião, com os dados do VEOS. Nada sai para fora da VOICE sem o seu OK, e pagar, aceitar orçamento, gerar pedido e decidir política, meta, alçada ou imposto são sempre seus.";
 
 export const JEITOS = [
+  { id: "ia", nome: "IA VEOS (texto e voz)", onde: "tela inicial do VEOS",
+    serve: "Dar ordens em português, falando ou digitando; o diretor do setor certo executa.",
+    como: "Abra o VEOS: a tela é só a conversa. Toque no microfone e fale, ou escreva. Logo abaixo aparece, em uma linha, o que espera por você. Pedido que abre tela (“abrir os pedidos”) abre na hora. Pedido de ação vai ao diretor do setor, que usa as ferramentas do VEOS e mostra o que fez. No botão “…” ficam a voz, “Nova conversa” e “O que posso pedir” (exemplos por setor). As outras telas estão no menu, no canto de cima.",
+    frases: ["“Onde está instalado o lustre da casa da Ana?”", "“Prepare a instalação da casa da praia da Ana, Zigbee, com dez luzes.”", "“Cadastre o lead Maria Souza, 47 99999-1234, indicação do arquiteto João.”", "“Crie uma tarefa para o comercial: ligar para os orçamentos parados, prazo sexta.”", "“Ache 3 escritórios de arquitetura em Itajaí, pegue os e-mails e prepare nossa apresentação.”", "“Abra um chamado: cliente João, Wi-Fi lento, prioridade alta.”", "“Lance a conta de luz de R$ 480,00 vencendo dia 20.”", "“Como está a empresa hoje? O que precisa da minha atenção?”"],
+    sozinho: "Pesquisa na web, cadastra leads, clientes, fornecedores, registros e tarefas, monta rascunhos de orçamento e prepara e-mails 1:1.",
+    volta: "Enviar e-mail (cartão com “Enviar” ou você diz “confirmo”), pagar, aceitar orçamento, gerar pedido, política, meta, alçada e imposto (a IA registra como ideia/proposta)." },
   { id: "hoje", nome: "Hoje", onde: "#/hoje (menu Hoje)",
-    serve: "Primeira tela do dia: o que precisa de você agora.",
-    como: "Abra o VEOS. Veja “Para fazer hoje” (alertas graves e tarefas vencidas), toque em Feito ou Abrir; em “Agora na VOICE” veja quantos orçamentos aguardam a direção e quantas mensagens esperam o seu envio. Os atalhos “+” criam contato, negócio, atividade ou orçamento.",
+    serve: "A lista do dia: o que precisa de você agora.",
+    como: "Abra pelo menu ou diga “meu dia”. No alto aparecem só os números que pedem ação (orçamentos a aprovar, mensagens a enviar, clientes a responder); embaixo, a lista “Para fazer hoje”: toque em Feito ou Abrir",
     frases: [],
     sozinho: "Ordena as prioridades e fecha a tarefa que você marca como Feita.",
     volta: "Tudo o que decide ou envia: abre a tela certa para você." },
@@ -23,12 +29,6 @@ export const JEITOS = [
     frases: [],
     sozinho: "Detecta a alçada, põe na fila, cria a tarefa e fecha quando você decide. Dado faltando (custo, canal) vira aviso no orçamento, não trava.",
     volta: "Aprovar ou devolver: só a direção decide. O comercial só envia a proposta depois da sua aprovação." },
-  { id: "ia", nome: "IA VEOS (texto e voz)", onde: "#/ia, e embutida no Hoje",
-    serve: "Dar ordens em português, falando ou digitando; o diretor do setor certo executa.",
-    como: "Escreva ou toque no microfone e fale. Pedido que abre tela (“abrir os pedidos”) abre na hora. Pedido de ação vai ao diretor do setor, que usa as ferramentas do VEOS e mostra o que fez. Em “O que posso pedir” há exemplos por setor: toque num para colocar na caixa.",
-    frases: ["“Cadastre o lead Maria Souza, 47 99999-1234, indicação do arquiteto João.”", "“Crie uma tarefa para o comercial: ligar para os orçamentos parados, prazo sexta.”", "“Ache 3 escritórios de arquitetura em Itajaí, pegue os e-mails e prepare nossa apresentação.”", "“Abra um chamado: cliente João, Wi-Fi lento, prioridade alta.”", "“Lance a conta de luz de R$ 480,00 vencendo dia 20.”", "“Como está a empresa hoje? O que precisa da minha atenção?”"],
-    sozinho: "Pesquisa na web, cadastra leads, clientes, fornecedores, registros e tarefas, monta rascunhos de orçamento e prepara e-mails 1:1.",
-    volta: "Enviar e-mail (cartão com “Enviar” ou você diz “confirmo”), pagar, aceitar orçamento, gerar pedido, política, meta, alçada e imposto (a IA registra como ideia/proposta)." },
   { id: "diretores", nome: "Perguntar aos diretores", onde: "#/diretores (Empresa)",
     serve: "Conversa com um diretor específico (CFO, CSO, CMO, COO, CIO, CXO, CHRO, SEC, CEO) e histórico das respostas.",
     como: "Escolha o setor e escreva. A conversa continua no mesmo fio. Aqui também aparecem as perguntas que a IA do chat fez em seu nome.",
@@ -77,6 +77,12 @@ export const JEITOS = [
     frases: ["“preciso fazer orçamento”", "“emial”", "“código amazon”", "“aprovar orçamento”"],
     sozinho: "Mostra só o que o seu perfil acessa.",
     volta: "Nada: só abre a tela." },
+  { id: "instalacoes", nome: "Instalações (casa do cliente)", onde: "ficha do cliente, do projeto ou do pedido, e menu Operação → Instalações",
+    serve: "A pasta técnica de cada imóvel: equipamentos, planta com os pontos, testes, backups, kit do painel do morador e pedidos de protocolo.",
+    como: "Na ficha do cliente, toque em Preparar instalação (ou Abrir instalação, se já existe). Siga os passos da modalidade; em “Levar para a casa” baixe o kit ou conecte a bancada do escritório. Depois da entrega, procure o equipamento pelo nome e use o backup marcado “Use este”.",
+    frases: ["“Qual backup eu uso para restaurar a casa do Carlos?”", "“Na casa da praia da Ana, a L03 funcionou.”", "“Falta o protocolo do volume da TV na casa da Ana: prepare o pedido ao Cláudio.”"],
+    sozinho: "Guarda cada mudança como revisão, não duplica imóvel nem arquivo e separa um cliente do outro.",
+    volta: "Enviar o pedido ao Cláudio e o aceite do cliente." },
   { id: "biblioteca", nome: "Biblioteca", onde: "menu Biblioteca",
     serve: "Memória da empresa: decisões, políticas, revisões, aprendizados e referências.",
     como: "Use “Consultar precedentes” antes de decidir algo parecido e registre suas decisões nas abas Decisões e Políticas. Se pedir à IA, ela registra como ideia ou proposta, que só vale quando você aprova.",
@@ -92,7 +98,8 @@ export const JEITOS = [
 ];
 
 export const ATALHOS = [
-  "Dia a dia: abra Hoje → resolva “Para fazer hoje” → veja “Aguardando a direção” e “Mensagens a enviar”.",
+  "Dia a dia: abra o VEOS e fale. A linha embaixo do campo mostra o que espera por você; toque nela para abrir.",
+  "Páginas: a principal fica aberta e as outras seções aparecem só pelo título; toque para abrir. O “?” explica a seção e “Abrir tudo” mostra a tela inteira.",
   "Qualquer coisa nova: fale ou escreva para a IA VEOS começando com um verbo.",
   "Fora da mesa: avisos no celular e ChatGPT/Claude pelo link do MCP.",
   "Dúvida do que dá para pedir: IA VEOS → “O que posso pedir”.",

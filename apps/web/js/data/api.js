@@ -35,6 +35,26 @@ export const api = {
   painel: () => request("GET", "painel"),
   orcamentos: () => request("GET", "orcamentos"),
   projetos: () => request("GET", "projetos"),
+  // Instalacoes residenciais: imoveis, dossie tecnico, arquivos privados e a bancada do escritorio
+  instalacoes: (filtros = {}) => request("GET", `instalacoes?${new URLSearchParams(Object.entries(filtros).filter(([, v]) => v))}`),
+  instalacao: (id) => request("GET", `instalacoes/${encodeURIComponent(id)}`),
+  instalacaoRevisao: (id, n) => request("GET", `instalacoes/${encodeURIComponent(id)}/revisoes/${encodeURIComponent(n)}`),
+  instalacaoClientes: (busca = "") => request("GET", `instalacoes/clientes?${new URLSearchParams({ busca })}`),
+  instalacaoCriar: (dados, chave = crypto.randomUUID()) => request("POST", "instalacoes", dados, { "Idempotency-Key": chave }),
+  instalacaoSalvar: (id, dados) => request("POST", `instalacoes/${encodeURIComponent(id)}`, dados, { "Idempotency-Key": crypto.randomUUID() }),
+  instalacaoAcao: (id, acao, dados = {}) => request("POST", `instalacoes/${encodeURIComponent(id)}/${acao}`, dados, { "Idempotency-Key": crypto.randomUUID() }),
+  instalacaoConfig: () => request("GET", "instalacoes/config"),
+  instalacaoConfigSalvar: (dados) => request("POST", "instalacoes/config", dados, { "Idempotency-Key": crypto.randomUUID() }),
+  /** Envia ao acervo privado: pergunta se o conteudo ja existe, sobe so se faltar e pede a conferencia do servidor. */
+  instalacaoArquivo: async (id, dados, conteudo) => {
+    const acao = (a, corpo) => request("POST", `instalacoes/${encodeURIComponent(id)}/${a}`, corpo, { "Idempotency-Key": crypto.randomUUID() });
+    const r = await acao("arquivos", dados);
+    if (!r.url) return r;
+    const envio = await fetch(r.url, { method: "PUT", headers: { "Content-Type": dados.mime }, body: conteudo }).catch(() => null);
+    // 400/409 = uma tentativa anterior ja tinha subido este conteudo: segue para a conferencia
+    if (!envio || (!envio.ok && ![400, 409].includes(envio.status))) throw new ApiError(0, "A conexão caiu durante o envio. Escolha o arquivo de novo: nada fica duplicado.");
+    return await acao("arquivos/confirmar", dados);
+  },
   radar: () => request("GET", "radar"),
   varrer: () => request("POST", "radar/varrer", {}, { "Idempotency-Key": crypto.randomUUID() }),
   setor: (id) => request("GET", `setor/${encodeURIComponent(id)}`),

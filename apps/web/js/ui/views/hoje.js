@@ -1,14 +1,9 @@
-// HOJE (#/hoje): a pagina inicial. Responde "o que eu faco agora?": as prioridades do dia (alertas
-// mais graves e tarefas vencidas/de hoje), os atalhos do que mais se cria e os numeros do momento.
-// Abaixo, a Orbita dos setores e o comando de voz da IA VEOS (pedido do Fernando: na pagina inicial).
-// O resto do VEOS continua a um clique (menu) ou na busca (Ctrl+K).
+// HOJE (#/hoje): "o que eu faco agora?". So a lista do dia e os numeros que pedem acao (numero zerado nao aparece).
+// A conversa e a tela inicial (#/ia), a Orbita tem a propria tela e os atalhos de criar ficam em "+ Novo", no menu.
 import { api } from "../../data/api.js";
 import { CATALOGO } from "../../data/catalogo.js";
-import { NOVOS } from "../../data/navegacao.js";
 import { formatBRL } from "../../domain/format.js";
 import { clear, errorNotice, h } from "../dom.js";
-import { renderIA } from "./ia.js";
-import { atividadeDoRadar, renderOrbita } from "./orbita.js";
 
 const brl = (v) => formatBRL(String(Number(v ?? 0).toFixed(2)));
 const SEV = { CRITICO: 0, ALTO: 1, MEDIO: 2, INFO: 3 };
@@ -43,30 +38,13 @@ export async function telaHoje(root, eu = {}, signal = new AbortController().sig
 
   const lista = h("div", { class: "hj-lista", "aria-live": "polite" }, h("p", { class: "muted" }, "Carregando o seu dia…"));
   const numeros = h("div", { class: "hj-numeros" });
-  const orbitaBox = h("div", { class: "hj-orbita-box" }, h("p", { class: "muted" }, "Montando a órbita…"));
-  const iaBox = h("div", { class: "hj-ia-box" });
-  const atalhos = h("div", { class: "hj-atalhos" }, NOVOS.filter(([, , , p]) => !p || p.includes(eu.papel)).slice(0, 4).map(([href, t, sub]) =>
-    h("a", { class: "hj-atalho", href }, h("span", { class: "hj-atalho-mais", "aria-hidden": "true" }, "+"), h("span", null, h("strong", null, t), h("small", null, sub)))));
-
   root.append(
     h("section", { class: "hj-topo" }, h("h1", null, `${saudacao}${nome ? `, ${nome}` : ""}`), h("p", { class: "hj-data" }, dataTxt)),
-    atalhos,
-    h("div", { class: "hj-grade" },
-      h("section", { class: "hj-card hj-prioridades" }, h("div", { class: "hj-card-topo" }, h("h2", null, "Para fazer hoje"), h("a", { href: "#/radar", class: "hj-link" }, "Ver tudo")), lista),
-      h("section", { class: "hj-card" }, h("div", { class: "hj-card-topo" }, h("h2", null, "Agora na VOICE")), numeros)),
-    h("div", { class: "hj-centro" },
-      h("section", { class: "hj-card hj-orbita" }, h("div", { class: "hj-card-topo" }, h("h2", null, "Órbita"), h("a", { href: "#/orbita", class: "hj-link" }, "Tela cheia")), orbitaBox),
-      h("section", { class: "hj-card hj-ia" }, h("div", { class: "hj-card-topo" }, h("h2", null, "IA VEOS"), h("a", { href: "#/ia", class: "hj-link" }, "Tela cheia")), iaBox)),
-  );
-  renderIA(iaBox, signal, eu, { embutida: true });
+    numeros,
+    h("section", { class: "hj-prioridades" }, h("div", { class: "hj-card-topo" }, h("h2", null, "Para fazer hoje"), h("a", { href: "#/radar", class: "hj-link" }, "Ver tudo")), lista));
 
-  const [radar, orcs, peds, cad, fila, caixa] = await Promise.all([tentar(() => api.radar()), tentar(() => api.comercialOrcamentos()), tentar(() => api.fluxoPedidos()), tentar(() => api.setores()),
+  const [radar, orcs, peds, fila, caixa] = await Promise.all([tentar(() => api.radar()), tentar(() => api.comercialOrcamentos()), tentar(() => api.fluxoPedidos()),
     tentar(() => api.comercialOrcamentosAguardando()), tentar(() => api.mensagens("rascunho"))]);
-  // orbita: os setores com os alertas e tarefas do Radar (mesma regra da tela Orbita)
-  if (cad && !signal.aborted) {
-    const atividade = atividadeDoRadar(cad.setores, radar);
-    renderOrbita(orbitaBox, { setores: cad.setores, diretores: cad.diretores, atividade, signal });
-  } else clear(orbitaBox).append(h("p", { class: "muted" }, "Órbita indisponível agora."));
   // prioridades
   clear(lista);
   if (!radar) lista.append(errorNotice("Não deu para ler o Radar agora."));
@@ -91,12 +69,12 @@ export async function telaHoje(root, eu = {}, signal = new AbortController().sig
   const ativos = (peds?.pedidos ?? []).filter((p) => !["concluido", "cancelado"].includes(p.estado));
   const num = (rotulo, valor, sub, href) => h("a", { class: "hj-num", href }, h("span", null, rotulo), h("strong", null, valor), sub ? h("small", null, sub) : null);
   // o que espera pelo dono: orcamento fora da alcada (aprovar/devolver) e mensagens preparadas (nada sai sem o OK dele)
-  const naFila = fila?.orcamentos?.length ?? 0, naCaixa = caixa?.mensagens?.length ?? 0;
-  if (fila) numeros.append(num("Aguardando a direção", String(naFila), naFila ? "aprovar ou devolver" : "nenhum orçamento", "#/orcamentos"));
-  if (caixa) numeros.append(num("Mensagens a enviar", String(naCaixa), naCaixa ? "confirme o envio" : "nada pendente", "#/mensagens"));
-  numeros.append(
-    num("Orçamentos em aberto", String(aberto.length), aberto.length ? brl(aberto.reduce((a, x) => a + Number(x.valor_total), 0)) : "nenhum ainda", "#/orcamentos"),
-    num("Aguardando o cliente", String(enviados.length), enviados.length ? "ligue em 2 dias" : "—", "#/orcamentos?estado=enviado"),
-    num("Pedidos em andamento", String(ativos.length), ativos.length ? brl(ativos.reduce((a, x) => a + Number(x.valor_total), 0)) : "—", "#/pedidos"),
-    h("a", { class: "hj-num hj-guia", href: "#/operar" }, h("span", null, "Começar a operar"), h("strong", null, "Guia"), h("small", null, "o passo a passo do zero")));
+  const naFila = fila?.orcamentos?.length ?? 0, naCaixa = caixa?.mensagens?.length ?? 0, soma = (l) => brl(l.reduce((a, x) => a + Number(x.valor_total), 0));
+  numeros.append(...[
+    naFila && num("Aguardando a direção", String(naFila), "aprovar ou devolver", "#/orcamentos"),
+    naCaixa && num("Mensagens a enviar", String(naCaixa), "confirme o envio", "#/mensagens"),
+    enviados.length && num("Aguardando o cliente", String(enviados.length), "ligue em 2 dias", "#/orcamentos?estado=enviado"),
+    aberto.length && num("Orçamentos em aberto", String(aberto.length), soma(aberto), "#/orcamentos"),
+    ativos.length && num("Pedidos em andamento", String(ativos.length), soma(ativos), "#/pedidos"),
+  ].filter(Boolean));
 }

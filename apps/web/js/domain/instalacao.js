@@ -1,0 +1,181 @@
+// INSTALACOES RESIDENCIAIS: modalidades, etapas por modalidade (protocolos de campo), validacao da ficha, busca de
+// equipamento e o kit do painel do morador. Sem E/S: usado pela tela, pela API (copia em _shared/dominio) e pela IA.
+// A bancada (Python) usa as MESMAS listas por sistema/etapas.json (scripts/gerar-etapas-bancada.mjs).
+export const MODOS = ["Zigbee local", "Alexa nativa", "Assist local com satélite de voz"];
+export const MODO_EXPLICA = {
+  "Zigbee local": "Central própria na casa (Home Assistant). Funciona sem internet e abre o painel VOICE.",
+  "Alexa nativa": "Tudo na conta Amazon do titular. O controle é pelo aplicativo Alexa.",
+  "Assist local com satélite de voz": "Central própria na casa, com voz em português por um satélite já preparado.",
+};
+export const ETAPAS = ["Planejada", "Em bancada", "Pronta para visita", "Instalada", "Aceita"];
+export const TIPOS_ARQUIVO = ["Planta", "Backup", "Orçamento", "Evidência"];
+export const DOMINIOS = ["light", "switch", "climate", "cover", "media_player", "sensor", "binary_sensor"];
+export const SITUACOES_TESTE = [["", "Sem teste"], ["ok", "Funcionou"], ["falha", "Falhou"]];
+export const LIMITE_NUVEM = 50 * 1024 * 1024; // teto por arquivo do armazenamento privado
+export const MAX_ITENS = 400;
+export const VERSAO_PAINEL = "v2";
+
+const Z = MODOS[0], A = MODOS[1], S = MODOS[2], LOCAL = [Z, S], TODAS = MODOS;
+/** Passos do protocolo de campo. fase = momento; modos = onde vale; opcional = nao conta como pendencia. */
+export const PASSOS = [
+  { id: "prep_fotos", fase: "Antes da visita", protocolo: "KIT-01", modos: TODAS, texto: "Receber fotos das etiquetas das luzes, do Echo e do hub" },
+  { id: "prep_planta", fase: "Antes da visita", protocolo: "KIT-01", modos: TODAS, texto: "Anexar a planta e marcar os pontos" },
+  { id: "amz_modelo", fase: "Antes da visita", protocolo: "AMZ-01", modos: [A], texto: "Conferir se o Echo, as luzes e o hub são compatíveis entre si" },
+  { id: "amz_nomes", fase: "Antes da visita", protocolo: "AMZ-01", modos: [A], texto: "Definir nomes, cômodos, grupos, frases e rotinas" },
+  { id: "kit_host", fase: "Bancada", protocolo: "KIT-01", modos: LOCAL, texto: "Preparar a central exclusiva deste imóvel, com base limpa" },
+  { id: "zb_coordenador", fase: "Bancada", protocolo: "ZB-01", modos: LOCAL, texto: "Ligar o coordenador Zigbee e confirmar uma única integração" },
+  { id: "zb_parear", fase: "Bancada", protocolo: "ZB-01", modos: LOCAL, texto: "Parear e etiquetar uma luz por vez, conferindo o ponto" },
+  { id: "zb_grupo", fase: "Bancada", protocolo: "ZB-01", modos: LOCAL, texto: "Criar o grupo de luzes só com as conferidas" },
+  { id: "voz_satelite", fase: "Bancada", protocolo: "VOZ-01", modos: [S], texto: "Confirmar que o satélite é compatível e já veio preparado" },
+  { id: "voz_assist", fase: "Bancada", protocolo: "VOZ-01", modos: [S], texto: "Configurar o Assist em português e liberar só os dispositivos previstos" },
+  { id: "voz_celular", fase: "Bancada", protocolo: "VOZ-01", modos: [Z], opcional: true, texto: "Testar a voz pelo Assist no celular (opcional)" },
+  { id: "vis_rede", fase: "Visita", protocolo: "KIT-01", modos: LOCAL, texto: "Ligar a central na rede da casa e reservar o endereço" },
+  { id: "vis_pontos", fase: "Visita", protocolo: "ZB-01", modos: LOCAL, texto: "Conferir cada ponto na posição final" },
+  { id: "amz_conta", fase: "Visita", protocolo: "AMZ-01", modos: [A], texto: "Vincular na conta Amazon do titular, com o titular presente" },
+  { id: "amz_descoberta", fase: "Visita", protocolo: "AMZ-01", modos: [A], texto: "Descobrir cada luz na Alexa e conferir o ponto" },
+  { id: "amz_local", fase: "Visita", protocolo: "AMZ-01", modos: [A], opcional: true, texto: "Registrar quais dispositivos também têm integração local confirmada" },
+  { id: "demo_individual", fase: "Entrega", protocolo: "DEMO-01", modos: TODAS, texto: "Ligar e desligar cada ponto" },
+  { id: "demo_coletivo", fase: "Entrega", protocolo: "DEMO-01", modos: TODAS, texto: "Apagar o grupo e conferir que o resto da casa não mudou" },
+  { id: "demo_voz", fase: "Entrega", protocolo: "DEMO-01", modos: [A, S], texto: "Testar uma frase por ambiente" },
+  { id: "demo_internet", fase: "Entrega", protocolo: "DEMO-01", modos: LOCAL, texto: "Repetir sem internet e anotar o que continua funcionando" },
+  { id: "demo_reinicio", fase: "Entrega", protocolo: "DEMO-01", modos: TODAS, texto: "Reiniciar a central, o Echo ou a ponte e repetir um comando" },
+  { id: "kit_painel", fase: "Entrega", protocolo: "KIT-01", modos: LOCAL, texto: "Abrir o painel com o acesso do morador, no celular e no tablet" },
+  { id: "amz_rotina", fase: "Entrega", protocolo: "AMZ-01", modos: [A], texto: "O titular executa uma rotina pelo próprio aplicativo" },
+  { id: "kit_backup", fase: "Entrega", protocolo: "KIT-01", modos: LOCAL, texto: "Fazer o backup final e anexar aqui" },
+  { id: "kit_aceite", fase: "Entrega", protocolo: "KIT-01", modos: TODAS, texto: "Registrar o aceite do cliente" },
+];
+export const FASES = ["Antes da visita", "Bancada", "Visita", "Entrega"];
+/** So os passos da modalidade, na ordem do atendimento. */
+export const passosDoModo = (modo) => PASSOS.filter((p) => p.modos.includes(modo)).sort((a, b) => FASES.indexOf(a.fase) - FASES.indexOf(b.fase));
+export const usaCentralLocal = (modo) => modo !== A;
+
+const CAMPOS_ITEM = { nome: 80, ambiente: 60, entidade: 120, modelo: 120, identificador: 80, ponto: 120, orc_item: 160, funcao: 160, teste: 300, planta: 64, x: 8, y: 8, situacao: 5, testado_em: 10 };
+const CAMPOS_FICHA = { orcamento: 500, rede: 2000, notas: 4000, responsavel: 120 };
+const ENTIDADE_RE = /^[a-z_]+\.[a-z0-9_]+$/;
+const UID_RE = /^[A-Za-z0-9-]{6,40}$/;
+const txt = (v, max) => String(v ?? "").trim().slice(0, max);
+const semAcento = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const uid = () => globalThis.crypto.randomUUID().slice(0, 13);
+export const dominioDaEntidade = (e) => String(e ?? "").split(".")[0];
+
+export const itemVazio = (extra = {}) => ({ uid: uid(), ...Object.fromEntries(Object.keys(CAMPOS_ITEM).map((k) => [k, ""])), local: false, ...extra });
+/** Dez luzes L01..L10 (ou n), prontas para receber nome e ambiente. */
+export const kitDeLuzes = (n = 10) => Array.from({ length: n }, (_, i) => {
+  const cod = `L${String(i + 1).padStart(2, "0")}`;
+  return itemVazio({ nome: `Luz ${cod}`, ambiente: "Definir ambiente", identificador: cod, funcao: "Ligar e desligar" });
+});
+export const fichaNova = ({ modo = Z, itens = [], ...resto } = {}) => ({ schema: 2, modo, etapa: ETAPAS[0], orcamento: "", rede: "", notas: "", responsavel: "", passos: {}, itens, ...resto });
+
+/** Limpa e valida a ficha inteira. plantas = sha256 das plantas da instalacao. Devolve { ficha, erros }. */
+export function normalizarFicha(entrada, { plantas = null } = {}) {
+  const e = entrada && typeof entrada === "object" ? entrada : {};
+  const erros = [], f = { schema: 2 };
+  f.modo = String(e.modo ?? "");
+  if (!MODOS.includes(f.modo)) erros.push("Escolha a modalidade da instalação.");
+  f.etapa = String(e.etapa ?? ETAPAS[0]);
+  if (!ETAPAS.includes(f.etapa)) erros.push("Etapa desconhecida.");
+  for (const [k, max] of Object.entries(CAMPOS_FICHA)) f[k] = txt(e[k], max);
+  f.passos = {};
+  for (const p of PASSOS) {
+    const v = e.passos?.[p.id];
+    if (v) f.passos[p.id] = { em: txt(v.em, 10), por: txt(v.por, 80) };
+  }
+  const lista = Array.isArray(e.itens) ? e.itens : [];
+  if (lista.length > MAX_ITENS) erros.push(`São no máximo ${MAX_ITENS} equipamentos por imóvel.`);
+  const uids = new Set(), entidades = new Map();
+  f.itens = [];
+  for (const bruto of lista.slice(0, MAX_ITENS)) {
+    const i = {};
+    for (const [k, max] of Object.entries(CAMPOS_ITEM)) i[k] = txt(bruto?.[k], max);
+    if (!Object.values(i).some(Boolean)) continue;
+    i.uid = UID_RE.test(bruto?.uid ?? "") && !uids.has(bruto.uid) ? bruto.uid : uid();
+    uids.add(i.uid);
+    i.local = bruto?.local === true || bruto?.local === "sim";
+    const quem = i.nome || i.identificador || `equipamento ${f.itens.length + 1}`;
+    if (!i.nome || !i.ambiente) erros.push(`${quem}: informe nome e ambiente.`);
+    if (i.entidade) {
+      if (!ENTIDADE_RE.test(i.entidade) || !DOMINIOS.includes(dominioDaEntidade(i.entidade))) erros.push(`${quem}: a entidade "${i.entidade}" não serve para o painel (ex.: light.sala).`);
+      else if (entidades.has(i.entidade)) erros.push(`${quem}: a entidade ${i.entidade} já está em ${entidades.get(i.entidade)}.`);
+      else entidades.set(i.entidade, quem);
+    }
+    if (!["", "ok", "falha"].includes(i.situacao)) i.situacao = "";
+    if (i.x !== "" || i.y !== "" || i.planta) {
+      const [x, y] = [Number(i.x), Number(i.y)];
+      if (!i.planta || (plantas && !plantas.includes(i.planta))) erros.push(`${quem}: a planta marcada não está nesta instalação.`);
+      else if (i.x !== "" || i.y !== "") {
+        if (i.x === "" || i.y === "" || !(x >= 0 && x <= 100 && y >= 0 && y <= 100)) erros.push(`${quem}: a posição na planta vai de 0 a 100%.`);
+        else { i.x = String(Math.round(x * 100) / 100); i.y = String(Math.round(y * 100) / 100); }
+      }
+    }
+    f.itens.push(i);
+  }
+  return { ficha: f, erros };
+}
+
+/** O que falta, em frases curtas e na ordem de resolver. */
+export function pendencias(ficha, { arquivos = [], solicitacoes = [] } = {}) {
+  const passos = passosDoModo(ficha.modo).filter((p) => !p.opcional), itens = ficha.itens ?? [], r = [];
+  const semAmbiente = itens.filter((i) => i.ambiente === "Definir ambiente").length;
+  if (!itens.length) r.push("cadastrar os equipamentos");
+  if (semAmbiente) r.push(`definir o ambiente de ${semAmbiente} equipamento${semAmbiente > 1 ? "s" : ""}`);
+  if (!arquivos.some((a) => a.tipo === "Planta")) r.push("anexar a planta");
+  const falhas = itens.filter((i) => i.situacao === "falha").length;
+  if (falhas) r.push(`resolver ${falhas} teste${falhas > 1 ? "s" : ""} com falha`);
+  if (usaCentralLocal(ficha.modo) && ["Instalada", "Aceita"].includes(ficha.etapa) && !arquivos.some((a) => a.tipo === "Backup")) r.push("anexar o backup");
+  const abertas = solicitacoes.filter((s) => s.estado === "aberta").length;
+  if (abertas) r.push(`${abertas} protocolo${abertas > 1 ? "s" : ""} aguardando resposta`);
+  const feitos = passos.filter((p) => ficha.passos?.[p.id]).length;
+  return { lista: r, feitos, total: passos.length };
+}
+
+/** Controles do painel do morador: so nome, ambiente e entidade. Na Alexa nativa, so com integracao local confirmada. */
+export const controlesDoMorador = (ficha) => (ficha.itens ?? []).filter((i) => i.entidade && (usaCentralLocal(ficha.modo) || i.local)).map(({ nome, ambiente, entidade }) => ({ nome, ambiente, entidade }));
+
+export function motivoSemKit(ficha) {
+  if (controlesDoMorador(ficha).length) return null;
+  return usaCentralLocal(ficha.modo) ? "Cadastre pelo menos um equipamento com a entidade da central para gerar o kit."
+    : "Na Alexa nativa o controle é pelo aplicativo Alexa. O painel VOICE só aparece para equipamentos com integração local confirmada.";
+}
+
+/** Conteudo do dashboard.yaml (JSON valido como YAML): nada de orcamento, notas, rede ou cliente. */
+export function dashboardDoKit(titulo, ficha) {
+  const cartao = { type: "custom:voice-casa", titulo, itens: controlesDoMorador(ficha) };
+  return { title: titulo, views: [{ title: "Casa", path: "casa", type: "panel", cards: [cartao] }] };
+}
+
+/** Acha equipamento por nome, ambiente, identificador, modelo, entidade ou circuito. */
+export function localizar(ficha, busca) {
+  const termos = semAcento(busca).split(/\s+/).filter((t) => t.length > 1 || /\d/.test(t));
+  if (!termos.length) return [];
+  return (ficha.itens ?? []).map((i, n) => ({ ...i, numero: n + 1 }))
+    .filter((i) => { const alvo = semAcento([i.nome, i.ambiente, i.identificador, i.modelo, i.entidade, i.ponto, i.funcao].join(" ")); return termos.every((t) => alvo.includes(t)); });
+}
+
+/** Backup a usar primeiro: restauracao testada, depois o mais novo. Arquivado e grande demais (so na bancada) ficam atras. */
+export function backupRecomendado(arquivos) {
+  const nota = (a) => (a.na_nuvem === false ? 0 : 2) + (a.detalhe?.restauracao_testada ? 1 : 0);
+  return arquivos.filter((a) => a.tipo === "Backup" && !a.detalhe?.arquivado).sort((a, b) => nota(b) - nota(a) || String(b.enviado_em).localeCompare(String(a.enviado_em)))[0] ?? null;
+}
+
+/** Diferencas entre duas fichas, em portugues, para o tecnico entender um conflito. */
+export function diferencas(a, b) {
+  const r = [], ia = new Map((a.itens ?? []).map((i) => [i.uid, i])), ib = new Map((b.itens ?? []).map((i) => [i.uid, i]));
+  if (a.modo !== b.modo) r.push(`modalidade: ${a.modo} → ${b.modo}`);
+  if (a.etapa !== b.etapa) r.push(`etapa: ${a.etapa} → ${b.etapa}`);
+  for (const k of Object.keys(CAMPOS_FICHA)) if ((a[k] ?? "") !== (b[k] ?? "")) r.push(`${{ orcamento: "orçamento", rede: "rede", notas: "observações", responsavel: "responsável" }[k]} alterado`);
+  for (const [u, i] of ib) if (!ia.has(u)) r.push(`+ ${i.nome}`);
+  for (const [u, i] of ia) if (!ib.has(u)) r.push(`− ${i.nome}`);
+  for (const [u, i] of ib) if (ia.has(u) && Object.keys(CAMPOS_ITEM).some((k) => (ia.get(u)[k] ?? "") !== (i[k] ?? "")) || (ia.has(u) && Boolean(ia.get(u).local) !== Boolean(i.local))) r.push(`${i.nome} alterado`);
+  const pa = Object.keys(a.passos ?? {}).length, pb = Object.keys(b.passos ?? {}).length;
+  if (pa !== pb) r.push(`passos feitos: ${pa} → ${pb}`);
+  return r;
+}
+
+export const tamanhoLegivel = (n) => n >= 1048576 ? `${(n / 1048576).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+
+/** Pedido de protocolo que falta: assunto e texto padrao, sem dado de acesso. */
+export function mensagemDeProtocolo({ referencia, imovel, modo, modelo, funcao, detalhe }) {
+  return { assunto: `[Protocolo VOS] ${referencia} · ${modelo} · ${funcao}`.slice(0, 300),
+    corpo: ["Falta um protocolo de instalação para concluir este atendimento.", "", `Instalação: ${referencia}`, `Imóvel: ${imovel}`, `Modalidade: ${modo}`, `Equipamento: ${modelo}`, `Função desejada: ${funcao}`, "",
+      "O que já foi testado:", detalhe || "(ainda sem teste registrado)", "", "Preciso do passo a passo e do teste que comprova que funcionou."].join("\n") };
+}

@@ -14,7 +14,8 @@ const normalizar = (t) =>
 
 // Ordem importa: o primeiro que casar vence.
 const NAVEGACAO = [
-  { rota: "#/hoje", fala: "Abrindo o seu dia.", termos: ["hoje", "inicio", "tela inicial", "pagina inicial", "meu dia"] },
+  { rota: "#/hoje", fala: "Abrindo o seu dia.", termos: ["hoje", "meu dia"] },
+  { rota: "#/ia", fala: "Voltando para o início.", termos: ["inicio", "tela inicial", "pagina inicial"] },
   { rota: "#/mensagens", fala: "Abrindo as mensagens a enviar.", termos: ["caixa de saida", "mensagens a enviar", "mensagens para enviar", "rascunhos"] },
   { rota: "#/modelos", fala: "Abrindo os modelos de e-mail.", termos: ["modelos de email", "modelos de e mail", "modelo de email"] },
   { rota: "#/email", fala: "Abrindo a gestão de e-mail.", termos: ["gestao de email", "gestao de e mail", "gestao de emails", "caixa de entrada", "emails recebidos", "email", "emails", "e mail", "e mails"] },

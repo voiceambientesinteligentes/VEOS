@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block titulo %}Instalações{% endblock %}{% block body %}
+<a href="/demonstracao">Abrir demonstração do painel residencial</a><section><h2>Preparar instalação</h2><form method="post" action="/novo">{{ token() }}<div class="grid">
+{% for key,title in [('cliente','Cliente / ID VEOS'),('imovel','Imóvel'),('os','Projeto / OS VEOS')] %}<label>{{ title }}<input name="{{key}}" value="{{request.args.get(key,'')}}" {% if key!='os' %}required{% endif %}></label>{% endfor %}
+<label>Modalidade<select name="modo">{% for m in modos %}<option>{{m}}</option>{% endfor %}</select></label><label>Preparação<select name="kit_luzes"><option value="">Ficha em branco</option><option value="10">Kit de dez luzes · L01 a L10</option></select></label></div><button class="primary">Criar ficha do imóvel</button></form></section>
+<section><h2>Imóveis</h2><ul>{% for id,d in projetos %}<li><a href="/projeto/{{id}}">{{d.cliente}} · {{d.imovel}}</a> — {{d.etapa}}</li>{% else %}<li>Nenhuma instalação cadastrada.</li>{% endfor %}</ul></section>{% endblock %}
+
+
+

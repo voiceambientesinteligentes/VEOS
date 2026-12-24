@@ -46,12 +46,14 @@ export const CAPACIDADES = [
     { pedido: "Cadastre o fornecedor Elétrica Silva, CNPJ 12.345.678/0001-90.", faz: "Cadastra o fornecedor (CNPJ conferido)." },
   ] },
   { setor: "tecnologia", sigla: "CIO", nome: "Tecnologia", itens: [
+    { pedido: "Prepare a instalação da casa da praia da cliente Ana: Zigbee local, com dez luzes.", faz: "Cria a pasta técnica do imóvel com as luzes L01 a L10 e os passos da modalidade." },
     { pedido: "Registre o incidente: a rede do cliente X caiu hoje de manhã.", faz: "Cria o incidente com severidade, sistemas afetados e se envolve dado pessoal." },
     { pedido: "Abra a homologação do roteador TP-Link Deco X50.", faz: "Cria a homologação com fabricante, modelo e categoria." },
     { pedido: "Pesquise o firmware mais novo do controlador Control4.", faz: "Pesquisa na web e mostra a fonte oficial." },
     { pedido: "Planeje a mudança da rede do cliente Y para sábado.", faz: "Cria a mudança com impacto, janela e plano de reversão." },
   ] },
   { setor: "posvenda", sigla: "CXO", nome: "Pós-venda", itens: [
+    { pedido: "Onde está o lustre da sala da cliente Ana e qual backup eu uso?", faz: "Lê a pasta técnica do imóvel: ambiente, circuito, posição na planta e o backup certo." },
     { pedido: "Abra um chamado: cliente João, Wi-Fi lento, prioridade alta.", faz: "Cria o chamado com prazos de resposta e solução." },
     { pedido: "Mande a pesquisa de satisfação para os clientes entregues este mês.", faz: "Cria as pesquisas e prepara um e-mail por cliente; você confirma.", precisa: "envio" },
     { pedido: "Agende a visita de manutenção preventiva do contrato do cliente Silva.", faz: "Cria a visita e marca na agenda do Google.", precisa: "gmail" },

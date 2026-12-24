@@ -1,6 +1,7 @@
 // Operacao: fluxo vivo da VOICE. Pedido (a partir do orcamento aceito no Zoho) -> reserva e
 // baixa de estoque -> parcelas -> nota fiscal (emitida a mao e registrada aqui) -> recebimento.
 // Cada acao roda a vigia: alertas FLX_* aparecem e somem sozinhos no Radar.
+import { painelInstalacoes } from "./instalacoes.js";
 import { api } from "../../data/api.js";
 import { parseMoneyInput } from "../../domain/controls.js";
 import { formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
@@ -94,6 +95,7 @@ export async function telaPedido(root, id, eu) {
           rows: d.itens.map((i) => [i.item_id ? h("a", { href: `#/estoque/${encodeURIComponent(i.item_id)}` }, i.nome) : i.nome, i.tipo === "produto" ? "Produto" : "Serviço", qtd(i.quantidade), brl(i.preco_unit), brl(i.custo_unit),
             i.tipo === "produto" && i.item_id ? (Number(i.reservado_pedido) < Number(i.quantidade) && p.estado === "confirmado" ? stamp(`${qtd(i.reservado_pedido)} (faltam ${qtd(i.quantidade - i.reservado_pedido)})`, "risk") : qtd(i.reservado_pedido)) : "—",
             i.estoque ? `${qtd(i.estoque.fisico)} / ${qtd(i.estoque.reservado)}` : "—"]) })),
+      p.estado !== "cancelado" ? painelInstalacoes({ pedidoId: id }) : null,
       d.caixa ? painelCaixa(d) : null,
       p.estado !== "cancelado" ? painelRt(d, id, eu, (m) => api.fluxoPedido(id).then((x) => { d = x; desenhar(m); })) : null,
       d.margem && p.estado !== "rascunho" ? painelMargem(d, id, eu, (m) => api.fluxoPedido(id).then((x) => { d = x; desenhar(m); })) : null,

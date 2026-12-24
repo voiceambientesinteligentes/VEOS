@@ -1,4 +1,24 @@
-# Estado atual — 23/12/2026 (as seções do topo são as mais recentes)
+# Estado atual — 24/12/2026 (as seções do topo são as mais recentes)
+
+## 24/12/2026 (tarde) — Instalações residenciais (bancada + painel do morador) e tela inicial de conversa
+
+**Instalações** (a pasta técnica de cada imóvel)
+- Onde: ficha do cliente, do projeto e do pedido (painel "Instalações": Preparar / Abrir) e menu Operação → Instalações (`#/instalacoes`). Um cliente tem vários imóveis; cada imóvel tem UMA instalação, ligada aos IDs reais de cliente, imóvel, projeto, pedido e orçamento.
+- Banco: `20261224100000_instalacoes.sql` (imóveis, instalações, revisões imutáveis, arquivos, eventos, solicitações, config, acessos da bancada; RLS sem policy). Arquivos no bucket privado `instalacoes`, em `<cliente>/<sha256>`: conteúdo igual do mesmo cliente é guardado uma vez e nunca cruza clientes. Limite de 50 MB por arquivo na nuvem; o maior fica só na bancada, com registro.
+- API: `supabase/functions/api/instalacoes.ts`. Editam direção, operações, tecnologia e pós-venda; a secretaria só lê; os demais papéis só veem que a instalação existe. Não há permissão por projeto individual no VEOS (é por papel, e robô separado do real).
+- Regras puras em `apps/web/js/domain/instalacao.js`; passos por modalidade gerados para a bancada por `scripts/gerar-etapas-bancada.mjs`.
+- Bancada (`docs/entrega-painel-residencial/sistema`, 127.0.0.1:8764): conecta por código de uso único (10 min) e acesso de UMA instalação com prazo; transferência repetida não duplica; conflito mostra as duas versões; o VEOS mostra a revisão sincronizada e a estação. Ver `CONECTAR-VEOS.md`.
+- Kit do morador: `apps/web/js/data/kit.js` gera o zip com o painel Soft UI Claro só com ambiente, nome e entidade. Alexa nativa só entra no painel com integração local confirmada.
+- Protocolo ausente: vira rascunho na Caixa de saída, ligado à instalação; envio só com confirmação. O e-mail do Cláudio é configurado em Instalações (só direção); enquanto não houver, fica em rascunho com aviso.
+- Por voz (IA e MCP): `veos_instalacoes`, `veos_instalacao`, `veos_preparar_instalacao`, `veos_atualizar_instalacao`, `veos_solicitar_protocolo` (`domain/instalacao_fluxos.js`).
+
+**Interface** (pedido do Fernando: ele comanda por áudio; páginas estavam poluídas)
+- Tela inicial = a conversa (`#/ia`): campo, microfone e uma linha com o que pede atenção. O menu é uma gaveta que só abre quando ele quer.
+- **Modo calmo** (`ui/calma.js`, `domain/calma.js`, `css/calma.css`): em toda tela, só o primeiro painel nasce aberto, explicações ficam no "?", e o que a pessoa abre fica lembrado. Nada foi removido ("Abrir tudo"). Uma tela que quer um painel aberto usa `manterAberto(painel)`; tela com desenho próprio usa `calmo: false` na rota.
+- Hoje ficou só com a lista do dia e os números que pedem ação. No máximo 5 abas por área; o resto em "Mais".
+
+**Testes**: `tests/web/instalacao.test.mjs`, `calma.test.mjs`; `tests/telas/instalacoes`, `calma`; `tests/banco/instalacoes.sql`; `tests/online/e2e_instalacoes.mjs` (31, inclui as ferramentas por conversa); bancada `testar.py`. Três testes de banco antigos foram atualizados para a regra "aviso, não trava" de 23/12 e para a virada do mês (`compras`, `fluxo_vivo`, `caixa_real`).
+**NÃO testado**: Home Assistant, Zigbee, Echo ou satélite reais; conta Alexa real; restauração de backup real; envio real de e-mail; voz num celular real.
 
 ## 24/12/2026 — Playbooks e cadeias de uma frase no MCP e na IA do painel
 

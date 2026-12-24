@@ -38,6 +38,7 @@ import { telaPendencias } from "./ui/views/pendencias.js";
 import { telaEstrutura } from "./ui/views/estrutura.js";
 import { telaCliente, telaClientes } from "./ui/views/clientes.js";
 import { telaFunil } from "./ui/views/funil.js";
+import { telaInstalacao, telaInstalacoes, telaPainelMorador } from "./ui/views/instalacoes.js";
 import { telaFornecedor, telaFornecedores } from "./ui/views/fornecedores.js";
 import { telaContrato as telaContratoSuporte, telaContratos } from "./ui/views/contratos.js";
 import { telaNovoOrcamento, telaOrcamentoFicha, telaOrcamentos } from "./ui/views/orcamento.js";
@@ -59,6 +60,7 @@ import { abaDaRota, itensDeBusca, menuDoPerfil, NOVOS, secaoDaRota } from "./dat
 import { icone } from "./ui/icones.js";
 import { telaHoje } from "./ui/views/hoje.js";
 import { iniciarAssistente, pararAssistente } from "./ui/assistente.js";
+import { acalmar } from "./ui/calma.js";
 
 // A empresa usa dados reais: o selo TESTE so existe para os robos de teste (nao aparece na tela do dia a dia).
 const testTag = () => null;
@@ -135,7 +137,7 @@ async function telaHistorico(root) {
 
 const consulta = () => new URLSearchParams(location.hash.split("?")[1] ?? "");
 const TELAS = {
-  "#/hoje": { fn: (root, signal) => telaHoje(root, eu, signal), titulo: ["Hoje", "O que precisa de você agora"] },
+  "#/hoje": { fn: (root, signal) => telaHoje(root, eu, signal), titulo: ["Hoje", "O que precisa de você agora"], calmo: false },
   "#/operar": { fn: (root) => telaOperar(root), titulo: ["Começar a operar", "Do primeiro contato ao pedido entregue: o que já está feito e a ferramenta de cada etapa"] },
   "#/funil": { fn: (root) => telaFunil(root, eu), titulo: ["Funil comercial", "Leads e negócios por etapa, com a agenda de atividades e o lembrete de cada follow-up"] },
   "#/clientes": { fn: (root) => telaClientes(root), titulo: ["Clientes", "Cadastro de clientes da VOICE: contato, obra, origem e tudo o que foi orçado"] },
@@ -152,11 +154,11 @@ const TELAS = {
   "#/alexa": { fn: telaAlexa, titulo: ["Alexa por cliente", "E-mail da VOICE, roteiro com os nomes e rotinas padrão e a situação da implantação de cada casa"] },
   "#/radar": { fn: telaRadar, titulo: ["Radar", "Alertas e tarefas de todos os setores"] },
   "#/conselho": { fn: telaConselho, titulo: ["Conselho consultivo", "Os diretores especialistas da VOICE"] },
-  "#/ia": { fn: (root, signal) => renderIA(root, signal, eu), titulo: ["IA VEOS", "Converse com os diretores por voz ou texto"] },
-  "#/orbita": { fn: telaOrbita, titulo: ["Órbita", "Os setores em órbita do VEOS"] },
+  "#/ia": { fn: (root, signal) => renderIA(root, signal, eu), titulo: ["IA VEOS", "Converse com os diretores por voz ou texto"], calmo: false },
+  "#/orbita": { fn: telaOrbita, titulo: ["Órbita", "Os setores em órbita do VEOS"], calmo: false },
   "#/visao": { fn: (root) => (["direcao", "financas"].includes(eu.papel) ? telaPainel(root) : telaVisao(root)), titulo: ["Visão geral", "Painel executivo: vendas, faturamento, caixa, funil e alertas"] },
   "#/agenda": { fn: (root) => telaAgenda(root, eu), titulo: ["Agenda", "Compromissos da agenda do Google: hoje e a semana"] },
-  "#/tour": { fn: (root) => telaTour(root, eu), titulo: ["Tour guiado", "Preencha, passo a passo, o que o VEOS precisa para funcionar. A empresa começa zerada."] },
+  "#/tour": { calmo: false, fn: (root) => telaTour(root, eu), titulo: ["Tour guiado", "Preencha, passo a passo, o que o VEOS precisa para funcionar. A empresa começa zerada."] },
   "#/cadastros": { fn: (root) => telaCadastros(root, eu), titulo: ["Cadastros internos", "Pessoas, treinamentos, equipamentos, contratos e outros registros da empresa. Tudo começa vazio: use + Adicionar."] },
   "#/gestao": { fn: (root) => telaGestao(root, eu, consulta().get("aba") ?? "caixa"), titulo: ["Gestão interna", "Demandas, atas, metas da semana e exceções: o trabalho interno das nove diretorias"] },
   "#/entrevista": { fn: (root) => telaEntrevista(root), titulo: ["Entrevista da empresa", "Responda no seu ritmo: as respostas ficam salvas e valem junto com as do ChatGPT"] },
@@ -177,13 +179,14 @@ const TELAS = {
   "#/cfo": { fn: telaAvisos, titulo: ["Avisos de orçamento", "Vigia: orçamento salvo → avisos do CFO com regra e fonte"] },
   "#/projetos": { fn: telaProjetos, titulo: ["Projetos e caixa", "Setor Financeiro · exposição e cobertura por fase"] },
   "#/pedidos": { fn: telaPedidos, titulo: ["Pedidos", "Orçamento aceito → estoque → parcelas → nota fiscal → recebimento"] },
+  "#/instalacoes": { fn: telaInstalacoes, titulo: ["Instalações", "A pasta técnica de cada imóvel"] },
   "#/estoque": { fn: (root) => telaEstoque(root, eu), titulo: ["Estoque", "Saldo físico, reservas dos pedidos e custo médio"] },
   "#/sistema/acessos": { fn: telaAcessos, titulo: ["Acessos a dados pessoais", "LGPD: quem abriu fichas de clientes, pedidos e exportações"] },
   "#/produtos": { fn: telaProdutos, titulo: ["Catálogo de produtos", "Catálogo próprio do VEOS: fotos, ficha técnica, compras e preços"] },
   "#/produtos/revisao": { fn: telaRevisaoProdutos, titulo: ["Revisar produtos", "Possíveis duplicados com o Zoho e agrupamentos a conferir"] },
   "#/produtos/pendentes": { fn: telaPendentesProdutos, titulo: ["Cadastro pendente", "Produtos que entraram em orçamentos sem cadastro no catálogo"] },
   "#/sistema/independencia": { fn: telaIndependencia, titulo: ["Independência do Zoho", "Uso real por módulo, cobertura do VEOS e roteiro de desligamento"] },
-  "#/diretores": { fn: telaDiretores, titulo: ["Perguntar aos diretores", "Respostas da IA na voz de cada diretor, pelo manual de atuação e com as contas feitas pelo VEOS"] },
+  "#/diretores": { calmo: false, fn: telaDiretores, titulo: ["Perguntar aos diretores", "Respostas da IA na voz de cada diretor, pelo manual de atuação e com as contas feitas pelo VEOS"] },
   "#/mensagens": { fn: telaMensagens, titulo: ["Caixa de saída", "Mensagens preparadas: você revisa, envia e marca como enviada"] },
   "#/propostas": { fn: telaPropostas, titulo: ["Propostas", "Proposta comercial em PDF a partir do orçamento do Zoho"] },
   "#/contratos": { fn: (root) => telaContratos(root), titulo: ["Contratos de suporte", "Receita recorrente: contrato, cobrança mensal e previsão de caixa"] },
@@ -243,7 +246,7 @@ function telaMfa() {
 }
 
 // ---------------------------------------------------------------- moldura
-const drawer = setupDrawer({ sidebar: document.getElementById("sidebar"), toggle: document.getElementById("menu-toggle"), backdrop: document.getElementById("backdrop") });
+const drawer = setupDrawer({ sidebar: document.getElementById("sidebar"), toggle: document.getElementById("menu-toggle"), backdrop: document.getElementById("backdrop"), sempre: true });
 
 function montarMenu() {
   const botaoSair = h("button", { class: "btn btn-ghost", type: "button" }, "Sair");
@@ -264,14 +267,31 @@ function montarMenu() {
   painelNovo.addEventListener("click", () => alternar(false));
   document.addEventListener("click", (e) => { if (!el.novo.contains(e.target)) alternar(false); });
   clear(el.novo).append(botaoNovo, painelNovo);
-  // celular: barra inferior com o essencial
+  // celular: barra inferior so com o essencial (as areas ficam no menu)
   const areaCel = (id, rotulo, href, nome) => h("a", { class: "bc-item", href, "data-area": id }, icone(nome), h("span", null, rotulo));
-  const vender = menu.find((s) => s.id === "vender"), operacao = menu.find((s) => s.id === "operacao");
+  const vender = menu.find((s) => s.id === "vender");
   const botaoMenuCel = h("button", { class: "bc-item", type: "button", "aria-label": "Abrir o menu completo" }, icone("menu"), h("span", null, "Menu"));
   botaoMenuCel.addEventListener("click", () => document.getElementById("menu-toggle").click());
   const novoCel = h("a", { class: "bc-item bc-novo", href: vender ? "#/contato" : "#/diretores", "aria-label": "Novo" }, icone("mais"), h("span", null, "Novo"));
-  clear(el.celular).append(areaCel("hoje", "Hoje", "#/hoje", "hoje"), vender ? areaCel("vender", "Vender", vender.itens[0].href, "vender") : null, novoCel,
-    operacao ? areaCel("operacao", "Operação", operacao.itens[0].href, "operacao") : null, botaoMenuCel);  clear(el.status).append(h("a", { class: "pill tone-ok", href: "#/conta", title: "Minha conta" }, h("span", { class: "dot" }), eu.email), botaoSair);
+  clear(el.celular).append(areaCel("ia", "Conversa", "#/ia", "ia"), areaCel("hoje", "Hoje", "#/hoje", "hoje"), novoCel, botaoMenuCel);
+  clear(el.status).append(h("a", { class: "pill tone-ok", href: "#/conta", title: "Minha conta" }, h("span", { class: "dot" }), eu.email), botaoSair);
+}
+
+/** Abas da area: as primeiras (e a atual) na tela; o resto em "Mais". */
+function montarAbas(area, aba) {
+  const itens = area?.itens ?? [], cabem = innerWidth < 640 ? 2 : innerWidth < 1000 ? 4 : 5;
+  const link = (i, cls) => h("a", { class: cls, href: i.href, "aria-current": i.href === aba ? "page" : null }, i.rotulo);
+  el.subnav.hidden = itens.length < 2;
+  if (itens.length <= cabem + 1) return clear(el.subnav).append(...itens.map((i) => link(i, "subnav-aba")));
+  const visiveis = itens.slice(0, cabem), atualFora = itens.slice(cabem).find((i) => i.href === aba);
+  if (atualFora) visiveis.splice(cabem - 1, 1, atualFora);
+  const resto = itens.filter((i) => !visiveis.includes(i)), lista = h("div", { class: "subnav-lista", id: "subnav-lista", hidden: true }, resto.map((i) => link(i, "novo-item")));
+  const botao = h("button", { class: "subnav-aba", type: "button", "aria-expanded": "false", "aria-controls": "subnav-lista" }, "Mais");
+  const abrir = (v) => { lista.hidden = !v; botao.setAttribute("aria-expanded", String(v)); };
+  botao.addEventListener("click", (e) => { e.stopPropagation(); abrir(lista.hidden); });
+  document.addEventListener("click", () => abrir(false), { signal: atual.signal });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !lista.hidden) { abrir(false); botao.focus(); } }, { signal: atual.signal });
+  clear(el.subnav).append(...visiveis.map((i) => link(i, "subnav-aba")), h("div", { class: "subnav-mais" }, botao, lista));
 }
 
 async function navegar() {
@@ -297,7 +317,12 @@ async function navegar() {
   const fornRota =/^#\/fornecedores\/([0-9a-f-]{36})$/.exec(rotaBase());
   const clienteRota = /^#\/clientes\/([0-9a-f-]{36})$/.exec(rotaBase());
   const orcRota = /^#\/orcamentos\/([0-9a-f-]{36})$/.exec(rotaBase());
-  if (suporteRota) {
+  const instalaRota = /^#\/instalacoes\/([0-9a-f-]{36})(\/painel)?$/.exec(rotaBase());
+  if (instalaRota) {
+    rota = "#/instalacoes";
+    def = instalaRota[2] ? { calmo: false, fn: (root) => telaPainelMorador(root, instalaRota[1]), titulo: ["Painel do morador", "Prévia"] }
+      : { calmo: false, fn: (root, signal) => telaInstalacao(root, instalaRota[1], signal), titulo: ["Instalação", "Pasta técnica do imóvel"] };
+  } else if (suporteRota) {
     rota = "#/contratos";
     def = { fn: (root) => telaContratoSuporte(root, suporteRota[1]), titulo: ["Contrato de suporte", "Cobranças mensais, situação e histórico"] };
   } else if (fornRota) {
@@ -320,16 +345,16 @@ async function navegar() {
     def = { fn: (root) => telaProduto(root, produtoRota[1]), titulo: ["Produto", "Nomes, variantes de origem, ficha técnica, compras e preços"] };
   } else if (propostaRota) {
     rota = "#/propostas";
-    def = { fn: (root) => telaProposta(root, propostaRota[1] ?? propostaRota[2]), titulo: ["Proposta comercial", "Identidade VOICE · imprimir ou salvar em PDF · envio por rascunho"] };
+    def = { calmo: false, fn: (root) => telaProposta(root, propostaRota[1] ?? propostaRota[2]), titulo: ["Proposta comercial", "Identidade VOICE · imprimir ou salvar em PDF · envio por rascunho"] };
   } else if (aceiteRota) {
     rota = "#/pedidos";
-    def = { fn: (root) => telaTermoAceite(root, aceiteRota[1]), titulo: ["Termo de aceite", "Gerado do pedido · imprimir ou salvar em PDF"] };
+    def = { calmo: false, fn: (root) => telaTermoAceite(root, aceiteRota[1]), titulo: ["Termo de aceite", "Gerado do pedido · imprimir ou salvar em PDF"] };
   } else if (compraRota) {
     rota = "#/compras";
     def = { fn: (root) => telaCompra(root, compraRota[1]), titulo: ["Compra", "Itens, recebimento, parcelas a pagar e histórico"] };
   } else if (contratoRota) {
     rota = "#/pedidos";
-    def = { fn: (root) => telaContrato(root, contratoRota[1]), titulo: ["Contrato", "Gerado do pedido · imprimir ou salvar em PDF"] };
+    def = { calmo: false, fn: (root) => telaContrato(root, contratoRota[1]), titulo: ["Contrato", "Gerado do pedido · imprimir ou salvar em PDF"] };
   } else if (bibRota) {
     rota = `#/biblioteca/${bibRota[1]}`;
     def = { fn: (root) => telaBiblioteca(root, bibRota[1], eu), titulo: ["Biblioteca", "Memória institucional: decisões, aprendizados, referências, políticas e revisões"] };
@@ -352,13 +377,15 @@ async function navegar() {
     rota = `#/setor/${setor.id}`;
     def = { fn: (root, signal) => telaSetor(root, setor.id, signal, setorRota[2]), titulo: [`${setor.sigla} · ${setor.nome}`, setor.diretor.titulo] };
   } else {
-    rota = TELAS[rotaBase()] ? rotaBase() : "#/hoje";
+    rota = TELAS[rotaBase()] ? rotaBase() : "#/ia";
     def = TELAS[rota];
   }
   atual?.abort();
   const controle = new AbortController();
   atual = controle;
   [el.title.textContent, el.sub.textContent] = def.titulo;
+  el.title.title = def.titulo[1];
+  document.body.classList.toggle("tela-inicio", rota === "#/ia");
   document.title = `${def.titulo[0]} · VEOS`;
   // area no menu lateral + abas da area no topo (so as telas da area atual)
   const area = secaoDaRota(rota, menu);
@@ -366,12 +393,11 @@ async function navegar() {
     if (a.dataset.area === area?.id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   }
   const aba = abaDaRota(rota, area);
-  el.subnav.hidden = !area || area.itens.length < 2;
-  clear(el.subnav).append(...(area?.itens ?? []).map((i) => h("a", { class: "subnav-aba", href: i.href, "aria-current": i.href === aba ? "page" : null }, i.rotulo)));
-  el.subnav.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  montarAbas(area, aba);
   drawer.close(false);
   const root = h("div", { class: "stack view-enter" });
   clear(el.view).append(root);
+  if (def.calmo !== false) acalmar(root, { rota: `${rota} ${def.titulo[0]}`, titulo: def.titulo[0], signal: controle.signal });
   // tela lenta: aviso de carregamento depois de 300 ms (nunca tela em branco)
   const espera = h("div", { class: "carregando-tela", role: "status" }, h("span", { class: "carregando-ponto", "aria-hidden": "true" }), "Carregando…");
   const mostrar = setTimeout(() => root.prepend(espera), 300);
@@ -384,7 +410,7 @@ async function navegar() {
   clearTimeout(mostrar);
   espera.remove();
   if (!controle.signal.aborted) enableMotion(root);
-  el.main.focus({ preventScroll: true });
+  if (!root.contains(document.activeElement)) el.main.focus({ preventScroll: true });
 }
 
 async function iniciar(mensagem) {
@@ -400,16 +426,15 @@ async function iniciar(mensagem) {
   montarMenu();
   iniciarAvisos();
   iniciarAssistente(eu);
-  // PRIMEIRO ACESSO: a direção cai no tour guiado até concluir (ou dispensar por um dia). Checado uma vez por sessão.
+  // PRIMEIRO ACESSO: a direção cai no tour guiado uma vez; depois a tela inicial é sempre a conversa (o tour segue no menu Hoje).
   if (eu.papel === "direcao" && !sessionStorage.getItem("tour_checado")) {
     try {
       const t = await api.tourEstado();
       sessionStorage.setItem("tour_checado", "1");
-      const dispensado = t.estado?.dispensado_ate && Date.parse(t.estado.dispensado_ate) > Date.now();
-      if (!t.estado?.concluido_em && !dispensado && rotaBase() !== "#/tour") location.hash = "#/tour";
+      if (!t.estado?.concluido_em && !t.estado?.dispensado_ate && !localStorage.getItem("veos.tour_visto") && rotaBase() !== "#/tour") { localStorage.setItem("veos.tour_visto", "1"); location.hash = "#/tour"; }
     } catch { /* sem tour: segue para o VEOS normalmente */ }
   }
-  if (!TELAS[rotaBase()] && !/^#\/(projetos|setor|zoho|pedidos|estoque|biblioteca|compras|propostas|produtos|pendencias|estrutura|clientes|orcamentos|fornecedores|contratos)\//.test(location.hash)) history.replaceState(null, "", "#/hoje");
+  if (!TELAS[rotaBase()] && !/^#\/(projetos|setor|zoho|pedidos|estoque|biblioteca|compras|propostas|produtos|pendencias|estrutura|clientes|orcamentos|fornecedores|contratos|instalacoes)\//.test(location.hash)) history.replaceState(null, "", "#/ia");
   navegar();
 }
 

@@ -12,4 +12,7 @@ rmSync("dist", { recursive: true, force: true });
 mkdirSync("dist", { recursive: true });
 for (const p of REUSO) cpSync(`${PORTAL}/${p}`, `dist/${p}`, { recursive: true });
 cpSync("apps/web", "dist", { recursive: true });
+// kit do painel do morador e o adaptador da bancada: mesma origem usada pela estacao do tecnico (docs/entrega-painel-residencial)
+const ENTREGA = "docs/entrega-painel-residencial";
+for (const [de, para] of [["sistema/painel/voice-casa.js", "kit/voice-casa.js"], ["referencias/Soft_UI_Claro.css", "kit/soft.css"], ["sistema/INSTALAR.md", "kit/INSTALAR.md"], ["sistema/instalar-recursos.ps1", "kit/instalar-recursos.ps1"], ["sistema/veos.js", "js/kit/veos.js"]]) cpSync(`${ENTREGA}/${de}`, `dist/${para}`);
 console.log(`dist/ pronto: ${REUSO.length} itens do portal + apps/web`);

@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block titulo %}Conectar ao VEOS{% endblock %}{% block body %}
+<section>{% if erro %}<p class="aviso" role="alert">{{erro}}</p><p>Volte ao VEOS e clique de novo em “Abrir na bancada”.</p>{% endif %}
+{% if codigo %}<p>Este computador vai receber a ficha, a planta e os backups de <strong>uma</strong> instalação do VEOS.</p>
+<p class="fraco">O acesso vale por 30 dias e pode ser encerrado no VEOS a qualquer momento.</p>
+<form method="post" action="/conectar">{{token()}}<input type="hidden" name="codigo" value="{{codigo}}"><div><button class="primary">Conectar e receber</button></div></form>{% endif %}
+<p><a href="/">Ver as instalações deste computador</a></p></section>{% endblock %}

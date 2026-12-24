@@ -1,4 +1,4 @@
-// MAPA DE NAVEGACAO do VEOS: 9 areas no menu lateral (Orbita e IA VEOS como areas proprias, pedido do Fernando em 04/11); as telas de cada area aparecem como abas no
+// MAPA DE NAVEGACAO do VEOS: a IA VEOS e a tela inicial (24/12/2026); o menu (gaveta) abre as 9 areas. As telas de cada area aparecem como abas no
 // topo so quando a pessoa esta nela (padrao de apps de gestao como Pipedrive, HubSpot e Linear).
 // O mesmo mapa alimenta a busca global (Ctrl+K) e respeita o perfil (papeis) de cada tela.
 // Sem DOM: testado em tests/web/navegacao.test.mjs.
@@ -9,6 +9,8 @@ const DIR = ["direcao"], FIN = ["direcao", "financas"], VENDER = ["direcao", "fi
 //   CATALOGO_PAPEIS = produtos.ts VER; CONTRATOS = contratos.ts VER; projetos = financeiro.ts (FIN).
 export const FLUXO = ["direcao", "vendas", "operacoes", "financas"], COMPRAS = ["direcao", "operacoes", "financas"];
 export const CATALOGO_PAPEIS = ["direcao", "vendas", "operacoes", "financas"], CONTRATOS = ["direcao", "financas", "posvenda", "vendas"];
+// instalacoes.ts VER (o dossie tecnico; vendas e financas veem so o resumo na ficha do cliente)
+export const INSTALA = ["direcao", "operacoes", "tecnologia", "posvenda", "secretaria"];
 // Secretaria (recepcao) registra o contato de quem liga: so a aba Contato rapido da area Vender (sem valores).
 const CONTATO = [...VENDER, "secretaria"];
 // agenda = acoes.ts AGENDA_PAPEIS (vendas e pos-venda marcam visita; convite so direcao e secretaria, pela IA)
@@ -21,18 +23,18 @@ export const ZOHO = {
 };
 
 export const SECOES = [
+  { id: "ia", rotulo: "IA VEOS", icone: "ia", itens: [["#/ia", "IA VEOS"]] },
   { id: "hoje", rotulo: "Hoje", icone: "hoje", itens: [
     ["#/hoje", "Hoje"], ["#/tour", "Tour guiado", DIR], ["#/agenda", "Agenda", AGENDA], ["#/radar", "Alertas e tarefas"], ["#/email", "Gestão de e-mail", ["direcao"]], ["#/mensagens", "Mensagens a enviar"], ["#/manual-dono", "Manual do dono", ["direcao", "secretaria"]], ["#/alexa", "Alexa por cliente", ["direcao", "tecnologia", "posvenda"]], ["#/operar", "Começar a operar"],
   ] },
   { id: "orbita", rotulo: "Órbita", icone: "orbita", itens: [["#/orbita", "Órbita dos setores"]] },
-  { id: "ia", rotulo: "IA VEOS", icone: "ia", itens: [["#/ia", "IA VEOS"]] },
   { id: "vender", rotulo: "Vender", icone: "vender", papeis: CONTATO, itens: [
     ["#/funil", "Funil", VENDER], ["#/orcamentos", "Orçamentos", VENDER], ["#/clientes", "Clientes", VENDER], ["#/contato", "Contato rápido", CONTATO], ["#/prospeccao", "Prospecção", VENDER],
     ["#/modelos", "Modelos de e-mail", VENDER], ["#/whatsapp", "Modelos de WhatsApp", VENDER], ["#/conteudo", "Instagram", VENDER], ["#/setor/vendas", "Setor comercial", VENDER],
     ["#/comercial", "Plano comercial", VENDER], ["#/negociacao", "Negociação ao vivo", VENDER], ["#/propostas", "Propostas antigas", VENDER],
   ] },
   { id: "operacao", rotulo: "Operação", icone: "operacao", itens: [
-    ["#/pedidos", "Pedidos", FLUXO], ["#/compras", "Compras", COMPRAS], ["#/fornecedores", "Fornecedores", COMPRAS], ["#/estoque", "Estoque", FLUXO], ["#/produtos", "Catálogo", CATALOGO_PAPEIS],
+    ["#/pedidos", "Pedidos", FLUXO], ["#/instalacoes", "Instalações", INSTALA], ["#/compras", "Compras", COMPRAS], ["#/fornecedores", "Fornecedores", COMPRAS], ["#/estoque", "Estoque", FLUXO], ["#/produtos", "Catálogo", CATALOGO_PAPEIS],
     ["#/recebimentos", "Recebimentos", FLUXO], ["#/contas-pagar", "Contas a pagar", FIN], ["#/projetos", "Projetos e caixa", FIN], ["#/contratos", "Contratos de suporte", CONTRATOS],
   ] },
   { id: "financeiro", rotulo: "Financeiro", icone: "financeiro", papeis: FIN, itens: [
@@ -57,7 +59,7 @@ export const SECOES = [
 
 // Palavras que a pessoa usa e que nao estao no titulo da tela (a busca global acha a tela por elas). Sem acento, minusculo.
 export const PALAVRAS = {
-  "#/hoje": "inicio pagina inicial meu dia prioridades",
+  "#/hoje": "meu dia prioridades",
   "#/radar": "alertas tarefas pendencias avisos",
   "#/email": "email e-mail emails recebidos caixa de entrada gmail inbox responder codigo amazon catch-all cloudflare",
   "#/mensagens": "email e-mail caixa de saida enviar whatsapp rascunho mensagem aprovar envio",
@@ -66,11 +68,12 @@ export const PALAVRAS = {
   "#/alexa": "alexa amazon email da voice conta cliente roteiro rotinas dispositivos implantacao",
   "#/agenda": "agenda calendario reuniao compromisso visita google",
   "#/clientes": "cliente cadastro contato obra arquiteto lead",
+  "#/instalacoes": "instalacao imovel obra bancada kit painel zigbee home assistant planta equipamento backup tecnico assist satelite",
   "#/funil": "leads negocios pipeline follow-up oportunidade",
   "#/orcamentos": "orcamento proposta aprovar devolver aguardando direcao alcada",
   "#/integracoes": "email gmail brevo conexao mcp chatgpt claude zoho google ponte celular",
   "#/manual-dono": "manual ajuda como comandar frases pedir ia voz",
-  "#/ia": "ia veos assistente voz pedir comando chat",
+  "#/ia": "inicio pagina inicial ia veos assistente voz pedir comando chat",
   "#/diretores": "perguntar diretor cfo cso cmo coo cio cxo chro ia",
   "#/painel-dono": "dono ponto de equilibrio meta faturamento",
   "#/conta": "senha mfa avisos notificacao push celular minha conta",
@@ -87,6 +90,7 @@ export const NOVOS = [
   ["#/clientes?novo=1", "Cliente", "Cadastro com contato e obra", VENDER],
   ["#/compras/nova", "Compra", "Itens, fornecedor e parcelas", ["direcao", "financas", "operacoes"]],
   ["#/fornecedores?novo=1", "Fornecedor", "Cadastro com prazos e condições", ["direcao", "financas", "operacoes"]],
+  ["#/instalacoes?novo=1", "Instalação", "Preparar o imóvel de um cliente", ["direcao", "operacoes", "tecnologia", "posvenda"]],
   ["#/agenda?novo=1", "Compromisso", "Na agenda do Google, sem convidar ninguém", AGENDA],
   ["#/produtos?novo=1", "Produto", "Código PRD, marca, modelo, categoria e foto", ["direcao", "operacoes"]],
   ["#/diretores", "Pergunta a um diretor", "Resposta da IA na voz do diretor", null],

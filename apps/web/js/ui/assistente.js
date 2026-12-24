@@ -283,10 +283,11 @@ function cartoesDeEmail(m) {
     h("a", { class: "as-link", href: "#/mensagens" }, "Abrir a Caixa de saída"));
 }
 
-export function desenharMensagens(alvo, { compacto = false } = {}) {
+export function desenharMensagens(alvo, { compacto = false, desde = "" } = {}) {
   const st = estado();
   clear(alvo);
   for (const m of st.msgs) {
+    if (desde && m.em < desde) continue;
     if (m.de === "eu") { alvo.append(h("div", { class: "as-msg as-eu" }, h("div", { class: "as-balao" }, m.texto))); continue; }
     if (m.de === "acoes") { alvo.append(h("div", { class: "as-msg as-ia as-msg-acoes" }, h("span", { class: "as-avatar", "aria-hidden": "true" }, "✉"), h("div", { class: "as-corpo" }, cartoesDeEmail(m)))); continue; }
     if (m.de === "aviso") { alvo.append(h("div", { class: "as-msg as-aviso" }, h("span", { class: "as-avatar as-avatar-aviso", "aria-hidden": "true" }, "!"), h("div", { class: "as-corpo" }, h("p", null, m.texto), m.href ? h("a", { href: m.href, class: "as-link" }, "Abrir") : null))); continue; }

@@ -61,10 +61,11 @@ begin
 
   -- valor diferente, pagamento parcial e estorno (20261223020000)
   k := (public.conta_pagar_criar(jsonb_build_object('chave', 'TESTE-K2', 'usuario', u, 'descricao', 'Serviço TESTE', 'fornecedor', 'Terceiro TESTE', 'categoria', 'servico_terceiro', 'vencimento', current_date, 'valor', 100)) ->> 'id')::uuid;
-  begin perform public.conta_pagar_pagar(k, public.hoje_sp(), 1, u); erro := null; exception when others then erro := sqlerrm; end;
-  insert into resultado (passo, ok, detalhe) values ('13a. pagar 1,00 numa conta de 100,00 sem dizer o modo é recusado', erro like '%diferente do valor da conta%', erro);
-  begin perform public.conta_pagar_pagar(k, public.hoje_sp(), 40, u, 'parcial', ' '); erro := null; exception when others then erro := sqlerrm; end;
-  insert into resultado (passo, ok, detalhe) values ('13b. valor diferente exige o motivo', erro like '%motivo%', erro);
+  -- 20261223060000: valor diferente nao trava, vira aviso (cada caso e desfeito pelo raise)
+  begin r := public.conta_pagar_pagar(k, public.hoje_sp(), 1, u); raise exception 'desfaz %', r ->> 'aviso'; exception when others then erro := sqlerrm; end;
+  insert into resultado (passo, ok, detalhe) values ('13a. pagar valor diferente sem dizer o modo é aceito com aviso', erro like 'desfaz baixa com valor diferente%', erro);
+  begin r := public.conta_pagar_pagar(k, public.hoje_sp(), 40, u, 'parcial', ' '); raise exception 'desfaz %', r ->> 'aviso'; exception when others then erro := sqlerrm; end;
+  insert into resultado (passo, ok, detalhe) values ('13b. sem motivo também vale, e o aviso diz', erro like 'desfaz baixa com valor diferente%sem motivo%', erro);
   r := public.conta_pagar_pagar(k, public.hoje_sp(), 40, u, 'parcial', 'fornecedor aceitou em duas vezes');
   insert into resultado (passo, ok, detalhe) values ('13c. pagamento parcial: a conta fica com 40 paga e nasce a conta do saldo (60, aberta, mesmo vencimento)',
     (select estado = 'paga' and valor = 40 and valor_pago = 40 from public.contas_pagar where id = k)

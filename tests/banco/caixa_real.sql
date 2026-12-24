@@ -100,8 +100,8 @@ begin
   r := public.recorrente_salvar(jsonb_build_object('usuario', u, 'descricao', 'Contador TESTE', 'fornecedor', 'Escritório TESTE', 'plano_conta', '4.3', 'valor', 450, 'dia_vencimento', 10));
   rec := (r ->> 'id')::uuid;
   select count(*) into n from public.contas_pagar where recorrente_id = rec;
-  insert into resultado (passo, ok, detalhe) values ('19. recorrente gera as contas do mês atual até ~100 dias à frente (4 meses), dia 10, categoria despesa fixa',
-    n = 4 and (select bool_and(extract(day from vencimento) = 10 and categoria = 'despesa_fixa' and plano_conta = '4.3' and valor = 450) from public.contas_pagar where recorrente_id = rec), n::text);
+  insert into resultado (passo, ok, detalhe) values ('19. recorrente gera as contas do mês atual até ~100 dias à frente (4 ou 5 meses, conforme o dia de hoje), dia 10, categoria despesa fixa',
+    n = (select count(*) from generate_series(date_trunc('month', current_date), current_date + interval '100 days', interval '1 month')) and (select bool_and(extract(day from vencimento) = 10 and categoria = 'despesa_fixa' and plano_conta = '4.3' and valor = 450) from public.contas_pagar where recorrente_id = rec), n::text);
   perform public.recorrentes_gerar((current_date + interval '100 days')::date);
   insert into resultado (passo, ok, detalhe) values ('20. gerar de novo não duplica', (select count(*) = n from public.contas_pagar where recorrente_id = rec), null);
   perform public.recorrente_salvar(jsonb_build_object('usuario', u, 'id', rec, 'valor', 480));

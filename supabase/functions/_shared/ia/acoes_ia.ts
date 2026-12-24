@@ -23,15 +23,15 @@ const BASE = ["veos_playbook", "veos_tipos_de_registro", "veos_registros", "veos
 const FUNIL = ["veos_funil", "veos_criar_lead", "veos_criar_negocio", "veos_criar_atividade", "veos_atualizar_atividade"];
 const CADASTROS = ["veos_cadastros_tipos", "veos_cadastros", "veos_criar_cadastro"];
 const POR_SETOR: Record<string, string[]> = {
-  direcao: ["veos_historico_contato", "veos_tudo_sobre", "veos_onboarding_cliente", "veos_agendar_visita", "veos_projeto_automacao", "veos_fechamento", "veos_contas_no_email", "veos_remarcar_evento", "veos_atualizar_cliente", "veos_email_conta_alexa", "veos_roteiro_alexa", ...FUNIL, ...CADASTROS, "veos_encontrar_contatos", "veos_clientes", "veos_criar_cliente", "veos_criar_orcamento_rascunho", "veos_criar_conta_a_pagar", "veos_fornecedores", "veos_emails_recebidos", "veos_ler_conversa_email", "veos_agenda", "veos_criar_evento"],
+  direcao: ["veos_instalacoes", "veos_instalacao", "veos_preparar_instalacao", "veos_atualizar_instalacao", "veos_solicitar_protocolo", "veos_historico_contato", "veos_tudo_sobre", "veos_onboarding_cliente", "veos_agendar_visita", "veos_projeto_automacao", "veos_fechamento", "veos_contas_no_email", "veos_remarcar_evento", "veos_atualizar_cliente", "veos_email_conta_alexa", "veos_roteiro_alexa", ...FUNIL, ...CADASTROS, "veos_encontrar_contatos", "veos_clientes", "veos_criar_cliente", "veos_criar_orcamento_rascunho", "veos_criar_conta_a_pagar", "veos_fornecedores", "veos_emails_recebidos", "veos_ler_conversa_email", "veos_agenda", "veos_criar_evento"],
   vendas: ["veos_historico_contato", "veos_tudo_sobre", "veos_onboarding_cliente", "veos_agendar_visita", "veos_projeto_automacao", "veos_remarcar_evento", "veos_atualizar_cliente", ...FUNIL, "veos_encontrar_contatos", "veos_clientes", "veos_criar_cliente", "veos_criar_orcamento_rascunho", "veos_emails_recebidos", "veos_ler_conversa_email", "veos_agenda", "veos_criar_evento"],
   marketing: ["veos_historico_contato", "veos_funil", "veos_criar_lead", "veos_encontrar_contatos", "veos_clientes"],
   financas: ["veos_clientes", "veos_criar_conta_a_pagar", "veos_fornecedores", "veos_criar_fornecedor"],
-  operacoes: ["veos_encontrar_contatos", "veos_fornecedores", "veos_criar_fornecedor"],
-  tecnologia: ["veos_tudo_sobre", "veos_projeto_automacao", "veos_encontrar_contatos", "veos_email_conta_alexa", "veos_roteiro_alexa", "veos_emails_recebidos"],
-  posvenda: ["veos_tudo_sobre", "veos_agendar_visita", "veos_email_conta_alexa", "veos_roteiro_alexa", "veos_funil", "veos_criar_atividade", "veos_clientes", "veos_criar_contrato_suporte", "veos_agenda", "veos_criar_evento"],
+  operacoes: ["veos_instalacoes", "veos_instalacao", "veos_preparar_instalacao", "veos_atualizar_instalacao", "veos_solicitar_protocolo", "veos_encontrar_contatos", "veos_fornecedores", "veos_criar_fornecedor"],
+  tecnologia: ["veos_instalacoes", "veos_instalacao", "veos_preparar_instalacao", "veos_atualizar_instalacao", "veos_solicitar_protocolo", "veos_tudo_sobre", "veos_projeto_automacao", "veos_encontrar_contatos", "veos_email_conta_alexa", "veos_roteiro_alexa", "veos_emails_recebidos"],
+  posvenda: ["veos_instalacoes", "veos_instalacao", "veos_preparar_instalacao", "veos_atualizar_instalacao", "veos_solicitar_protocolo", "veos_tudo_sobre", "veos_agendar_visita", "veos_email_conta_alexa", "veos_roteiro_alexa", "veos_funil", "veos_criar_atividade", "veos_clientes", "veos_criar_contrato_suporte", "veos_agenda", "veos_criar_evento"],
   pessoas: [...CADASTROS],
-  secretaria: ["veos_tudo_sobre", "veos_agendar_visita", "veos_fechamento", "veos_remarcar_evento", "veos_email_conta_alexa", "veos_roteiro_alexa", ...CADASTROS, "veos_criar_atividade", "veos_encontrar_contatos", "veos_clientes", "veos_fornecedores", "veos_emails_recebidos", "veos_ler_conversa_email", "veos_agenda", "veos_criar_evento"],
+  secretaria: ["veos_instalacoes", "veos_instalacao", "veos_tudo_sobre", "veos_agendar_visita", "veos_fechamento", "veos_remarcar_evento", "veos_email_conta_alexa", "veos_roteiro_alexa", ...CADASTROS, "veos_criar_atividade", "veos_encontrar_contatos", "veos_clientes", "veos_fornecedores", "veos_emails_recebidos", "veos_ler_conversa_email", "veos_agenda", "veos_criar_evento"],
 };
 // nunca pela IA do VEOS (so a pessoa, na tela ou confirmando)
 const PROIBIDAS = /enviar|pagar|aceitar|responder_pergunta|perguntas_pendentes|manual_diretor|consultar_precedentes/;
@@ -76,7 +76,7 @@ function normalizarArgs(schema: any, args: Record<string, unknown>) {
 export const nomeNaIA = (n: string) => n.replace(/^veos_/, "");
 export const ehAcao = (nome: string) => POR_NOME.has(`veos_${nome}`);
 
-const ESCREVE = /^veos_(criar_|atualizar_|concluir_|preparar_|registrar_|enviar_|rascunho_|pedir_|onboarding_|agendar_|remarcar_|projeto_)/;
+const ESCREVE = /^veos_(criar_|atualizar_|concluir_|preparar_|registrar_|enviar_|rascunho_|pedir_|onboarding_|agendar_|remarcar_|projeto_|solicitar_)/;
 
 /** Ferramentas oferecidas ao diretor: execucao = todas as do setor; opiniao = so as de leitura (web, registros, caixa, agenda). */
 export function ferramentasDeAcao(setor: string, execucao: boolean): DefFerramenta[] {

@@ -75,10 +75,11 @@ begin
   perform public.pedido_confirmar(p, u);
   begin perform public.parcela_receber(parc, public.hoje_sp() + 1, 1000, u); erro := null; exception when others then erro := sqlerrm; end;
   insert into resultado values ('data de recebimento no futuro (fuso de SP) é recusada', erro like '%futuro%', erro);
-  begin perform public.parcela_receber(parc, public.hoje_sp(), 1, u); erro := null; exception when others then erro := sqlerrm; end;
-  insert into resultado values ('valor diferente sem o modo é recusado (não quita 1.000 com 1,00)', erro like '%diferente do valor da parcela%', erro);
-  begin perform public.parcela_receber(parc, public.hoje_sp(), 400, u, 'parcial', null); erro := null; exception when others then erro := sqlerrm; end;
-  insert into resultado values ('valor diferente exige o motivo', erro like '%motivo%', erro);
+  -- 20261223060000: valor diferente nao trava, vira aviso (cada caso e desfeito pelo raise)
+  begin r := public.parcela_receber(parc, public.hoje_sp(), 1, u); raise exception 'desfaz %', r ->> 'aviso'; exception when others then erro := sqlerrm; end;
+  insert into resultado values ('valor diferente sem o modo é aceito com aviso', erro like 'desfaz baixa com valor diferente%', erro);
+  begin r := public.parcela_receber(parc, public.hoje_sp(), 400, u, 'parcial', null); raise exception 'desfaz %', r ->> 'aviso'; exception when others then erro := sqlerrm; end;
+  insert into resultado values ('sem motivo também vale, e o aviso diz', erro like 'desfaz baixa com valor diferente%', erro);
   r := public.parcela_receber(parc, public.hoje_sp(), 400, u, 'parcial', 'cliente pagou parte TESTE');
   insert into resultado values ('baixa parcial: parcela fica com 400 recebida e nasce a parcela do saldo (600, aberta)',
     (select estado = 'recebida' and valor = 400 and valor_recebido = 400 from public.parcelas where id = parc)

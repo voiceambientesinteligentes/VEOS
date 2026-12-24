@@ -1,18 +1,20 @@
 // IA VEOS + assistente: pergunta vai ao diretor certo pelo motor (perguntarDiretor), "analisando…",
 // resposta formatada; continuação na mesma conversa; pedido de tela abre a tela; avisos do Radar no chat.
 import { api } from "../js/data/api.js";
-import { renderIA } from "../js/ui/views/ia.js";
-import { enviar, estado, iniciarAssistente, limparConversa } from "../js/ui/assistente.js";
 import { rodar } from "./_kit.js";
 
 const caso = location.hash.slice(1) || "pergunta";
 localStorage.clear();
+if (caso === "antiga") { localStorage.setItem("veos.assistente.msgs", JSON.stringify([{ id: "x", em: new Date(Date.now() - 86_400_000).toISOString(), de: "eu", texto: "pergunta de ontem" }])); }
+const { renderIA } = await import("../js/ui/views/ia.js"), { enviar, estado, iniciarAssistente, limparConversa } = await import("../js/ui/assistente.js");
 if (window.speechSynthesis) window.speechSynthesis.speak = () => {};
 const enviados = [];
 let respondida = false;
 api.perguntarDiretor = async (d) => { enviados.push(d); return { id: `p${enviados.length}`, conversa_id: d.conversa_id ?? "c1", estado: "pendente", ia: "analisando" }; };
 api.perguntasDiretores = async () => ({ perguntas: enviados.map((d, k) => ({ id: `p${k + 1}`, estado: "respondida", respostas: [{ resposta: "RESUMO\nComece pelos escritórios de arquitetura TESTE.\n• Café técnico\n• Caderno técnico", motor: "Mistral · teste", em: new Date().toISOString() }] })) });
 api.radar = async () => ({ alertas: [{ id: "a1", chave: "TESTE_ALERTA", setor_id: "vendas", severidade: "CRITICO", titulo: "Lead TESTE sem resposta" }], tarefas: [], setores: ["vendas"] });
+api.comercialOrcamentosAguardando = async () => ({ orcamentos: [{ id: "o1" }, { id: "o2" }] });
+api.mensagens = async () => ({ mensagens: [{ id: "m1" }] });
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
 rodar(async (v) => {
@@ -28,8 +30,25 @@ rodar(async (v) => {
     return;
   }
   renderIA(v, new AbortController().signal, { nome: "Fernando TESTE", papel: "direcao" });
-  if (!v.textContent.includes("Como posso ajudar, Fernando?")) throw new Error("saudação");
-  if (!v.querySelector(".as-mic") || !v.querySelector(".ia2-sugestao")) throw new Error("microfone e sugestões");
+  if (!/(Bom dia|Boa tarde|Boa noite), Fernando/.test(v.textContent)) throw new Error("saudação");
+  if (!v.querySelector(".as-mic") || !v.querySelector(".ia2-exemplos").hidden || !v.querySelector(".ia2-opcoes").hidden) throw new Error("tela inicial: só o campo e o microfone");
+  if (caso === "inicio") {
+    await espera(60);
+    if (v.querySelector(".ia2-agora").textContent !== "1 para fazer hoje2 orçamentos para aprovar1 mensagem para confirmar") throw new Error(`linha do agora: ${v.querySelector(".ia2-agora").textContent}`);
+    v.querySelector(".ia2-mais").click();
+    if (v.querySelector(".ia2-opcoes").hidden) throw new Error("opções");
+    [...v.querySelectorAll(".ia2-item")].find((b) => b.textContent === "O que posso pedir").click();
+    if (v.querySelector(".ia2-exemplos").hidden || !v.querySelector(".ia2-opcoes").hidden) throw new Error("exemplos");
+    v.querySelector(".ia2-cap-item").click();
+    if (!v.querySelector(".as-campo").value) throw new Error("exemplo vai para a caixa");
+    return;
+  }
+  if (caso === "antiga") {
+    if (v.textContent.includes("pergunta de ontem") || v.querySelector(".ia2-continuar").hidden) throw new Error("conversa parada: a tela abre limpa e a anterior fica a um toque");
+    v.querySelector(".ia2-continuar").click();
+    if (!v.textContent.includes("pergunta de ontem")) throw new Error("continuar a última conversa");
+    return;
+  }
   if (caso === "tela") {
     await enviar("abrir o radar");
     if (!v.textContent.includes("Abrindo o radar")) throw new Error("pedido de tela");

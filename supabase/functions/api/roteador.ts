@@ -24,6 +24,7 @@ import { rotearMcpRemoto } from "./mcp_remoto.ts";
 import { rotearAcoes } from "./acoes.ts";
 import { rotearFunil } from "./funil.ts";
 import { rotearProspeccao } from "./prospeccao.ts";
+import { rotearInstalacoes } from "./instalacoes.ts";
 
 const CHAVE_RE = /^[A-Za-z0-9-]{16,64}$/;
 
@@ -46,6 +47,7 @@ export async function rotearComMembro(req: Request, rota: string, eu: Membro) {
   if (partes[0] === "comercial") return await rotearComercial(req, partes, eu);
   if (partes[0] === "funil") return await rotearFunil(req, partes, eu);
   if (partes[0] === "prospeccao") return await rotearProspeccao(req, partes, eu);
+  if (partes[0] === "instalacoes") return await rotearInstalacoes(req, partes, eu);
   if (partes[0] === "pesquisa" || partes[0] === "email" || partes[0] === "agenda") return await rotearAcoes(req, partes, eu);
   if (partes[0] === "caixa") {
     const corpo = req.method === "POST" ? ((await lerCorpo(req)) ?? {}) : {};

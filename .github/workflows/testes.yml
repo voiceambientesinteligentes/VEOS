@@ -33,6 +33,11 @@ jobs:
         with:
           python-version: "3.12"
       - run: npm test
+      - name: Bancada de instalações (passos iguais aos do VEOS e sincronização simulada)
+        run: |
+          node scripts/gerar-etapas-bancada.mjs --verificar
+          pip install --quiet -r docs/entrega-painel-residencial/sistema/requirements.txt
+          cd docs/entrega-painel-residencial/sistema && python testar.py
       - name: Telas simuladas (computador e celular)
         run: node scripts/testar-telas.mjs
 
@@ -95,6 +100,7 @@ jobs:
           node tests/online/e2e_mcp_remoto.mjs
           node tests/online/e2e_alcada_orcamento.mjs
           node tests/online/e2e_isolamento.mjs
+          node tests/online/e2e_instalacoes.mjs
       - name: Instalar navegador
         if: steps.seg.outputs.ok == 'true'
         run: npm i --no-save --no-audit --no-fund playwright@1.55.0 && npx playwright install --with-deps chromium

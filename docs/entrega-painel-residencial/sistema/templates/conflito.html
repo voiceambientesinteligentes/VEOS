@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block titulo %}Duas versões da mesma ficha{% endblock %}{% block body %}
+<section><p>A ficha mudou aqui e também no VEOS desde a última sincronização. Escolha qual fica valendo. A outra continua no histórico.</p>
+<div class="grid">
+<div><h2>Neste computador</h2><p>Partiu da revisão {{v.revisao}} · {{d.etapa}} · {{d.itens|length}} equipamento(s)</p>
+<form method="post" action="/projeto/{{pid}}/sincronizar">{{token()}}<input type="hidden" name="decisao" value="minha"><div><button>Usar a deste computador</button></div></form></div>
+<div><h2>No VEOS</h2><p>Revisão {{remoto.revisao}} · {{remoto.ficha.etapa}} · {{remoto.ficha.itens|length}} equipamento(s)</p>
+<form method="post" action="/projeto/{{pid}}/sincronizar">{{token()}}<input type="hidden" name="decisao" value="veos"><div><button>Usar a do VEOS</button></div></form></div>
+</div><p><a href="/projeto/{{pid}}">Decidir depois</a></p></section>{% endblock %}

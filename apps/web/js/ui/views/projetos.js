@@ -1,6 +1,7 @@
 // Setor Financeiro (CFO): projetos TESTE, fases, recebimentos efetivos, compromissos
 // e simulacao de compra proposta. Cada lancamento devolve a reavaliacao do caixa e
 // os avisos do CFO aparecem na hora (sistema vivo). Regras: Politica V1.1 e V1 sec.10.
+import { painelInstalacoes } from "./instalacoes.js";
 import { api } from "../../data/api.js";
 import { parseMoneyInput } from "../../domain/controls.js";
 import { formatBRL, formatDate, formatPct } from "../../domain/format.js";
@@ -100,6 +101,7 @@ export async function telaProjeto(root, id) {
   const formularios = h("div", { class: "stack" });
   root.append(caixa, formularios);
   let dados = await api.projeto(id);
+  caixa.after(painelInstalacoes({ projetoId: id, nomeSugerido: dados.projeto.cliente ?? "" }));
 
   function desenharCaixa(av, destaque) {
     const r = av.resumo;

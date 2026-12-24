@@ -41,7 +41,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const CHAVE_RE = /^[A-Za-z0-9-]{16,64}$/;
 const TIPOS = ["avulsa", "prospeccao", "cobranca", "resposta", "proposta", "pos_venda", "interna"];
 const TIPOS_PARCEIRO = ["arquiteto", "designer_interiores", "construtora", "incorporadora", "engenheiro", "outro"];
-const ORIGEM_RE = /^(manual|ia:[0-9a-f-]{36}|mcp:[a-z0-9_-]{1,40}|(alerta|proposta|resumo|pedido|registro|cliente):[^\s]{1,110})$/;
+const ORIGEM_RE = /^(manual|ia:[0-9a-f-]{36}|mcp:[a-z0-9_-]{1,40}|(alerta|proposta|resumo|pedido|registro|cliente|instalacao):[^\s]{1,110})$/;
 const rpc = (fn: string, corpo: unknown) => servico(`/rest/v1/rpc/${fn}`, { method: "POST", body: JSON.stringify(corpo) });
 const txt = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
 const hojeSP = () => new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });

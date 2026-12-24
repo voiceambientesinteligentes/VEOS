@@ -3,7 +3,7 @@
   "short_name": "VEOS",
   "description": "Portal executivo da VOICE: setores vivos, Radar, pedidos, Biblioteca e Zoho.",
   "lang": "pt-BR",
-  "start_url": "./#/orbita",
+  "start_url": "./#/ia",
   "scope": "./",
   "display": "standalone",
   "background_color": "#0a0b0d",

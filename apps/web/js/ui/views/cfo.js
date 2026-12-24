@@ -11,6 +11,7 @@ import { projetos } from "../../domain/estoque_sugerido.js";
 import { custoNoBrasil, FAIXAS, faixa, faturamentoMinimo, fatorProduto, margem, precoPolitica, variacaoDolar } from "../../domain/formacao_preco.js";
 import { comCompatibilidade, estimadosQueFicam, numeroBR, parametros, progresso, SECOES, SUGESTOES_TEMPOS, temTextoExtra, valoresEstimados } from "../../domain/formulario_cfo.js";
 import { formatBRL, formatDateTime } from "../../domain/format.js";
+import { revelar } from "../calma.js";
 import { clear, errorNotice, field, h, method, panel, stamp, stat, table } from "../dom.js";
 
 const brl = (v) => (v === null || v === undefined || Number.isNaN(v) ? "—" : formatBRL(String(Number(v).toFixed(2))));
@@ -118,7 +119,7 @@ export async function telaFormularioCfo(root) {
     stamp(`${p.feitos}/${p.total}`, p.feitos === p.total ? "ok" : p.feitos ? "warn" : "neutral"),
     p.convertido ? h("span", { class: "field-hint" }, "convertido da versão anterior: confira e salve") : p.em ? h("span", { class: "field-hint" }, `salvo por ${p.por} em ${formatDateTime(p.em)}`) : h("span", { class: "field-hint" }, "não preenchido"))));
   desenharIndice();
-  indice.addEventListener("click", (e) => { const a = e.target.closest("[data-secao]"); if (!a) return; e.preventDefault(); document.getElementById(`sec-${a.dataset.secao}`)?.scrollIntoView({ behavior: "smooth" }); });
+  indice.addEventListener("click", (e) => { const a = e.target.closest("[data-secao]"); if (!a) return; e.preventDefault(); revelar(document.getElementById(`sec-${a.dataset.secao}`))?.scrollIntoView({ behavior: "smooth" }); });
 
   const secoes = SECOES.map((s) => {
     const d = respostas[s.id]?.dados ?? {};
@@ -173,7 +174,8 @@ export async function telaFormularioCfo(root) {
     ...secoes,
   );
   const alvo = new URLSearchParams(location.hash.split("?")[1] ?? "").get("secao");
-  if (alvo) document.getElementById(`sec-${alvo}`)?.scrollIntoView();
+  // depois do modo calmo recolher as secoes (proximo quadro), abre e mostra a pedida
+  if (alvo) requestAnimationFrame(() => requestAnimationFrame(() => revelar(document.getElementById(`sec-${alvo}`))?.scrollIntoView()));
 }
 
 // ================================================================ cenario de impostos

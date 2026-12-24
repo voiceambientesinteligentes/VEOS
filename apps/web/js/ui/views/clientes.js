@@ -10,6 +10,7 @@ import { formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
 import { formularioRegistro } from "../componentes.js";
 import { formularioAtividade } from "./funil.js";
 import { diaSP, horaSP, rotuloEtapa, rotuloTipoAtividade, SITUACAO_ATIVIDADE, situacaoAtividade } from "../../domain/funil.js";
+import { painelInstalacoes } from "./instalacoes.js";
 import { clear, errorNotice, field, h, panel, stamp, stat, table } from "../dom.js";
 
 const brl = (v) => formatBRL(String(Number(v ?? 0).toFixed(2)));
@@ -141,6 +142,7 @@ export async function telaCliente(root, id) {
         tel && c.aceita_contato ? h("a", { class: "btn btn-ghost", href: `https://wa.me/${tel}`, target: "_blank", rel: "noopener noreferrer" }, "Abrir WhatsApp") : null,
         c.email && c.aceita_contato ? h("a", { class: "btn btn-ghost", href: `mailto:${encodeURIComponent(c.email)}` }, "Escrever e-mail") : null)),
     area,
+    painelInstalacoes({ cliente: c }),
     panel({ title: "Orçamentos", subtitle: "Do VEOS, com a versão vigente de cada um." },
       d.orcamentos.length ? table({ head: ["Número", "Situação", "Valor", "Validade", "Próximo passo"], align: ["", "", "r", "", ""],
         rows: d.orcamentos.map((o) => [h("a", { href: `#/orcamentos/${o.id}` }, `${o.numero} v${o.versao}`), stamp(...(SITUACOES[o.estado] ?? [o.estado, "neutral"])), brl(o.valor_total), o.validade ? formatDate(o.validade) : "—", proximoPasso(o)]) })

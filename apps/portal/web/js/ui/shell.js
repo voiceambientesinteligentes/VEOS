@@ -83,7 +83,8 @@ export function renderStatus(box, status, error) {
   );
 }
 
-export function setupDrawer({ sidebar, toggle, backdrop }) {
+/** sempre = o menu e gaveta em qualquer largura (VEOS online); sem isso, so no celular (portal local). */
+export function setupDrawer({ sidebar, toggle, backdrop, sempre = false }) {
   const mq = window.matchMedia("(max-width: 960px)");
   const isOpen = () => sidebar.classList.contains("is-open");
 
@@ -107,7 +108,7 @@ export function setupDrawer({ sidebar, toggle, backdrop }) {
   backdrop.addEventListener("click", () => close());
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && isOpen()) close();
-    if (e.key === "Tab" && isOpen() && mq.matches) {
+    if (e.key === "Tab" && isOpen() && (sempre || mq.matches)) {
       // mantem o foco dentro da gaveta enquanto aberta
       const items = [...sidebar.querySelectorAll("a, button, [tabindex]:not([tabindex='-1'])")];
       if (!items.length) return;
@@ -122,6 +123,6 @@ export function setupDrawer({ sidebar, toggle, backdrop }) {
       }
     }
   });
-  mq.addEventListener("change", () => close(false));
+  if (!sempre) mq.addEventListener("change", () => close(false));
   return { close };
 }

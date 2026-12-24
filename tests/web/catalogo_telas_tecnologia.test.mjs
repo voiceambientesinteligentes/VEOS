@@ -28,9 +28,11 @@ const daArea = (papel, area) => menuDoPerfil(papel).find((s) => s.id === area)?.
 test("menu Operação: cada aba só para quem a rota da API aceita", () => {
   // compras.ts VER, fluxo.ts VER, produtos.ts VER, financeiro.ts, contratos.ts VER
   assert.deepEqual(daArea("vendas", "operacao"), ["#/pedidos", "#/estoque", "#/produtos", "#/recebimentos", "#/contratos"]);
-  assert.deepEqual(daArea("operacoes", "operacao"), ["#/pedidos", "#/compras", "#/fornecedores", "#/estoque", "#/produtos", "#/recebimentos"]);
-  assert.deepEqual(daArea("posvenda", "operacao"), ["#/contratos"]);
-  for (const p of ["tecnologia", "secretaria", "pessoas", "marketing"]) assert.ok(!menuDoPerfil(p).some((s) => s.id === "operacao"), p);
+  assert.deepEqual(daArea("operacoes", "operacao"), ["#/pedidos", "#/instalacoes", "#/compras", "#/fornecedores", "#/estoque", "#/produtos", "#/recebimentos"]);
+  assert.deepEqual(daArea("posvenda", "operacao"), ["#/instalacoes", "#/contratos"]);
+  // instalacoes.ts VER: tecnologia e secretaria entram em Operação so pelas Instalações
+  for (const p of ["tecnologia", "secretaria"]) assert.deepEqual(daArea(p, "operacao"), ["#/instalacoes"], p);
+  for (const p of ["pessoas", "marketing"]) assert.ok(!menuDoPerfil(p).some((s) => s.id === "operacao"), p);
   assert.ok(daArea("financas", "operacao").includes("#/projetos") && daArea("financas", "operacao").includes("#/contas-pagar"));
   assert.ok(!daArea("operacoes", "operacao").includes("#/projetos"));
 });

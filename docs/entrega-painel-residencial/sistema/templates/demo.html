@@ -1,0 +1,22 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Casa · demonstração VOICE</title><style>body{margin:0;background:#e7e5e1;font-family:system-ui}.demo{margin:0;padding:8px 4vw;background:#292a27;color:white;font-size:14px}.demo a{color:white}</style><p class="demo">Demonstração local · estados simulados · <a href="/">Bancada</a></p><voice-casa></voice-casa>
+<script type="module">
+import "/painel/voice-casa.js";
+const panel=document.querySelector("voice-casa");
+const itens=[],states={};
+function add(ambiente,nome,entidade,state,attributes={}){
+ itens.push({ambiente,nome,entidade});states[entidade]={state,attributes};
+}
+const luzes=[["Salão","Lustre"],["Salão","Spot do expositor"],["Salão","Spot do salão"],["Cozinha","Luz da bancada"],["Cozinha","Spot da cozinha"],["Hall","Luz da entrada"],["Hall","Luz da circulação"],["Ateliê","Luz de trabalho"],["Garagem","Luz da garagem"],["Fachada","LED da fachada"]];
+luzes.forEach(([room,name],i)=>add(room,name,"light.l"+i,i%3===0?"on":"off"));
+add("Salão","Ar do salão","climate.sala","cool",{current_temperature:25,temperature:23,supported_features:1,hvac_modes:["off","cool"]});
+add("Salão","Cortina","cover.sala","open",{supported_features:11});
+panel.setConfig({titulo:"Casa demonstração",itens});
+function refresh(){panel.hass={states:{...states},connected:true,callService:async(domain,action,args)=>{
+ for(const id of [args.entity_id].flat()){const s=states[id],next={...s,attributes:{...s.attributes}};
+ if(action==="set_temperature")next.attributes.temperature=args.temperature;
+ else if(action==="set_hvac_mode")next.state=args.hvac_mode;
+ else next.state=({turn_on:"on",turn_off:"off",open_cover:"open",close_cover:"closed",stop_cover:s.state})[action]??s.state;
+ states[id]=next;}refresh();
+}}}
+refresh();
+</script></html>
