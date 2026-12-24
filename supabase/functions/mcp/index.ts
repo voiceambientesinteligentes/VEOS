@@ -84,7 +84,8 @@ Deno.serve(async (req) => {
   const partes = new URL(req.url).pathname.split("/").filter(Boolean); // functions/v1/mcp/<segredo>
   const i = partes.indexOf("mcp");
   const segredo = i >= 0 ? (partes[i + 1] ?? "") : "";
-  if (req.method !== "POST") return resp(405, { erro: "use POST (MCP Streamable HTTP)" });
+  const falha = (motivo: string) => servico("/rest/v1/mcp_falhas", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ metodo: req.method, tamanho_segredo: segredo.length, charset_ok: /^[A-Za-z0-9_-]+$/.test(segredo), partes: partes.length, user_agent: (req.headers.get("user-agent") ?? "").slice(0, 120), motivo }) }).catch(() => {});
+  if (req.method !== "POST") { await falha("metodo"); return resp(405, { erro: "use POST (MCP Streamable HTTP)" }); }
   let link: Link | null;
   try {
     link = await linkValido(segredo);
@@ -92,7 +93,7 @@ Deno.serve(async (req) => {
     console.error("mcp link", e);
     return resp(503, { erro: "indisponível" });
   }
-  if (!link) return resp(401, { erro: "link inválido, expirado ou revogado" });
+  if (!link) { await falha("link"); return resp(401, { erro: "link inválido, expirado ou revogado" }); }
   if (!limitar(link.id)) return resp(429, { jsonrpc: "2.0", id: null, error: { code: -32000, message: "muitas chamadas: aguarde um minuto" } });
   const bruto = await req.text();
   if (bruto.length > MAX_CORPO) return resp(413, { jsonrpc: "2.0", id: null, error: { code: -32600, message: "mensagem grande demais" } });
