@@ -4,8 +4,11 @@ import { clear, errorNotice, h, panel, table } from "../js/ui/dom.js";
 import { rodar } from "./_kit.js";
 
 const caso = location.hash.slice(1) || "paineis";
-// espera a tela ser desenhada de fato (o modo calmo age antes de cada quadro); tempo fixo falhava em maquina lenta
-const quadro = () => new Promise((r) => requestAnimationFrame(r)), quadros = async () => { await quadro(); await quadro(); await quadro(); };
+// espera o modo calmo vestir todos os paineis. O navegador do teste usa relogio virtual: so tempo ou so quadro podem
+// "passar" antes de a tela ser desenhada (visto no Linux do GitHub). Uma leitura de rede segura esse relogio.
+const vestida = () => [...document.querySelectorAll("#view .panel")].every((p) => p.dataset.calmo || p.parentElement.closest(".panel"));
+const folego = async () => { await fetch(location.pathname, { cache: "no-store" }).then((r) => r.text()); await new Promise((r) => setTimeout(r, 5)); };
+const quadros = async () => { for (let i = 0; i < 400; i++) { await folego(); if (vestida()) return; } throw new Error("o modo calmo não vestiu os painéis"); };
 localStorage.removeItem("veos.calma.abertos");
 const P = (title, ...c) => panel({ title, subtitle: `Explicação longa do painel ${title}, que polui a leitura.` }, h("p", null, `conteúdo ${title}`), ...c);
 
