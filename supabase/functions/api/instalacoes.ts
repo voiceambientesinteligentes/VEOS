@@ -15,7 +15,7 @@
 // Papeis: tecnico ve e edita tudo; secretaria le (sem baixar backup); vendas e financas veem so o resumo. Preco e custo
 // nunca entram no dossie. Real e robo de teste nao se misturam (404).
 import { createHash } from "node:crypto";
-import { ANON, comQuem, HttpError, type Membro, registrarAcesso, SERVICE, servico, URL_BASE } from "../_shared/banco.ts";
+import { comQuem, HttpError, type Membro, registrarAcesso, SERVICE, servico, URL_BASE } from "../_shared/banco.ts";
 import { ehTeste, filtroAutor } from "../_shared/teste.ts";
 import { fichaNova, kitDeLuzes, LIMITE_NUVEM, mensagemDeProtocolo, MODOS, normalizarFicha, pendencias, TIPOS_ARQUIVO } from "../_shared/dominio/instalacao.js";
 import { visivel } from "./comercial.ts";
@@ -420,7 +420,8 @@ async function acessoDaBancada(req: Request) {
 
 export async function rotearBancada(req: Request, partes: string[]) {
   const [, a, b] = partes, post = req.method === "POST";
-  if (!ANON || (req.headers.get("apikey") ?? "") !== ANON) throw new HttpError(401, "chamada sem identificação");
+  // o portao do Supabase ja exige um JWT do projeto; quem autoriza e o codigo de uso unico (parear) ou o acesso X-Bancada.
+  // Nao comparar a chave publica com a do ambiente: no servidor real as duas nao sao iguais (24/12/2026).
   const corpo = post ? await corpoGrande(req) : {};
   if (post && a === "parear" && !b) {
     const codigo = String(corpo.codigo ?? "");
