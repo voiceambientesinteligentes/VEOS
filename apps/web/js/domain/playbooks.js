@@ -17,12 +17,12 @@ export const MODELOS_EMAIL_ARQUITETO = {
   frio: {
     quando: "Primeiro contato: o escritorio nunca falou com a VOICE.",
     assunto: "Automação sem quebrar o acabamento — café técnico",
-    corpo: "Olá, {{primeiro_nome}}.\n\nSou da VOICE (automação, Wi-Fi, áudio e vídeo e segurança de alto padrão). Vi o trabalho do {{empresa}}, em especial [um projeto real do escritório que você viu no site/Instagram], e acho que podemos facilitar seus projetos.\n\nPosso ir ao escritório por 40 minutos mostrar o que precisa estar previsto desde o projeto (tubulação, quadros, rack, pontos de rede) e deixo nosso caderno técnico. Sem compromisso.\n\nTem um horário na próxima semana?\n\nAbraço,\n\n(Se preferir não receber mais mensagens, é só responder \"sair\".)",
+    corpo: "Olá, {{primeiro_nome}}.\n\nSou da VOICE (automação, Wi-Fi, áudio e vídeo e segurança de alto padrão). Vi o trabalho do {{empresa}}, em especial [um projeto real do escritório que você viu no site/Instagram], e acho que podemos facilitar seus projetos.\n\nA automação funciona melhor quando é planejada desde as primeiras etapas, da planta baixa à entrega das chaves, sem interferir na estética. Posso ir ao escritório por 40 minutos mostrar o que precisa estar previsto desde o projeto (tubulação, quadros, rack, pontos de rede) e deixo nosso caderno técnico. Sem compromisso.\n\nTem um horário na próxima semana?\n\nAbraço,\n\n(Se preferir não receber mais mensagens, é só responder \"sair\".)",
   },
   follow_up_1_case: {
     quando: "Ja houve 1 ou 2 toques sem resposta e passaram uns 10 dias: mostrar prova, nao repetir o convite igual.",
     assunto: "Um projeto que entregamos com arquitetura",
-    corpo: "Olá, {{primeiro_nome}}.\n\nCompartilho [um projeto entregue em parceria com escritório de arquitetura, com o escritório creditado e AUTORIZAÇÃO], para mostrar como a automação some no acabamento.\n\nContinuo à disposição para o café técnico, quando fizer sentido para o {{empresa}}.\n\nAbraço,\n\n(Para não receber mais mensagens, responda \"sair\".)",
+    corpo: "Olá, {{primeiro_nome}}.\n\nCompartilho [um projeto já publicado pela VOICE, com o escritório creditado (veja projetos_publicados em veos_playbook marca_voice e confirme com o dono que pode citar)], para mostrar como a automação some no acabamento.\n\nContinuo à disposição para o café técnico, quando fizer sentido para o {{empresa}}.\n\nAbraço,\n\n(Para não receber mais mensagens, responda \"sair\".)",
   },
   follow_up_2_conteudo: {
     quando: "Passaram semanas sem resposta: volte com algo UTIL (norma, checklist de infraestrutura, tendencia), sem pedir reuniao.",
@@ -46,15 +46,49 @@ export const MODELOS_EMAIL_ARQUITETO = {
   },
 };
 
+// ---------------------------------------------------------------- conhecimento da marca (lido do Instagram da VOICE em 24/12/2026)
+// Fonte: legendas dos 34 posts/reels publicos de @voiceambientesinteligentes (41 posts, ~10 mil seguidores). NAO inclui o que
+// e falado dentro dos videos (sem transcricao): protocolos tecnicos finos continuam em perguntas ao tecnico.
+export const CONHECIMENTO_VOICE = {
+  fonte: "Instagram @voiceambientesinteligentes (legendas), lido em 24/12/2026",
+  posicionamento: "Serviço de automação: 'Transformamos ambientes em experiências inteligentes. Tecnologia, conforto e sofisticação integrados ao seu projeto.' Alto padrão, em parceria com arquitetos e designers.",
+  mensagens_chave: [
+    "Automação de alto padrão não se vende sozinha: ela se projeta junto. A VOICE acompanha o projeto da planta baixa à entrega das chaves.",
+    "Planejar desde as primeiras etapas define infraestrutura e integrações e evita retrabalho. Automação não é para ser pensada no final da obra.",
+    "A tecnologia se integra ao design sem interferir na estética (crédito e respeito ao projeto do escritório).",
+    "O cliente pode não pedir tecnologia no briefing, mas quando vive a experiência entende o valor (diferencial do projeto e valor percebido do imóvel).",
+    "Wi-Fi sozinho não sustenta o projeto: rede estruturada, cabeamento dedicado para TVs, pontos estratégicos de Wi-Fi e integração dos sistemas.",
+    "Atendimento próximo e consultivo, soluções personalizadas ao estilo de vida do morador, equipe especializada em alto padrão, parceria com arquitetos e designers.",
+  ],
+  sistemas_comunicados: ["iluminação", "climatização", "cortinas e trilhos motorizados", "áudio e vídeo / home theater", "sensores de presença", "segurança", "comandos por voz (Alexa)", "cenas personalizadas", "Wi-Fi e rede estruturada", "som ambiente", "película inteligente (divulgada em 2022-2023)"],
+  tom: "Elegante, sem jargão, focado na experiência de quem vive o espaço e no trabalho do arquiteto; chamada para 'falar com nossa equipe' ou 'chamar no direct'. Nunca promete preço ou prazo.",
+  projetos_publicados: [
+    { projeto: "Boreal Towers (FG Empreendimentos), apartamentos", parceiro: "Studio We.Archi (@studio.wearch), Maria Fernanda, arquiteta e CEO", fonte: "posts de 2026 (parceria 'da planta baixa à entrega das chaves')" },
+    { projeto: "Yachthouse, duplex", parceiro: "não creditado na legenda", fonte: "post 'Projeto entregue | YACHTHOUSE' (2025)" },
+    { projeto: "One Tower", parceiro: "não creditado na legenda", fonte: "post antigo (2023)" },
+  ],
+  uso_seguro: "Estes projetos já são PÚBLICOS no Instagram da VOICE; ao citar em e-mail, credite o escritório e confirme com o dono que pode. Não cite cliente final nem dados da casa.",
+  lacunas: ["O que é explicado em voz nos vídeos/reels (protocolos, escolhas técnicas) não está nas legendas: o dono ou o técnico precisam ditar ou transcrever.", "Quais produtos e marcas aparecem nos projetos não consta nas legendas."],
+};
+
 // ---------------------------------------------------------------- playbooks
 export const PLAYBOOKS = {
+  marca_voice: {
+    nome: "A marca VOICE: o que dizer e o que já foi publicado",
+    quando_usar: "Antes de escrever qualquer e-mail, post, proposta ou resposta em nome da VOICE para arquitetos ou clientes.",
+    ferramentas_em_ordem: ["veos_playbook marca_voice", "veos_preparar_email"],
+    conhecimento: CONHECIMENTO_VOICE,
+    regras: ["Use a mensagem da marca, sem inventar números, prêmios, clientes, prazos ou preços.", "Projeto citado = já publicado + escritório creditado + OK do dono."],
+    perguntas_em_aberto: ["Dite ou transcreva os pontos técnicos que você explica nos vídeos (infraestrutura que o arquiteto deve prever, escolhas de rede/Zigbee, cuidados de instalação): viram o protocolo técnico oficial.", "Quais marcas e produtos a VOICE homologa e quer citar?"],
+    pronto_quando: "O texto reflete o posicionamento e só cita o que é público e creditado.",
+  },
   prospeccao_arquiteto: {
     nome: "Prospecção de arquitetos e designers",
     quando_usar: "O dono pede para achar, abordar ou dar sequência a escritórios de arquitetura/design, construtoras ou incorporadoras.",
     porque: "O cliente principal da VOICE é o arquiteto (quem especifica e indica o integrador). Captação começa por ele.",
     ferramentas_em_ordem: ["veos_encontrar_contatos", "veos_historico_contato", "veos_preparar_email", "(mostrar ao dono)", "veos_enviar_email com OK", "veos_criar_atividade (ligação do dia 4)"],
     passos: [
-      "1. ACHAR: veos_encontrar_contatos com a cidade/região (ex.: 'escritório de arquitetura em Itajaí'). Só contato público de empresa. Quem pediu para não ser contatado já vem marcado: pular.",
+      "0. Leia veos_playbook marca_voice (mensagem da marca e projetos já publicados). 1. ACHAR: veos_encontrar_contatos com a cidade/região (ex.: 'escritório de arquitetura em Itajaí'). Só contato público de empresa. Quem pediu para não ser contatado já vem marcado: pular.",
       "2. CONFERIR O HISTÓRICO de cada escritório com veos_historico_contato (nome e/ou e-mail). Ele diz: nunca contatado, já recebeu N toques, já respondeu, pediu para sair, e QUAL modelo de e-mail usar agora. Nunca mande 'frio' para quem já falou com a VOICE.",
       "3. ENTENDER O ESCRITÓRIO antes de escrever: veos_ler_pagina no site (estilo, tipo de obra, projetos citados). Escolha UM projeto real para citar. Se não achar, pergunte ao dono em vez de inventar.",
       "4. ESCREVER 1:1 com o modelo indicado (veos_playbook mostra os modelos) e preparar com veos_preparar_email (tipo=prospeccao, alvo={nome, site, contato, telefone, tipo_parceiro}). Um e-mail por escritório; produtos com foto só se fizer sentido (veos_buscar_produtos).",
@@ -72,7 +106,7 @@ export const PLAYBOOKS = {
     modelos_email: MODELOS_EMAIL_ARQUITETO,
     perguntas_em_aberto: [
       "Qual é o conteúdo oficial do 'caderno técnico' (arquivo/link) para anexar ou citar?",
-      "Quais cases têm AUTORIZAÇÃO de publicação para serem citados em e-mail (e com qual escritório creditado)?",
+      "Dos projetos já publicados no Instagram (Boreal Towers com Studio We.Archi, Yachthouse, One Tower), quais podem ser citados em e-mail e com qual escritório creditado? (veos_playbook marca_voice)",
       "Qual é o limite de e-mails de prospecção por dia que o dono quer manter (o VEOS já limita)?",
       "Existe uma frase oficial do posicionamento da VOICE para o arquiteto? (os modelos usam 'automação sem quebrar o acabamento', da cadência atual)",
     ],
