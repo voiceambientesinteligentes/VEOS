@@ -80,10 +80,11 @@ export const CONHECIMENTO_VOICE = {
     "Fazemos uma ENTREVISTA rigorosa com o cliente: prioridades, necessidades e as sensações que espera ter com a automação.",
     "Trabalhamos com automação CABEADA e SEM FIO, e com todas as marcas do mercado.",
     "Automação Wi-Fi NÃO entra nos critérios de venda da VOICE (pequenas falhas e dificuldades). A automação sem fio da VOICE usa um PROTOCOLO ESPECÍFICO de automação (o interruptor parece comum, mas por dentro tem um chip com protocolo próprio, não Wi-Fi): ganha-se estabilidade, clareza na configuração e agilidade.",
+    "REDE: Wi-Fi sozinho não entrega tudo num apartamento de alto padrão. Rede estruturada CABEADA para TVs e equipamentos de performance (ex.: TV 4K só no Wi-Fi não rende o melhor); o Wi-Fi fica para smartphones, tablets e automação sem fio. A rede cabeada tem de ser planejada na obra, e o orçamento parte da expectativa do cliente e da realidade da obra.",
     "O nome do protocolo não foi dito nos vídeos já ouvidos: confirmar com o Fernando antes de afirmar 'Zigbee' ao cliente.",
   ],
   uso_seguro: "Estes projetos já são PÚBLICOS no Instagram da VOICE; ao citar em e-mail, credite o escritório e confirme com o dono que pode. Não cite cliente final nem dados da casa.",
-  lacunas: ["Reels já ouvidos: DZN_WgTOQCk e DZnGFC-OrkA (completos) e DY7XTKBon1y (só o início). Faltam DgqlgcRuTnl, DcJ3PSRp853, DYziZCGOZAi, DYhk7rSBHD6 (Wi-Fi e infraestrutura), DWB_YwNDjrI, DVtTGycDhgb, DKSsp9YO-li e os posts em vídeo.", "Quais produtos e marcas aparecem nos projetos não consta nas legendas nem no que foi ouvido."],
+  lacunas: ["Reels já ouvidos: DZN_WgTOQCk e DZnGFC-OrkA (completos) e DYhk7rSBHD6 (rede cabeada) e DY7XTKBon1y (fala da arquiteta parceira: tecnologia desde o início do projeto, discreta, não interfere no design). Faltam DgqlgcRuTnl, DcJ3PSRp853, DYziZCGOZAi (cortinas), DWB_YwNDjrI, DVtTGycDhgb, DKSsp9YO-li e os posts em vídeo.", "Quais produtos e marcas aparecem nos projetos não consta nas legendas nem no que foi ouvido."],
 };
 
 // ---------------------------------------------------------------- playbooks
