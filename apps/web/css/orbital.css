@@ -371,7 +371,7 @@ summary > .stamp { margin-left: 8px; }
 .tag, .cv-selo { letter-spacing: 0; text-transform: none; }
 .diretor-sec, .manual-rotulo, .cv-texto h4, .eyebrow { color: var(--text-1); font-size: 0.9rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
 /* aviso: fundo suave da cor do assunto, sem faixa na lateral */
-.notice { padding: 12px 16px; border: 0; border-radius: 12px; background: rgba(110, 200, 212, 0.075); color: var(--text-0); font-size: 0.94rem; line-height: 1.55; text-wrap: pretty; }
+.notice { padding: 12px 16px; border: 0; border-radius: 12px; background: rgba(110, 200, 212, 0.075); color: var(--text-0); font-size: 0.94rem; line-height: 1.55; text-wrap: pretty; overflow-wrap: anywhere; } /* endereco comprido quebra no celular */
 .notice-ok { background: color-mix(in oklab, var(--ok) 12%, transparent); }
 .notice-warn { background: color-mix(in oklab, var(--warn) 11%, transparent); }
 .notice-risk { background: rgba(214, 100, 82, 0.14); }
