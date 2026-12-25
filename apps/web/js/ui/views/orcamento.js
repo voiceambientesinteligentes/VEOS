@@ -14,6 +14,8 @@ import { formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
 import { AMBIENTES_SUGERIDOS, analise, linhasDosItens, paraSalvar, precoDoProduto, precoHora, proximoPasso, SERVICOS, SITUACOES, totais, totalLinha, errosOrcamento } from "../../domain/orcamento.js";
 import { composicao } from "../../domain/tempos.js";
 import { clear, errorNotice, field, h, method, panel, stamp, stat, table } from "../dom.js";
+import { painelFicha } from "../titulo.js";
+import { nomeCodigo } from "../nome.js";
 import { formularioCliente } from "./clientes.js";
 
 const brl = (v) => (v === null || v === undefined ? "—" : formatBRL(String(Number(v).toFixed(2))));
@@ -51,11 +53,11 @@ export async function telaOrcamentos(root, aba = "veos") {
   const abas = h("div", { class: "segmented", role: "tablist" });
   const corpo = h("div", { class: "stack" });
   for (const [id, t] of [["veos", "Orçamentos do VEOS"], ["zoho", "Retomar do Zoho"]]) {
-    const b = h("button", { class: `btn ${id === aba ? "btn-primary" : "btn-ghost"}`, type: "button", role: "tab", "aria-selected": String(id === aba), dataset: { aba: id } }, t);
+    const b = h("button", { class: "btn", type: "button", role: "tab", "aria-selected": String(id === aba), dataset: { aba: id } }, t);
     b.addEventListener("click", () => { location.hash = id === "veos" ? "#/orcamentos" : "#/orcamentos?aba=zoho"; });
     abas.append(b);
   }
-  root.append(h("div", { class: "row" }, h("a", { class: "btn btn-primary", href: "#/orcamentos/novo" }, "+ Novo orçamento"), abas), corpo);
+  root.append(h("div", { class: "barra-lista" }, abas, h("a", { class: "btn btn-primary", href: "#/orcamentos/novo" }, "+ Novo orçamento")), corpo);
   if (aba === "zoho") return listaZoho(corpo);
   const estado = h("select", { class: "select", id: "orc-estado", "aria-label": "Situação" }, h("option", { value: "" }, "Todas (vigentes)"), Object.entries(SITUACOES).filter(([k]) => k !== "substituido").map(([k, [t]]) => h("option", { value: k }, t)));
   const busca = h("input", { class: "input", type: "search", id: "orc-busca", placeholder: "Cliente ou número", "aria-label": "Buscar orçamento" });
@@ -75,8 +77,8 @@ export async function telaOrcamentos(root, aba = "veos") {
       const aprovar = async (o) => { const obs = prompt(`Aprovar ${o.numero} v${o.versao} fora da alçada comercial? Observação (opcional):`, ""); if (obs === null) return false; await api.orcamentoAprovar(o.id, obs.trim() || null); };
       const devolver = async (o) => { const m = prompt(`Devolver ${o.numero} v${o.versao} para quem montou. Motivo (o que mudar: desconto, custo, canal...):`, ""); if (!m || !m.trim()) return false; await api.orcamentoDevolver(o.id, m.trim()); };
       fila.append(panel({ title: `Aguardando a direção (${orcamentos.length})`, subtitle: direcao ? "Fora da alçada comercial: aprove ou devolva com o motivo. A tarefa da direção fecha sozinha." : "Estes orçamentos só vão ao cliente e viram pedido depois da aprovação da direção." },
-        table({ head: ["Número", "Cliente", "Valor", "Alçada", "Desde", ...(direcao ? [""] : [])], align: ["", "", "r", "", "", ""],
-          rows: orcamentos.map((o) => [h("a", { href: `#/orcamentos/${o.id}` }, `${o.numero} v${o.versao}`), o.cliente_nome, brl(o.valor_total), stamp(ALCADA_TXT[o.alcada] ?? String(o.alcada ?? "margem não resolvida").toLowerCase(), ALCADA_TOM[o.alcada] ?? "warn"), formatDateTime(o.criado_em),
+        table({ head: ["Cliente", "Valor", "Alçada", "Desde", ...(direcao ? [""] : [])], align: ["", "r", "", "", ""],
+          rows: orcamentos.map((o) => [nomeCodigo(o.cliente_nome, `${o.numero} v${o.versao}`, `#/orcamentos/${o.id}`), brl(o.valor_total), stamp(ALCADA_TXT[o.alcada] ?? String(o.alcada ?? "margem não resolvida").toLowerCase(), ALCADA_TOM[o.alcada] ?? "warn"), formatDateTime(o.criado_em),
             ...(direcao ? [h("div", { class: "row" }, acao(o, "Aprovar", "btn-primary", aprovar), acao(o, "Devolver", "btn-ghost", devolver))] : [])]) })));
     } catch (e) { clear(fila).append(errorNotice(`Fila da direção: ${e.message}`)); }
   }
@@ -85,14 +87,15 @@ export async function telaOrcamentos(root, aba = "veos") {
     try {
       const { orcamentos } = await api.comercialOrcamentos(busca.value.trim(), estado.value);
       const soma = (f) => orcamentos.filter(f).reduce((a, o) => a + Number(o.valor_total), 0);
+      const comAlcada = orcamentos.some((o) => o.alcada); // coluna vazia so faz barulho
       clear(lista).append(
         h("div", { class: "cfo-stats" }, stat("Em aberto", String(orcamentos.filter((o) => ["rascunho", "enviado"].includes(o.estado)).length), brl(soma((o) => ["rascunho", "enviado"].includes(o.estado)))),
           stat("Aceitos", String(orcamentos.filter((o) => o.estado === "aceito").length), brl(soma((o) => o.estado === "aceito"))),
           stat("Recusados", String(orcamentos.filter((o) => o.estado === "recusado").length), "registre o motivo: é o aprendizado")),
         orcamentos.length
-          ? table({ head: ["Número", "Cliente", "Situação", "Valor", "Alçada", "Validade", "Próximo passo"], align: ["", "", "", "r", "", "", ""],
-            rows: orcamentos.map((o) => [h("a", { href: `#/orcamentos/${o.id}` }, `${o.numero} v${o.versao}`), o.cliente_id ? h("a", { href: `#/clientes/${o.cliente_id}` }, o.cliente_nome) : o.cliente_nome, situacao(o.estado), brl(o.valor_total),
-              o.alcada ? stamp(o.aprovado_em ? "aprovado pela direção" : ALCADA_TXT[o.alcada] ?? String(o.alcada).toLowerCase(), o.aprovado_em ? "ok" : ALCADA_TOM[o.alcada] ?? "neutral") : "—",
+          ? table({ head: ["Cliente", "Situação", "Valor", ...(comAlcada ? ["Alçada"] : []), "Validade", "Próximo passo"], align: ["", "", "r"],
+            rows: orcamentos.map((o) => [nomeCodigo(o.cliente_nome, `${o.numero} v${o.versao}`, `#/orcamentos/${o.id}`), situacao(o.estado), brl(o.valor_total),
+              ...(comAlcada ? [o.alcada ? stamp(o.aprovado_em ? "aprovado pela direção" : ALCADA_TXT[o.alcada] ?? String(o.alcada).toLowerCase(), o.aprovado_em ? "ok" : ALCADA_TOM[o.alcada] ?? "neutral") : "—"] : []),
               o.validade ? formatDate(o.validade) : "—", proximoPasso(o)]) })
           : h("p", { class: "result-empty" }, "Nenhum orçamento ainda. Clique em \"+ Novo orçamento\" ou retome um antigo do Zoho."));
     } catch (e) { clear(lista).append(errorNotice(e.message)); }
@@ -112,8 +115,8 @@ async function listaZoho(corpo) {
     clear(lista).append(h("p", { class: "muted" }, "Carregando orçamentos antigos…"));
     try {
       const { orcamentos } = await api.retomarLista(busca.value.trim());
-      clear(lista).append(orcamentos.length ? table({ caption: `${orcamentos.length} orçamento(s) que não fecharam`, head: ["Orçamento", "Cliente", "Data", "Situação no Zoho", "Valor", ""], align: ["", "", "", "", "r", ""],
-        rows: orcamentos.map((o) => [o.numero, o.cliente, o.data ? formatDate(o.data) : "—", ROT[o.status] ?? o.status, brl(o.total),
+      clear(lista).append(orcamentos.length ? table({ caption: `${orcamentos.length} orçamento(s) que não fecharam`, head: ["Cliente", "Data", "Situação no Zoho", "Valor", ""], align: ["", "", "", "r", ""],
+        rows: orcamentos.map((o) => [nomeCodigo(o.cliente, o.numero), o.data ? formatDate(o.data) : "—", ROT[o.status] ?? o.status, brl(o.total),
           o.retomado ? h("span", { class: "field-hint" }, `retomado: ${o.retomado.numero}`) : h("a", { class: "btn btn-ghost btn-mini", href: `#/orcamentos/novo?zoho=${o.zoho_id}` }, "Retomar")]) })
         : h("p", { class: "result-empty" }, "Nenhum orçamento antigo em aberto no espelho do Zoho."));
     } catch (e) { clear(lista).append(errorNotice(e.message)); }
@@ -362,7 +365,7 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
   });
 
   root.append(
-    h("p", null, h("a", { href: "#/orcamentos" }, "‹ Orçamentos")), avisos,
+    avisos,
     h("div", { class: "orc-montador" },
       h("div", { class: "stack orc-esq" },
         panel({ title: "1. Cliente" }, caixaCliente, field("orc-negocio", "Negócio do funil (opcional)", negocio, "Ligue ao negócio: quando o cliente aceitar, ele vai para \"ganho\" sozinho.")),
@@ -443,13 +446,13 @@ export async function telaOrcamentoFicha(root, id) {
   }
   const secoes = totais(linhasDosItens(d.itens)).secoes;
   root.append(
-    h("p", null, h("a", { href: "#/orcamentos" }, "‹ Orçamentos")),
-    panel({ title: `${o.numero} · versão ${o.versao}`, subtitle: `${o.cliente_nome} · criado em ${formatDateTime(o.criado_em)}`, actions: situacao(o.estado) },
+    painelFicha(root, { title: o.cliente_nome || o.numero, subtitle: `${o.numero} · versão ${o.versao} · criado em ${formatDateTime(o.criado_em)}`, actions: situacao(o.estado) },
       h("div", { class: "cfo-stats" }, stat("Total ao cliente", brl(o.valor_total), o.desconto ? `desconto ${brl(o.desconto)}` : "sem desconto"),
-        stat("Validade", o.validade ? formatDate(o.validade) : "—", o.prazo_execucao ?? ""), stat("Próximo passo", proximoPasso(o)),
-        a.mc_politica !== undefined && a.mc_politica !== null ? stat("MC (Política V1)", pct(Number(a.mc_politica)), `${a.faixa ?? ""} · alçada ${String(a.alcada ?? "").toLowerCase()}`)
+        stat("Validade", o.validade ? formatDate(o.validade) : "—", o.prazo_execucao ?? ""),
+        a.mc_politica !== undefined && a.mc_politica !== null ? stat("MC (Política V1)", pct(Number(a.mc_politica)), `${FAIXA_TXT[a.faixa] ?? a.faixa ?? ""} · ${ALCADA_TXT[a.alcada] ?? `alçada ${String(a.alcada ?? "").toLowerCase()}`}`)
           : a.alcada ? stat("Alçada (Política V1)", ALCADA_TXT[a.alcada] ?? String(a.alcada).toLowerCase(), a.faixa && a.faixa !== "NAO RESOLVIDO" ? `faixa ${FAIXA_TXT[a.faixa] ?? a.faixa}` : a.pendente ?? "")
           : stat("MC (Política V1)", "—", a.pendente ?? "não calculada")),
+      vigente ? h("p", { class: "proximo-passo" }, h("strong", null, "Próximo passo"), proximoPasso(o)) : null,
       Array.isArray(a.avisos) && a.avisos.length ? h("ul", { class: "list-plain stack-s" }, a.avisos.map((x) => h("li", { class: "field-error" }, `Aviso: ${x}`))) : null,
       blocoAprovacao,
       d.cliente ? h("p", null, "Cliente: ", h("a", { href: `#/clientes/${d.cliente.id}` }, `${d.cliente.nome} (${d.cliente.codigo})`), d.cliente.telefone ? ` · ${formatarTelefone(d.cliente.telefone)}` : "") : null,

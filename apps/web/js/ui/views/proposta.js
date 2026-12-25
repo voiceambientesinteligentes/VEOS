@@ -6,7 +6,8 @@ import { parametros } from "../../domain/formulario_cfo.js";
 import { api } from "../../data/api.js";
 import { formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
 import { agruparItens, linhasDoOrcamentoVeos, rascunhosEnvio, telefoneWhatsApp, totaisDoOrcamentoVeos, totaisProposta } from "../../domain/proposta.js";
-import { clear, errorNotice, field, h, panel, s, stamp, table } from "../dom.js";
+import { clear, errorNotice, field, h, panel, stamp, table } from "../dom.js";
+import { nomeCodigo } from "../nome.js";
 import { botaoCaixaSaida } from "./mensagens.js";
 
 const brl = (v) => formatBRL(String(Number(v ?? 0).toFixed(2)));
@@ -14,15 +15,6 @@ const qtd = (v) => Number(v ?? 0).toLocaleString("pt-BR", { maximumFractionDigit
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const STATUS = { draft: ["Rascunho", "neutral"], sent: ["Enviado", "live"], accepted: ["Aceito", "ok"], declined: ["Recusado", "risk"], expired: ["Expirado", "neutral"], invoiced: ["Faturado", "ok"] };
 const endereco = (e) => (e ? [e.address, e.street2, [e.city, e.state].filter(Boolean).join(" - "), e.zip].filter(Boolean).join(", ") : "");
-
-// marca VOICE (mesmo desenho do portal), em SVG para sair nitida no PDF
-function marca() {
-  return s("svg", { viewBox: "0 0 36 36", class: "proposta-marca", "aria-hidden": "true" },
-    s("circle", { cx: 18, cy: 18, r: 16.5, fill: "none", stroke: "#a8862f", "stroke-opacity": ".8" }),
-    s("circle", { cx: 18, cy: 18, r: 10, fill: "none", stroke: "#2fa3bb", "stroke-opacity": ".7", "stroke-dasharray": "3 3" }),
-    s("circle", { cx: 18, cy: 18, r: 3.2, fill: "#a8862f" }),
-    s("circle", { cx: 18, cy: 1.5, r: 2, fill: "#ffffff", stroke: "#a8862f", "stroke-width": 1.4 }));
-}
 
 export async function telaPropostas(root) {
   const conteudo = h("div", { class: "stack" });
@@ -33,8 +25,8 @@ export async function telaPropostas(root) {
   async function desenhar(q = "") {
     const d = await api.zohoEspelhoLista("books", "estimates", q, 1);
     clear(conteudo).append(d.linhas.length
-      ? table({ caption: "Orçamentos", head: ["Orçamento", "Cliente", "Data", "Total", "Situação"], align: ["", "", "", "r", ""],
-        rows: d.linhas.map((l) => [h("a", { href: `#/propostas/${l.id}` }, l.campos?.estimate_number ?? l.nome), l.campos?.customer_name ?? "—", l.campos?.date ? formatDate(l.campos.date) : "—",
+      ? table({ caption: "Orçamentos", head: ["Cliente", "Data", "Total", "Situação"], align: ["", "", "r", ""],
+        rows: d.linhas.map((l) => [nomeCodigo(l.campos?.customer_name, l.campos?.estimate_number ?? l.nome, `#/propostas/${l.id}`), l.campos?.date ? formatDate(l.campos.date) : "—",
           l.campos?.total !== undefined ? brl(l.campos.total) : "—", stamp(...(STATUS[l.campos?.status] ?? [l.campos?.status ?? "—", "neutral"]))]) })
       : h("p", { class: "result-empty" }, "Nenhum orçamento encontrado no espelho do Zoho."));
   }
@@ -120,8 +112,9 @@ export async function telaProposta(root, id) {
         h("table", { class: "contrato-tabela" }, h("tbody", null, gruposGlobais(e.line_items, tipos).map(([g, val]) => h("tr", null, h("td", null, g), h("td", { class: "r" }, brl(val))))))]
       : secoes.flatMap(linhasSecao);
     clear(doc).append(...[
-      h("header", { class: "proposta-topo" }, marca(), h("div", null, h("p", { class: "proposta-empresa" }, v("pp-emp")), h("p", { class: "proposta-dados" }, [v("pp-cnpj") && `CNPJ ${v("pp-cnpj")}`, v("pp-end"), v("pp-contato")].filter(Boolean).join(" · "))),
+      h("header", { class: "proposta-topo" }, h("img", { class: "proposta-logo", src: "email/voice-cabecalho.png", alt: "VOICE Ambientes Inteligentes" }),
         h("div", { class: "proposta-num" }, h("span", null, "Proposta"), h("strong", null, e.estimate_number ?? ""), h("span", null, v("pp-data") ? formatDate(v("pp-data")) : ""))),
+      h("p", { class: "proposta-dados" }, [v("pp-emp"), v("pp-cnpj") && `CNPJ ${v("pp-cnpj")}`, v("pp-end"), v("pp-contato")].filter(Boolean).flatMap((t, i) => [i ? " · " : null, h("span", null, t)])),
       h("h1", null, v("pp-titulo") || "Proposta comercial"),
       h("section", { class: "proposta-cliente" },
         h("p", null, h("strong", null, "Cliente: "), e.customer_name ?? ""),
@@ -158,7 +151,7 @@ export async function telaProposta(root, id) {
     }
     const r = rascunhosEnvio({ numero: e.estimate_number ?? "", cliente: (cliVeos?.contato_nome || contatoCli.first_name || e.customer_name || "").trim().split(" ")[0], total: tot.total, validade: v("pp-validade"), contato: v("pp-contato") });
     const tel = telefoneWhatsApp(foneCli);
-    clear(envio).append(
+    clear(envio).append(...[
       h("p", { class: "field-hint" }, "1. Salve o PDF (botão acima). 2. Abra o rascunho, anexe o PDF, revise e envie. O VEOS não envia nada sozinho."),
       h("div", { class: "row" },
         h("a", { class: "btn btn-ghost", href: `mailto:${encodeURIComponent(emailCli)}?subject=${encodeURIComponent(r.assunto)}&body=${encodeURIComponent(r.corpo)}` }, emailCli ? `E-mail para ${emailCli}` : "Rascunho de e-mail"),
@@ -168,7 +161,7 @@ export async function telaProposta(root, id) {
         botaoCaixaSaida({ canal: "whatsapp", destinatario: foneCli || null, corpo: r.whatsapp, origem: `proposta:${id}` }, "Guardar WhatsApp na caixa de saída")),
       h("details", { class: "rascunho" }, h("summary", null, "Ver texto do e-mail"), h("pre", { class: "rascunho-corpo" }, `${r.assunto}\n\n${r.corpo}`)),
       cliVeos && !cliVeos.aceita_contato ? h("p", { class: "notice notice-warn" }, "Este cliente não autorizou mensagens da VOICE (LGPD): entregue a proposta pessoalmente ou peça a autorização antes.") : null,
-      orcVeos && ["rascunho", "expirado"].includes(orcVeos.estado) ? marcarEnviado() : orcVeos?.estado === "enviado" ? h("p", { class: "notice notice-ok" }, `Marcado como enviado em ${formatDateTime(orcVeos.enviado_em)}.`) : null);
+      orcVeos && ["rascunho", "expirado"].includes(orcVeos.estado) ? marcarEnviado() : orcVeos?.estado === "enviado" ? h("p", { class: "notice notice-ok" }, `Marcado como enviado em ${formatDateTime(orcVeos.enviado_em)}.`) : null].filter(Boolean));
   }
   function marcarEnviado() {
     // alcada da Politica V1 fora do comercial: so depois da aprovacao da direcao (o servidor confere de novo)
@@ -194,7 +187,7 @@ export async function telaProposta(root, id) {
   const painelEnvio = panel({ title: "Enviar ao cliente", subtitle: emailCli || foneCli ? `Contato${veos ? "" : " do Zoho"}: ${[emailCli, foneCli].filter(Boolean).join(" · ")}` : `Cliente sem e-mail/telefone${veos ? "" : " no Zoho"}.` }, envio);
   painelEnvio.classList.add("nao-imprimir");
   form.addEventListener("input", () => { montar(); desenharEnvio(); });
-  root.append(h("p", { class: "nao-imprimir" }, veos ? h("a", { href: `#/orcamentos/${id}` }, "‹ Orçamento") : h("a", { href: "#/propostas" }, "‹ Propostas")), form, painelEnvio, doc);
+  root.append(form, painelEnvio, doc);
   montar();
   desenharEnvio();
   if (!secoes.length) root.prepend(errorNotice(veos ? "Este orçamento não tem itens." : "Este orçamento não tem itens no espelho do Zoho."));

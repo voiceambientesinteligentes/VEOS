@@ -171,7 +171,7 @@ export async function telaDiretores(root) {
       msgs.append(h("div", { class: "cv-sugestoes cv-sugestoes-fim" }, SUGESTOES.map((t) => { const b = h("button", { class: "orbita-chip", type: "button" }, t); b.addEventListener("click", () => { caixa.value = t; caixa.dispatchEvent(new Event("input")); caixa.form.requestSubmit(); }); return b; })));
     }
     const comp = compositor(c.id, c.setor);
-    if (c.pendente) { caixa.disabled = true; caixa.placeholder = "Aguarde a resposta para continuar…"; comp.querySelector("button[type=submit]").disabled = true; }
+    if (c.pendente) { caixa.disabled = true; caixa.placeholder = "Aguarde a resposta…"; comp.querySelector("button[type=submit]").disabled = true; }
     const antes = painel.querySelector(".cv-mensagens");
     const estavaNoFim = !antes || antes.scrollHeight - antes.scrollTop - antes.clientHeight < 80;
     clear(painel).append(cabecalho(c.setor), msgs, comp);

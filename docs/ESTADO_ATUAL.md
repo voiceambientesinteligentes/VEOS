@@ -1,5 +1,27 @@
 # Estado atual — 25/12/2026 (as seções do topo são as mais recentes)
 
+## 25/12/2026 (noite) — Desenho novo do painel ("orbital")
+
+**Pedido do Fernando**: ser especialista em design, rever painel, navegação, facilidade e funções, com liberdade total, buscando no GitHub, Magic UI, 21st.dev e concorrentes, e com animações que chamem atenção. Regras e peças em `docs/DESENHO.md`.
+
+- **Núcleo**: uma esfera viva em WebGL, a mesma em todo lugar. Fica dourada em repouso e ciano quando o VEOS ouve ou pensa, e viaja da tela inicial para a barra de baixo, para o modo voz e para o centro da Órbita.
+- **Modo voz em tela cheia**: tocar no núcleo ou Ctrl + Espaço, de qualquer tela. Mostra em letra grande o que entendeu e o que está fazendo. Fechar não cancela o pedido: a resposta vira aviso na Conversa.
+- **Barra de baixo** em todas as telas (Início, Hoje, falar, Conversa, Menu). A conversa abre ao lado, sem sair da tela.
+- **Pedidos prontos da tela**: no modo voz e na conversa aparecem três pedidos que combinam com onde ele está (na ficha de um cliente, o primeiro é "Tudo sobre <nome>"). Tocar só pergunta: nunca cadastra, marca ou envia.
+- **Navegação**: um toque no menu mostra as telas de cada área; abas no topo; busca (Ctrl + K) por nome de cliente, tela ou ação, e o que não achar vai para o VEOS; "Novo" cria direto; telas recentes.
+- **Órbita**: cada setor mostra quantas coisas tem para você e abre um cartão com elas.
+- **Funil**: arrastar o cartão entre as colunas, ficha ao lado sem sair do quadro, aviso de negócio ganho.
+- **Fichas**: o nome do cliente ou da obra vira o título da página, com os botões ao lado. Tocar em qualquer parte da linha abre.
+- **Textos**: opções do banco aparecem escritas como se fala (`domain/texto.js`); botões de pergunta dizem o que perguntam; sem sigla de setor.
+- **Abertura**: tela própria enquanto carrega; se o sistema não abrir, ela avisa e tenta de novo (`js/partida.js`). Cada tela é baixada só quando alguém abre, e os arquivos da primeira são pedidos de uma vez.
+- **Defeito antigo corrigido**: no site publicado a segurança bloqueava estilos escritos no JavaScript, e as barras de Pendências, do fluxo de caixa e o recuo da DRE não apareciam.
+- **Proposta, contrato e termo de aceite**: saem em PDF com o logotipo oficial, o total alinhado e a assinatura inteira na mesma página. Corrigido junto: no PDF da proposta o cabeçalho (logotipo, dados da empresa e número) não aparecia, porque a regra de impressão escondia todo `header`.
+- **Celular de toque**: botões, campos e linhas que abrem têm 40 px ou mais para o dedo; a conversa e a busca cabem acima do teclado, e ele só abre para quem pediu para escrever; o iPhone não aproxima mais a tela ao tocar num campo; o voltar do Android fecha o menu, a conversa ou a ficha em vez de trocar de tela; e-mail comprido quebra a linha em vez de empurrar a página; o botão "+ Atividade" do funil não sai mais cortado. O teste de telas passou a abrir o celular como aparelho de toque e a acusar palavra partida em botão.
+- **Banco**: nada mudou. **Servidor**: só a escrita do dinheiro nos avisos do caixa e da DRE ("-R$ 7.962,90" em vez de "-7962.90").
+- **Revisão independente** antes de publicar: 10 defeitos achados no código novo e corrigidos, cada um provado nas duas versões (Enter rápido na busca cortava a frase; arrastar no funil apagava o que se escrevia ao lado; erro do funil escondido no celular; o microfone reabria sobre a resposta...).
+- **Testado**: as 310 telas simuladas (computador e celular), 416 testes do painel, regras, portal e bancada, fotos das telas principais em 1920, 1366 e 390, e os PDFs da proposta, do contrato e do termo de aceite. **Não testado**: a voz e o microfone do Fernando (a fala foi simulada) e um celular de verdade.
+
+
 ## 25/12/2026 (fim da tarde) — Cadastro completo do cliente e backup da casa (Alexa × central)
 
 **Pedido do Fernando**: um checklist para preencher, com o backup da automação guardado para refazer a casa em outra conta se a da Alexa cair, e um cadastro que tenha tudo (planta, orçamento de terceiros...).

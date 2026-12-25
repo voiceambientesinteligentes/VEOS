@@ -8,8 +8,10 @@ import { clear, errorNotice, h, panel, stamp, table } from "../dom.js";
 import { painelEquipeSetor } from "./estrutura.js";
 import { calcularIndicadoresSetor } from "../../domain/indicadores_setor.js";
 import { linhaHistorico } from "../../domain/historico.js";
+import { legivel } from "../../domain/texto.js";
 import { carregarManual, painelManual } from "./manual.js";
 import { painelReceitaRecorrente } from "./contratos.js";
+import { noTopo } from "../titulo.js";
 
 // A empresa usa dados reais: o selo TESTE so existe para os robos de teste (nao aparece na tela do dia a dia).
 const testTag = () => null;
@@ -23,10 +25,11 @@ export async function telaSetor(root, id, signal, aba = "painel") {
   try {
     dados = await api.setor(id);
   } catch (e) {
-    if (e.status === 403) return root.append(panel({ title: `${setor.sigla} · ${setor.nome}` }, h("p", null, "Acesso restrito: este setor guarda dados sensíveis e só é aberto para a direção e a equipe do setor.")));
+    if (e.status === 403) return root.append(panel({ title: setor.nome }, h("p", null, "Acesso restrito: este setor guarda dados sensíveis e só é aberto para a direção e a equipe do setor.")));
     throw e;
   }
   const d = setor.diretor;
+  const levou = noTopo(root, { title: setor.nome, subtitle: setor.missao });
   const corpo = h("div", { class: "stack" });
   const botoes = ABAS.map(([k, rotulo]) => {
     const b = h("button", { class: "tab", type: "button", role: "tab", "aria-selected": String(k === aba) }, rotulo);
@@ -38,10 +41,7 @@ export async function telaSetor(root, id, signal, aba = "painel") {
     return b;
   });
   root.append(
-    h("header", { class: "setor-cabeca" },
-      h("span", { class: "setor-sigla" }, setor.sigla),
-      h("div", null, h("h2", { class: "setor-nome" }, setor.nome), h("p", { class: "setor-missao" }, setor.missao)),
-      h("div", { class: "setor-diretor" }, h("span", { class: "field-hint" }, d.titulo), h("strong", null, d.nome))),
+    ...(levou ? [] : [h("header", null, h("h2", { class: "setor-nome" }, setor.nome), h("p", { class: "setor-missao" }, setor.missao))]),
     h("div", { class: "tabs setor-abas", role: "tablist", "aria-label": `Abas de ${setor.nome}` }, botoes),
     corpo,
   );
@@ -71,7 +71,7 @@ export async function telaSetor(root, id, signal, aba = "painel") {
     const porTipo = setor.registros.map((t) => {
       const doTipo = dados.registros.filter((r) => r.tipo === t.tipo);
       const abertos = doTipo.filter((r) => !t.estados_finais.includes(r.estado)).length;
-      return [t.nome, String(doTipo.length), String(abertos), t.estados.map((e) => `${e}: ${doTipo.filter((r) => r.estado === e).length}`).join(" · ")];
+      return [t.nome, String(doTipo.length), String(abertos), t.estados.map((e) => [legivel(e), doTipo.filter((r) => r.estado === e).length]).filter(([, n]) => n).map(([e, n]) => `${e}: ${n}`).join(" · ") || "—"];
     });
     corpo.append(
       panel({ title: "Alertas do setor", subtitle: "Gerados pelas regras vivas. Somem sozinhos quando a situação é resolvida.", actions: testTag() },
@@ -167,7 +167,7 @@ export async function telaSetor(root, id, signal, aba = "painel") {
       const linhas = doTipo.map((r) => {
         const abrir = h("button", { class: "btn btn-ghost", type: "button" }, "Abrir");
         abrir.addEventListener("click", () => lista(r));
-        return [r.titulo, stamp(r.estado, t.estados_finais.includes(r.estado) ? "neutral" : "live"), nomePapel(setor, r.responsavel), r.prazo ? formatDate(r.prazo) : "—", r.valor ? formatBRL(r.valor) : "—", formatDate(r.atualizado_em), abrir];
+        return [r.titulo, stamp(legivel(r.estado), t.estados_finais.includes(r.estado) ? "neutral" : "live"), nomePapel(setor, r.responsavel), r.prazo ? formatDate(r.prazo) : "—", r.valor ? formatBRL(r.valor) : "—", formatDate(r.atualizado_em), abrir];
       });
       const aoSalvar = async (res) => {
         await recarregar("registros");
@@ -233,7 +233,7 @@ export async function telaSetor(root, id, signal, aba = "painel") {
       d.como_aconselha ? h("div", null, h("p", { class: "diretor-sec" }, "Como aconselha"), h("p", null, d.como_aconselha)) : null,
       lista("Perguntas que sempre faz à direção", d.perguntas_chave),
       lista("O que não decide sozinho", d.limites),
-      (setor.relacoes || []).length ? lista("Relações com outros setores", setor.relacoes.map((r) => `${setorPorId[r.setor]?.sigla ?? r.setor}: ${r.fluxo}`)) : null,
+      (setor.relacoes || []).length ? lista("Relações com outros setores", setor.relacoes.map((r) => `${setorPorId[r.setor]?.nome ?? r.setor}: ${r.fluxo}`)) : null,
       (setor.fontes || []).length ? lista("Fontes de conhecimento", setor.fontes.map((f) => `${f.titulo} (${f.tipo})`)) : null));
   }
 

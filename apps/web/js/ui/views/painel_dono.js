@@ -18,7 +18,7 @@ const pct = (v) => (v === null || v === undefined ? "—" : `${String(Math.round
 const n1 = (v) => String(Math.round(v * 10) / 10).replace(".", ",");
 const mil = (v) => (v >= 1e6 ? `${(v / 1e6).toFixed(1).replace(".", ",")} mi` : v >= 1e3 ? `${Math.round(v / 1e3)} mil` : String(Math.round(v)));
 const SETOR = Object.fromEntries(CATALOGO.map((s) => [s.id, s]));
-const perguntar = (setor, pergunta, rotulo) => h("a", { class: "btn btn-ghost btn-mini", href: `#/diretores?setor=${setor}&pergunta=${encodeURIComponent(pergunta)}` }, rotulo ?? `Perguntar ao ${SETOR[setor]?.sigla ?? setor}`);
+const perguntar = (setor, pergunta, rotulo) => h("a", { class: "btn btn-ghost btn-mini", href: `#/diretores?setor=${setor}&pergunta=${encodeURIComponent(pergunta)}` }, rotulo ?? "Perguntar à IA");
 const linkSecao = (secao, texto = "Preencher") => h("a", { href: `#/cfo/formulario?secao=${secao}` }, texto);
 
 /** Barra de progresso. A largura vai pelo CSSOM: a CSP do site (style-src 'self') bloqueia o atributo style. */
@@ -172,13 +172,13 @@ export async function telaPainelDono(root) {
 
   root.append(
     panel({ title: "Painel do dono", subtitle: "Quanto precisa vender, como está indo, o que falta e a quem perguntar. Números da sua empresa, calculados na hora." },
-      h("div", { class: "row" }, perguntar("financas", "Como reduzir o ponto de equilíbrio da VOICE?", "Perguntar ao CFO"), perguntar("vendas", "Qual a melhor forma de gerar mais contatos qualificados este mês?", "Perguntar ao CSO"), perguntar("marketing", "Como fazer o showroom gerar clientes?", "Perguntar ao CMO"), perguntar("operacoes", "Minha equipe dá conta de mais obras por mês?", "Perguntar ao COO"))),
+      h("div", { class: "row" }, perguntar("financas", "Como reduzir o ponto de equilíbrio da VOICE?", "Como baixar o ponto de equilíbrio?"), perguntar("vendas", "Qual a melhor forma de gerar mais contatos qualificados este mês?", "Como conseguir mais contatos?"), perguntar("marketing", "Como fazer o showroom gerar clientes?", "Como o showroom gera clientes?"), perguntar("operacoes", "Minha equipe dá conta de mais obras por mês?", "A equipe dá conta de mais obras?"))),
     panel({ title: "Quanto preciso vender por mês", subtitle: "Ponto de equilíbrio financeiro: pagar todas as saídas do mês com a margem das vendas." },
       field(canal.id, "Canal de venda considerado", canal, "Com RT/indicação a margem cai; turn key e venda direta não pagam RT."), corpoEq),
     panel({ title: "Simulação: duas obras que pagam o mês", subtitle: "Exemplo concreto com produtos dos seus orçamentos e a mão de obra pelos seus tempos." }, corpoSim),
     panel({ title: "Metas do mês", subtitle: "Aprovadas por você ou, enquanto não aprovar, propostas pelos diretores." }, metasEl),
     panel({ title: "Funil: contatos, orçamentos e vendas", subtitle: "Projetos orçados contam uma vez por cliente (versões juntas). Aceitos dependem de você marcar no Zoho." }, contagem, valores,
-      h("div", { class: "row" }, perguntar("vendas", "Analise meu funil dos últimos 12 meses e diga onde estou perdendo vendas."))),
+      h("div", { class: "row" }, perguntar("vendas", "Analise meu funil dos últimos 12 meses e diga onde estou perdendo vendas.", "Onde estou perdendo vendas?"))),
     panel({ title: "Plano da VOICE", subtitle: "Onde está cada meta e ação." },
       h("div", { class: "cfo-stats" }, stat("Aguardando sua decisão", String(est("proposto"))), stat("Em andamento", String(est("em_andamento") + est("aprovado"))), stat("Feitos", String(est("feito")))),
       proximos.length ? h("ul", { class: "list-plain stack-s" }, proximos.map((i) => h("li", { class: "row" }, nomeCodigo(i.titulo, i.codigo, "#/plano"), h("span", { class: "field-hint" }, `prazo ${i.prazo.split("-").reverse().join("/")}`)))) : h("p", { class: "field-hint" }, "Nenhum item aprovado com prazo ainda."),
@@ -254,7 +254,7 @@ export async function telaComercial(root) {
 
   root.append(
     panel({ title: "Plano comercial", subtitle: "Eduardo (CSO) e Camila (CMO): da meta de vendas à atividade da semana. Responsáveis: CSO cuida do funil e das propostas; CMO cuida de showroom, mostras, Instagram e Google." },
-      h("div", { class: "row" }, perguntar("vendas", "Monte minha agenda de prospecção desta semana com base no plano comercial."), perguntar("marketing", "Crie o roteiro do café técnico para arquitetos no showroom."))),
+      h("div", { class: "row" }, perguntar("vendas", "Monte minha agenda de prospecção desta semana com base no plano comercial.", "Montar a agenda de prospecção"), perguntar("marketing", "Crie o roteiro do café técnico para arquitetos no showroom.", "Criar o roteiro do café técnico"))),
     panel({ title: "Da meta à semana", subtitle: "Taxas iniciais são hipóteses de mercado: meça 90 dias e ajuste." },
       h("div", { class: "form-grid" }, field(fMeta.id, "Meta de vendas por mês (R$)", fMeta, eq ? `ponto de equilíbrio: ${brl(eq.meta)}` : null), field(fTicket.id, "Ticket médio (R$)", fTicket, `seus projetos: ${brl(ticketReal)}`), field(fConv.id, "Fechamento dos orçamentos (%)", fConv), field(fVis.id, "Visitas que viram orçamento (%)", fVis), field(fLead.id, "Contatos que viram visita (%)", fLead), field(fToque.id, "Toques que viram contato (%)", fToque)),
       funilEl, h("p", { class: "field-hint" }, "Regra de ouro (estudo HBR com 1,25 milhão de contatos): responder em até 1 hora multiplica a chance de qualificar. Retorno do orçamento nos dias 2, 5, 10, 20 e 35.")),

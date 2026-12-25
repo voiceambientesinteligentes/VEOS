@@ -4,8 +4,8 @@
 // o resumo da rodada = referencia (evidencia interna). Nada e marcado como ok sozinho.
 
 export const ROTEIRO = [
-  { id: "login", area: "Acesso", titulo: "Entrar pelo link do e-mail", fazer: "Saia, peça o link de acesso com seu e-mail e clique no link recebido.", esperado: "A Órbita abre com o seu e-mail no rodapé do menu." },
-  { id: "celular", area: "Acesso", titulo: "Abrir no celular", fazer: "Abra o site no celular, entre e navegue pelo menu (botão ☰).", esperado: "O menu abre e fecha; nenhuma tela tem rolagem para o lado." },
+  { id: "login", area: "Acesso", titulo: "Entrar pelo link do e-mail", fazer: "Saia, peça o link de acesso com seu e-mail e clique no link recebido.", esperado: "A tela inicial abre com o seu nome (“Bom dia, …”)." },
+  { id: "celular", area: "Acesso", titulo: "Abrir no celular", fazer: "Abra o site no celular, entre e navegue pelo Menu.", esperado: "O menu abre e fecha; nenhuma tela tem rolagem para o lado." },
   { id: "zoho-conexao", area: "Zoho", titulo: "Conexão com o Zoho", fazer: "Abra Integrações. Se houver aviso de permissões novas: Desconectar e Conectar Zoho.", esperado: "Aparece Conectado e Leitura e edição." },
   { id: "zoho-espelho", area: "Zoho", titulo: "Espelho do Zoho", fazer: "Abra Zoho Books → Contatos, busque um cliente e abra a ficha. Faça o mesmo em Zoho CRM → Negócios.", esperado: "Os campos aparecem como no Zoho e a lista mostra a última sincronização." },
   { id: "zoho-editar", area: "Zoho", titulo: "Editar no Zoho pelo VEOS", fazer: "Na ficha de um contato de teste, edite um campo sem impacto (ex.: observações) e salve.", esperado: "O VEOS confirma; no próprio Zoho o campo mudou. Nada foi excluído." },

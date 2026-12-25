@@ -3,7 +3,7 @@
 // localStorage e renovacao automatica do token.
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "./config.js";
 
-const CHAVE = "veos.sessao";
+const CHAVE = "veos.sessao", PERFIL = "veos.perfil";
 let sessao = null;
 
 function ler() {
@@ -18,11 +18,17 @@ function guardar(s) {
   sessao = s;
   try {
     if (s) localStorage.setItem(CHAVE, JSON.stringify(s));
-    else localStorage.removeItem(CHAVE);
+    else { localStorage.removeItem(CHAVE); localStorage.removeItem(PERFIL); }
   } catch {
     /* navegacao privada: a sessao vale so enquanto a aba estiver aberta */
   }
 }
+
+/** Tem alguem com sessao neste aparelho? (nao diz se ela ainda vale: quem decide e o servidor) */
+export const temSessao = () => Boolean(sessao || ler());
+/** Quem entrou por ultimo aqui: a moldura abre na hora com ele e o servidor confere em seguida. Sai junto com a sessao. */
+export function perfilGuardado() { try { return JSON.parse(localStorage.getItem(PERFIL) || "null"); } catch { return null; } }
+export function guardarPerfil(p) { try { localStorage.setItem(PERFIL, JSON.stringify(p)); } catch { /* sem armazenamento */ } }
 
 async function auth(path, body) {
   const r = await fetch(`${SUPABASE_URL}/auth/v1/${path}`, {
@@ -31,7 +37,7 @@ async function auth(path, body) {
     body: JSON.stringify(body),
   });
   const dados = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(dados.msg || dados.error_description || `falha no login (${r.status})`);
+  if (!r.ok) throw Object.assign(new Error(dados.msg || dados.error_description || `falha no login (${r.status})`), { status: r.status });
   return dados;
 }
 
@@ -50,8 +56,9 @@ export function capturarRetornoDoLink() {
     return h.get("error_description");
   }
   if (!h.get("access_token") || !h.get("refresh_token")) return null;
+  guardar(null); // pode ser outra pessoa: nada do acesso anterior fica
   guardar(deTokens({ access_token: h.get("access_token"), refresh_token: h.get("refresh_token"), expires_in: h.get("expires_in") }));
-  history.replaceState(null, "", `${location.pathname}#/orbita`);
+  history.replaceState(null, "", `${location.pathname}#/ia`);
   return null;
 }
 
@@ -59,16 +66,26 @@ export async function enviarLink(email) {
   await auth("otp", { email, create_user: false, redirect_to: `${location.origin}${location.pathname}` });
 }
 
+let renovando = null; // varias telas pedem ao mesmo tempo: uma renovacao so
 export async function token() {
   sessao = sessao || ler();
   if (!sessao) return null;
-  if (Date.now() > sessao.expira_em - 60_000) {
-    try {
-      guardar({ ...deTokens(await auth("token?grant_type=refresh_token", { refresh_token: sessao.refresh_token })), email: sessao.email });
-    } catch {
-      guardar(null);
-      return null;
-    }
+  if (Date.now() < sessao.expira_em - 60_000) return sessao.access_token;
+  renovando ??= renovar().finally(() => { renovando = null; });
+  return renovando;
+}
+
+/** Troca o token vencido. So encerra a sessao quando o servidor recusa: queda de internet nao desloga ninguem. */
+async function renovar() {
+  const daOutraAba = () => { const o = ler(); if (!(o?.expira_em > sessao.expira_em)) return false; sessao = o; return Date.now() < o.expira_em - 60_000; };
+  if (daOutraAba()) return sessao.access_token;
+  try {
+    guardar({ ...deTokens(await auth("token?grant_type=refresh_token", { refresh_token: sessao.refresh_token })), email: sessao.email });
+  } catch (e) {
+    if (!sessao || !(e.status >= 400 && e.status < 500) || e.status === 429) throw e;
+    if (daOutraAba()) return sessao.access_token;
+    guardar(null);
+    return null;
   }
   return sessao.access_token;
 }

@@ -5,7 +5,7 @@ import { rodar } from "./_kit.js";
 rodar(async (v) => {
   telaPendencias(v, new AbortController().signal);
   const t = () => v.textContent;
-  for (const s of ["Linha de fluxo", "CFO", "CEO", "Próximos passos", "Esperando você"]) if (!t().includes(s)) throw new Error(`falta: ${s}`);
+  for (const s of ["Linha de fluxo", "Financeiro", "Direção", "Próximos passos", "Esperando você"]) if (!t().includes(s)) throw new Error(`falta: ${s}`);
   if (v.querySelectorAll(".pj-no").length !== DIRETORES.length) throw new Error("nos do fluxo");
   if (DIRETORES[0].id !== "financas") throw new Error("o financeiro deve ser o primeiro");
   // cada aba de diretor abre e lista topicos com passos

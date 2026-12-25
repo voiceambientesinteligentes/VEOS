@@ -9,9 +9,10 @@ import { avisoRT, avisoVazamento, conferirMensagemExterna } from "../../domain/c
 import { formatDateTime } from "../../domain/format.js";
 import { telefoneWhatsApp } from "../../domain/proposta.js";
 import { textoResumo } from "../../domain/notificacoes.js";
+import { comecarFechado } from "../calma.js";
 import { clear, errorNotice, field, h, method, panel, stamp } from "../dom.js";
 
-const NOMES = Object.fromEntries(CATALOGO.map((s) => [s.id, `${s.sigla} · ${s.nome}`]));
+const NOMES = Object.fromEntries(CATALOGO.map((s) => [s.id, s.nome]));
 const CANAL = { email: "E-mail", whatsapp: "WhatsApp" };
 const CAMPANHA_FECHADA = ["encerrada", "analisada", "cancelada"];
 const TIPOS_FORM = [["avulsa", "Avulsa"], ["prospeccao", "Prospecção / campanha"], ["proposta", "Proposta"], ["cobranca", "Cobrança"], ["pos_venda", "Pós-venda"], ["interna", "Interna (equipe da VOICE)"]];
@@ -71,7 +72,7 @@ export async function telaMensagens(root) {
     // por onde ESTA mensagem sairia (resposta a conversa do Gmail sai pelo Gmail) e a alternativa, se os dois estao ligados
     const viaDe = (m) => escolherViaEmail({ gmail: gmailOk, brevo: brevoOk, padrao: st.padrao, responderA: m.responder_a });
     const contaDe = (via) => (via === "gmail" ? st.conta : st.brevo?.remetente?.email) ?? "conta conectada";
-    const abas = h("div", { class: "row" }, Object.entries({ rascunho: "Para enviar", enviada: "Enviadas", descartada: "Descartadas" }).map(([k, rot]) => {
+    const abas = h("div", { class: "segmented" }, Object.entries({ rascunho: "Para enviar", enviada: "Enviadas", descartada: "Descartadas" }).map(([k, rot]) => {
       const b = h("button", { class: "btn btn-ghost", type: "button", "aria-pressed": String(k === estado) }, rot);
       b.addEventListener("click", () => { estado = k; desenhar(); });
       return b;
@@ -180,11 +181,11 @@ export async function telaMensagens(root) {
       msg ? h("p", { class: "notice notice-ok", role: "status" }, msg) : null,
       panel({ title: "Caixa de saída", subtitle: st.envio ? `Mensagens preparadas pelo VEOS, pela IA ou pela equipe. E-mail: revise e “Enviar ${st.envio.pelo}” (${st.envio.conta ?? "conta da VOICE"} · ${st.enviados_hoje ?? 0} enviado(s) hoje).` : "Mensagens preparadas pelo VEOS, pela IA ou pela equipe. Abra, revise, envie você mesmo e marque como enviada. Para o VEOS enviar, conecte a Brevo ou o Gmail em Integrações.", actions: abas },
         mensagens.length ? h("ul", { class: "list-plain stack-s" }, mensagens.map(cartao)) : h("p", { class: "result-empty" }, "Nada aqui.")),
-      panel({ title: "Nova mensagem" }, form,
+      comecarFechado(panel({ title: "Nova mensagem" }, form,
         method("Regras", "Nada sai sozinho: o e-mail só é enviado (pela Brevo ou pelo Gmail) quando uma pessoa confirma (botão, ou “confirmo” no chat da IA, ou o dono no ChatGPT/Claude). WhatsApp é sempre enviado pelo aplicativo.",
           "Quem pediu para não receber mensagens fica na lista de bloqueio e não recebe nada. Prospecção: até 30 por dia, 1:1, com a linha de “sair”, e no máximo uma apresentação por endereço a cada 30 dias.",
           "Nada que vai para fora da VOICE fala de custo, margem, preço de compra ou “acima do custo”: o VEOS recusa ao guardar e ao enviar. RT, comissão e reserva técnica só a direção envia (a regra depende do advogado). Mensagem de campanha só sai depois que a direção aprova o material.",
-          "Enviar ou marcar como enviada registra quem, quando e por onde; descartar exige motivo. A trilha não pode ser alterada.")),
+          "Enviar ou marcar como enviada registra quem, quando e por onde; descartar exige motivo. A trilha não pode ser alterada."))),
     ].filter(Boolean));
   }
   await desenhar();

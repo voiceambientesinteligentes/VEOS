@@ -9,6 +9,7 @@ function apply(el, attrs) {
     if (k === "class") el.setAttribute("class", v);
     else if (k === "text") el.textContent = String(v);
     else if (k === "dataset") Object.assign(el.dataset, v);
+    else if (k === "style") el.style.cssText = v; // a CSP do site bloqueia o atributo style; pelo CSSOM ele vale
     else if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2), v);
     else if (k === "value" && "value" in el) el.value = v;
     else if (k === "checked" || k === "disabled" || k === "selected") el[k] = Boolean(v);
@@ -78,7 +79,7 @@ export function table({ caption, head, rows, align = [] }) {
       { class: "table" },
       caption ? h("caption", null, caption) : null,
       h("thead", null, h("tr", null, head.map((c, i) => h("th", { scope: "col", class: align[i] === "r" ? "r" : null }, c)))),
-      h("tbody", null, rows.length ? rows.map((r) => h("tr", null, r.map((c, i) => h("td", { class: align[i] === "r" ? "r num" : null }, c)))) : h("tr", null, h("td", { colspan: head.length, class: "muted" }, "Sem linhas."))),
+      h("tbody", null, rows.length ? rows.map((r) => h("tr", null, r.map((c, i) => h("td", { class: align[i] === "r" ? "r num" : null, "data-rotulo": typeof head[i] === "string" ? head[i] : "" }, c)))) : h("tr", null, h("td", { colspan: head.length, class: "muted" }, "Sem linhas."))),
     ),
   );
 }

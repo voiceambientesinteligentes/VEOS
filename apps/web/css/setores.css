@@ -65,8 +65,6 @@
     transition: border-color var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease);
   }
   .radar-setor:hover, .radar-setor:focus-visible { border-color: var(--gold-line); box-shadow: 0 0 22px -10px var(--gold); outline: none; }
-  .radar-setor.tom-risk { border-color: rgba(224, 132, 118, 0.55); }
-  .radar-setor.tom-warn { border-color: rgba(220, 181, 97, 0.45); }
   .radar-setor-sigla { font-family: var(--mono); font-size: var(--fs-xs); color: var(--gold-2); letter-spacing: 0.1em; }
   .radar-setor-nome { color: var(--text-0); font-size: var(--fs-s); }
   .radar-setor-num { font-size: var(--fs-xs); color: var(--text-2); }
@@ -76,7 +74,6 @@
   /* Grades de cartoes (equipe, rotinas, conselho) */
   .grade-cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--s3); }
   .grade-cartoes ul, .grade-cartoes ol { margin: var(--s2) 0 0; padding-left: 1.1em; color: var(--text-1); font-size: var(--fs-s); }
-  .cartao-papel-nome { margin: 0; font-weight: 600; color: var(--text-0); }
   .processo-etapas { margin: 0; padding-left: 1.3em; display: grid; gap: var(--s2); color: var(--text-1); }
   .processo-etapas p { margin: 2px 0 0; }
   .diretor-perfil { color: var(--text-0); line-height: 1.6; max-width: 80ch; }
@@ -235,8 +232,6 @@ a.pill { text-decoration: none; }
 
 /* Proposta comercial (identidade VOICE: dourado e ciano sobre papel branco) */
 .proposta-topo { display: flex; align-items: center; gap: 14px; border-bottom: 3px solid #a8862f; padding-bottom: 12px; margin-bottom: 18px; }
-.proposta-marca { width: 46px; height: 46px; flex: none; }
-.proposta-empresa { font-size: 1.1rem; font-weight: 700; letter-spacing: .04em; color: #111; margin: 0; }
 .proposta-dados { font-size: .78rem; color: #555; margin: 2px 0 0; }
 .proposta-num { margin-left: auto; text-align: right; display: flex; flex-direction: column; font-size: .8rem; color: #555; }
 .proposta-num strong { font-size: 1.05rem; color: #a8862f; }
@@ -290,7 +285,6 @@ a.pill { text-decoration: none; }
 .manual-rotulo { font-size: var(--fs-xs); color: var(--gold-2); text-transform: uppercase; letter-spacing: .05em; margin: 6px 0 2px; }
 
 /* Perguntas aos diretores */
-.pergunta-texto { white-space: pre-line; }
 .resposta-ia { border-left: 3px solid var(--gold); padding-left: var(--s3); }
 
 /* Ferramentas do CFO: formulario, preco dos produtos e diagnostico */

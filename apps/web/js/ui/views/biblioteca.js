@@ -6,6 +6,8 @@ import { api } from "../../data/api.js";
 import { CATALOGO } from "../../data/catalogo.js";
 import { formatDate, formatDateTime } from "../../domain/format.js";
 import { clear, errorNotice, field, h, method, panel, stamp, table } from "../dom.js";
+import { painelFicha } from "../titulo.js";
+import { icone } from "../icones.js";
 import { nomeCodigo } from "../nome.js";
 
 export const TIPOS = { preferencia: "Preferência", ideia: "Ideia", proposta: "Proposta", decisao: "Decisão", politica: "Política", excecao: "Exceção", incidente: "Erro / incidente", aprendizado: "Aprendizado", referencia: "Pesquisa / referência" };
@@ -23,18 +25,18 @@ const ESTADOS_TIPO = {
 };
 const AREAS = [
   ["governanca", "Governança", "O fundador, as autoridades, as alçadas conhecidas e as lacunas."],
-  ["decisoes", "Decisões e precedentes", "O que foi decidido, por quem, por quê, em que contexto e sob quais condições."],
-  ["aprendizados", "Erros e aprendizados", "O que aconteceu, impacto, causa (confirmada ou em investigação), correção, prevenção e verificação."],
-  ["referencias", "Pesquisas e referências", "Artigos, especialistas, métodos, documentação técnica e evidências internas."],
-  ["politicas", "Políticas vigentes", "Regras formalmente aprovadas, alcance, responsáveis e versões."],
-  ["revisoes", "Revisões em andamento", "Ideias, propostas, divergências, pareceres pendentes e conflitos encaminhados."],
+  ["decisoes", "Decisões", "O que foi decidido, por quem, por quê, em que contexto e sob quais condições."],
+  ["aprendizados", "Aprendizados", "O que aconteceu, impacto, causa (confirmada ou em investigação), correção, prevenção e verificação."],
+  ["referencias", "Referências", "Artigos, especialistas, métodos, documentação técnica e evidências internas."],
+  ["politicas", "Políticas", "Regras formalmente aprovadas, alcance, responsáveis e versões."],
+  ["revisoes", "Revisões", "Ideias, propostas, divergências, pareceres pendentes e conflitos encaminhados."],
   ["consultar", "Consultar precedentes", "Antes de recomendar ou executar: o que já existe sobre o tema e o que vale."],
 ];
 const AREA_TIPOS = { decisoes: ["decisao", "excecao", "preferencia"], aprendizados: ["incidente", "aprendizado"], referencias: ["referencia"], politicas: ["politica"], revisoes: ["proposta", "ideia"] };
 const NATUREZA = { fato_verificado: ["Fato verificado", "ok"], opiniao_fonte: ["Opinião da fonte", "live"], inferencia: ["Inferência do líder", "warn"], hipotese: ["Hipótese a validar", "warn"] };
 const PARTICIPACAO = { informado: "Informado (ciência)", consultado: "Consultado (parecer)", aprovador: "Aprovador (alçada)" };
 const POSICAO = { concorda: "Concorda", concorda_com_ressalvas: "Concorda com ressalvas", discorda: "Discorda", aprova: "Aprova", nao_aprova: "Não aprova", abstem: "Abstém-se" };
-const AUTORIDADES = [["fundador", "Fundador"], ["ceo", "CEO"], ["direcao", "Direção"], ...CATALOGO.filter((s) => s.id !== "direcao").map((s) => [`setor:${s.id}`, `${s.sigla} · ${s.nome}`])];
+const AUTORIDADES = [["fundador", "Fundador"], ["ceo", "CEO"], ["direcao", "Direção"], ...CATALOGO.filter((s) => s.id !== "direcao").map((s) => [`setor:${s.id}`, s.nome])];
 const nomeAut = (a) => AUTORIDADES.find(([v]) => v === a)?.[1] ?? a ?? "—";
 const nomeSetor = (id) => CATALOGO.find((s) => s.id === id)?.nome ?? id;
 const est = (e) => stamp(...(ESTADOS[e] ?? [e, "neutral"]));
@@ -73,7 +75,7 @@ export async function telaBiblioteca(root, areaAtual = "decisoes", eu) {
 async function listar(corpo, areaAtual, eu) {
   const tipos = AREA_TIPOS[areaAtual] ?? [];
   const f = {
-    busca: entrada("bib-busca", { type: "search", placeholder: "Assunto ou título" }),
+    busca: entrada("bib-busca", { type: "search", placeholder: "Buscar por assunto ou título", "aria-label": "Pesquisar" }),
     setor: escolha("bib-setor", [["", "Todos os setores"], ...CATALOGO.map((s) => [s.id, s.nome])]),
     tipo: escolha("bib-tipo", [["", "Todos os tipos"], ...tipos.map((t) => [t, TIPOS[t]])]),
     estado: escolha("bib-estado", [["", "Todas as situações"], ...[...new Set(tipos.flatMap((t) => ESTADOS_TIPO[t]))].map((e) => [e, ESTADOS[e]?.[0] ?? e])]),
@@ -103,8 +105,8 @@ async function listar(corpo, areaAtual, eu) {
   for (const c of Object.values(f)) c.addEventListener(c.tagName === "SELECT" || c.type === "date" ? "change" : "input", () => { clearTimeout(t); t = setTimeout(carregar, 300); });
   corpo.append(
     panel({ title: AREAS.find(([id]) => id === areaAtual)?.[1], actions: novo },
-      h("div", { class: "form-grid bib-filtros" }, field("bib-busca", "Pesquisar", f.busca), field("bib-setor", "Setor", f.setor), field("bib-tipo", "Tipo", f.tipo), field("bib-estado", "Situação", f.estado),
-        field("bib-resp", "Responsável", f.responsavel), field("bib-de", "De", f.de), field("bib-ate", "Até", f.ate)),
+      h("div", { class: "barra-filtro" }, f.busca, h("details", { class: "filtros" }, h("summary", null, icone("filtro"), "Filtros"), h("div", { class: "form-grid bib-filtros" }, field("bib-setor", "Setor", f.setor), field("bib-tipo", "Tipo", f.tipo), field("bib-estado", "Situação", f.estado),
+        field("bib-resp", "Responsável", f.responsavel), field("bib-de", "De", f.de), field("bib-ate", "Até", f.ate)))),
       lista),
     formArea);
   await carregar();
@@ -172,7 +174,7 @@ function lerFonte(prefixo) {
     trecho: v(`${prefixo}-ftre`) || null, versao_periodo: v(`${prefixo}-fper`) || null, acessada: document.getElementById(`${prefixo}-facc`).checked }];
 }
 const setoresCheck = (prefixo) => h("fieldset", { class: "zoho-grupo" }, h("legend", null, "Escopo (setores afetados; nenhum = empresa toda)"),
-  h("div", { class: "row bib-setores" }, CATALOGO.map((s) => h("label", null, h("input", { type: "checkbox", name: `${prefixo}-setor`, value: s.id }), ` ${s.sigla}`))));
+  h("div", { class: "row bib-setores" }, CATALOGO.map((s) => h("label", null, h("input", { type: "checkbox", name: `${prefixo}-setor`, value: s.id }), ` ${s.nome}`))));
 const lerSetores = (prefixo) => [...document.querySelectorAll(`input[name="${prefixo}-setor"]:checked`)].map((x) => x.value);
 
 function formularioNovo(tipoInicial, eu) {
@@ -264,8 +266,7 @@ export async function telaRegistroBiblioteca(root, id, eu) {
   const bf = botao("Adicionar fonte"); bf.addEventListener("click", () => abrir("Adicionar fonte ou evidência", formFonte(r))); btns.append(bf);
 
   por(root,
-    h("p", null, h("a", { href: "#/biblioteca/decisoes" }, "‹ Biblioteca")),
-    panel({ title: r.titulo, subtitle: `${r.codigo} · ${TIPOS[r.tipo]}${r.versao > 1 ? ` · versão ${r.versao}` : ""} · registrado por ${r.autor_nome} em ${formatDateTime(r.registrado_em)}`,
+    painelFicha(root, { title: r.titulo, subtitle: `${r.codigo} · ${TIPOS[r.tipo]}${r.versao > 1 ? ` · versão ${r.versao}` : ""} · registrado por ${r.autor_nome} em ${formatDateTime(r.registrado_em)}`,
       actions: h("div", { class: "row" }, est(r.estado), r.restrito ? stamp("Restrito", "neutral") : null, r.dados?.hipotese_a_validar ? stamp("HIPÓTESE A VALIDAR", "warn") : null, r.dados?.importado ? stamp("Importado do histórico", "neutral") : null) },
       r.estado === "substituida" && r.substituido_por ? h("p", { class: "notice notice-warn" }, "Esta versão foi SUBSTITUÍDA e não vale mais. ", h("a", { href: `#/biblioteca/r/${r.substituido_por}` }, "Ver a versão vigente")) : null,
       r.estado === "rejeitada" ? h("p", { class: "notice notice-warn" }, `Rejeitada. Motivo preservado: ${r.dados?.motivo_rejeitada ?? "—"}. Rejeição não é proibição permanente em qualquer contexto futuro.`) : null,

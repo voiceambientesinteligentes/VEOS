@@ -61,7 +61,7 @@ test("secretaria: Contato rápido (sem o resto da área Vender) e Agenda; tecnol
 test("rotas novas existem no roteador do site", () => {
   const main = readFileSync("apps/web/js/main.js", "utf8");
   assert.ok(main.includes("\"#/agenda\""));
-  assert.ok(main.includes("from \"./ui/views/agenda.js\""));
+  assert.ok(main.includes("de(\"agenda\"")); // a tela chega sob demanda
 });
 
 test("capacidades: a secretaria não promete ler e-mails (a caixa do Gmail é só da direção)", () => {

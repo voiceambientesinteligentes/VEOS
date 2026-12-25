@@ -1,8 +1,11 @@
 // FUNIL COMERCIAL (CSO-05): quadro de negocios e leads por etapa, agenda de atividades com lembrete e a ficha de cada
 // lead/negocio (mover de etapa, atividades, historico). Leads e negocios sao os registros do Comercial: as regras vivas e as
 // cadencias de follow-up continuam valendo. Comeca vazio: "+ Adicionar".
+// No computador o cartao e arrastado de uma etapa para outra (ou "Mover para...", que tambem serve ao teclado e ao celular); a
+// ficha abre ao lado, sem tirar o quadro da frente.
 //   #/funil            quadro de negocios      #/funil?aba=leads   quadro de leads      #/funil?aba=agenda   agenda
 import { api } from "../../data/api.js";
+import { legivel } from "../../domain/texto.js";
 import { CATALOGO } from "../../data/catalogo.js";
 import {
   agendaPorDia, diaSP, ETAPAS, FINAIS, horaSP, LEMBRETE_PADRAO, LEMBRETES, montarQuadro, normalizarAtividade, resumoFunil, rotuloEtapa,
@@ -12,6 +15,9 @@ import { linhaHistorico } from "../../domain/historico.js";
 import { formatBRL, formatDate } from "../../domain/format.js";
 import { formularioRegistro } from "../componentes.js";
 import { clear, errorNotice, field, h, panel, stamp, stat } from "../dom.js";
+import { icone } from "../icones.js";
+import { comemorar } from "../movimento.js";
+import { voltarFecha } from "../voltar.js";
 
 const VENDAS = CATALOGO.find((s) => s.id === "vendas");
 const TIPO = (t) => VENDAS.registros.find((r) => r.tipo === t);
@@ -19,9 +25,10 @@ const brl = (v) => formatBRL(String(Number(v ?? 0).toFixed(2)));
 const hojeSP = () => diaSP(new Date().toISOString());
 const dataBR = (iso) => diaSP(iso).split("-").reverse().join("/");
 const numeroBR = (v) => String(v ?? "").trim().replace(/\s|R\$/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".");
+// "hoje às 15:00", "amanhã às 10:00", "02/01 às 09:00"
+const quando = (iso) => { const dia = diaSP(iso), so = dia.split("-"); return `${dia === hojeSP() ? "hoje" : dia === diaSP(new Date(Date.now() + 86_400_000).toISOString()) ? "amanhã" : `${so[2]}/${so[1]}`} às ${horaSP(iso)}`; };
 const consulta = () => new URLSearchParams(location.hash.split("?")[1] ?? "");
 const OPCOES = (tipo, campo) => TIPO(tipo).campos.find((c) => c.id === campo)?.opcoes ?? [];
-const legivel = (v) => String(v ?? "").replace(/_/g, " ");
 const sel = (id, opcoes, vazio = null) => h("select", { class: "select", id }, vazio ? h("option", { value: "" }, vazio) : null, opcoes.map(([v, t]) => h("option", { value: v ?? "sem" }, t)));
 const inp = (id, attrs = {}) => h("input", { class: "input", id, type: "text", autocomplete: "off", ...attrs });
 const erroLista = (alvo, erros) => alvo.append(h("ul", { class: "list-plain" }, erros.map((x) => h("li", { class: "field-error" }, x))));
@@ -98,20 +105,28 @@ function linhaAtividade(a, { pessoas = [], nomeAlvo = "", aoMudar, agora = Date.
     acoes, area);
 }
 
-export async function telaFunil(root, eu = null) {
+export async function telaFunil(root, eu = null, signal = null) {
   const abaInicial = ["leads", "agenda"].includes(consulta().get("aba")) ? consulta().get("aba") : "negocios";
   let d = await api.funil();
   const corpo = h("div", { class: "stack" });
-  const topo = h("div");
-  const gaveta = h("div", { class: "stack" });
-  let aba = abaInicial;
-  let etapaMovel = {};
+  const topo = h("div", { class: "funil-topo" });
+  const recado = h("div", { role: "status" });
+  // a ficha e os formularios abrem ao lado (no celular, na tela toda)
+  const gaveta = h("aside", { class: "funil-gaveta", "aria-label": "Ficha", hidden: true, dataset: { calma: "nao" } });
+  let aba = abaInicial, etapaMovel = {}, arrastando = null, chegou = "", voltarPara = null;
 
   const recarregar = async () => { d = await api.funil(); desenhar(); };
+  const fecharGaveta = () => { if (gaveta.hidden) return; clear(gaveta); gaveta.hidden = true; gaveta.dataset.ficha = ""; voltarPara?.isConnected && voltarPara.focus?.(); };
   const abrirGaveta = (titulo, sub, ...conteudo) => {
-    clear(gaveta).append(panel({ title: titulo, subtitle: sub, actions: h("button", { class: "btn btn-ghost", type: "button", onclick: () => clear(gaveta) }, "Fechar") }, ...conteudo));
-    gaveta.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    if (gaveta.hidden) voltarPara = document.activeElement;
+    clear(gaveta).append(panel({ title: titulo, subtitle: sub, actions: h("button", { class: "as-botao funil-fechar", type: "button", "aria-label": "Fechar", title: "Fechar (Esc)", onclick: fecharGaveta }, icone("fechar")) }, ...conteudo));
+    gaveta.hidden = false;
+    gaveta.scrollTop = 0;
+    gaveta.dataset.ficha = "";
+    gaveta.querySelector(".funil-fechar").focus({ preventScroll: true }); // Esc fecha sem precisar clicar nela antes
   };
+  gaveta.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); fecharGaveta(); } });
+  voltarFecha(gaveta, () => !gaveta.hidden, fecharGaveta, signal);
 
   // ------------------------------------------------ adicionar lead e negocio (o essencial; o resto na ficha)
   function novoLead() {
@@ -140,7 +155,7 @@ export async function telaFunil(root, eu = null) {
       if (c.cidade.value.trim()) dados.cidade = c.cidade.value.trim();
       if (c.interesse.value.trim()) dados.interesse = c.interesse.value.trim();
       botao.disabled = true;
-      try { await api.criarRegistro({ setor: "vendas", tipo: "lead", titulo: dados.nome_contato, dados }); clear(gaveta); aba = "leads"; await recarregar(); } catch (e) { erro.append(errorNotice(e.message)); } finally { botao.disabled = false; }
+      try { await api.criarRegistro({ setor: "vendas", tipo: "lead", titulo: dados.nome_contato, dados }); fecharGaveta(); aba = "leads"; await recarregar(); } catch (e) { erro.append(errorNotice(e.message)); } finally { botao.disabled = false; }
     });
     abrirGaveta("Novo lead", "Quem chegou e ainda não foi qualificado. A cadência cria a tarefa de responder em até 1 hora.", form);
     c.nome.focus?.();
@@ -184,7 +199,7 @@ export async function telaFunil(root, eu = null) {
       try {
         const r = await api.criarRegistro({ setor: "vendas", tipo: "oportunidade", titulo: `Projeto ${dados.cliente_nome}`.slice(0, 200), valor, dados });
         if (agendar.checked) await api.funilCriarAtividade({ tipo: "follow_up", titulo: dados.proximo_passo, data: dados.data_proximo_passo, hora: "09:00", registro_id: r.id, ...(cli ? { cliente_id: cli.id } : {}) }).catch(() => null);
-        clear(gaveta); aba = "negocios"; await recarregar();
+        fecharGaveta(); aba = "negocios"; await recarregar();
       } catch (e) { erro.append(errorNotice(e.message)); } finally { botao.disabled = false; }
     });
     abrirGaveta("Novo negócio", "Projeto em negociação com cliente qualificado: da visita ao ganho.", form);
@@ -193,11 +208,11 @@ export async function telaFunil(root, eu = null) {
 
   function novaAtividade(fixo = {}) {
     abrirGaveta("Nova atividade", "Ligação, visita, reunião ou follow-up, com lembrete.",
-      formularioAtividade({ fixo, pessoas: d.pessoas, registros: d.registros, eu, aoSalvar: async () => { clear(gaveta); await recarregar(); } }));
+      formularioAtividade({ fixo, pessoas: d.pessoas, registros: d.registros, eu, aoSalvar: async () => { fecharGaveta(); await recarregar(); } }));
   }
 
   // ------------------------------------------------ mover de etapa (pede o que a etapa final exige)
-  async function mover(r, estado, area) {
+  async function mover(r, estado, area, desfazer = () => {}) {
     clear(area);
     const extra = {};
     if (r.tipo === "oportunidade" && estado === "ganha") extra.data_ganho = hojeSP();
@@ -206,11 +221,24 @@ export async function telaFunil(root, eu = null) {
     const reabrindo = (FINAIS[r.tipo] ?? []).includes(r.estado);
     let porque = null;
     const salvar = async () => {
+      // o cartao ja muda de coluna; se o servidor recusar, ele volta e a tela diz por que
+      const antes = r.estado, daFicha = gaveta.contains(area);
+      r.estado = estado; chegou = r.id;
+      clear(recado); desenhar();
       try {
         await api.alterarRegistro(r.id, { setor: "vendas", estado, ...(Object.keys(extra).length ? { dados: extra } : {}), ...(reabrindo ? { motivo: porque } : {}) });
-        if (r.tipo === "lead" && estado === "convertido") { await recarregar(); return novoNegocio({ cliente: r.dados?.nome_contato, tipo_imovel: r.dados?.tipo_imovel, parceiro: r.dados?.parceiro_indicador }); }
-        clear(gaveta); await recarregar();
-      } catch (e) { area.append(errorNotice(e.message)); }
+      } catch (e) {
+        r.estado = antes; desenhar(); desfazer();
+        const onde = gaveta.contains(area) ? clear(area) : recado; // no celular a ficha cobre o quadro: o erro aparece nela
+        onde.append(errorNotice(`${r.titulo} continua em ${rotuloEtapa(r.tipo, antes)}: ${e.message}`));
+        return onde.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+      }
+      // gravado. Daqui em diante, internet que cair na recarga do quadro nao desmente a mudanca
+      if (r.tipo === "oportunidade" && estado === "ganha") comemorar("Negócio ganho", Number(r.valor ?? r.dados?.valor_estimado), brl);
+      if (daFicha) fecharGaveta(); // quem arrastou pode estar escrevendo ao lado: o que esta aberto fica
+      await recarregar().catch(() => {});
+      if (gaveta.dataset.ficha === r.id) return void abrirFicha(d.registros.find((x) => x.id === r.id) ?? r);
+      if (r.tipo === "lead" && estado === "convertido" && gaveta.hidden) return novoNegocio({ cliente: r.dados?.nome_contato, tipo_imovel: r.dados?.tipo_imovel, parceiro: r.dados?.parceiro_indicador });
     };
     if (reabrindo) {
       const m2 = motivo ? sel(`mv2-${r.id}`, OPCOES(r.tipo, motivo).map((o) => [o, legivel(o)]), "Qual o motivo?") : null;
@@ -230,12 +258,13 @@ export async function telaFunil(root, eu = null) {
     const ok = h("button", { class: "btn btn-primary", type: "button" }, "Confirmar");
     ok.addEventListener("click", () => { if (!m.value) return area.append(errorNotice("Escolha o motivo.")); extra[motivo] = m.value; salvar(); });
     area.append(field(`mv-${r.id}`, "Motivo", m), h("div", { class: "row" }, ok));
+    m.focus?.();
   }
   const seletorEtapa = (r, area) => {
     if ((FINAIS[r.tipo] ?? []).includes(r.estado) && eu?.papel !== "direcao") return h("span", { class: "field-hint" }, "Etapa final: só a direção reabre.");
     const s = h("select", { class: "select select-mini", "aria-label": `Mover ${r.titulo} de etapa` }, h("option", { value: "" }, "Mover para…"),
       (ETAPAS[r.tipo] ?? []).filter(([k]) => k !== r.estado).map(([k, t]) => h("option", { value: k }, t)));
-    s.addEventListener("change", () => { if (s.value) mover(r, s.value, area); });
+    s.addEventListener("change", () => { if (s.value) mover(r, s.value, area, () => { s.value = ""; }); });
     return s;
   };
 
@@ -246,7 +275,7 @@ export async function telaFunil(root, eu = null) {
     const lista = h("ul", { class: "list-plain stack-s" }, h("li", { class: "muted" }, "Carregando atividades…"));
     const hist = h("div", { "aria-live": "polite" }, h("p", { class: "muted" }, "Carregando o histórico…"));
     const editar = h("button", { class: "btn btn-ghost", type: "button" }, "Editar todos os dados");
-    editar.addEventListener("click", () => clear(area).append(formularioRegistro(VENDAS, tipoDef, r, async () => { clear(gaveta); await recarregar(); })));
+    editar.addEventListener("click", () => clear(area).append(formularioRegistro(VENDAS, tipoDef, r, async () => { fecharGaveta(); await recarregar(); })));
     const nova = h("button", { class: "btn btn-primary", type: "button" }, "+ Atividade");
     const novaArea = h("div");
     nova.addEventListener("click", () => clear(novaArea).append(formularioAtividade({ fixo: { registro_id: r.id }, pessoas: d.pessoas, eu, aoSalvar: async () => { await recarregar(); abrirFicha(r); } })));
@@ -261,6 +290,7 @@ export async function telaFunil(root, eu = null) {
       novaArea,
       h("h3", { class: "h3-like" }, "Atividades"), lista,
       h("h3", { class: "h3-like" }, "Histórico"), hist);
+    gaveta.dataset.ficha = r.id;
     try {
       const { atividades, pessoas } = await api.funilAtividades({ registro: r.id });
       clear(lista).append(...(atividades.length ? atividades.map((a) => linhaAtividade(a, { pessoas, aoMudar: async () => { await recarregar(); abrirFicha(r); } }))
@@ -290,23 +320,40 @@ export async function telaFunil(root, eu = null) {
         const area = h("div");
         const abrir = h("button", { class: "funil-titulo", type: "button" }, r.titulo);
         abrir.addEventListener("click", () => abrirFicha(r));
+        // o proximo passo: so o que foge do normal (atrasada, hoje) ganha selo
         const prox = k.proxima
-          ? h("p", { class: "field-hint" }, stamp(SITUACAO_ATIVIDADE[k.situacao][0], SITUACAO_ATIVIDADE[k.situacao][1]), ` ${k.proxima.titulo} · ${dataBR(k.proxima.quando)} ${horaSP(k.proxima.quando)}`)
-          : col.final ? null : h("p", { class: "field-hint funil-sem" }, "Sem próxima atividade");
-        const mais = h("button", { class: "btn btn-ghost", type: "button" }, "+ Atividade");
+          ? h("p", { class: "funil-passo" }, h("span", null, k.proxima.titulo), h("small", null, k.situacao === "proxima" ? null : stamp(SITUACAO_ATIVIDADE[k.situacao][0], SITUACAO_ATIVIDADE[k.situacao][1]), quando(k.proxima.quando)))
+          : col.final ? null : h("p", { class: "funil-passo funil-sem" }, "Sem próxima atividade");
+        const mais = h("button", { class: "btn btn-ghost btn-mini", type: "button" }, "+ Atividade");
         mais.addEventListener("click", () => novaAtividade({ registro_id: r.id }));
-        return h("li", { class: "funil-cartao" }, abrir,
+        const solta = !col.final || eu?.papel === "direcao";
+        const cartao = h("li", { class: `funil-cartao${r.id === chegou ? " chegou" : ""}`, draggable: solta ? "true" : null }, abrir,
           k.valor !== null ? h("p", { class: "funil-valor" }, brl(k.valor)) : null,
           tipo === "lead" && r.dados?.origem ? h("p", { class: "field-hint" }, legivel(r.dados.origem)) : null,
-          prox, col.final ? null : h("div", { class: "row funil-acoes" }, seletorEtapa(r, area), mais), area);
+          prox, col.final ? null : h("div", { class: "funil-rodape" }, seletorEtapa(r, area), mais), area);
+        cartao.addEventListener("click", (e) => { if (!e.target.closest("button, select, input, label, a")) abrirFicha(r); });
+        cartao.addEventListener("dragstart", (e) => {
+          arrastando = { r, area, de: col.estado };
+          e.dataTransfer.effectAllowed = "move";
+          e.dataTransfer.setData("text/plain", r.titulo);
+          setTimeout(() => { cartao.classList.add("indo"); cartao.closest(".funil-quadro")?.classList.add("arrastando"); });
+        });
+        cartao.addEventListener("dragend", () => { arrastando = null; cartao.classList.remove("indo"); root.querySelectorAll(".arrastando, .recebe").forEach((x) => x.classList.remove("arrastando", "recebe")); });
+        return cartao;
       });
       const chip = h("button", { class: "funil-chip", type: "button", role: "tab", "aria-selected": String(col.estado === escolhida) }, `${col.rotulo} (${col.cartoes.length})`);
       chip.addEventListener("click", () => { etapaMovel[tipo] = col.estado; desenhar(); });
       chips.append(chip);
-      return h("section", { class: `funil-coluna${col.estado === escolhida ? " ativa" : ""}${col.final ? " final" : ""}`, "aria-label": col.rotulo },
-        h("header", { class: "funil-cab" }, h("strong", null, col.rotulo), h("span", { class: "field-hint" }, `${col.cartoes.length}${col.total !== null ? ` · ${brl(col.total)}` : ""}`)),
+      const coluna = h("section", { class: `funil-coluna${col.estado === escolhida ? " ativa" : ""}${col.final ? " final" : ""}`, "aria-label": col.rotulo },
+        h("header", { class: "funil-cab" }, h("strong", null, col.rotulo), h("span", { class: "funil-conta" }, String(col.cartoes.length)), col.total !== null ? h("span", { class: "funil-total" }, brl(col.total)) : null),
         lista.length ? h("ul", { class: "list-plain funil-lista" }, lista) : h("p", { class: "field-hint funil-vazio" }, "Vazio"));
+      // soltar aqui = mover para esta etapa (as finais pedem o motivo no proprio cartao)
+      coluna.addEventListener("dragover", (e) => { if (!arrastando || arrastando.de === col.estado) return; e.preventDefault(); e.dataTransfer.dropEffect = "move"; coluna.classList.add("recebe"); });
+      coluna.addEventListener("dragleave", (e) => { if (!coluna.contains(e.relatedTarget)) coluna.classList.remove("recebe"); });
+      coluna.addEventListener("drop", (e) => { if (!arrastando) return; e.preventDefault(); const { r, area } = arrastando; arrastando = null; mover(r, col.estado, area); });
+      return coluna;
     });
+    chegou = "";
     return h("div", { class: "stack-s" }, chips, h("div", { class: "funil-quadro" }, cols));
   }
 
@@ -328,25 +375,28 @@ export async function telaFunil(root, eu = null) {
 
   function desenhar() {
     const r = resumoFunil(d.registros, d.atividades);
-    clear(topo).append(panel({ title: "Funil comercial", subtitle: "Leads e negócios da VOICE, com a agenda de atividades e follow-up. Tudo dentro do VEOS.",
-      actions: h("div", { class: "row funil-acoes" },
-        h("button", { class: "btn btn-primary", type: "button", onclick: () => novoNegocio() }, "+ Adicionar negócio"),
-        h("button", { class: "btn btn-ghost", type: "button", onclick: novoLead }, "+ Adicionar lead"),
-        h("button", { class: "btn btn-ghost", type: "button", onclick: () => novaAtividade() }, "+ Atividade")) },
-    h("div", { class: "cfo-stats" },
+    const rolado = corpo.querySelector(".funil-quadro")?.scrollLeft ?? 0;
+    clear(topo).append(h("div", { class: "barra-lista" },
+      h("div", { class: "segmented", role: "tablist", "aria-label": "Visões do funil comercial" }, [["negocios", "Negócios"], ["leads", "Leads"], ["agenda", "Agenda"]].map(([k, t]) => {
+        const b = h("button", { class: "btn", type: "button", role: "tab", "aria-selected": String(k === aba) }, t);
+        b.addEventListener("click", () => { aba = k; history.replaceState(null, "", k === "negocios" ? "#/funil" : `#/funil?aba=${k}`); desenhar(); });
+        return b;
+      })),
+      h("div", { class: "row funil-acoes" },
+        h("button", { class: "btn btn-ghost", type: "button", onclick: () => novaAtividade() }, "+ Atividade"),
+        h("button", { class: `btn ${aba === "leads" ? "btn-primary" : "btn-ghost"}`, type: "button", onclick: novoLead }, "+ Adicionar lead"),
+        h("button", { class: `btn ${aba === "leads" ? "btn-ghost" : "btn-primary"}`, type: "button", onclick: () => novoNegocio() }, "+ Adicionar negócio"))),
+    h("div", { class: "cfo-stats funil-numeros" },
       stat("Negócios abertos", String(r.negocios_abertos), r.valor_em_aberto !== null ? brl(r.valor_em_aberto) : "valor: sem dados"),
       stat("Leads abertos", String(r.leads_abertos), "a qualificar"),
       stat("Sem próxima atividade", String(r.sem_proxima), r.sem_proxima ? "agende o próximo contato" : r.negocios_abertos + r.leads_abertos ? "todos com próximo passo" : "nada em aberto"),
-      stat("Atividades", `${r.hoje} hoje`, r.atrasadas ? `${r.atrasadas} atrasada(s)` : "nenhuma atrasada"))),
-    h("div", { class: "tabs", role: "tablist", "aria-label": "Visões do funil" }, [["negocios", "Negócios"], ["leads", "Leads"], ["agenda", "Agenda"]].map(([k, t]) => {
-      const b = h("button", { class: "tab", type: "button", role: "tab", "aria-selected": String(k === aba) }, t);
-      b.addEventListener("click", () => { aba = k; history.replaceState(null, "", k === "negocios" ? "#/funil" : `#/funil?aba=${k}`); desenhar(); });
-      return b;
-    })));
+      stat("Atividades", `${r.hoje} hoje`, r.atrasadas ? `${r.atrasadas} atrasada(s)` : "nenhuma atrasada")));
     clear(corpo).append(aba === "agenda" ? agenda() : quadro(aba === "leads" ? "lead" : "oportunidade"));
+    const novoQuadro = corpo.querySelector(".funil-quadro");
+    if (novoQuadro) novoQuadro.scrollLeft = rolado;
   }
 
-  root.append(topo, gaveta, corpo);
+  root.append(topo, recado, corpo, gaveta);
   desenhar();
   const pedido = consulta().get("novo");
   if (pedido === "lead") novoLead();

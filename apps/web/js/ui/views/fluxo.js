@@ -6,6 +6,8 @@ import { api } from "../../data/api.js";
 import { parseMoneyInput } from "../../domain/controls.js";
 import { formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
 import { clear, errorNotice, field, h, method, panel, stamp, stat, table } from "../dom.js";
+import { nomeCodigo } from "../nome.js";
+import { painelFicha } from "../titulo.js";
 import { barrasMensais } from "../grafico.js";
 import { perguntarBaixa, perguntarEstorno } from "../baixa.js";
 import { lerInventario, modeloInventarioCSV, numeroDigitado, previaInventario } from "../../domain/compras.js";
@@ -45,8 +47,8 @@ export async function telaPedidos(root) {
       stat("Recebido no mês", brl(resumo.recebido_mes))),
     panel({ title: "Pedidos", subtitle: "Do orçamento aceito à nota fiscal e ao recebimento. Clique para abrir." },
       pedidos.length
-        ? table({ caption: `${pedidos.length} pedido(s)`, head: ["Pedido", "Cliente", "Orçamento", "Situação", "Total", "Criado"], align: ["", "", "", "", "r", ""],
-            rows: pedidos.map((p) => [h("a", { href: `#/pedidos/${p.id}` }, p.numero), p.cliente_nome, p.orcamento_numero ?? "—", estado(p.estado), brl(p.valor_total), formatDate(p.criado_em)]) })
+        ? table({ caption: `${pedidos.length} pedido(s)`, head: ["Cliente", "Orçamento", "Situação", "Total", "Criado"], align: ["", "", "", "r", ""],
+            rows: pedidos.map((p) => [nomeCodigo(p.cliente_nome, p.numero, `#/pedidos/${p.id}`), p.orcamento_numero ?? "—", estado(p.estado), brl(p.valor_total), formatDate(p.criado_em)]) })
         : h("p", { class: "result-empty" }, "Nenhum pedido ainda. Crie o primeiro a partir de um orçamento aceito abaixo.")),
     panel({ title: "Novo pedido a partir de orçamento aceito", subtitle: "Orçamentos aceitos no Zoho Books que ainda não viraram pedido. Itens, preços e custos vêm do orçamento e do cadastro." },
       orcamentos.length ? listaAceitos(orcamentos) : h("p", { class: "result-empty" }, "Nenhum orçamento aceito sem pedido.")));
@@ -55,8 +57,8 @@ export async function telaPedidos(root) {
 function listaAceitos(orcamentos) {
   const saida = h("div", { role: "status" });
   return h("div", { class: "stack-s" }, saida, table({
-    caption: `${orcamentos.length} orçamento(s) aceito(s)`, head: ["Orçamento", "Cliente", "Data", "Total", ""], align: ["", "", "", "r", ""],
-    rows: orcamentos.map((o) => [o.nome, o.cliente ?? "—", o.data ? formatDate(o.data) : "—", brl(o.total),
+    caption: `${orcamentos.length} orçamento(s) aceito(s)`, head: ["Cliente", "Data", "Total", ""], align: ["", "", "r", ""],
+    rows: orcamentos.map((o) => [nomeCodigo(o.cliente, o.nome), o.data ? formatDate(o.data) : "—", brl(o.total),
       acao(botao("Criar pedido", "primary"), saida, async () => { const r = await api.fluxoCriarPedido({ orcamento_zoho_id: o.zoho_id }); location.hash = `#/pedidos/${r.id}`; })]),
   }));
 }
@@ -72,8 +74,8 @@ export async function telaPedido(root, id, eu) {
     const faltas = d.itens.filter((i) => i.tipo === "produto" && i.item_id && Number(i.reservado_pedido) < Number(i.quantidade));
     const refazer = (fn) => async () => { const r = await fn(); d = r.pedido ? r : await api.fluxoPedido(id); desenhar(r.resultado?.faltas?.length ? `Confirmado. Faltam em estoque: ${r.resultado.faltas.map((f) => `${f.nome} (${qtd(f.falta)})`).join(", ")}. O Radar avisou Operações.` : "Feito."); };
     if (p.estado === "rascunho") acoes.append(acao(botao("Confirmar pedido", "primary"), saida, refazer(() => api.fluxoAcao(id, "confirmar"))));
-    if (p.estado === "confirmado" && faltas.length) acoes.append(acao(botao("Completar reserva"), saida, refazer(() => api.fluxoAcao(id, "reservar"))));
     if (p.estado === "confirmado") acoes.append(acao(botao("Registrar entrega (baixa estoque)", "primary"), saida, refazer(() => { if (!confirm("Registrar a entrega e baixar o estoque dos produtos?")) throw new Error("Cancelado."); return api.fluxoAcao(id, "entregar"); })));
+    if (p.estado === "confirmado" && faltas.length) acoes.append(acao(botao("Completar reserva"), saida, refazer(() => api.fluxoAcao(id, "reservar"))));
     if (p.estado === "confirmado" && faltas.length) acoes.append(h("a", { class: "btn btn-ghost", href: `#/compras/nova?pedido=${id}` }, "Comprar o que falta"));
     if (p.estado !== "cancelado") acoes.append(h("a", { class: "btn btn-ghost", href: `#/pedidos/${id}/contrato` }, "Gerar contrato (PDF)"));
     if (["rascunho", "confirmado"].includes(p.estado) && eu?.papel === "direcao") acoes.append(acao(botao("Cancelar pedido"), saida, refazer(() => {
@@ -81,9 +83,8 @@ export async function telaPedido(root, id, eu) {
     })));
     const custo = p.custo_total !== null ? Number(p.custo_total) : null;
     root.append(...[
-      h("p", null, h("a", { href: "#/pedidos" }, "‹ Pedidos")),
       msg ? h("p", { class: "notice notice-ok", role: "status" }, msg) : null,
-      panel({ title: `${p.numero} · ${p.cliente_nome}`, subtitle: `${p.orcamento_numero ? `Orçamento ${p.orcamento_numero} (Zoho) · ` : ""}criado em ${formatDateTime(p.criado_em)}`, actions: estado(p.estado) },
+      painelFicha(root, { title: p.cliente_nome || p.numero, subtitle: `${p.numero} · ${p.orcamento_numero ? `Orçamento ${p.orcamento_numero} (Zoho) · ` : ""}criado em ${formatDateTime(p.criado_em)}`, actions: estado(p.estado) },
         h("div", { class: "form-grid" },
           stat("Total do pedido", brl(p.valor_total)),
           stat("Custo dos itens", custo === null ? "incompleto" : brl(custo), custo === null ? "item sem preço de compra no cadastro" : `margem bruta ${brl(Number(p.valor_total) - custo)}`),
@@ -278,10 +279,10 @@ export async function telaEstoque(root, eu) {
   async function carregar() {
     const d = await api.fluxoEstoque(busca.value.trim(), 1);
     clear(corpo).append(d.itens.length
-      ? table({ caption: "Produtos do catálogo do VEOS", head: ["Código", "Produto", "SKU", "Físico", "Reservado", "Disponível", "Custo médio", "Compra (cadastro)"], align: ["", "", "", "r", "r", "r", "r", "r"],
+      ? table({ caption: "Produtos do catálogo do VEOS", head: ["Produto", "SKU", "Físico", "Reservado", "Disponível", "Custo médio", "Compra (cadastro)"], align: ["", "", "r", "r", "r", "r", "r"],
           rows: d.itens.map((i) => {
             const f = Number(i.saldo?.fisico ?? 0), r = Number(i.saldo?.reservado ?? 0);
-            return [i.codigo ?? "—", h("a", { href: `#/estoque/${encodeURIComponent(i.zoho_id)}` }, i.nome), i.sku ?? "—", qtd(f), qtd(r), f - r < 0 ? stamp(qtd(f - r), "risk") : qtd(f - r), brl(i.saldo?.custo_medio), brl(i.compra)];
+            return [nomeCodigo(i.nome, i.codigo, `#/estoque/${encodeURIComponent(i.zoho_id)}`), i.sku ?? "—", qtd(f), qtd(r), f - r < 0 ? stamp(qtd(f - r), "risk") : qtd(f - r), brl(i.saldo?.custo_medio), brl(i.compra)];
           }) })
       : h("p", { class: "result-empty" }, "Nenhum produto encontrado."));
   }
@@ -374,7 +375,6 @@ export async function telaItemEstoque(root, id, eu) {
     form = panel({ title: "Registrar movimento" }, h("div", { class: "form-grid" }, field("mv-tipo", "Tipo", tipo), field("mv-qtd", "Quantidade", q, "Ajuste aceita negativo."), field("mv-custo", "Custo unitário (R$)", custo, "Só para entrada; vira o custo médio."), field("mv-obs", "Observação", obs, "Obrigatória no ajuste.")), h("div", { class: "row" }, b), erro);
   }
   root.append(...[
-    h("p", null, h("a", { href: "#/estoque" }, "‹ Estoque")),
     panel({ title: d.item.nome, subtitle: `SKU ${d.item.sku ?? "—"} · unidade ${d.item.unidade ?? "—"}` },
       h("div", { class: "form-grid" }, stat("Físico", qtd(f)), stat("Reservado para pedidos", qtd(r)), stat("Disponível", qtd(f - r)), stat("Custo médio", brl(d.saldo?.custo_medio), `cadastro: ${brl(d.item.compra)}`))),
     form,
@@ -402,8 +402,8 @@ export async function telaRecebimentos(root) {
       resumo.previsao.length ? barras : h("p", { class: "result-empty" }, "Nenhuma parcela em aberto.")),
     panel({ title: "Parcelas em aberto", subtitle: "Registre o recebimento dentro do pedido." },
       parcelas.length
-        ? table({ head: ["Vencimento", "Pedido", "Cliente", "Parcela", "Valor", ""], align: ["", "", "", "", "r", ""],
-            rows: parcelas.map((x) => [formatDate(x.vencimento), h("a", { href: `#/pedidos/${x.pedido.id}` }, x.pedido.numero), x.pedido.cliente_nome, `${x.numero}${x.descricao ? ` · ${x.descricao}` : ""}`, brl(x.valor), x.vencimento < hoje() ? stamp("Vencida", "risk") : ""]) })
+        ? table({ head: ["Cliente", "Parcela", "Vencimento", "Valor", ""], align: ["", "", "", "r", ""],
+            rows: parcelas.map((x) => [nomeCodigo(x.pedido.cliente_nome, x.pedido.numero, `#/pedidos/${x.pedido.id}`), `${x.numero}${x.descricao ? ` · ${x.descricao}` : ""}`, formatDate(x.vencimento), brl(x.valor), x.vencimento < hoje() ? stamp("Vencida", "risk") : ""]) })
         : h("p", { class: "result-empty" }, "Nada em aberto.")));
 }
 
@@ -509,6 +509,6 @@ export async function telaContrato(root, id) {
     field("ct-clausulas", "Cláusulas gerais (texto aprovado)", clausulas), h("div", { class: "row" }, imprimir));
   form.classList.add("nao-imprimir");
   form.addEventListener("input", montar);
-  root.append(h("p", { class: "nao-imprimir" }, h("a", { href: `#/pedidos/${id}` }, `‹ Pedido ${p.numero}`)), form, doc);
+  root.append(form, doc);
   montar();
 }

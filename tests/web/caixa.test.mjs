@@ -55,7 +55,7 @@ test("13 semanas: DAS já lançado como conta não é provisionado de novo; sem 
 
 test("13 semanas: caixa negativo gera alerta e necessidade de caixa", () => {
   const f = projetar({ hoje: "2026-10-05", saldos: [{ nome: "C", saldo: 1000 }], contas: [{ vencimento: "2026-10-20", valor: 4000, descricao: "Fornecedor" }], incluirImpostos: false });
-  assert.ok(f.alertas.some((a) => /NEGATIVO na semana 3/.test(a)));
+  assert.ok(f.alertas.some((a) => /NEGATIVO na semana 3.*: -R\$ [\d.]+,\d\d\.$/.test(a)));
   assert.deepEqual(f.necessidade, { d30: 3000, d60: 3000, d90: 3000 });
 });
 

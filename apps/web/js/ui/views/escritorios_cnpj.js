@@ -6,6 +6,7 @@
 import { api } from "../../data/api.js";
 import { formatDate } from "../../domain/format.js";
 import { capitalizar, formatarCnpj, LIMITE_LOTE, nomeExibicao, ROTULO_AREA, ROTULO_PORTE } from "../../domain/escritorios_cnpj.js";
+import { legivel } from "../../domain/texto.js";
 import { clear, errorNotice, field, h, method, panel, stamp } from "../dom.js";
 
 const opc = (lista, atual) => lista.map(([v, t]) => h("option", { value: v, selected: v === atual }, t));
@@ -55,7 +56,7 @@ function painelCampanhas(campanhas, direcao, aoAprovar) {
     const ap = c.dados?.aprovacao_material;
     const saida = h("div", { role: "status" });
     const linha = h("li", { class: "stack-s" },
-      h("div", { class: "row" }, h("strong", null, c.titulo), stamp(c.estado, "neutral"),
+      h("div", { class: "row" }, h("strong", null, c.titulo), stamp(legivel(c.estado), "neutral"),
         ap ? stamp("Material aprovado", "ok") : stamp("Aguardando aprovação da direção", "warn")),
       h("p", { class: "field-hint" }, ap ? `Aprovado por ${ap.nome ?? "direção"} em ${formatDate(ap.em)}.` : "Os e-mails desta campanha ficam na Caixa de saída e só saem depois da aprovação."),
       saida);

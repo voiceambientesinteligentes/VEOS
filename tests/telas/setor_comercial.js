@@ -46,7 +46,7 @@ rodar(async (v) => {
     if (!e || e[1] !== "COM-C1" || e[2].estado !== "feito" || e[2].evidencia !== "WhatsApp Business TESTE configurado") throw new Error("marcar errado: " + JSON.stringify(enviados));
     tem(v, ["Salvo."]);
   }
-  if (caso === "canais") tem(v, ["Canais de aquisição", "Arquitetos e designers de interiores", "Dono: CSO", "Oferta de entrada:", "O que a IA faz:", "Ferramenta (grátis):", "BIB-0105", "Cadência de follow-up: Parceiro em prospecção"]);
+  if (caso === "canais") tem(v, ["Canais de aquisição", "Arquitetos e designers de interiores", "Dono: Comercial", "Oferta de entrada:", "O que a IA faz:", "Ferramenta (grátis):", "BIB-0105", "Cadência de follow-up: Parceiro em prospecção"]);
   if (caso === "followup") {
     tem(v, ["Registros em cadência", "Lead Ana TESTE", "1 feito(s) · 1 aberto(s) de 6", "Lead novo (contato que chegou)", "Proposta enviada", "D+0", "Responder em até 1 hora", "Quem pediu para não receber mensagens"]);
     v.querySelector('input[aria-label="Contato que pediu para sair"]').value = "sair@teste.invalid";

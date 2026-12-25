@@ -4,7 +4,9 @@ import { api } from "../data/api.js";
 import { CATALOGO } from "../data/catalogo.js";
 import { parseMoneyInput } from "../domain/controls.js";
 import { formatBRL, formatDate } from "../domain/format.js";
-import { clear, errorNotice, field, h, stamp } from "./dom.js";
+import { legivel } from "../domain/texto.js";
+import { clear, errorNotice, field, h, method, stamp } from "./dom.js";
+import { icone } from "./icones.js";
 
 export const SEV_TOM = { INFO: "ok", MEDIO: "neutral", ALTO: "warn", CRITICO: "risk" };
 export const SEV_ROTULO = { INFO: "Info", MEDIO: "Atenção", ALTO: "Alto", CRITICO: "Crítico" };
@@ -54,7 +56,7 @@ function rascunho(r, alerta) {
 
 export function cartaoAlerta(a, { aoDispensar } = {}) {
   const setor = setorPorId[a.setor_id];
-  const dispensar = h("button", { class: "btn btn-ghost", type: "button", title: "Dispensar enquanto a situação persistir" }, "Dispensar");
+  const dispensar = h("button", { class: "btn btn-ghost btn-mini", type: "button", title: "Some da lista enquanto a situação continuar igual" }, "Dispensar");
   dispensar.addEventListener("click", async () => {
     dispensar.disabled = true;
     try {
@@ -65,16 +67,19 @@ export function cartaoAlerta(a, { aoDispensar } = {}) {
       dispensar.textContent = e.message;
     }
   });
+  // quem avisar e de que regra veio: uteis para conferir, mas nao para decidir. Ficam atras de "De onde veio"
+  const origem = [(a.notificar || []).length ? `Avisar: ${a.notificar.join(", ")}` : null, a.fonte ? `Fonte: ${a.fonte}` : null].filter(Boolean);
   return h("li", { class: `alerta alerta-${(a.severidade || "").toLowerCase()}` },
     h("div", { class: "alerta-topo" },
       stamp(SEV_ROTULO[a.severidade] || a.severidade, SEV_TOM[a.severidade]),
-      setor ? h("a", { class: "alerta-setor", href: `#/setor/${setor.id}` }, `${setor.sigla} · ${setor.nome}`) : null,
+      setor ? h("a", { class: "alerta-setor", href: `#/setor/${setor.id}` }, setor.nome) : null,
       h("span", { class: "alerta-quando" }, a.atualizado_em ? formatDate(a.atualizado_em) : "")),
     h("p", { class: "alerta-titulo" }, a.titulo),
     h("p", { class: "alerta-texto" }, a.mensagem),
-    (a.notificar || []).length ? h("p", { class: "field-hint" }, `Avisar: ${a.notificar.join(", ")}`) : null,
     (a.rascunhos || []).map((r) => rascunho(r, a)),
-    h("div", { class: "row alerta-rodape" }, h("span", { class: "field-hint" }, a.fonte ? `Fonte: ${a.fonte}` : ""), dispensar));
+    h("div", { class: "row alerta-rodape" },
+      a.severidade === "INFO" ? null : h("a", { class: "btn btn-mini", href: `#/ia?pedido=${encodeURIComponent(`Me ajude a resolver: ${a.titulo}`)}` }, icone("ia"), "Resolver com o VEOS"),
+      dispensar, origem.length ? method("De onde veio", ...origem) : null));
 }
 
 // ---------------------------------------------------------------- tarefa
@@ -82,7 +87,8 @@ export function linhaTarefa(t, { aoConcluir } = {}) {
   const setor = setorPorId[t.setor_id];
   const hoje = new Date().toISOString().slice(0, 10);
   const atrasada = t.prazo && t.prazo < hoje;
-  const feita = h("button", { class: "btn btn-ghost", type: "button" }, "Concluir");
+  const quando = !t.prazo ? "sem prazo" : atrasada ? `atrasada desde ${formatDate(t.prazo)}` : t.prazo === hoje ? "para hoje" : `até ${formatDate(t.prazo)}`;
+  const feita = h("button", { class: "btn btn-ghost btn-mini", type: "button" }, "Concluir");
   feita.addEventListener("click", async () => {
     feita.disabled = true;
     try {
@@ -96,8 +102,7 @@ export function linhaTarefa(t, { aoConcluir } = {}) {
   return h("li", { class: `tarefa${atrasada ? " is-atrasada" : ""}` },
     h("div", { class: "tarefa-texto" },
       h("span", { class: "tarefa-titulo" }, t.titulo),
-      h("span", { class: "field-hint" },
-        [setor ? `${setor.sigla}` : null, t.papel ? nomePapel(setor, t.papel) : null, t.prazo ? `prazo ${formatDate(t.prazo)}${atrasada ? " (atrasada)" : ""}` : "sem prazo", t.origem && t.origem !== "manual" ? "gerada pela regra viva" : null].filter(Boolean).join(" · "))),
+      h("span", { class: "field-hint" }, h("span", { class: "tarefa-quando" }, quando), [setor?.nome, t.papel ? nomePapel(setor, t.papel) : null].filter(Boolean).map((x) => ` · ${x}`))),
     feita);
 }
 
@@ -136,7 +141,7 @@ export function descreverSentinela(setor, s) {
 // ---------------------------------------------------------------- formulario de registro
 function controle(c, valor, id) {
   const v = valor ?? "";
-  if (c.tipo === "opcao") return h("select", { class: "select", id }, h("option", { value: "" }, "—"), c.opcoes.map((o) => h("option", { value: o, selected: o === v }, o)));
+  if (c.tipo === "opcao") return h("select", { class: "select", id }, h("option", { value: "" }, "—"), c.opcoes.map((o) => h("option", { value: o, selected: o === v }, legivel(o))));
   if (c.tipo === "sim_nao") return h("select", { class: "select", id }, h("option", { value: "" }, "—"), h("option", { value: "true", selected: v === true }, "Sim"), h("option", { value: "false", selected: v === false }, "Não"));
   if (c.tipo === "texto_longo") return h("textarea", { class: "input", id, rows: "3" }, String(v));
   if (c.tipo === "data") return h("input", { class: "input", id, type: "date", value: v });
@@ -173,7 +178,7 @@ export function formularioRegistro(setor, tipo, existente, aoSalvar, prefill = n
     { id: "titulo", rotulo: "Título", tipo: "texto", obrigatorio: true, base: true },
     ...tipo.campos,
   ];
-  const estado = h("select", { class: "select", id: `${pre}-estado` }, tipo.estados.map((e) => h("option", { value: e, selected: e === (base?.estado ?? tipo.estado_inicial) }, e)));
+  const estado = h("select", { class: "select", id: `${pre}-estado` }, tipo.estados.map((e) => h("option", { value: e, selected: e === (base?.estado ?? tipo.estado_inicial) }, legivel(e))));
   const papeis = [...setor.equipe.map((p) => [p.papel, p.nome]), [setor.sigla, setor.diretor.titulo]];
   const resp = h("select", { class: "select", id: `${pre}-resp` }, papeis.map(([p, n]) => h("option", { value: p, selected: p === (base?.responsavel ?? tipo.responsavel) }, n)));
   const prazo = h("input", { class: "input", id: `${pre}-prazo`, type: "date", value: base?.prazo ?? "" });
@@ -185,8 +190,8 @@ export function formularioRegistro(setor, tipo, existente, aoSalvar, prefill = n
   // Para os outros papeis o formulario fica so de leitura (aviso no lugar do motivo); libera quando a sessao e da direcao.
   const finalAntes = existente && (tipo.estados_finais ?? []).includes(existente.estado);
   const motivo = h("input", { class: "input", id: `${pre}-motivo`, maxlength: "500", placeholder: "Por que reabre ou altera um registro em estado final?" });
-  const campoMotivo = finalAntes ? h("div", { hidden: true }, field(motivo.id, `Motivo para reabrir ou alterar (estava "${existente.estado}")`, motivo)) : "";
-  const avisoFinal = finalAntes ? h("p", { class: "muted" }, `Estado final ("${existente.estado}"): só a direção reabre ou altera este registro. Você pode completar os campos vazios.`) : "";
+  const campoMotivo = finalAntes ? h("div", { hidden: true }, field(motivo.id, `Motivo para reabrir ou alterar (estava "${legivel(existente.estado)}")`, motivo)) : "";
+  const avisoFinal = finalAntes ? h("p", { class: "muted" }, `Estado final ("${legivel(existente.estado)}"): só a direção reabre ou altera este registro. Você pode completar os campos vazios.`) : "";
   const erro = h("div", { role: "alert" });
   const botao = h("button", { class: "btn btn-primary", type: "submit" }, existente ? "Salvar alterações" : `Criar ${tipo.nome.toLowerCase()}`);
   // ate saber o papel: campos so_direcao travados; em estado final, so os campos VAZIOS ficam abertos (completar o que

@@ -4,6 +4,7 @@ import { api } from "../../data/api.js";
 import { ESTADOS_CONTRATO, indicadoresRecorrencia, normalizarContrato, previsaoMensal, rotuloMes } from "../../domain/contratos.js";
 import { formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
 import { clear, errorNotice, field, h, panel, stamp, stat, table } from "../dom.js";
+import { painelFicha } from "../titulo.js";
 import { nomeCodigo } from "../nome.js";
 
 const brl = (v) => formatBRL(String(Number(v ?? 0).toFixed(2)));
@@ -126,8 +127,7 @@ export async function telaContrato(root, id) {
     return [x.competencia.slice(0, 7), formatDate(x.vencimento), brl(x.estado === "recebida" ? x.valor_recebido : x.valor), situ, acao];
   });
   root.append(
-    h("p", null, h("a", { href: "#/contratos" }, "‹ Contratos de suporte")),
-    panel({ title: `${c.cliente_nome}`, subtitle: `${c.codigo} · ${c.descricao}`, actions: h("div", { class: "row" }, selo(c.estado), ...botoes.map(([t, fn]) => { const b = h("button", { class: "btn btn-ghost", type: "button" }, t); b.addEventListener("click", fn); return b; })) },
+    painelFicha(root, { title: c.cliente_nome || c.codigo, subtitle: `${c.codigo} · ${c.descricao}`, actions: h("div", { class: "row" }, selo(c.estado), ...botoes.map(([t, fn]) => { const b = h("button", { class: "btn btn-ghost", type: "button" }, t); b.addEventListener("click", fn); return b; })) },
       h("div", { class: "cfo-stats" }, stat("Valor mensal", brl(c.valor_mensal), `vence todo dia ${c.dia_vencimento}`), stat("Início", formatDate(c.inicio), c.fim ? `fim em ${formatDate(c.fim)}` : "sem data de fim")),
       c.observacao ? h("p", { class: "zoho-texto" }, c.observacao) : null,
       pode.editar_tudo ? null : h("p", { class: "field-hint" }, "Valor, vencimento, datas, situação e recebimento ficam com a direção e o Financeiro."),

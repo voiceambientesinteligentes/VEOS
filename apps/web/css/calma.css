@@ -14,8 +14,6 @@
 
 /* ---------------- topo: so o nome da tela */
 .topbar { background: var(--bg-0); border-bottom-color: transparent; gap: var(--s3); padding: 0 var(--s4); backdrop-filter: none; }
-.topbar-title span { display: none; }
-.topbar-title strong { font-size: 1.05rem; }
 .busca-botao { color: var(--text-2); }
 .subnav { background: var(--bg-0); overflow: visible; padding: 0 var(--s4); }
 .subnav-aba { background: none; border-width: 0 0 2px; border-style: solid; font: inherit; font-size: 0.9rem; cursor: pointer; }
@@ -58,7 +56,7 @@
 
 /* ---------------- tela inicial: a conversa */
 .tela-inicio .topbar { position: absolute; inset: 0 auto auto 0; background: none; }
-.tela-inicio .topbar-title, .tela-inicio .busca-botao, .tela-inicio .topbar-spacer, .tela-inicio .barra-celular { display: none; }
+.tela-inicio .busca-botao { display: none; }
 .tela-inicio .content { max-width: none; padding: 0; }
 /* o brilho fica no proprio bloco: a onda (fundo preto) se mistura com ele sem deixar halo */
 .ia2 { position: relative; min-height: 100dvh; padding: 0 var(--s4); background: radial-gradient(90% 60% at 50% 38%, rgba(242, 197, 61, 0.055), transparent 70%), var(--bg-0); }
@@ -106,7 +104,6 @@ label.row > input[type="checkbox"] { flex: none; margin-top: 0.15em; }
 .painel-frase { margin: 0; font-size: 1.05rem; line-height: 1.5; text-wrap: pretty; }
 @media (max-width: 960px) {
   body:not(.tela-inicio) .menu-toggle { display: none; }
-  .barra-celular { grid-template-columns: repeat(4, 1fr); }
   .subnav-lista { left: auto; right: 0; }
   .tela-inicio .content { padding-bottom: 0; }
 }

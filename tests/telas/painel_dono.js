@@ -14,7 +14,7 @@ api.plano = async () => structuredClone(PLANO);
 rodar(async (v) => {
   await telaPainelDono(v);
   const t = v.textContent;
-  for (const s of ["Painel do dono", "Quanto preciso vender por mês", "Ponto de equilíbrio", "Simulação: duas obras que pagam o mês", "Metas do mês", "proposta", "Funil: contatos, orçamentos e vendas", "O que falta para fechar custos", "Perguntar ao CFO", "Impostos ainda SIMULADOS"]) if (!t.includes(s)) throw new Error(`falta: ${s}`);
+  for (const s of ["Painel do dono", "Quanto preciso vender por mês", "Ponto de equilíbrio", "Simulação: duas obras que pagam o mês", "Metas do mês", "proposta", "Funil: contatos, orçamentos e vendas", "O que falta para fechar custos", "Como baixar o ponto de equilíbrio?", "Impostos ainda SIMULADOS"]) if (!t.includes(s)) throw new Error(`falta: ${s}`);
   if (!v.querySelector(".grafico")) throw new Error("sem gráfico");
   const barra = v.querySelector(".barra-progresso > span");
   if (!barra || !/^\d+(\.\d+)?%$/.test(barra.style.width) || barra.getAttribute("style")?.includes("width:1")) throw new Error(`barra: ${barra?.style.width}`);

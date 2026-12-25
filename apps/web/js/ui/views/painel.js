@@ -104,7 +104,7 @@ export async function telaPainel(root, periodo = {}) {
       panel({ title: "Alertas ativos por setor", subtitle: "Regras vivas, fluxo, Biblioteca e saúde do sistema." },
         alertasPorSetor.length
           ? h("ul", { class: "list-plain stack-s" }, alertasPorSetor.map(([setor, sev]) => h("li", { class: "row" },
-            h("a", { href: `#/setor/${setor}` }, setorPorId[setor] ? `${setorPorId[setor].sigla} · ${setorPorId[setor].nome}` : setor),
+            h("a", { href: `#/setor/${setor}` }, setorPorId[setor]?.nome ?? setor),
             ["CRITICO", "ALTO", "MEDIO", "INFO"].filter((k) => sev[k]).map((k) => stamp(`${sev[k]} ${SEV_ROTULO[k]}`, SEV_TOM[k])))))
           : h("p", { class: "notice notice-ok" }, "Nenhum alerta ativo."))),
     method("Fontes e limites", `Período: ${p.de.split("-").reverse().join("/")} a ${p.ate.split("-").reverse().join("/")}.`,

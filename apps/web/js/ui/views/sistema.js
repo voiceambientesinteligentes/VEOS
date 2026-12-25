@@ -5,12 +5,13 @@ import { formatDateTime } from "../../domain/format.js";
 import { formatBytes, haQuanto, ultimaSincronizacao, usoLimite } from "../../domain/sistema.js";
 import { nomeArquivo, paraCSV } from "../../domain/exportar.js";
 import { clear, errorNotice, field, h, method, panel, stamp, stat, table } from "../dom.js";
+import { CATALOGO } from "../../data/catalogo.js";
 import { SEV_ROTULO, SEV_TOM } from "../componentes.js";
 
 const ESTADO_SYNC = { desligado: ["Desligado (histórico)", "neutral"], ok: ["Em dia", "ok"], pendente: ["Pendente", "neutral"], listando: ["Lendo lista", "live"], detalhando: ["Lendo detalhes", "live"], erro: ["Erro", "risk"] };
 const STATUS_CRON = { succeeded: ["Ok", "ok"], failed: ["Falhou", "risk"], running: ["Rodando", "live"], starting: ["Iniciando", "live"] };
 
-const DIRETOR = { direcao: "CEO", financas: "CFO", operacoes: "COO", tecnologia: "CIO", marketing: "CMO", vendas: "CSO", secretaria: "SEC", pessoas: "CHRO", posvenda: "CXO" };
+const DIRETOR = Object.fromEntries(CATALOGO.map((s) => [s.id, s.nome]));
 const VEREDITO_TOM = { OK: ["Conforme", "ok"], ATENCAO: ["Atenção", "warn"], CRITICO: ["Crítico", "risk"], SEM_DADOS: ["Sem dados", "neutral"] };
 const RADAR_DO_PARECER = { OK: "nenhum alerta", SEM_DADOS: "nenhum alerta (vira pedido de complementação)", ATENCAO: "alerta MÉDIO", CRITICO: "alerta ALTO" };
 const nTokens = (v) => Number(v ?? 0).toLocaleString("pt-BR");
@@ -22,7 +23,7 @@ const MODO_ROTULO = { ativo: "Ativo (opina e gera alerta)", observacao: "Só obs
 function controleDosAgentes(ag, agir, saida) {
   if (!ag.controle && ag.controle !== null) return null;
   if (ag.controle === null) return h("p", { class: "field-hint" }, "Controle por setor e evento: disponível depois que a migração dos agentes (20261222100000) for aplicada. Hoje todos os diretores estão ativos.");
-  const setor = h("select", { class: "select" }, ...Object.entries(DIRETOR).map(([id, sigla]) => h("option", { value: id }, `${sigla} (${id})`)));
+  const setor = h("select", { class: "select" }, ...Object.entries(DIRETOR).map(([id, nome]) => h("option", { value: id }, nome)));
   const evento = h("select", { class: "select" }, ...EVENTOS_AGENTES.map((e) => h("option", { value: e }, e === "*" ? "todos os eventos" : e)));
   const modo = h("select", { class: "select" }, ...Object.entries(MODO_ROTULO).map(([v, t]) => h("option", { value: v }, t)));
   const motivo = h("input", { class: "input", type: "text", maxlength: "300", autocomplete: "off", placeholder: "Motivo (opcional)" });
@@ -57,7 +58,7 @@ function painelAgentes(ag, recarregar) {
   };
   const propostas = ag.licoes.filter((l) => l.estado === "proposta");
   const aprovadas = ag.licoes.filter((l) => l.estado === "aprovada");
-  const setorSel = h("select", { class: "select" }, ...Object.entries(DIRETOR).map(([id, sigla]) => h("option", { value: id }, `${sigla} (${id})`)));
+  const setorSel = h("select", { class: "select" }, ...Object.entries(DIRETOR).map(([id, nome]) => h("option", { value: id }, nome)));
   const textoLicao = h("textarea", { class: "input", rows: "2", maxlength: "600", placeholder: "Ensine o diretor: uma regra ou um jeito de agir, em uma ou duas frases. Vale já nos próximos pareceres e respostas do setor." });
   const ensinar = botao("Ensinar ao diretor", "primary");
   agir(ensinar, async () => { await api.sistemaLicaoCriar({ setor_id: setorSel.value, texto: textoLicao.value }); });

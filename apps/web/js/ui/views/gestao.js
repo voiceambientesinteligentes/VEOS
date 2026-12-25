@@ -2,18 +2,19 @@
 // Modulo TRANSVERSAL e INDEPENDENTE: so demandas internas (nao cria ordem de servico, atendimento nem processo financeiro/comercial).
 // Regras puras em domain/demandas.js (as mesmas do servidor). Funciona no celular e no computador (mesmas classes do restante do VEOS).
 import { api } from "../../data/api.js";
-import { DICA_EVIDENCIA, ESTADOS, FINAIS, PRIORIDADES, SIGLA_SETOR, TIPOS, TRANSICOES } from "../../domain/demandas.js";
+import { CATALOGO } from "../../data/catalogo.js";
+import { DICA_EVIDENCIA, ESTADOS, FINAIS, PRIORIDADES, TIPOS, TRANSICOES } from "../../domain/demandas.js";
 import { formatDate, formatDateTime } from "../../domain/format.js";
 import { clear, errorNotice, h, panel, stamp, table } from "../dom.js";
 import { nomeCodigo } from "../nome.js";
 
-const SETORES = Object.fromEntries(Object.entries(SIGLA_SETOR).map(([sigla, id]) => [id, sigla.toUpperCase()]));
+const SETORES = Object.fromEntries(CATALOGO.map((s) => [s.id, s.nome]));
 const EXC_ROTULO = { sem_responsavel: ["Sem responsável", "risk"], bloqueada: ["Bloqueada", "warn"], vencida: ["Vencida", "risk"], triagem_parada: ["Triagem parada", "warn"] };
 const botao = (t, tom = "ghost") => h("button", { class: `btn btn-${tom}`, type: "button" }, t);
 const campo = (rotulo, controle) => h("label", { class: "field" }, h("span", { class: "field-label" }, rotulo), controle);
 const input = (attrs = {}) => h("input", { class: "input", type: "text", autocomplete: "off", ...attrs });
 const select = (opcoes, atual) => h("select", { class: "select" }, ...opcoes.map(([v, t]) => h("option", { value: v, selected: v === atual ? "selected" : null }, t)));
-const optsSetor = () => Object.entries(SETORES).map(([id, sigla]) => [id, `${sigla} (${id})`]);
+const optsSetor = () => Object.entries(SETORES);
 const data = (v) => (v ? formatDate(String(v).slice(0, 10)) : "—");
 
 function executar(b, saida, fn, depois) {
@@ -133,7 +134,7 @@ async function atas(corpo, eu, recarregar) {
   const { atas: lista } = await api.gestaoAtas();
   const saida = h("div", { role: "status" });
   const podeCriar = ["direcao", "secretaria"].includes(eu.papel);
-  const partes = Object.entries(SETORES).map(([id, sigla]) => ({ id, sigla, marca: h("input", { type: "checkbox", checked: "checked" }) }));
+  const partes = Object.entries(SETORES).map(([id, nome]) => ({ id, nome, marca: h("input", { type: "checkbox", checked: "checked" }) }));
   const f = { titulo: input({ placeholder: "Título da reunião" }), quando: input({ type: "datetime-local" }), tipo: select([["semanal", "Semanal"], ["conselho", "Conselho"], ["outra", "Outra"]], "semanal"), pauta: h("textarea", { class: "input", rows: "2", placeholder: "Pauta" }), resumo: h("textarea", { class: "input", rows: "3", placeholder: "Resumo" }), div: h("textarea", { class: "input", rows: "2", placeholder: "Divergências (opinião contrária, risco levantado)" }), res: h("textarea", { class: "input", rows: "2", placeholder: "Itens reservados ao fundador" }), acoes: h("textarea", { class: "input", rows: "4", placeholder: "Uma por linha. DECISÃO: texto  |  ou  ação | setor (ex.: financas) | AAAA-MM-DD" }) };
   const interpretar = () => f.acoes.value.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => {
     if (/^decis[aã]o\s*:/i.test(l)) return { tipo: "decisao", texto: l.replace(/^decis[aã]o\s*:/i, "").trim() };
@@ -152,7 +153,7 @@ async function atas(corpo, eu, recarregar) {
           h("ul", { class: "list-plain" }, (a.acoes ?? []).map((x) => h("li", null, `${x.tipo === "decisao" ? "Decisão" : "Ação"}: ${x.texto}${x.setor_id ? ` (${SETORES[x.setor_id] ?? x.setor_id})` : ""}${x.prazo ? ` · até ${data(x.prazo)}` : ""}${x.demanda_id ? " · já virou demanda" : ""}`))),
           eu.papel === "direcao" && a.estado !== "revisada" ? rev : null);
       })) : h("p", { class: "result-empty" }, "Nenhuma ata registrada ainda."), saida),
-    podeCriar ? panel({ title: "Registrar ata" }, h("div", { class: "row" }, campo("Quando", f.quando), campo("Tipo", f.tipo)), campo("Título", f.titulo), h("div", { class: "row" }, ...partes.map((p) => h("label", { class: "field" }, p.marca, ` ${p.sigla}`))), h("p", { class: "field-hint" }, "Marcados = presentes; desmarcados = ausentes."), campo("Pauta", f.pauta), campo("Resumo", f.resumo), campo("Divergências", f.div), campo("Reservado ao fundador", f.res), campo("Decisões e ações", f.acoes), gravar, saida) : null);
+    podeCriar ? panel({ title: "Registrar ata" }, h("div", { class: "row" }, campo("Quando", f.quando), campo("Tipo", f.tipo)), campo("Título", f.titulo), h("div", { class: "row" }, ...partes.map((p) => h("label", { class: "row" }, p.marca, h("span", null, p.nome)))), h("p", { class: "field-hint" }, "Marcados = presentes; desmarcados = ausentes."), campo("Pauta", f.pauta), campo("Resumo", f.resumo), campo("Divergências", f.div), campo("Reservado ao fundador", f.res), campo("Decisões e ações", f.acoes), gravar, saida) : null);
 }
 
 // ---------------------------------------------------------------- Metas

@@ -1,0 +1,23 @@
+/* ABERTURA (25/12/2026): a primeira coisa que aparece, antes do resto do site chegar. O anel e o "O" da marca VOICE
+   (liga/desliga); quando a primeira tela fica pronta, ele vira o nucleo dela. Este arquivo vem sozinho: precisa ser pequeno. */
+html { background: #0a0b0d; }
+.abertura { position: fixed; inset: 0; z-index: 300; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center;
+  background: radial-gradient(46% 42% at 50% 44%, rgba(242, 197, 61, 0.07), transparent 70%), #0a0b0d; color: #a5a3a1; font: 400 1rem/1.5 "Manrope", system-ui, sans-serif; }
+.abertura p { margin: 0; }
+.abertura-anel { width: 148px; height: 148px; fill: none; stroke-width: 2.2; stroke-linecap: round; view-transition-name: nucleo; }
+.abertura-trilho { stroke: rgba(242, 197, 61, 0.2); }
+/* aberto no alto, como o simbolo de ligar; a luz da a volta enquanto carrega */
+.abertura-trilho, .abertura-luz { transform-origin: 60px 60px; transform: rotate(-65deg); stroke-dasharray: 86 14; }
+.abertura-luz { stroke: #f2c53d; stroke-dasharray: 22 78; animation: abertura-volta 1.5s cubic-bezier(0.5, 0.1, 0.4, 0.95) infinite; }
+.abertura-haste { stroke: #6ec8d4; animation: abertura-pulsa 1.5s ease-in-out infinite; }
+.abertura-nome { font-weight: 600; font-size: 1.05rem; letter-spacing: 0.42em; text-indent: 0.42em; color: #e8e6e4; }
+.abertura-texto { min-height: 1.5em; font-size: 0.95rem; }
+.abertura-texto:empty { min-height: 0; }
+/* a saida aparece sozinha depois de 15 s mesmo sem JavaScript; js/partida.js mostra antes se algo falhar */
+.abertura-botao { padding: 9px 18px; border: 1px solid rgba(232, 230, 228, 0.2); border-radius: 999px; color: #e8e6e4; text-decoration: none; opacity: 0; visibility: hidden; animation: abertura-aparece 0.4s 15s forwards; }
+.abertura.parou .abertura-botao { opacity: 1; visibility: visible; animation: none; }
+.abertura-botao:hover { background: rgba(232, 230, 228, 0.07); }
+@keyframes abertura-volta { to { transform: rotate(295deg); } }
+@keyframes abertura-pulsa { 50% { opacity: 0.35; } }
+@keyframes abertura-aparece { to { opacity: 1; visibility: visible; } }
+@media (prefers-reduced-motion: reduce) { .abertura-luz, .abertura-haste { animation: none; } }

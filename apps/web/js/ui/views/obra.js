@@ -5,6 +5,7 @@ import { api } from "../../data/api.js";
 import { parseMoneyInput } from "../../domain/controls.js";
 import { formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
 import { custoHoras, somaHoras } from "../../domain/obra.js";
+import { legivel } from "../../domain/texto.js";
 import { clear, errorNotice, field, h, panel, stamp, table } from "../dom.js";
 
 const brl = (v) => (v === null || v === undefined ? "—" : formatBRL(String(v)));
@@ -33,7 +34,7 @@ export function painelObra(d, id, recarregar) {
     clear(lista).append(meus.length
       ? h("div", { class: "stack-s" },
         cks.length ? h("p", null, stamp(`${ok}/${cks.length} checklists aprovados`, ok === cks.length ? "ok" : "warn")) : null,
-        table({ caption: "Obra e checklists deste pedido", head: ["Registro", "Tipo", "Etapa", "Prazo"], rows: meus.map((r) => [h("a", { href: "#/setor/operacoes" }, r.titulo), r.tipo === "obra" ? "Obra" : "Checklist", r.estado.replace(/_/g, " "), r.prazo ? formatDate(r.prazo) : "—"]) }))
+        table({ caption: "Obra e checklists deste pedido", head: ["Registro", "Tipo", "Etapa", "Prazo"], rows: meus.map((r) => [h("a", { href: "#/setor/operacoes" }, r.titulo), r.tipo === "obra" ? "Obra" : "Checklist", legivel(r.estado), r.prazo ? formatDate(r.prazo) : "—"]) }))
       : h("p", { class: "result-empty" }, `Nenhuma obra ou checklist com o pedido ${p.numero}. No setor Operações, crie a "Obra" e os "Checklists de instalação" informando ${p.numero} no campo "Pedido do VEOS".`));
   }).catch((e) => clear(lista).append(errorNotice(e.message)));
   const ob = d.obra;
@@ -117,7 +118,7 @@ export async function telaTermoAceite(root, id) {
     field("ta-texto", "Texto do termo (aprovado)", texto), h("div", { class: "row" }, imprimir));
   form.classList.add("nao-imprimir");
   form.addEventListener("input", montar);
-  root.append(h("p", { class: "nao-imprimir" }, h("a", { href: `#/pedidos/${id}` }, `‹ Pedido ${p.numero}`)), form, doc);
+  root.append(form, doc);
   montar();
 }
 
@@ -141,7 +142,7 @@ export function painelMargem(d, id, eu, recarregar) {
       ["Outras despesas do pedido", brl(c.outras_despesas)], ["Mão de obra (horas × custo/hora)", brl(c.mao_de_obra)], ["Custo real", brl(c.total)],
       ["Margem orçada", pctTxt(m.margem_orcada_pct)], ["Margem realizada", pctTxt(m.margem_realizada_pct)], ["Desvio (realizada − orçada)", desvio]] }),
     m.lacunas.length ? h("p", { class: "notice notice-warn" }, `Lacunas: ${m.lacunas.join("; ")}.`) : null,
-    d.aprendizado ? h("p", null, "Aprendizado na Biblioteca: ", h("a", { href: `#/biblioteca/r/${d.aprendizado.id}` }, d.aprendizado.codigo), ` (${d.aprendizado.estado})`) : null,
+    d.aprendizado ? h("p", null, "Aprendizado na Biblioteca: ", h("a", { href: `#/biblioteca/r/${d.aprendizado.id}` }, d.aprendizado.codigo), ` (${legivel(d.aprendizado.estado)})`) : null,
     podeRegistrar ? h("div", { class: "row" }, registrar) : null,
     h("p", { class: "field-hint" }, "Ao concluir o pedido (última parcela recebida), o VEOS registra este comparativo na Biblioteca como hipótese para a equipe validar."),
     saida);

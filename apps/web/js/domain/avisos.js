@@ -3,17 +3,16 @@
 //  - tarefas atrasadas e as tarefas da MINHA agenda para hoje;
 //  - respostas dos diretores a perguntas feitas por mim em "Perguntar aos diretores" (as feitas pelo
 //    chat ja aparecem na conversa; o assistente marca o id delas como vistas).
-// Cada aviso tem uma `chave` estavel; quem chama guarda as chaves ja vistas para nao repetir.
+// Cada aviso tem uma `chave` estavel; quem chama guarda as chaves ja vistas para nao repetir. Sem sigla de setor no texto
+// (regra do Fernando de 23/12/2026: nao mostrar quem responde).
 
-const SIGLAS = { financas: "CFO", vendas: "CSO", marketing: "CMO", operacoes: "COO", tecnologia: "CIO", posvenda: "CXO", pessoas: "CHRO", secretaria: "SEC", direcao: "CEO" };
-const sigla = (s) => SIGLAS[s] ?? s;
 const resumo = (t, n = 140) => { const s = String(t ?? "").replace(/\s+/g, " ").trim(); return s.length > n ? `${s.slice(0, n - 1)}…` : s; };
 
 export function avisosNovos({ alertas = [], tarefas = [], perguntas = [], vistos = new Set(), hoje, euId = null, agora = Date.now() } = {}) {
   const lista = [];
   for (const a of alertas) {
     if (!["CRITICO", "ALTO"].includes(a.severidade)) continue;
-    lista.push({ chave: a.chave ?? a.id, tipo: "alerta", texto: `${a.severidade === "CRITICO" ? "Crítico" : "Alerta"} · ${sigla(a.setor_id)}: ${a.titulo}`, href: `#/setor/${a.setor_id}` });
+    lista.push({ chave: a.chave ?? a.id, tipo: "alerta", texto: `${a.severidade === "CRITICO" ? "Crítico" : "Alerta"}: ${a.titulo}`, href: `#/setor/${a.setor_id}` });
   }
   for (const t of tarefas) {
     // e-mail enviado pelo VEOS: resposta (vigia das respostas), pedido para sair, e-mail que voltou ou marcado como spam
@@ -24,7 +23,7 @@ export function avisosNovos({ alertas = [], tarefas = [], perguntas = [], vistos
     }
     if (!t.prazo) continue;
     const minha = euId && t.responsavel === euId;
-    if (t.prazo < hoje) lista.push({ chave: `t:${t.id}:atrasada`, tipo: "tarefa", texto: `Tarefa atrasada · ${sigla(t.setor_id)}: ${resumo(t.titulo)}`, href: `#/setor/${t.setor_id}` });
+    if (t.prazo < hoje) lista.push({ chave: `t:${t.id}:atrasada`, tipo: "tarefa", texto: `Tarefa atrasada: ${resumo(t.titulo)}`, href: `#/setor/${t.setor_id}` });
     else if (minha && t.prazo === hoje) lista.push({ chave: `t:${t.id}:hoje`, tipo: "tarefa", texto: `Na sua agenda de hoje: ${resumo(t.titulo)}`, href: "#/hoje" });
   }
   for (const p of perguntas) {

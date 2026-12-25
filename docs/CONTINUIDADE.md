@@ -2,6 +2,10 @@
 
 Atualize este arquivo ao fim de cada sessão: última ação, resultado e próximo passo.
 
+## 25/12/2026 (noite) — Desenho novo do painel
+- Última ação: redesenho publicado (ver ESTADO_ATUAL, primeira seção, e `docs/DESENHO.md`).
+- **Próximo passo:** ouvir o Fernando depois de usar. O que ele ainda não viu funcionando com a voz e o microfone dele: o modo voz em tela cheia.
+
 ## 25/12/2026 — Sessão encerrada a pedido do Fernando
 - Última ação: lado da central da INS-00002 lido e guardado, com backup manual feito nela. O celular com a Alexa não estava acessível pelo computador.
 - **Próximo passo:** quando ele conectar o celular, seguir "RETOMAR AQUI" em `docs/PROXIMA_SESSAO.md`.

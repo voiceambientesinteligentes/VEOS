@@ -1,4 +1,5 @@
-// ASSISTENTE VEOS: um so cerebro para o chat flutuante (todas as telas) e para a tela IA VEOS.
+// ASSISTENTE VEOS: um so cerebro para a tela inicial, o modo voz (ui/modo_voz.js) e a conversa que abre pela doca, a
+// barra que acompanha todas as telas com o nucleo no centro.
 //   - Voce fala ou digita. Pedido de tela ("abrir o radar") o VEOS abre na hora; o resto vai ao
 //     diretor certo (CFO, CSO, CMO...) pelo MOTOR DE IA do servidor, na mesma conversa por diretor
 //     (o motor le as trocas anteriores). Resposta = opiniao do diretor, rotulada; nunca decisao.
@@ -12,12 +13,16 @@
 // Estado guardado no aparelho (localStorage): mensagens recentes, conversas por diretor e preferencias.
 import { api } from "../data/api.js";
 import { CATALOGO } from "../data/catalogo.js";
+import { sugestoesDaTela } from "../data/sugestoes.js";
 import { confirmacaoDeEnvio, interpretar } from "../domain/comandos.js";
 import { blocosDaResposta } from "../domain/conversa.js";
 import { avisosNovos } from "../domain/avisos.js";
 import { ajusteDaVoz, dividirEmFrases, melhorVoz, ordenarVozes, textoParaFala } from "../domain/voz.js";
 import { clear, h } from "./dom.js";
 import { icone } from "./icones.js";
+import { temVoz } from "./microfone.js";
+import { montarNucleo } from "./nucleo.js";
+import { voltarFecha } from "./voltar.js";
 
 const K = { msgs: "veos.assistente.msgs", conversas: "veos.assistente.conversas", vistos: "veos.assistente.vistos", voz: "veos.assistente.voz", nomeVoz: "veos.assistente.nomevoz2", naoLidas: "veos.assistente.naolidas" };
 const ler = (k, p) => { try { return JSON.parse(localStorage.getItem(k) ?? "null") ?? p; } catch { return p; } };
@@ -33,10 +38,14 @@ let msgs = ler(K.msgs, []);
 let pensando = null; // { setor, desde }
 let naoLidas = ler(K.naoLidas, 0);
 const avisar = () => { gravar(K.msgs, msgs.slice(-60)); gravar(K.naoLidas, naoLidas); for (const f of ouvintes) f(); };
-export const estado = () => ({ msgs, pensando, naoLidas, voz: ler(K.voz, true) });
+let abrindoAte = 0; // pediu uma tela: a frase "Abrindo..." termina ja na tela nova
+export const estado = () => ({ msgs, pensando, naoLidas, voz: ler(K.voz, true), abrindoTela: Date.now() < abrindoAte });
 export function assinar(f) { ouvintes.add(f); return () => ouvintes.delete(f); }
 export function marcarLidas() { if (naoLidas) { naoLidas = 0; avisar(); } }
 export function limparConversa() { msgs = []; gravar(K.conversas, {}); avisar(); }
+// alguem esta com a conversa na tela? Resposta que chega com tudo fechado vira aviso na doca
+let vendo = 0;
+export function estouVendo() { vendo += 1; let vale = true; return () => { if (vale) { vale = false; vendo -= 1; } }; }
 function adicionar(m, contaNaoLida = false) { msgs.push({ id: crypto.randomUUID(), em: new Date().toISOString(), ...m }); if (contaNaoLida) naoLidas += 1; avisar(); }
 
 // ---------------------------------------------------------------- voz (a mais humana do aparelho; regras em domain/voz.js)
@@ -52,8 +61,12 @@ export function escolherVoz(lista = vozesDisponiveis(), preferida = ler(K.nomeVo
   return melhorVoz(lista, preferida);
 }
 export function definirVoz(nome) { gravar(K.nomeVoz, nome); }
-let aoFalar = null;
-export function quandoFalar(f) { aoFalar = f; }
+// quem desenha a fala (nucleo da tela inicial, da doca e do modo voz) assina aqui: { falando, palavra }
+const ouvintesFala = new Set();
+let falando = false;
+export function assinarFala(f) { ouvintesFala.add(f); return () => ouvintesFala.delete(f); }
+const avisarFala = (v, palavra = false) => { falando = v; for (const f of ouvintesFala) f({ falando: v, palavra }); };
+export function pararFala() { if ("speechSynthesis" in window) speechSynthesis.cancel(); if (falando) avisarFala(false); }
 /** Trecho falado: so o essencial (resumo), sem avisos tecnicos, ate ~420 caracteres. */
 export function trechoParaFalar(texto) {
   const b = blocosDaResposta(texto).filter((x) => ["paragrafo", "lista"].includes(x.tipo));
@@ -76,9 +89,10 @@ export function falar(texto, { forcar = false, voz: nomeVoz = null } = {}) {
     u.lang = voz?.lang ?? "pt-BR";
     u.rate = rate;
     u.pitch = pitch;
-    if (i === 0) u.onstart = () => aoFalar?.(true);
-    if (i === frases.length - 1) u.onend = () => aoFalar?.(false);
-    u.onerror = () => aoFalar?.(false);
+    if (i === 0) u.onstart = () => avisarFala(true);
+    u.onboundary = () => avisarFala(true, true); // vozes do aparelho avisam cada palavra
+    if (i === frases.length - 1) u.onend = () => avisarFala(false);
+    u.onerror = () => avisarFala(false);
     speechSynthesis.speak(u);
   });
 }
@@ -180,9 +194,11 @@ export async function enviar(texto) {
   const r = interpretar(t);
   if (r.rota) {
     const fala = `Certo${tratamento() ? `, ${tratamento()}` : ""}. ${r.fala}`;
+    abrindoAte = Date.now() + 4000;
     adicionar({ de: "veos", texto: fala });
     falar(fala);
-    setTimeout(() => { location.hash = r.rota; }, 700);
+    // pediu a tela em que ja esta: abre de novo (e o modo voz se recolhe)
+    setTimeout(() => { if (location.hash === r.rota) dispatchEvent(new Event("hashchange")); else location.hash = r.rota; }, 700);
     return;
   }
   const setor = r.diretor ? SETOR_DA_SIGLA[r.diretor.sigla] ?? "direcao" : "direcao";
@@ -207,12 +223,12 @@ export async function enviar(texto) {
     }
     const fim = await aguardarResposta(res.id, setor);
     if (fim.ok) {
-      adicionar({ de: "diretor", setor, texto: fim.resposta.resposta, motor: fim.resposta.motor, conversa: conversas[setor], acao: Boolean(r.acao) });
+      adicionar({ de: "diretor", setor, texto: fim.resposta.resposta, motor: fim.resposta.motor, conversa: conversas[setor], acao: Boolean(r.acao) }, !vendo);
       // e-mails que o diretor preparou nesta resposta: cartoes com "Enviar" (a pessoa confirma)
       const itens = await rascunhosDaPergunta(res.id);
       if (itens.length) {
         const st = await situacaoDoEmail(true);
-        adicionar({ de: "acoes", setor, pergunta: res.id, itens, envio: st.envio ?? null });
+        adicionar({ de: "acoes", setor, pergunta: res.id, itens, envio: st.envio ?? null }, !vendo);
         falar(`${trechoParaFalar(fim.resposta.resposta)} Preparei ${itens.length} e-mail${itens.length === 1 ? "" : "s"}. ${st.envio ? `Diga confirmo para enviar ${st.envio.pelo}, ou toque em Enviar.` : "Para eu enviar, conecte a Brevo ou o Gmail em Integrações."}`);
       } else falar(trechoParaFalar(fim.resposta.resposta));
     } else {
@@ -283,55 +299,74 @@ function cartoesDeEmail(m) {
     h("a", { class: "as-link", href: "#/mensagens" }, "Abrir a Caixa de saída"));
 }
 
-export function desenharMensagens(alvo, { compacto = false, desde = "" } = {}) {
-  const st = estado();
+const orbe = () => h("span", { class: "as-avatar nucleo-mini", "aria-hidden": "true" });
+const botaoPequeno = (nome, rotulo, fazer) => { const b = h("button", { class: "as-mini", type: "button", "aria-label": rotulo, title: rotulo }, icone(nome)); b.addEventListener("click", () => fazer(b)); return b; };
+/** Copiar e ouvir uma resposta. */
+const acoesDaResposta = (texto) => h("div", { class: "as-resposta-acoes" },
+  botaoPequeno("copiar", "Copiar a resposta", async (b) => { try { await navigator.clipboard.writeText(texto); b.replaceChildren(icone("feito")); setTimeout(() => b.replaceChildren(icone("copiar")), 1600); } catch { b.title = "O navegador não deixou copiar"; } }),
+  "speechSynthesis" in window ? botaoPequeno("som", "Ouvir a resposta", () => (falando ? pararFala() : falar(trechoParaFalar(texto), { forcar: true }))) : null);
+
+/** "Pensando": o que esta acontecendo e, se demorar, ha quanto tempo (sem inventar progresso). */
+export function textoPensando(p) {
+  const s = Math.round((Date.now() - p.desde) / 1000), base = p.envio ? `Enviando ${p.pelo ?? "o e-mail"}` : p.acao ? "Fazendo" : "Pensando";
+  return s < 6 ? `${base}…` : `${base} há ${s} s${s < 75 ? "" : " · está demorando mais que o normal"}`;
+}
+function linhaPensando(p) {
+  const t = h("small", { class: "brilha" }, textoPensando(p));
+  const relogio = setInterval(() => { if (!t.isConnected) return clearInterval(relogio); t.textContent = textoPensando(p); }, 1000);
+  return h("div", { class: "as-msg as-ia" }, orbe(), h("div", { class: "as-corpo as-pensando" }, t));
+}
+
+const jaVistas = new WeakMap(); // so a mensagem nova entra com movimento
+export function desenharMensagens(alvo, { desde = "", pensando: comLinha = true } = {}) {
+  const st = estado(), antes = jaVistas.get(alvo), agora = new Set();
+  const por = (id, el) => { agora.add(id); if (antes && !antes.has(id)) el.classList.add("nova"); alvo.append(el); };
   clear(alvo);
   for (const m of st.msgs) {
     if (desde && m.em < desde) continue;
-    if (m.de === "eu") { alvo.append(h("div", { class: "as-msg as-eu" }, h("div", { class: "as-balao" }, m.texto))); continue; }
-    if (m.de === "acoes") { alvo.append(h("div", { class: "as-msg as-ia as-msg-acoes" }, h("span", { class: "as-avatar", "aria-hidden": "true" }, "✉"), h("div", { class: "as-corpo" }, cartoesDeEmail(m)))); continue; }
-    if (m.de === "aviso") { alvo.append(h("div", { class: "as-msg as-aviso" }, h("span", { class: "as-avatar as-avatar-aviso", "aria-hidden": "true" }, "!"), h("div", { class: "as-corpo" }, h("p", null, m.texto), m.href ? h("a", { href: m.href, class: "as-link" }, "Abrir") : null))); continue; }
-    alvo.append(h("div", { class: `as-msg as-ia${m.de === "diretor" ? "" : " as-veos"}` },
-      h("span", { class: "as-avatar", "aria-hidden": "true" }, "✦"),
+    if (m.de === "eu") { por(m.id, h("div", { class: "as-msg as-eu" }, h("div", { class: "as-balao" }, m.texto))); continue; }
+    if (m.de === "acoes") { por(m.id, h("div", { class: "as-msg as-ia as-msg-acoes" }, h("span", { class: "as-avatar", "aria-hidden": "true" }, icone("carta")), h("div", { class: "as-corpo" }, cartoesDeEmail(m)))); continue; }
+    if (m.de === "aviso") { por(m.id, h("div", { class: "as-msg as-aviso" }, h("span", { class: "as-avatar as-avatar-aviso", "aria-hidden": "true" }, "!"), h("div", { class: "as-corpo" }, h("p", null, m.texto), m.href ? h("a", { href: m.href, class: "as-link" }, "Abrir") : null))); continue; }
+    por(m.id, h("div", { class: `as-msg as-ia${m.de === "diretor" ? "" : " as-veos"}` }, orbe(),
       h("div", { class: "as-corpo" },
-        m.de === "diretor" ? textoFormatado(compacto ? m.texto : m.texto) : h("p", null, m.texto),
-        m.href ? h("a", { href: m.href, class: "as-link" }, "Abrir") : null)));
+        m.de === "diretor" ? textoFormatado(m.texto) : h("p", null, m.texto),
+        m.href ? h("a", { href: m.href, class: "as-link" }, "Abrir") : null,
+        m.de === "diretor" ? acoesDaResposta(m.texto) : null)));
   }
-  if (st.pensando) alvo.append(h("div", { class: "as-msg as-ia" }, h("span", { class: "as-avatar", "aria-hidden": "true" }, "✦"),
-    h("div", { class: "as-corpo as-pensando" }, h("span", { class: "cv-pontos", "aria-hidden": "true" }, h("i"), h("i"), h("i")),
-      h("small", null, st.pensando.envio ? `Enviando ${st.pensando.pelo ?? "o e-mail"}…` : st.pensando.acao ? "Fazendo… pode levar até 1 minuto." : "Pensando…"))));
+  if (st.pensando && comLinha) por("pensando", linhaPensando(st.pensando));
+  jaVistas.set(alvo, agora);
   alvo.scrollTop = alvo.scrollHeight;
 }
 
-// ---------------------------------------------------------------- entrada (texto + microfone)
-const Reconhecimento = typeof window !== "undefined" ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
-export function caixaDeEntrada({ grande = false, placeholder = "Fale ou escreva para o VEOS…", aoOuvir = null } = {}) {
+// ---------------------------------------------------------------- entrada (texto; o microfone abre o modo voz)
+/** Modo voz em tela cheia (carregado so quando usado). */
+export const abrirVoz = () => import("./modo_voz.js").then((m) => m.abrirModoVoz()).catch(() => escrever());
+/** Poe o cursor na caixa de texto que estiver na tela (inicio ou conversa da doca), com o texto pronto para ajustar. */
+export function escrever(texto = "") { dispatchEvent(new CustomEvent("veos:escrever", { detail: texto })); }
+/** Entrega um pedido ao VEOS e mostra a conversa (busca global). Com uma resposta a caminho, o texto espera na caixa. */
+export function pedir(texto) { if (pensando) return escrever(texto); escrever(); enviar(texto); }
+/** Tres pedidos prontos que combinam com a tela aberta (data/sugestoes.js). Tocar ja pede. */
+export const botoesDeSugestao = (classe, fazer = enviar) => sugestoesDaTela(location.hash, document.getElementById("view-title")?.dataset.ficha)
+  .map((t) => h("button", { class: classe, type: "button", onclick: () => fazer(t) }, t));
+
+export function caixaDeEntrada({ grande = false, placeholder = "Fale ou escreva para o VEOS…" } = {}) {
   const campo = h("textarea", { class: `as-campo${grande ? " as-campo-g" : ""}`, rows: 1, placeholder, "aria-label": "Mensagem para o VEOS" });
-  const mic = h("button", { class: "as-botao as-mic", type: "button", "aria-label": "Falar", "aria-pressed": "false", disabled: !Reconhecimento, title: Reconhecimento ? "Falar" : "Este navegador não tem reconhecimento de voz" }, icone("mic"));
+  const mic = h("button", { class: "as-botao as-mic", type: "button", "aria-label": "Falar", disabled: !temVoz, title: temVoz ? "Falar (Ctrl + Espaço)" : "Este navegador não entende voz: escreva o pedido" }, icone("mic"));
   const env = h("button", { class: "as-botao as-enviar", type: "submit", "aria-label": "Enviar" }, icone("enviar"));
   const form = h("form", { class: `as-entrada${grande ? " as-entrada-g" : ""}` }, campo, h("div", { class: "as-acoes" }, mic, env));
   const ajustar = () => { campo.style.height = "auto"; campo.style.height = `${Math.min(campo.scrollHeight, 200)}px`; };
   campo.addEventListener("input", ajustar);
   campo.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
-  form.addEventListener("submit", (e) => { e.preventDefault(); const t = campo.value; campo.value = ""; ajustar(); enviar(t); });
-  let rec = null;
-  mic.addEventListener("click", () => {
-    if (rec) { rec.stop(); return; }
-    if ("speechSynthesis" in window) speechSynthesis.cancel();
-    rec = new Reconhecimento();
-    rec.lang = "pt-BR"; rec.interimResults = true; rec.continuous = false;
-    rec.onstart = () => { mic.classList.add("ouvindo"); mic.setAttribute("aria-pressed", "true"); campo.placeholder = "Ouvindo…"; aoOuvir?.(true); };
-    rec.onresult = (ev) => { let final = "", parcial = ""; for (const r of ev.results) (r.isFinal ? (final += r[0].transcript) : (parcial += r[0].transcript)); campo.value = (final || parcial).trim(); ajustar(); if (final) { const t = final.trim(); campo.value = ""; enviar(t); } };
-    rec.onerror = (ev) => { campo.placeholder = ev.error === "not-allowed" ? "Microfone bloqueado: libere no cadeado da barra de endereço." : "Não ouvi. Toque no microfone e fale."; };
-    rec.onend = () => { mic.classList.remove("ouvindo"); mic.setAttribute("aria-pressed", "false"); rec = null; if (campo.placeholder === "Ouvindo…") campo.placeholder = placeholder; aoOuvir?.(false); };
-    try { rec.start(); } catch { rec = null; }
-  });
+  // com uma resposta a caminho o texto fica na caixa (antes ele sumia sem ser enviado)
+  form.addEventListener("submit", (e) => { e.preventDefault(); if (estado().pensando) return; const t = campo.value; campo.value = ""; ajustar(); enviar(t); });
+  mic.addEventListener("click", abrirVoz);
   const sync = () => { env.disabled = Boolean(estado().pensando); };
   assinar(sync); sync();
   return { form, campo };
 }
 
-// ---------------------------------------------------------------- chat flutuante (todas as telas, menos IA VEOS)
+// ---------------------------------------------------------------- doca: a barra que acompanha todas as telas, menos a inicial
+const PARADA = 30 * 60_000; // conversa vazia ou parada ha mais tempo: mostra o que da para pedir nesta tela
 let raizFlutuante = null;
 export function iniciarAssistente(usuario) {
   eu = usuario;
@@ -339,39 +374,84 @@ export function iniciarAssistente(usuario) {
   clearInterval(timerAvisos);
   conferirAvisos(true);
   timerAvisos = setInterval(() => conferirAvisos(false), 2 * 60_000);
-  const ver = () => { raizFlutuante.hidden = location.hash.startsWith("#/ia"); if (raizFlutuante.hidden) raizFlutuante.classList.remove("aberto"); };
-  window.addEventListener("hashchange", ver);
-  ver();
+  arrumarDoca(location.hash.split("?")[0]);
 }
-export function pararAssistente() { clearInterval(timerAvisos); if (raizFlutuante) raizFlutuante.hidden = true; }
+/** Troca de tela (chamada junto com o resto da moldura): a tela inicial ja e a conversa, la a doca some. */
+export function arrumarDoca(rota) {
+  if (!raizFlutuante) return;
+  raizFlutuante.hidden = !eu || !rota || rota === "#/ia";
+  raizFlutuante.querySelector(".doca").classList.remove("mini");
+  for (const a of raizFlutuante.querySelectorAll("a.doca-item")) if (a.getAttribute("href") === rota) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+}
+export function pararAssistente() { clearInterval(timerAvisos); eu = null; if (raizFlutuante) raizFlutuante.hidden = true; }
 
 function montarFlutuante() {
   const lista = h("div", { class: "as-lista", "aria-live": "polite" });
   const { form, campo } = caixaDeEntrada({ placeholder: "Peça, pergunte ou abra uma tela…" });
-  const fechar = h("button", { class: "as-botao", type: "button", "aria-label": "Fechar o chat" }, icone("fechar"));
-  const vozBtn = h("button", { class: "as-botao", type: "button", "aria-label": "Voz", title: "Ligar/desligar a voz" }, icone("som"));
-  const painel = h("section", { class: "as-painel", role: "dialog", "aria-label": "Assistente VEOS" },
-    h("header", { class: "as-topo" }, h("span", { class: "as-avatar", "aria-hidden": "true" }, "✦"),
-      h("div", { class: "as-topo-texto" }, h("strong", null, "VEOS"), h("small", null, "Peça, pergunte e confirme os envios")),
+  const fechar = h("button", { class: "as-botao", type: "button", "aria-label": "Fechar a conversa" }, icone("fechar"));
+  const vozBtn = h("button", { class: "as-botao", type: "button", "aria-label": "Voz" }, icone("som"));
+  const painel = h("section", { class: "as-painel", role: "dialog", tabindex: "-1", "aria-label": "Conversa com o VEOS" },
+    h("header", { class: "as-topo" }, orbe(), h("strong", { class: "as-topo-texto" }, "VEOS"),
       h("a", { class: "as-botao", href: "#/ia", "aria-label": "Abrir em tela cheia", title: "Tela cheia" }, icone("expandir")), vozBtn, fechar),
     lista, h("footer", { class: "as-rodape" }, form));
+
   const selo = h("span", { class: "as-selo", hidden: true });
-  const botao = h("button", { class: "as-flutuante", type: "button", "aria-label": "Abrir o assistente VEOS", "aria-expanded": "false" }, icone("ia"), selo);
-  raizFlutuante = h("div", { class: "as-raiz" }, painel, botao);
+  const item = (tag, nome, rotulo, extra = {}, ...mais) => h(tag, { ...extra, class: `doca-item${extra.class ? ` ${extra.class}` : ""}` }, icone(nome), h("span", { class: "doca-rotulo" }, rotulo), mais);
+  const botao = item("button", "conversa", "Conversa", { class: "as-flutuante", type: "button", "aria-expanded": "false" }, selo);
+  const menu = item("button", "menu", "Menu", { type: "button" });
+  const falarBtn = h("button", { class: "doca-nucleo", type: "button", "aria-label": temVoz ? "Falar com o VEOS" : "Escrever para o VEOS", title: temVoz ? "Falar com o VEOS (Ctrl + Espaço)" : "Escrever para o VEOS" });
+  const doca = h("nav", { class: "doca", "aria-label": "Atalhos" },
+    item("a", "inicio", "Início", { href: "#/ia" }), item("a", "hoje", "Hoje", { href: "#/hoje" }), falarBtn, botao, menu);
+  raizFlutuante = h("div", { class: "as-raiz" }, painel, doca);
   document.body.append(raizFlutuante);
-  const abrir = (v) => { raizFlutuante.classList.toggle("aberto", v); botao.setAttribute("aria-expanded", String(v)); if (v) { marcarLidas(); desenharMensagens(lista, { compacto: true }); setTimeout(() => campo.focus(), 50); } };
+  const nucleo = montarNucleo(falarBtn, null, { raio: 0.7, orbitas: false, brilho: 0.75 });
+
+  const desenharLista = () => {
+    desenharMensagens(lista);
+    const st = estado(), ultima = st.msgs.filter((m) => m.de !== "aviso").at(-1), vazia = !st.msgs.length;
+    if (st.pensando || (ultima && Date.now() - Date.parse(ultima.em) < PARADA)) return;
+    lista.append(h("div", { class: `as-sugestoes${vazia ? " so" : ""}` }, vazia ? orbe() : null, h("p", null, "Nesta tela você pode pedir"), botoesDeSugestao("as-sugestao")));
+    lista.scrollTop = lista.scrollHeight;
+  };
+  let noFim = true; // o teclado do celular encolhe a lista: a ultima mensagem continua a vista
+  lista.addEventListener("scroll", () => { noFim = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 40; }, { passive: true });
+  new ResizeObserver(() => { if (noFim) lista.scrollTop = lista.scrollHeight; }).observe(lista);
+  let parar = null; // enquanto a conversa esta aberta, resposta nova nao conta como nao lida
+  const abrir = (v, texto = null, escrever = false) => {
+    raizFlutuante.classList.toggle("aberto", v);
+    botao.setAttribute("aria-expanded", String(v));
+    parar?.(); parar = v ? estouVendo() : null;
+    if (!v) return;
+    marcarLidas(); desenharLista();
+    if (texto) { campo.value = texto; campo.dispatchEvent(new Event("input")); }
+    // no celular o teclado cobriria a conversa: ele so abre para quem pediu para escrever
+    setTimeout(() => (escrever || matchMedia("(pointer: fine)").matches ? campo : painel).focus({ preventScroll: true }), 50);
+  };
   botao.addEventListener("click", () => abrir(!raizFlutuante.classList.contains("aberto")));
-  fechar.addEventListener("click", () => abrir(false));
+  voltarFecha(raizFlutuante, () => raizFlutuante.classList.contains("aberto"), () => abrir(false));
+  fechar.addEventListener("click", () => { abrir(false); botao.focus(); });
+  falarBtn.addEventListener("click", () => (temVoz ? abrirVoz() : abrir(true, null, true)));
+  menu.addEventListener("click", () => document.getElementById("menu-toggle")?.click());
   vozBtn.addEventListener("click", () => ligarVoz(!vozLigada()));
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && raizFlutuante.classList.contains("aberto")) abrir(false); });
+  addEventListener("veos:escrever", (e) => { if (!raizFlutuante.hidden) abrir(true, e.detail, true); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && raizFlutuante.classList.contains("aberto")) { abrir(false); botao.focus(); } });
   lista.addEventListener("click", (e) => { if (e.target.closest("a")) abrir(false); });
-  window.addEventListener("hashchange", () => abrir(false)); // mudou de tela (link ou pedido de tela): o chat se recolhe
+  window.addEventListener("hashchange", () => abrir(false)); // mudou de tela (link ou pedido de tela): a conversa se recolhe
+
+  // rolou para baixo lendo: a doca encolhe ate o nucleo; rolou para cima, passou o mouse ou usou o teclado: volta inteira
+  let y = scrollY;
+  addEventListener("scroll", () => { const d = scrollY - y; if (Math.abs(d) < 24) return; y = scrollY; doca.classList.toggle("mini", d > 0 && scrollY > 160); }, { passive: true });
+  doca.addEventListener("focusin", () => doca.classList.remove("mini"));
+
+  const desenharNucleo = () => { const st = estado(); nucleo.estado(falando ? "falando" : st.pensando ? "pensando" : "repouso"); };
+  assinarFala(desenharNucleo);
   assinar(() => {
     const st = estado();
-    selo.hidden = !st.naoLidas; selo.textContent = String(st.naoLidas);
-    vozBtn.classList.toggle("desligado", !st.voz); vozBtn.title = st.voz ? "Voz ligada (clique para desligar)" : "Voz desligada (clique para ligar)";
-    if (raizFlutuante.classList.contains("aberto")) { marcarLidas(); desenharMensagens(lista, { compacto: true }); }
-    botao.classList.toggle("pensando", Boolean(st.pensando));
+    selo.hidden = !st.naoLidas; selo.textContent = String(Math.min(st.naoLidas, 99));
+    botao.setAttribute("aria-label", st.naoLidas ? `Conversa com o VEOS, ${st.naoLidas} sem ler` : "Conversa com o VEOS");
+    vozBtn.classList.toggle("desligado", !st.voz); vozBtn.title = st.voz ? "Voz ligada (toque para desligar)" : "Voz desligada (toque para ligar)";
+    if (raizFlutuante.classList.contains("aberto")) { marcarLidas(); desenharLista(); }
+    desenharNucleo();
   });
   avisar();
 }

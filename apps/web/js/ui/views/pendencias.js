@@ -7,6 +7,7 @@ const ORDEM = ["bloqueado", "andamento", "pendente", "feito"];
 const ESTADOS_LISTA = ["feito", "andamento", "pendente", "bloqueado"];
 const contar = (topicos) => Object.fromEntries(ESTADOS_LISTA.map((e) => [e, topicos.filter((t) => t.estado === e).length]));
 const rotuloDono = { Juridico: "Jurídico" };
+const AREAS = { financas: "Financeiro", vendas: "Comercial", marketing: "Marketing", operacoes: "Operações", tecnologia: "Tecnologia", posvenda: "Pós-venda", pessoas: "Pessoas", secretaria: "Secretaria", direcao: "Direção" };
 const todosTopicos = () => DIRETORES.flatMap((d) => d.topicos.map((t) => ({ ...t, d })));
 
 function barra(c, total) {
@@ -17,7 +18,7 @@ function barra(c, total) {
 
 function textoContagem(c, total) {
   const falta = total - c.feito;
-  return `${c.feito} de ${total} feitos${falta ? ` · faltam ${falta}` : ""}`;
+  return `${c.feito} de ${total} feitos${falta ? ` · ${falta === 1 ? "falta" : "faltam"} ${falta}` : ""}`;
 }
 
 function cartao(t) {
@@ -56,7 +57,7 @@ function visaoGeral(corpo, ir) {
       h("ol", { class: "pj-fluxo" }, DIRETORES.map((d) => {
         const dc = contar(d.topicos);
         const a = h("a", { class: "pj-no", href: `#/pendencias/${d.id}` },
-          h("span", { class: "pj-sigla" }, d.sigla), h("span", { class: "pj-nome" }, d.cargo),
+          h("strong", null, AREAS[d.id] ?? d.cargo),
           barra(dc, d.topicos.length), h("span", { class: "pj-conta" }, textoContagem(dc, d.topicos.length)));
         a.addEventListener("click", (e) => { e.preventDefault(); ir(d.id); });
         return h("li", null, a);
@@ -83,7 +84,7 @@ function abaDiretor(corpo, d) {
   filtro.addEventListener("change", pintar);
   pintar();
   corpo.append(
-    panel({ title: `${d.sigla} · ${d.cargo}`, subtitle: `${d.nome} · ${textoContagem(c, d.topicos.length)}` },
+    panel({ title: d.cargo, subtitle: `${d.nome} · ${textoContagem(c, d.topicos.length)}` },
       h("div", { class: "stack-s" }, h("p", null, d.resumo), barra(c, d.topicos.length))),
     h("div", { class: "row" }, h("label", { for: "pj-filtro" }, "Mostrar:"), filtro),
     area,
@@ -102,7 +103,7 @@ function abaQuem(corpo) {
 
 export function telaPendencias(root, _signal, aba = "geral") {
   const corpo = h("div", { class: "stack" });
-  const abas = [["geral", "Visão geral"], ...DIRETORES.map((d) => [d.id, d.sigla]), ["quem", "Quem precisa agir"]];
+  const abas = [["geral", "Visão geral"], ...DIRETORES.map((d) => [d.id, AREAS[d.id] ?? d.cargo]), ["quem", "Quem precisa agir"]];
   const botoes = abas.map(([k, r]) => {
     const b = h("button", { class: "tab", type: "button", role: "tab", "aria-selected": String(k === aba), "data-aba": k }, r);
     b.addEventListener("click", () => ir(k));

@@ -1,19 +1,19 @@
 // MANUAL DO DONO: como o Fernando comanda o VEOS. Uma fonte so para a tela (#/manual-dono) e para docs/MANUAL_DO_DONO.md
 // (gerado por: node scripts/gerar-manual-dono.mjs). Cada jeito: onde fica, para que serve, como pedir, frases de exemplo,
-// o que o VEOS faz sozinho e o que sempre volta para o dono. Conferido no codigo em 24/12/2026.
+// o que o VEOS faz sozinho e o que sempre volta para o dono. Conferido no codigo em 25/12/2026.
 
 export const REGRA_DE_OURO = "Pedido que começa com verbo de ação (“Cadastre…”, “Prepare…”, “Ache…”, “Agende…”) é EXECUTADO pelo diretor do setor. Pergunta (“Como está…?”, “Devo…?”) é só opinião, com os dados do VEOS. Nada sai para fora da VOICE sem o seu OK, e pagar, aceitar orçamento, gerar pedido e decidir política, meta, alçada ou imposto são sempre seus.";
 
 export const JEITOS = [
   { id: "ia", nome: "IA VEOS (texto e voz)", onde: "tela inicial do VEOS",
     serve: "Dar ordens em português, falando ou digitando; o diretor do setor certo executa.",
-    como: "Abra o VEOS: a tela é só a conversa. Toque no microfone e fale, ou escreva. Logo abaixo aparece, em uma linha, o que espera por você. Pedido que abre tela (“abrir os pedidos”) abre na hora. Pedido de ação vai ao diretor do setor, que usa as ferramentas do VEOS e mostra o que fez. No botão “…” ficam a voz, “Nova conversa” e “O que posso pedir” (exemplos por setor). As outras telas estão no menu, no canto de cima.",
+    como: "Abra o VEOS: a tela é só a conversa. Toque na esfera (ou aperte Ctrl + Espaço) e fale: a tela inteira vira a conversa por voz e o VEOS responde falando. Ligue “Conversa contínua” para ele voltar a ouvir sozinho. Se preferir, escreva no campo. Logo abaixo aparece, em uma linha, o que espera por você. Pedido que abre tela (“abrir os pedidos”) abre na hora. Pedido de ação vai ao diretor do setor, que usa as ferramentas do VEOS e mostra o que fez. No botão “…” ficam a escolha da voz, “Nova conversa” e “O que posso pedir” (exemplos por setor). As outras telas estão no menu, no canto de cima.",
     frases: ["“Onde está instalado o lustre da casa da Ana?”", "“Prepare a instalação da casa da praia da Ana, Zigbee, com dez luzes.”", "“Cadastre o lead Maria Souza, 47 99999-1234, indicação do arquiteto João.”", "“Crie uma tarefa para o comercial: ligar para os orçamentos parados, prazo sexta.”", "“Ache 3 escritórios de arquitetura em Itajaí, pegue os e-mails e prepare nossa apresentação.”", "“Abra um chamado: cliente João, Wi-Fi lento, prioridade alta.”", "“Lance a conta de luz de R$ 480,00 vencendo dia 20.”", "“Como está a empresa hoje? O que precisa da minha atenção?”"],
     sozinho: "Pesquisa na web, cadastra leads, clientes, fornecedores, registros e tarefas, monta rascunhos de orçamento e prepara e-mails 1:1.",
     volta: "Enviar e-mail (cartão com “Enviar” ou você diz “confirmo”), pagar, aceitar orçamento, gerar pedido, política, meta, alçada e imposto (a IA registra como ideia/proposta)." },
   { id: "hoje", nome: "Hoje", onde: "#/hoje (menu Hoje)",
     serve: "A lista do dia: o que precisa de você agora.",
-    como: "Abra pelo menu ou diga “meu dia”. No alto aparecem só os números que pedem ação (orçamentos a aprovar, mensagens a enviar, clientes a responder); embaixo, a lista “Para fazer hoje”: toque em Feito ou Abrir",
+    como: "Toque em Hoje na barra de baixo ou diga “meu dia”. A primeira coisa a fazer vem em destaque; as outras, em lista: toque em Feito, em Abrir ou em “Resolver com o VEOS”. Do lado ficam só os números que pedem ação (orçamentos a aprovar, mensagens a enviar, clientes a responder).",
     frases: [],
     sozinho: "Ordena as prioridades e fecha a tarefa que você marca como Feita.",
     volta: "Tudo o que decide ou envia: abre a tela certa para você." },
@@ -35,9 +35,15 @@ export const JEITOS = [
     frases: ["“Quanto devo cobrar pela hora de mão de obra?”", "“Quais parcelas estão atrasadas?”"],
     sozinho: "Responde com os dados do VEOS e as contas feitas pelo sistema, rotulando fato, opinião e hipótese.",
     volta: "A decisão: a resposta é opinião, nunca ordem." },
-  { id: "chat", nome: "Chat flutuante", onde: "botão em todas as telas",
+  { id: "orbita", nome: "Órbita", onde: "#/orbita (menu Órbita)",
+    serve: "Ver a empresa inteira de uma vez: os nove setores em volta do VEOS, cada um com o número do que está pendente.",
+    como: "Toque num setor: ele vem para a frente e mostra o que espera por você. “O que fazer primeiro?” leva a pergunta para a IA; “Abrir” entra no setor.",
+    frases: ["“abrir a órbita”"],
+    sozinho: "Atualiza os números com os alertas e as tarefas de cada setor.",
+    volta: "Nada: é só leitura." },
+  { id: "chat", nome: "Barra de baixo (falar e conversar)", onde: "em todas as telas",
     serve: "O mesmo cérebro da IA VEOS sem sair da tela em que você está.",
-    como: "Toque no botão, escreva ou fale. O selo mostra avisos novos e respostas dos diretores.",
+    como: "Toque na esfera do meio para falar, ou em Conversa para escrever. Nos dois aparecem três pedidos prontos da tela aberta (na ficha de um cliente, “Tudo sobre” ele): tocar já pergunta. O selo vermelho mostra avisos novos e respostas. Início, Hoje e Menu ficam na mesma barra. Rolando a página, ela encolhe e fica só a esfera.",
     frases: ["“abrir o funil”", "“Prepare uma mensagem para o cliente Silva sobre a visita de quinta.”"],
     sozinho: "Traz os alertas altos e críticos e as respostas dos diretores.",
     volta: "Os mesmos limites da IA VEOS." },
@@ -81,7 +87,7 @@ export const JEITOS = [
     serve: "Achar qualquer função do VEOS pelo nome ou por palavras comuns, sem saber em que menu está.",
     como: "Aperte Ctrl K (ou “/”). Com a caixa vazia ela mostra exemplos; escreva o que quer fazer, certo ou errado: “preciso fazer orçamento”, “emial”, “cadastrar cliente”, “marcar reunião”. Ela entende erro de digitação, plural, hífen e sinônimos, sugere a ação (“Fazer um orçamento”) antes da tela e também acha pedidos, orçamentos e itens da Biblioteca. Na IA VEOS, um desejo geral (“preciso fazer um orçamento”) abre a tela certa; pedido com dados (“Cadastre o cliente Carlos Lima…”) a IA executa.",
     frases: ["“preciso fazer orçamento”", "“emial”", "“código amazon”", "“aprovar orçamento”"],
-    sozinho: "Mostra só o que o seu perfil acessa.",
+    sozinho: "Mostra só o que o seu perfil acessa. O que não for uma tela, a última linha manda para a IA.",
     volta: "Nada: só abre a tela." },
   { id: "cadastro", nome: "Cadastro completo do cliente", onde: "ficha do cliente → Cadastro",
     serve: "Um checklist só, do primeiro contato à entrega: dados, obra, planta, projetos, orçamento de terceiros, contrato, casa e backup.",
@@ -103,7 +109,7 @@ export const JEITOS = [
     volta: "Aprovar política e decisão: só você." },
   { id: "painel", nome: "Painel do dono", onde: "Empresa → Painel do dono",
     serve: "Quanto vender por mês para fechar as contas, como estão vendas e funil, e o que falta preencher.",
-    como: "Abra e siga os botões “Preencher” e “Perguntar ao CFO/CSO”. As metas só valem depois que você as salva no Formulário do CFO.",
+    como: "Abra e siga os botões “Preencher” e as perguntas prontas. As metas só valem depois que você as salva no Formulário do CFO.",
     frases: [],
     sozinho: "Calcula ponto de equilíbrio, funil necessário e o que falta, com a fonte de cada número.",
     volta: "Metas, alíquotas, custo-hora e demais valores do Formulário do CFO." },

@@ -33,7 +33,6 @@
 
 /* ---------------- Topo e abas da area */
 .topbar { height: var(--topbar-h); padding: 0 var(--s5); background: rgba(12, 13, 16, 0.92); }
-.topbar-title strong { font-size: 1.08rem; }
 .subnav { position: sticky; top: var(--topbar-h); z-index: 29; display: flex; gap: 2px; height: var(--subnav-h); align-items: stretch; padding: 0 var(--s5); overflow-x: auto; scrollbar-width: none; background: rgba(12, 13, 16, 0.92); border-bottom: 1px solid var(--line); backdrop-filter: blur(8px); }
 .subnav::-webkit-scrollbar { display: none; }
 .subnav[hidden] { display: none; }
@@ -105,17 +104,10 @@
 .op-texto small { color: var(--text-2); }
 
 /* ---------------- Celular: barra inferior */
-.barra-celular { display: none; }
 @media (max-width: 960px) {
-  .barra-celular { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: rgba(12, 13, 16, 0.96); border-top: 1px solid var(--line); backdrop-filter: blur(10px); }
-  .bc-item { display: grid; justify-items: center; gap: 2px; padding: 4px 0; background: none; border: none; color: var(--text-2); font: inherit; font-size: 0.7rem; text-decoration: none; cursor: pointer; }
-  .bc-item .ico { width: 22px; height: 22px; }
-  .bc-item[aria-current="page"] { color: var(--gold); }
-  .bc-novo .ico { width: 40px; height: 40px; padding: 9px; margin-top: -14px; border-radius: 14px; background: var(--gold); color: var(--gold-ink); box-shadow: 0 6px 18px rgba(242, 197, 61, 0.35); }
   .content { padding-bottom: 96px; }
   .subnav { padding: 0 var(--s3); top: var(--topbar-h); }
   .topbar { padding: 0 var(--s3); }
-  .topbar-title span { display: none; }
   .hj-atalhos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hj-grade { grid-template-columns: minmax(0, 1fr); }
   .novo-menu { right: 0; }
@@ -151,23 +143,13 @@
 .orc-dir .stat-figure { font-size: 1.15rem; }
 
 /* aviso de carregamento das telas */
-.carregando-tela { display: flex; align-items: center; gap: var(--s3); padding: var(--s5) 0; color: var(--text-2); }
-.carregando-ponto { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--gold-line); border-top-color: var(--gold); animation: girar 0.9s linear infinite; }
 @keyframes girar { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .carregando-ponto { animation: none; } }
 
 /* Hoje: Orbita e IA VEOS lado a lado (empilhadas em tela menor) */
 .hj-centro { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); gap: var(--s4); align-items: start; }
 .hj-orbita .orbita { grid-template-columns: minmax(0, 1fr) !important; }
-.hj-orbita .orbita-palco { height: clamp(380px, 58vh, 600px); }
-.hj-orbita .orbita-dica { font-size: var(--fs-xs); color: var(--text-2); margin: var(--s2) 0 0; }
 .hj-ia .ia { gap: var(--s4); }
-.hj-ia .ia-palco { height: clamp(160px, 22vh, 220px); }
-.hj-ia .ia-microfone { width: 72px; height: 72px; }
-.hj-ia .ia-ajuda { padding-top: var(--s3); }
 @media (max-width: 1280px) { .hj-centro { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 560px) { .hj-orbita .orbita-palco { height: 420px; } }
-@media (max-width: 560px) { .hj-orbita .orbita-no-nome { display: none; } }
 
 /* ---------------- Conversa com os diretores (chat) */
 .cv { display: grid; grid-template-columns: 300px minmax(0, 1fr); height: calc(100vh - var(--topbar-h) - var(--subnav-h) - 56px); min-height: 480px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--bg-2); }
@@ -256,7 +238,6 @@
 .as-avatar-aviso { background: rgba(224, 132, 118, 0.15); border-color: rgba(224, 132, 118, 0.5); color: var(--risk); font-size: 0.85rem; }
 .as-corpo { flex: 1; min-width: 0; display: grid; gap: 4px; overflow-wrap: anywhere; }
 .as-corpo p { margin: 0; }
-.as-autor { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .as-texto { display: grid; gap: 5px; line-height: 1.6; }
 .as-texto h4 { margin: 8px 0 0; font-size: 0.76rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); }
 .as-texto h4:first-child { margin-top: 0; }
@@ -305,12 +286,7 @@
 
 /* ---------------- Tela IA VEOS (estilo app de conversa com IA) */
 .ia2 { display: flex; flex-direction: column; min-height: calc(100vh - var(--topbar-h) - 64px); }
-.ia2-topo { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .ia2-orbe { position: relative; width: 52px; height: 52px; flex: none; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 50%, rgba(242, 197, 61, 0.18), #050608 70%); border: 1px solid var(--gold-line); }
-.ia2-onda { position: absolute; inset: 0; width: 100%; height: 100%; }
-.ia2-topo-texto { display: grid; flex: 1; }
-.ia2-topo-texto small { color: var(--text-2); font-size: var(--fs-xs); }
-.ia2-topo-acoes { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
 .ia2-voz { max-width: 220px; padding: 6px 8px; font-size: 0.85rem; }
 .ia2-opcao { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 0.85rem; }
 .ia2-coluna { flex: 1; display: flex; flex-direction: column; width: 100%; max-width: 780px; margin: 0 auto; min-height: 0; }
@@ -318,35 +294,12 @@
 .ia2-coluna:not(.ia2-com-conversa) .ia2-lista { justify-content: center; }
 .ia2-vazio { display: grid; gap: 18px; padding: 6vh 0 4vh; }
 .ia2-saudacao { margin: 0; text-align: center; font-family: var(--font-display); font-weight: 400; font-size: clamp(1.7rem, 1.2rem + 1.6vw, 2.5rem); letter-spacing: -0.01em; color: var(--text-0); }
-.ia2-estrela { color: var(--gold); }
-.ia2-sugestoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.ia2-sugestao { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg-2); color: var(--text-0); text-align: left; cursor: pointer; font: inherit; font-size: 0.92rem; }
-.ia2-sugestao:hover { border-color: var(--gold-line); background: var(--bg-3); }
-.ia2-sugestao small { color: var(--text-2); font-size: var(--fs-xs); }
 .ia2-nota { text-align: center; color: var(--text-2); font-size: var(--fs-xs); margin: 0; }
 .ia2-rodape { position: sticky; bottom: 0; padding: 10px 0 14px; background: linear-gradient(180deg, transparent, var(--bg-0) 30%); }
 .as-entrada-g { padding: 10px 10px 10px 18px; border-radius: 22px; background: var(--bg-2); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35); }
 .as-campo-g { font-size: 1rem; min-height: 48px; }
 .ia2-lista .as-eu .as-balao { max-width: 75%; }
 .ia2-lista .as-avatar { width: 30px; height: 30px; }
-.ia2-privacidade { max-width: 780px; margin: 0 auto; color: var(--text-2); font-size: 0.72rem; text-align: center; }
-.ia2-embutida { min-height: 0; }
-.ia2-embutida .ia2-topo { display: none; }
-.ia2-embutida .ia2-vazio { padding: 8px 0; gap: 12px; }
-.ia2-embutida .ia2-saudacao { font-size: 1.35rem; }
-.ia2-embutida .ia2-sugestoes { grid-template-columns: minmax(0, 1fr); }
-.ia2-embutida .ia2-lista { max-height: 460px; overflow-y: auto; padding: 10px 2px; }
-.ia2-embutida .ia2-privacidade { display: none; }
-.ia2-embutida .ia2-rodape { position: static; background: none; }
-@media (max-width: 640px) {
-  .ia2-sugestoes { grid-template-columns: minmax(0, 1fr); }
-  .ia2-topo-acoes .ia2-voz { max-width: 150px; }
-}
-.ia2-dica-voz { max-width: 780px; margin: 0 auto 6px; }
-.ia2-avisos { display: grid; gap: 6px; }
-.ia2-avisos > small { color: var(--text-2); font-size: var(--fs-xs); letter-spacing: 0.08em; text-transform: uppercase; }
-.ia2-aviso { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px; color: var(--text-0); text-decoration: none; font-size: 0.9rem; }
-.ia2-aviso:hover { border-color: rgba(224, 132, 118, 0.5); background: var(--bg-2); }
 
 /* ---- IA que executa: e-mails preparados no chat (cartoes com "Enviar") e "O que posso pedir" (10/11/2026) */
 .as-msg-acoes .as-avatar { font-size: 0.8rem; }

@@ -1,0 +1,73 @@
+# Desenho do VEOS
+
+Como o painel é desenhado e onde mexer. Leia antes de criar ou mudar uma tela. Vigente desde 25/12/2026 (pedido do Fernando:
+redesenho com liberdade total, com as animações de que ele gosta).
+
+## O que o Fernando quer
+
+- Futurista, luxuoso e orbital, sempre em fundo preto. **Nunca tema claro.**
+- Ele comanda por áudio e quase não clica. A tela inicial é só a presença do VEOS e a conversa; não entram blocos novos ali.
+- Pouca coisa à vista. O resto fica a um toque, nunca some.
+- Nome primeiro, código pequeno (`CLI-`, `ORC-`, `DEM-`). Resposta curta, sem dizer quem respondeu.
+
+## As regras
+
+1. **A cor diz quem age.** Ouro = o que VOCÊ faz (o botão principal, o que espera por você). Ciano = o que o VEOS está fazendo
+   (ouvindo, pensando) ou o que está em ordem. O que está selecionado fica branco/cinza (`--marca`). Vermelho só para o que é grave.
+2. **Um botão de ouro por tela.** Os outros são cinza.
+3. **O topo da página diz o nome do que abriu** ("Casa Itacorubi"), com os botões da ficha ao lado, e não o tipo ("Cliente").
+4. **Só o primeiro painel nasce aberto.** Explicação fica no "?".
+5. **Sem faixa colorida na lateral e sem moldura à toa.** O estado é uma bolinha ou um selo; a separação é uma linha fina.
+6. **Texto como se fala.** Nada de `casa_alto_padrao` nem sigla de setor na tela: passe por `legivel()`. Dinheiro dentro de um aviso
+   passa por `reais()`: "-R$ 7.962,90", nunca "-7962.90". As duas ficam em `domain/texto.js`.
+7. **Movimento curto e com motivo.** Mostra de onde veio e para onde foi. Tudo para com "movimento reduzido" ligado no aparelho.
+8. **Celular é o mesmo VEOS.** Conferir sempre em 390 px e **como aparelho de toque** (sem mouse aparecem controles que no computador
+   ficam escondidos): sem rolagem para o lado, alvo de toque com pelo menos 40 px, campo com letra de 16 px
+   (menor que isso o iPhone aproxima a tela sozinho), nenhuma palavra partida em botão. O teste de telas
+   já abre assim. Palavra comprida (e-mail, endereço de site) quebra a linha sozinha; não precisa de regra por tela.
+
+## As peças
+
+| Peça | Arquivo (`apps/web/js/ui/`) | O que faz |
+|---|---|---|
+| Núcleo | `nucleo.js` | A esfera viva. É uma só: vai da tela inicial para a barra de baixo, o modo voz e o centro da Órbita. |
+| Modo voz | `modo_voz.js`, `microfone.js` | Tela cheia ao falar (tocar no núcleo ou Ctrl + Espaço). Mostra o que entendeu e o que está fazendo. |
+| Barra de baixo ("doca") e conversa | `assistente.js` | Início, Hoje, falar, Conversa e Menu, em todas as telas. Encolhe ao rolar. |
+| Pedidos prontos da tela | `data/sugestoes.js` | Três exemplos que mudam com a tela aberta, no modo voz e na conversa; numa ficha, o primeiro é "Tudo sobre <nome>". Tocar pede na hora: ali só entram perguntas e "abrir tela" (um teste confere). |
+| Menu e abas | `moldura.js` | O menu mostra as áreas e as telas de cada uma. As abas do topo são as telas da área atual. |
+| Troca de tela | `movimento.js` | `transicao()`; também a contagem de números e o aviso de negócio ganho. |
+| Título da ficha | `titulo.js` | `painelFicha()` e `noTopo()` levam o nome e os botões para o topo. |
+| Painéis recolhidos | `calma.js` + `domain/calma.js` | A regra 4, para todas as telas. |
+| Linha que abre | `linhas.js` | Tocar em qualquer parte da linha abre a ficha. |
+| Teclado do celular | `teclado.js` | Mede a parte da tela que sobra com o teclado aberto; a conversa e a busca cabem nela (classe `teclado`). |
+| Voltar do Android | `voltar.js` | O que abre por cima da tela (menu, conversa, ficha ao lado) fecha com o botão voltar, sem trocar de tela. |
+| Espera | `esqueleto.js` | O desenho da tela enquanto os dados chegam. |
+| Texto legível | `domain/texto.js` | `legivel("casa_alto_padrao")` → "Casa de alto padrão". |
+
+Documentos que vão para o cliente (proposta, contrato, termo de aceite): bloco "documentos" do `orbital.css`, com folha branca e o logotipo
+oficial (`email/voice-cabecalho.png`). Ao mexer ali, gere o PDF e olhe: na impressão, o que é do app some por `@media print`.
+
+Estilo: `css/orbital.css` é o último da fila e vence os outros; `css/orbita.css` é só da tela Órbita; `css/abertura.css` é a
+abertura, antes de tudo. As medidas e cores comuns estão no começo do `orbital.css`.
+
+## Para criar uma tela nova
+
+1. A tela é uma função em `ui/views/<arquivo>.js`. No `main.js` ela entra com `de("arquivo", (m, root) => m.telaX(root))`, e só é
+   baixada quando alguém abre (o teste `telas_sob_demanda` confere o nome).
+2. Entre no menu por `data/navegacao.js`: no máximo 9 áreas.
+3. Use `panel`, `table`, `stat`, `stamp` e `painelFicha`; não escreva estilo no JavaScript. A segurança do site bloqueia o
+   atributo `style`; o `h()` já trata `style:`, mas prefira uma classe.
+4. Crie a página de teste em `tests/telas/` com dados TESTE.
+
+## De onde vieram as ideias
+
+Estudados: Magic UI, 21st.dev, ElevenLabs UI e Paper Shaders (licenças MIT e Apache-2.0), e os produtos Josh.ai, Control4 e
+Linear. Nenhum código foi copiado: o site não aceita React nem arquivo de fora, então as técnicas foram refeitas em
+JavaScript e CSS puros. O React Bits ficou de fora porque a licença não é clara.
+
+## Desempenho
+
+Medido em 1920 × 879 na placa de vídeo do computador dele (Intel HD 630): Órbita a 60 quadros por segundo, sem engasgo.
+O núcleo desenha a 30 quadros em repouso e para quando sai da tela. Em aparelho lento ele se vigia: desenha menor e,
+se nem assim resolver, fica parado; sem placa de vídeo, entra o desenho em CSS. Na montagem do site, os arquivos da primeira tela são pedidos
+todos de uma vez (`scripts/lib/pre-carga.mjs`): cerca de meio segundo a menos na abertura com internet simulada de 120 ms.

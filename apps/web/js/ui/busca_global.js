@@ -1,12 +1,16 @@
-// Busca global (Ctrl+K ou "/"): telas do menu e, pelo NOME, clientes, parceiros, fornecedores, instalacoes, demandas, pedidos,
-// Biblioteca e orcamentos do Zoho. O codigo (CLI-, DEM-, BIB-) tambem acha, mas aparece pequeno, depois do nome.
-// So mostra o que o perfil ja acessa (as listas vem da mesma API, com as mesmas permissoes).
+// BUSCA E COMANDOS (Ctrl+K ou "/"): um campo so para achar tela, cliente, obra ou documento pelo NOME, abrir uma acao
+// ("fazer um orcamento") ou entregar a frase ao VEOS (ultima linha da lista). O codigo (CLI-, DEM-, BIB-) tambem acha, mas
+// aparece pequeno, depois do nome. So mostra o que o perfil ja acessa (as listas vem da mesma API, com as mesmas permissoes).
 import { api } from "../data/api.js";
 import { buscarInteligente } from "../domain/busca.js";
-import { exemplosDeBusca, itensDeIntencao } from "../domain/intencoes.js";
-import { clear, h } from "./dom.js";
+import { itensDeIntencao } from "../domain/intencoes.js";
+import { h } from "./dom.js";
+import { icone } from "./icones.js";
 import { nomeCodigo } from "./nome.js";
 
+// tipo do resultado -> [nome do grupo, icone]
+const TIPOS = { Recente: ["Abertas por último", "relogio"], Fazer: ["Fazer", "raio"], Tela: ["Telas", "tela"], Criar: ["Criar", "mais"], Setor: ["Setores", "orbita"], Cliente: ["Clientes", "pessoa"], Parceiro: ["Parceiros", "empresa"],
+  Fornecedor: ["Fornecedores", "operacao"], "Instalação": ["Instalações", "inicio"], Demanda: ["Demandas", "hoje"], Pedido: ["Pedidos", "operacao"], "Orçamento": ["Orçamentos", "vender"], Biblioteca: ["Biblioteca", "biblioteca"], Pedir: ["Pedir ao VEOS", "ia"] };
 let dialogo = null;
 
 function itensDoMenu(nav) {
@@ -32,57 +36,96 @@ async function itensRemotos(q, fontes, permitido) {
   return res.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
 }
 
-export function abrirBusca(nav) {
-  if (dialogo?.open) return;
-  const entrada = h("input", { class: "input", type: "search", placeholder: "Buscar pelo nome ou pela função: cliente, escritório, e-mail…", "aria-label": "Buscar no VEOS", autocomplete: "off" });
-  const lista = h("ul", { class: "list-plain busca-lista", role: "listbox", "aria-label": "Resultados" });
-  const dica = h("p", { class: "field-hint" }, "Aceita erro de escrita (“emial”, “orcameto”) · ↑ ↓ escolhe · Enter abre · Esc fecha");
-  dialogo = h("dialog", { class: "busca-dialogo", "aria-label": "Busca global" }, entrada, lista, dica);
+/**
+ * nav: elemento do menu ou funcao que devolve as telas; recentes: [{ rotulo, href, icone }]; pedir(texto): entrega ao VEOS.
+ * Chamar de novo com a busca aberta fecha.
+ */
+export function abrirBusca(nav, { recentes = [], pedir = null } = {}) {
+  if (dialogo?.open) return dialogo.close();
+  const entrada = h("input", { class: "input", type: "search", placeholder: pedir ? "Busque pelo nome ou diga o que quer fazer" : "Busque pelo nome ou pela função", "aria-label": "Buscar no VEOS", autocomplete: "off", role: "combobox", "aria-expanded": "true", "aria-controls": "busca-lista" });
+  const lista = h("ul", { class: "list-plain busca-lista", id: "busca-lista", role: "listbox", "aria-label": "Resultados" });
+  dialogo = h("dialog", { class: "busca-dialogo", "aria-label": "Busca global" }, h("div", { class: "busca-campo" }, icone("buscar"), entrada,
+    h("button", { class: "busca-fechar", type: "button", "aria-label": "Fechar a busca", title: "Fechar (Esc)" }, h("kbd", null, "Esc"), icone("fechar"))), lista);
   document.body.append(dialogo);
   const telas = typeof nav === "function" ? nav() : itensDoMenu(nav);
   // so sugere o que a pessoa acessa: a intencao vale se a tela de destino esta no menu do perfil
   const permitido = (href) => { const base = href.split("?")[0]; return telas.some((m) => { const mb = String(m.href).split("?")[0]; return base === mb || base.startsWith(`${mb}/`); }); };
-  const menu = [...itensDeIntencao(permitido), ...telas];
-  const fontes = {};
-  let atuais = [], sel = 0, versao = 0, t;
-  const ir = (i) => { if (!i) return; dialogo.close(); location.hash = i.href; };
-  const pintar = () => {
-    clear(lista).append(...(atuais.length ? atuais.map((i, k) => {
-      const li = h("li", { role: "option", "aria-selected": String(k === sel), class: `busca-item${k === sel ? " is-sel" : ""}` }, h("span", { class: "busca-tipo" }, i.tipo), nomeCodigo(i.titulo, i.codigo));
+  const acoes = itensDeIntencao(permitido), menu = [...acoes, ...telas], fontes = {};
+  const inicio = [...recentes.filter((r) => r.href !== location.hash).map((r) => ({ titulo: r.rotulo, href: r.href, tipo: "Recente", icone: r.icone })), ...acoes.slice(0, 6)];
+  let atuais = [], linhas = [], sel = 0, versao = 0, t = 0, buscando = null, esperando = false;
+
+  const ir = (i) => { if (!i) return; dialogo.close(); if (i.pedir) pedir(i.pedir); else location.hash = i.href; };
+  const ehFrase = (q) => /\?$/.test(q) || q.split(/\s+/).length > 4; // pergunta ou frase comprida: provavelmente e um pedido, nao o nome de alguma coisa
+  const escolher = (k, rolar = true) => {
+    sel = Math.max(0, Math.min(k, linhas.length - 1));
+    linhas.forEach((li, n) => { li.classList.toggle("is-sel", n === sel); li.setAttribute("aria-selected", String(n === sel)); });
+    if (linhas[sel]) { entrada.setAttribute("aria-activedescendant", linhas[sel].id); if (rolar) linhas[sel].scrollIntoView({ block: "nearest" }); } else entrada.removeAttribute("aria-activedescendant");
+  };
+  /** Grupos na ordem do melhor resultado; a primeira linha e sempre o melhor de todos (Enter abre). */
+  const pintar = (itens) => {
+    const q = entrada.value.trim(), grupos = Map.groupBy ? Map.groupBy(itens, (i) => i.tipo) : itens.reduce((m, i) => m.set(i.tipo, [...(m.get(i.tipo) ?? []), i]), new Map());
+    const conversa = pedir && q ? [{ tipo: "Pedir", titulo: q, pedir: q }] : [];
+    const frase = ehFrase(q);
+    const ordem = [...(frase ? [["Pedir", conversa]] : []), ...grupos, ...(frase ? [] : [["Pedir", conversa]])].filter(([, l]) => l.length);
+    atuais = ordem.flatMap(([, l]) => l);
+    linhas = atuais.map((i, k) => {
+      const li = h("li", { role: "option", id: `busca-${k}`, class: `busca-item${i.pedir ? " busca-pedir" : ""}` }, icone(i.icone ?? TIPOS[i.tipo]?.[1] ?? "tela"), i.pedir ? h("span", null, "Pedir: ", h("strong", null, i.titulo)) : nomeCodigo(i.titulo, i.codigo), i.area && i.area !== i.titulo ? h("small", { class: "busca-tipo" }, i.area) : null);
       li.addEventListener("click", () => ir(i));
+      li.addEventListener("pointermove", () => { if (sel !== k) escolher(k, false); });
       return li;
-    }) : [h("li", { class: "field-hint" }, entrada.value.trim() ? "Nada encontrado. Tente com outras palavras, ex.: “fazer orçamento”, “e-mails”, “cadastrar cliente”." : "Escreva o que quer fazer, certo ou errado. Ex.:")]));
+    });
+    let k = 0;
+    lista.replaceChildren(...ordem.flatMap(([tipo, l]) => [h("li", { class: "busca-grupo", role: "presentation" }, TIPOS[tipo]?.[0] ?? tipo), ...l.map(() => linhas[k++])]));
+    if (!atuais.length) lista.append(h("li", { class: "busca-nada", role: "presentation" }, q ? "Nada encontrado. Tente com outras palavras." : "Escreva o nome ou o que quer fazer. Pode ter erro de escrita."));
+    escolher(0);
   };
   const atualizar = async () => {
     const q = entrada.value.trim(), v = ++versao;
-    atuais = q ? buscarInteligente(q, menu, 8) : exemplosDeBusca(permitido, 6);
-    sel = 0;
-    pintar();
+    dialogo?.classList.remove("procurando");
+    if (!q) return pintar(inicio);
+    pintar(buscarInteligente(q, menu, 8));
     if (q.length < 3) return;
+    dialogo.classList.add("procurando");
     const remotos = await itensRemotos(q, fontes, permitido);
-    if (v !== versao) return;
-    atuais = buscarInteligente(q, [...menu, ...remotos], 14);
-    pintar();
+    if (v !== versao || !dialogo) return;
+    dialogo.classList.remove("procurando");
+    const escolhido = atuais[sel]?.href;
+    pintar(buscarInteligente(q, [...menu, ...remotos], 14));
+    if (sel === 0 && escolhido) { const k = atuais.findIndex((i) => i.href === escolhido); if (mexeu && k > 0) escolher(k); }
   };
-  entrada.addEventListener("input", () => { clearTimeout(t); t = setTimeout(atualizar, 200); });
+  let mexeu = false; // ja andou com as setas: a chegada dos resultados nao muda a escolha
+  const buscarJa = () => { clearTimeout(t); t = 0; buscando = atualizar(); };
+  entrada.addEventListener("input", () => { clearTimeout(t); mexeu = false; t = setTimeout(buscarJa, 140); });
+  async function confirmar() {
+    if (esperando) return;
+    if (t) buscarJa(); // digitou (ou colou) e deu Enter na hora: vale o texto inteiro, nao o da ultima pausa
+    const v = versao, a = atuais[sel];
+    // um nome que ainda esta sendo procurado nao vira pedido antes de a resposta chegar
+    if (a?.pedir && !mexeu && !ehFrase(a.pedir) && dialogo?.classList.contains("procurando")) {
+      esperando = true;
+      await buscando;
+      esperando = false;
+      if (v !== versao || t || !dialogo) return;
+    }
+    ir(atuais[sel]);
+  }
   entrada.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowDown") { e.preventDefault(); sel = Math.min(sel + 1, atuais.length - 1); pintar(); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); sel = Math.max(sel - 1, 0); pintar(); }
-    else if (e.key === "Enter") { e.preventDefault(); ir(atuais[sel]); }
+    const passo = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (passo) { e.preventDefault(); mexeu = true; escolher((sel + passo + linhas.length) % Math.max(1, linhas.length)); }
+    else if (e.key === "Enter") { e.preventDefault(); confirmar(); }
   });
-  dialogo.addEventListener("close", () => { dialogo.remove(); dialogo = null; });
-  dialogo.addEventListener("click", (e) => { if (e.target === dialogo) dialogo.close(); });
+  dialogo.addEventListener("close", (e) => { clearTimeout(t); versao += 1; e.target.remove(); if (dialogo === e.target) dialogo = null; });
+  dialogo.addEventListener("click", (e) => { if (e.target === dialogo || e.target.closest(".busca-fechar")) dialogo.close(); });
   dialogo.showModal();
-  atuais = exemplosDeBusca(permitido, 6);
-  pintar();
+  pintar(inicio);
   entrada.focus();
   return dialogo;
 }
 
-export function ligarAtalhos(nav) {
-  window.addEventListener("keydown", (e) => {
+/** Ctrl+K em qualquer lugar; "/" quando a pessoa nao esta escrevendo. */
+export function ligarAtalhos(abrir) {
+  addEventListener("keydown", (e) => {
     const digitando = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? "") || document.activeElement?.isContentEditable;
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); abrirBusca(nav); }
-    else if (e.key === "/" && !digitando) { e.preventDefault(); abrirBusca(nav); }
+    if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") || (e.key === "/" && !digitando)) { e.preventDefault(); abrir(); }
   });
 }

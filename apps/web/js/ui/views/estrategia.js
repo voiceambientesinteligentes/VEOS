@@ -48,7 +48,7 @@ function cartaoItem(i, pode, recarregar) {
   if (["feito", "cancelado"].includes(i.estado) && pode.aprovar) botoes.push(acao("Reabrir", "aprovado"));
   const s = SETOR[i.area];
   return h("li", { class: `panel panel-tight stack-s plano-item plano-${i.estado}`, id: `item-${i.codigo}` },
-    h("div", { class: "row" }, stamp(TIPO[i.tipo] ?? i.tipo, i.tipo === "meta" ? "live" : "neutral"), stamp(s ? `${s.sigla} · ${s.diretor.nome}` : i.area, "neutral"), stamp(...ESTADO[i.estado])),
+    h("div", { class: "row" }, stamp(TIPO[i.tipo] ?? i.tipo, i.tipo === "meta" ? "live" : "neutral"), stamp(s?.nome ?? i.area, "neutral"), stamp(...ESTADO[i.estado])),
     h("strong", null, nomeCodigo(i.titulo, i.codigo)),
     h("div", { class: "zoho-texto" }, i.descricao),
     h("dl", { class: "plano-dados" },
@@ -64,7 +64,7 @@ function cartaoItem(i, pode, recarregar) {
 
 function formNovo(recarregar) {
   const sel = (id, opcoes) => h("select", { class: "select", id }, opcoes.map(([v, t]) => h("option", { value: v }, t)));
-  const area = sel("pn-area", CATALOGO.map((s) => [s.id, `${s.sigla} · ${s.nome}`]));
+  const area = sel("pn-area", CATALOGO.map((s) => [s.id, s.nome]));
   const fase = sel("pn-fase", FASES.map(([v, t]) => [v, t]));
   const tipo = sel("pn-tipo", Object.entries(TIPO));
   const titulo = h("input", { class: "input", id: "pn-titulo", autocomplete: "off" });
@@ -90,7 +90,7 @@ function formNovo(recarregar) {
 }
 
 export async function telaPlano(root) {
-  const filtroArea = h("select", { class: "select", id: "pl-area" }, h("option", { value: "" }, "Todas as áreas"), CATALOGO.map((s) => h("option", { value: s.id }, `${s.sigla} · ${s.nome}`)));
+  const filtroArea = h("select", { class: "select", id: "pl-area" }, h("option", { value: "" }, "Todas as áreas"), CATALOGO.map((s) => h("option", { value: s.id }, s.nome)));
   const filtroEstado = h("select", { class: "select", id: "pl-estado" }, h("option", { value: "" }, "Todos os estados"), Object.entries(ESTADO).map(([v, [t]]) => h("option", { value: v }, t)));
   const resumo = h("div", { class: "cfo-stats" });
   const corpo = h("div", { class: "stack" });

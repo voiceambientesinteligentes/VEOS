@@ -84,9 +84,9 @@ a.in-cartao[href]:hover, a.in-cartao[href]:focus-visible { border-color: var(--g
 .in-moldura { border-radius: 18px; overflow: hidden; }
 @media (max-width: 640px) {
   .in-topo-lado { width: 100%; }
-  .in-item { grid-template-columns: 12px minmax(0, 1fr); }
+  .in-item:not(.in-item-simples) { grid-template-columns: 12px minmax(0, 1fr); }
   .in-item-lado { grid-column: 2; }
-  .in-item-curto { grid-template-columns: 12px minmax(0, 1fr) auto; }
+  .in-item.in-item-curto { grid-template-columns: 12px minmax(0, 1fr) auto; }
   .in-item-curto .in-item-lado { grid-column: auto; }
   .in-moldura { margin: 0 calc(-1 * var(--s3)); border-radius: 0; }
 }

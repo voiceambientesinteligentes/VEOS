@@ -6,6 +6,8 @@ import { parseMoneyInput } from "../../domain/controls.js";
 import { formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
 import { dividirParcelas, numeroDigitado, totalCompra } from "../../domain/compras.js";
 import { clear, errorNotice, field, h, method, panel, stamp, stat, table } from "../dom.js";
+import { nomeCodigo } from "../nome.js";
+import { painelFicha } from "../titulo.js";
 import { perguntarBaixa, perguntarEstorno } from "../baixa.js";
 
 const ESTADOS = { aberta: ["Aberta", "live"], parcial: ["Recebida em parte", "warn"], recebida: ["Recebida", "ok"], cancelada: ["Cancelada", "risk"] };
@@ -33,15 +35,15 @@ export async function telaCompras(root) {
     panel({ title: "Faltas para comprar", subtitle: "Produtos de pedidos confirmados sem estoque reservado. Ao receber a compra, a reserva se completa sozinha.",
       actions: h("a", { class: "btn btn-primary", href: "#/compras/nova" }, "Nova compra") },
       faltas.length
-        ? table({ caption: "Faltas", head: ["Pedido", "Cliente", "Produto", "Falta", "Em compra", ""], align: ["", "", "", "r", "r", ""],
-          rows: faltas.map((f) => [h("a", { href: `#/pedidos/${f.pedido_id}` }, f.numero), f.cliente_nome, f.nome, qtd(f.falta),
-            Number(f.em_compra) ? `${qtd(f.em_compra)} (${f.compras})` : "—",
+        ? table({ caption: "Faltas", head: ["Produto", "Falta", "Em compra", "Para o pedido", ""], align: ["", "r", "r", "", ""],
+          rows: faltas.map((f) => [h("strong", null, f.nome), qtd(f.falta), Number(f.em_compra) ? `${qtd(f.em_compra)} (${f.compras})` : "—",
+            nomeCodigo(f.cliente_nome, f.numero, `#/pedidos/${f.pedido_id}`),
             Number(f.em_compra) >= Number(f.falta) ? stamp("Coberta", "ok") : h("a", { class: "btn btn-ghost", href: `#/compras/nova?pedido=${f.pedido_id}` }, "Comprar")]) })
         : h("p", { class: "notice notice-ok" }, "Nenhuma falta: todos os pedidos confirmados têm estoque reservado.")),
     panel({ title: "Compras", subtitle: "Registro do que a equipe comprou. O VEOS não envia pedido ao fornecedor." },
       compras.length
-        ? table({ caption: "Compras", head: ["Número", "Fornecedor", "Para o pedido", "Previsão", "Total", "Situação"], align: ["", "", "", "", "r", ""],
-          rows: compras.map((c) => [h("a", { href: `#/compras/${c.id}` }, c.numero), c.fornecedor_nome, c.pedido ? h("a", { href: `#/pedidos/${c.pedido.id}` }, c.pedido.numero) : "—",
+        ? table({ caption: "Compras", head: ["Fornecedor", "Para o pedido", "Previsão", "Total", "Situação"], align: ["", "", "", "r", ""],
+          rows: compras.map((c) => [nomeCodigo(c.fornecedor_nome, c.numero, `#/compras/${c.id}`), c.pedido ? nomeCodigo(c.pedido.cliente_nome, c.pedido.numero, `#/pedidos/${c.pedido.id}`) : "—",
             c.previsao_entrega ? h("span", null, formatDate(c.previsao_entrega), ["aberta", "parcial"].includes(c.estado) && c.previsao_entrega < hoje() ? h("span", null, " ", stamp("Atrasada", "risk")) : null) : "—",
             brl(c.valor_total), stamp(...(ESTADOS[c.estado] ?? [c.estado, "neutral"]))]) })
         : h("p", { class: "result-empty" }, "Nenhuma compra registrada.")),
@@ -209,9 +211,8 @@ export async function telaCompra(root, id) {
     const emAndamento = ["aberta", "parcial"].includes(c.estado);
     const algoRecebido = d.itens.some((i) => Number(i.recebido) > 0);
     clear(root).append(...[
-      h("p", null, h("a", { href: "#/compras" }, "‹ Compras")),
       msg ? h("p", { class: "notice notice-ok", role: "status" }, msg) : null,
-      panel({ title: `${c.numero} · ${c.fornecedor_nome}`, subtitle: `Registrada em ${formatDateTime(c.criado_em)}${c.pedido ? ` · para o pedido ${c.pedido.numero} (${c.pedido.cliente_nome})` : ""}`, actions: stamp(...(ESTADOS[c.estado] ?? [c.estado, "neutral"])) },
+      painelFicha(root, { title: c.fornecedor_nome || c.numero, subtitle: `${c.numero} · registrada em ${formatDateTime(c.criado_em)}${c.pedido ? ` · para o pedido ${c.pedido.numero} (${c.pedido.cliente_nome})` : ""}`, actions: stamp(...(ESTADOS[c.estado] ?? [c.estado, "neutral"])) },
         h("div", { class: "grid-4" }, stat("Total", brl(c.valor_total)), stat("Previsão de entrega", c.previsao_entrega ? formatDate(c.previsao_entrega) : "—"),
           stat("Itens", String(d.itens.length), `${pendentes.length} com recebimento pendente`), stat("A pagar em aberto", brl(d.contas.filter((k) => k.estado === "aberta").reduce((s, k) => s + Number(k.valor), 0)))),
         c.observacao ? h("p", null, c.observacao) : null,
@@ -242,7 +243,7 @@ export async function telaContasPagar(root) {
   const desenhar = async (msg) => {
     const { contas } = await api.contasPagar(estado);
     const saida = h("div", { role: "status" });
-    const abas = h("div", { class: "row" }, Object.entries({ aberta: "Em aberto", paga: "Pagas", cancelada: "Canceladas" }).map(([k, rot]) => {
+    const abas = h("div", { class: "segmented" }, Object.entries({ aberta: "Em aberto", paga: "Pagas", cancelada: "Canceladas" }).map(([k, rot]) => {
       const b = h("button", { class: "btn btn-ghost", type: "button", "aria-pressed": String(k === estado) }, rot);
       b.addEventListener("click", () => { estado = k; desenhar(); });
       return b;
