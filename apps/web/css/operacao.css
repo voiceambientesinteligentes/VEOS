@@ -17,9 +17,6 @@
 .select-mini { padding: 6px 8px; min-width: 110px; }
 .eo-ferramenta { font-size: var(--fs-xs, 0.8rem); white-space: nowrap; color: var(--gold, #c9a54a); text-decoration: none; }
 .eo-ferramenta:hover { text-decoration: underline; }
-.operar-lista { counter-reset: etapa; }
-.operar-item { display: grid; gap: 6px; }
-.operar-item .row { flex-wrap: wrap; gap: var(--s2); }
 .pp-links { flex-wrap: wrap; gap: 6px; }
 .form-cliente details summary { cursor: pointer; color: var(--text-1); }
 @media (max-width: 1100px) {

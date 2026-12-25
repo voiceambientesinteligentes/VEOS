@@ -34,6 +34,7 @@ export function montarMenu({ nav, rodape }, menu, eu, { buscar, aoSair }) {
     botao.addEventListener("click", (e) => {
       if (e.detail > 0 && !dedo()) { location.hash = s.itens[0].href; return; }
       abrir(ativa === s.id && dedo() ? null : s.id);
+      if (ativa && dedo()) mostrar(botao.parentElement, "smooth");
       if (!dedo()) telas.querySelector("a")?.focus(); // teclado: Enter entra na lista
     });
     return { id: s.id, el: h("div", { class: "nav-bloco" }, botao, telas), botao };
@@ -42,10 +43,16 @@ export function montarMenu({ nav, rodape }, menu, eu, { buscar, aoSair }) {
     ativa = id;
     for (const b of blocos) { b.el.classList.toggle("is-ativa", b.id === id); b.botao?.setAttribute("aria-expanded", String(b.id === id)); }
   }
+  const areas = h("div", { class: "nav-areas" }, blocos.map((b) => b.el));
+  /** Traz a area aberta para dentro da lista (no celular ela nasce abaixo da dobra). */
+  function mostrar(el, behavior = "auto") {
+    const a = areas.getBoundingClientRect(), r = el.getBoundingClientRect(), falta = r.bottom - (a.bottom - 26);
+    if (falta > 0 || r.top < a.top) areas.scrollBy({ top: falta > 0 ? Math.min(falta, r.top - a.top) : r.top - a.top, behavior });
+  }
   const campo = h("button", { class: "nav-busca", type: "button" }, icone("buscar"), h("span", null, "Buscar tela, cliente, orçamento…"), h("kbd", null, "Ctrl K"));
   campo.addEventListener("click", buscar);
   const ultimas = h("div", { class: "nav-recentes", role: "group", "aria-label": "Abertas por último" });
-  nav.replaceChildren(campo, ultimas, h("div", { class: "nav-areas" }, blocos.map((b) => b.el)));
+  nav.replaceChildren(campo, ultimas, areas);
 
   const nome = String(eu.nome ?? eu.email ?? "").trim(), iniciais = nome.split(/\s+/).filter((p) => /^\p{L}/u.test(p)).map((p) => p[0]).filter((_, i, l) => i === 0 || i === l.length - 1).join("").toUpperCase() || "V";
   const sair = h("button", { class: "as-botao", type: "button", "aria-label": "Sair do VEOS", title: "Sair do VEOS" }, icone("sair"));
@@ -60,8 +67,11 @@ export function montarMenu({ nav, rodape }, menu, eu, { buscar, aoSair }) {
     }
     const r = telasRecentes(menu, 5).filter((x) => x.href !== aba).slice(0, 4);
     ultimas.replaceChildren(...(r.length ? [h("small", null, "Abertas por último"), ...r.map((x) => h("a", { class: "nav-recente", href: x.href }, x.rotulo))] : []));
+    // no celular o menu nasce com todas as areas a vista (as telas da area atual ja sao as abas do topo)
     const varias = area && area.itens.length > 1;
-    abrir(varias ? area.id : dedo() ? null : menu.find((s) => s.itens.length > 1)?.id ?? null);
+    abrir(dedo() ? null : varias ? area.id : menu.find((s) => s.itens.length > 1)?.id ?? null);
+    const aqui = blocos.find((b) => b.id === area?.id);
+    if (aqui) mostrar(aqui.el);
   };
 }
 

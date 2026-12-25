@@ -87,7 +87,7 @@ export async function telaClientes(root) {
       clear(lista).append(clientes.length
         ? table({ caption: `${clientes.length} cliente(s)`, head: ["Cliente", "Cidade", "Contato", "Origem", "Cadastro"],
           rows: clientes.map((x) => [nomeCodigo(x.nome, x.codigo, `#/clientes/${x.id}`), [x.cidade, x.uf].filter(Boolean).join("/") || "—",
-            x.telefone ? formatarTelefone(x.telefone) : x.email ?? "—", rotulo(ORIGENS, x.origem), formatDate(x.criado_em)]) })
+            x.telefone ? formatarTelefone(x.telefone) : x.email ?? "—", legivel(rotulo(ORIGENS, x.origem)), formatDate(x.criado_em)]) })
         : h("div", { class: "stack-s" }, h("p", { class: "result-empty" }, busca.value.trim() ? "Nenhum cliente encontrado." : "Nenhum cliente cadastrado ainda. Comece pelo primeiro:"),
           h("p", { class: "field-hint" }, "Todo contato que virar conversa de projeto vira cliente aqui. Orçamentos antigos do Zoho podem ser retomados em Orçamentos → Retomar do Zoho (o cliente é criado junto).")));
     } catch (e) { clear(lista).append(errorNotice(e.message)); }
@@ -139,7 +139,7 @@ export async function telaCliente(root, id) {
         // so o que existe: o que falta esta no Cadastro, logo abaixo, com a pergunta pronta
         ...[["Telefone", c.telefone && formatarTelefone(c.telefone)], ["E-mail", c.email], ["CPF/CNPJ", c.documento && formatarDocumento(c.documento)],
           ["Contato", c.contato_nome], ["Cidade", [c.cidade, c.uf].filter(Boolean).join("/")], ["Obra", c.endereco_obra], ["Imóvel", c.tipo_imovel && rotulo(TIPOS_IMOVEL, c.tipo_imovel)],
-          ["Fase da obra", c.fase_obra && rotulo(FASES_OBRA, c.fase_obra)], ["Origem", c.origem && rotulo(ORIGENS, c.origem)], ["Parceiro", c.parceiro], ["Mensagens", c.aceita_contato ? null : "Não aceita (LGPD)"]]
+          ["Fase da obra", c.fase_obra && legivel(rotulo(FASES_OBRA, c.fase_obra))], ["Origem", c.origem && legivel(rotulo(ORIGENS, c.origem))], ["Parceiro", c.parceiro], ["Mensagens", c.aceita_contato ? null : "Não aceita (LGPD)"]]
           .filter(([, v]) => v).map(([k, v]) => h("div", { class: "zoho-campo" }, h("dt", null, k), h("dd", null, v)))),
       c.observacao ? h("p", { class: "zoho-texto" }, c.observacao) : null,
       h("div", { class: "row" },

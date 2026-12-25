@@ -73,6 +73,7 @@ body[data-rota="orbita"] .doca-nucleo, .voz-aberta .orb-nucleo { view-transition
   .orb-cartao { left: 8px; right: 8px; top: auto; bottom: calc(var(--doca-h) - 2px); width: auto; max-height: 56%; padding: 16px; gap: 12px; }
   .orb-cartao li small, .orb-liga { display: none; } /* no celular, so o essencial: os detalhes estao na tela do setor */
   .orb-cartao[hidden] { translate: 0 30px; }
+  .is-apagado .orb-nome { opacity: 0; } /* com um setor aberto, so o nome dele e dos que se ligam a ele */
   @starting-style { .orb-cartao:not([hidden]) { opacity: 0; translate: 0 30px; } }
 }
 @media (prefers-reduced-motion: reduce) { .tem-aviso:not(.is-ativo) .orb-ico::after { animation: none; opacity: 0.35; transform: scale(1.18); } }
