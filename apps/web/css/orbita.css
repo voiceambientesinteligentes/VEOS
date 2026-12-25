@@ -1,208 +1,78 @@
-/* Orbita - VEOS no centro, setores em orbita. Luxo orbital: obsidiana, ouro e ciano,
-   vidro fosco, filetes finos. Usa somente os tokens do portal. */
-@layer views {
-  .orbita {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--s4);
-  }
-  @media (min-width: 1180px) {
-    .orbita { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
-    .orbita:has(> .orbita-cartao[hidden]) { grid-template-columns: minmax(0, 1fr); }
-  }
+/* ORBITA (refeita em 25/12/2026): o nucleo no centro e os setores em volta, na tela inteira. O desenho da luz e no canvas
+   (js/ui/views/orbita.js); aqui ficam os setores, o cartao e o titulo. Ouro = tem algo esperando por voce; ciano = em dia. */
+body[data-rota="orbita"] .topbar { background: none; border-color: transparent; }
+body[data-rota="orbita"] .topbar-onde { visibility: hidden; } /* o titulo esta no palco */
+body[data-rota="orbita"] .content { max-width: none; padding: 0; }
+.orb { position: relative; height: calc(100dvh - var(--topbar-h)); min-height: 520px; overflow: hidden; background: radial-gradient(48% 56% at 50% 44%, rgba(242, 197, 61, 0.05), transparent 72%); touch-action: pan-y; user-select: none; cursor: grab; }
+.orb.girando, .orb.girando * { cursor: grabbing; }
+.orb-luz { position: absolute; inset: 0; width: 100%; height: 100%; }
+.orb-titulo { position: absolute; left: 32px; top: 20px; z-index: 32; pointer-events: none; }
+.orb-titulo h1 { margin: 0; font: 600 clamp(1.7rem, 1.35rem + 1.1vw, 2.25rem)/1.15 var(--font-display); letter-spacing: -0.035em; }
+.orb-titulo p { margin: 4px 0 0; min-height: 1.5em; color: var(--text-2); }
 
-  .orbita-palco {
-    position: relative;
-    height: clamp(440px, 70vh, 760px);
-    border-radius: var(--radius-l);
-    overflow: hidden;
-    border: 1px solid var(--line);
-    background:
-      radial-gradient(ellipse 60% 55% at 50% 50%, rgba(242, 197, 61, 0.07), transparent 70%),
-      radial-gradient(ellipse 90% 80% at 50% 120%, rgba(110, 200, 212, 0.06), transparent 60%),
-      linear-gradient(180deg, #07080a, var(--bg-0) 60%, #06070a);
-    box-shadow: 0 0 0 1px rgba(242, 197, 61, 0.06) inset, 0 40px 80px -40px rgba(0, 0, 0, 0.9);
-    cursor: default;
-    isolation: isolate;
-  }
-  .orbita-palco::after { /* filete dourado no topo, assinatura luxury */
-    content: "";
-    position: absolute;
-    inset: 0 18% auto;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, var(--gold-line), transparent);
-  }
-  .orbita-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.orb-nucleo { position: absolute; left: 0; top: 0; z-index: 12; width: clamp(170px, 34vh, 320px); aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; view-transition-name: nucleo; }
+.orb-nucleo:focus-visible { box-shadow: none; outline: 1px solid var(--line-2); outline-offset: -14px; }
+body[data-rota="orbita"] .doca-nucleo, .voz-aberta .orb-nucleo { view-transition-name: none; }
 
-  /* Nucleo VEOS */
-  .orbita-nucleo {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 96px;
-    height: 96px;
-    translate: -50% -50%;
-    border-radius: 50%;
-    display: grid;
-    place-content: center;
-    text-align: center;
-    z-index: 25;
-    background: radial-gradient(circle at 35% 30%, rgba(255, 216, 94, 0.22), rgba(10, 11, 13, 0.92) 62%);
-    box-shadow: 0 0 40px -6px rgba(242, 197, 61, 0.55), 0 0 0 1px rgba(255, 216, 94, 0.35) inset;
-    pointer-events: none;
-  }
-  .orbita-nucleo::before { /* anel conico girando */
-    content: "";
-    position: absolute;
-    inset: -7px;
-    border-radius: 50%;
-    background: conic-gradient(from 0deg, transparent 0 55%, var(--gold) 70%, var(--cyan) 82%, transparent 92%);
-    mask: radial-gradient(circle, transparent 60%, #000 61%, #000 64%, transparent 65%);
-    animation: orbita-giro 9s linear infinite;
-  }
-  .orbita-nucleo-nome {
-    font-family: var(--font-display);
-    font-size: 1.15rem;
-    font-weight: 600;
-    letter-spacing: 0.34em;
-    padding-left: 0.34em;
-    color: var(--gold-2);
-  }
-  .orbita-nucleo-sub {
-    font-family: var(--mono);
-    font-size: 0.6rem;
-    letter-spacing: 0.24em;
-    color: var(--cyan);
-    opacity: 0.8;
-  }
+/* setores */
+.orb-no { position: absolute; left: 0; top: 0; display: grid; justify-items: center; gap: 9px; padding: 0; border: 0; background: none; color: var(--text-1); font: 550 0.95rem var(--font); cursor: pointer; transform-origin: 50% 32px; opacity: 0; will-change: transform; }
+.orb-ico { position: relative; display: grid; place-items: center; width: 64px; height: 64px; border: 1px solid rgba(110, 200, 212, 0.3); border-radius: 50%; background: radial-gradient(circle at 32% 26%, #24272c, #101215 68%); color: var(--text-1); transition: border-color var(--dur-2), color var(--dur-2), box-shadow var(--dur-2), background var(--dur-2); }
+.orb-ico .ico { width: 25px; height: 25px; }
+.orb-ico b { position: absolute; top: -3px; right: -3px; min-width: 22px; padding: 0 6px; border: 2px solid var(--bg-0); border-radius: 999px; background: var(--gold); color: var(--gold-ink); font: 700 0.75rem/1.45 var(--font-display); text-align: center; }
+.orb-ico b.is-grave { background: var(--risk); color: #fff; }
+.orb-nome { white-space: nowrap; text-shadow: 0 0 10px var(--bg-0), 0 0 4px var(--bg-0), 0 1px 2px var(--bg-0); }
+.tem-aviso .orb-ico { border-color: rgba(242, 197, 61, 0.55); color: var(--gold-2); }
+/* setor com algo esperando chama com um anel que se abre devagar, ate a pessoa tocar */
+.tem-aviso:not(.is-ativo) .orb-ico::after { content: ""; position: absolute; inset: -1px; border: 1px solid var(--gold); border-radius: 50%; animation: orb-chama 2.8s var(--ease) infinite; }
+.orb-no:nth-child(even) .orb-ico::after { animation-delay: 1.1s; }
+@keyframes orb-chama { 0% { opacity: 0.7; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(1.65); } }
+.orb-no:hover .orb-ico, .orb-no:focus-visible .orb-ico { border-color: var(--text-1); color: var(--text-0); }
+.orb-no:hover .orb-nome { color: var(--text-0); }
+.orb-no:focus-visible { outline: none; }
+.orb-no:focus-visible .orb-ico { box-shadow: var(--focus-ring); }
+.is-ativo .orb-ico { border-color: var(--text-0); background: var(--text-0); color: var(--bg-0); }
+.orb-no.is-ativo:hover .orb-ico { color: var(--bg-0); }
+.is-ativo .orb-nome { color: var(--text-0); font-weight: 650; }
+.is-apagado .orb-ico, .is-apagado .orb-nome { opacity: 0.4; }
 
-  /* Setores */
-  .orbita-no {
-    position: absolute;
-    left: 0;
-    top: 0;
-    display: grid;
-    justify-items: center;
-    gap: 6px;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--text-1);
-    cursor: pointer;
-    transition: opacity var(--dur-2) var(--ease), filter var(--dur-2) var(--ease);
-    will-change: transform;
-  }
-  .orbita-no-ponto {
-    width: 56px;
-    height: 56px;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    font-family: var(--mono);
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    color: var(--gold-2);
-    background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.08), rgba(15, 17, 20, 0.78) 60%);
-    border: 1px solid var(--gold-line);
-    backdrop-filter: blur(6px);
-    box-shadow: 0 0 22px -8px rgba(242, 197, 61, 0.6);
-    transition: border-color var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease), color var(--dur-2) var(--ease);
-  }
-  .orbita-no-nome {
-    font-size: var(--fs-xs);
-    letter-spacing: 0.06em;
-    white-space: nowrap;
-    color: var(--text-1);
-    text-shadow: 0 1px 8px #000;
-  }
-  .orbita-no:hover .orbita-no-ponto,
-  .orbita-no:focus-visible .orbita-no-ponto {
-    border-color: var(--gold-2);
-    box-shadow: 0 0 30px -4px rgba(255, 216, 94, 0.75);
-  }
-  .orbita-no:focus-visible { outline: none; }
-  .orbita-no:focus-visible .orbita-no-ponto { box-shadow: var(--focus-ring), 0 0 30px -4px rgba(255, 216, 94, 0.75); }
-  .orbita-no.is-ativo .orbita-no-ponto {
-    color: var(--bg-0);
-    background: radial-gradient(circle at 30% 25%, #fff, var(--cyan) 70%);
-    border-color: var(--cyan);
-    box-shadow: 0 0 0 6px var(--cyan-dim), 0 0 44px -2px rgba(110, 200, 212, 0.9);
-  }
-  .orbita-no.is-ativo .orbita-no-nome { color: var(--text-0); font-weight: 600; }
-  .orbita-no.is-relacionado .orbita-no-ponto { border-color: var(--cyan-line); animation: orbita-pulso 1.6s var(--ease) infinite; }
-  .orbita-no.is-apagado { opacity: 0.32; filter: saturate(0.4); }
-  /* setor com aviso pendente: pisca em ambar ate alguem clicar para ver */
-  .orbita-no.tem-aviso:not(.is-ativo) .orbita-no-ponto { border-color: var(--gold-2); animation: orbita-aviso 1.1s ease-in-out infinite; }
-  .orbita-no.tem-aviso:not(.is-ativo) .orbita-no-nome { color: var(--gold-2); font-weight: 600; }
-  .orbita-avisos { display: grid; gap: var(--s2); }
-  .orbita-avisos-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
-  .orbita-aviso { display: grid; gap: 2px; padding: var(--s2) var(--s3); border-left: 2px solid var(--gold-line); background: rgba(242, 197, 61, 0.07); border-radius: 4px; }
-  .orbita-aviso.is-grave { border-left-color: #e0735f; background: rgba(224, 115, 95, 0.09); }
-  .orbita-aviso strong { font-size: var(--fs-sm); color: var(--text-0); font-weight: 600; }
-  .orbita-aviso small, .orbita-aviso-mais { color: var(--text-2, var(--text-1)); font-size: var(--fs-xs); }
+/* cartao do setor: entra pela direita, a orbita abre espaco */
+.orb-cartao { position: absolute; right: 24px; top: 20px; z-index: 34; display: grid; gap: 18px; width: min(390px, calc(100vw - 32px)); max-height: calc(100% - 40px); padding: 20px; overflow-y: auto; border: 1px solid var(--line-2); border-radius: 20px; background: #131417; box-shadow: var(--sombra); cursor: default; user-select: text; transition: opacity 260ms var(--ease), translate 320ms var(--ease), display 260ms allow-discrete; }
+.orb-cartao[hidden] { display: none; opacity: 0; translate: 30px 0; }
+@starting-style { .orb-cartao:not([hidden]) { opacity: 0; translate: 30px 0; } }
+.orb-cartao header { display: flex; align-items: center; gap: 14px; }
+.orb-cartao header > div { flex: 1; min-width: 0; }
+.orb-cartao .orb-ico { width: 48px; height: 48px; flex: none; border-color: var(--line-2); }
+.orb-cartao h2 { margin: 0; font: 600 1.3rem/1.2 var(--font-display); letter-spacing: -0.025em; }
+.orb-cartao header p { margin: 3px 0 0; color: var(--text-2); font-size: 0.9rem; }
+.orb-cartao ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.orb-cartao li { position: relative; display: grid; gap: 2px; padding: 10px 0 10px 20px; border-top: 1px solid var(--line); }
+.orb-cartao li:first-child { border-top: 0; padding-top: 0; }
+.orb-cartao li::before { content: ""; position: absolute; left: 2px; top: 1.15em; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); }
+.orb-cartao li:first-child::before { top: 0.52em; }
+.orb-cartao li.is-grave::before { background: var(--risk); }
+.orb-cartao li strong { font-weight: 550; line-height: 1.4; }
+.orb-cartao li small { color: var(--text-2); font-size: 0.87rem; line-height: 1.45; }
+.orb-cartao .orb-resto { color: var(--text-2); font-size: 0.9rem; }
+.orb-cartao .orb-resto::before { display: none; }
+.orb-emdia, .orb-nota { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--text-1); }
+.orb-emdia .ico { width: 20px; height: 20px; color: var(--ok); }
+.orb-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.orb-liga { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.orb-liga small { width: 100%; color: var(--text-2); font-size: 0.85rem; }
+.orb-liga button { padding: 5px 0; border: 0; background: none; color: var(--text-1); font: inherit; font-size: 0.92rem; text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 4px; }
+.orb-liga button:hover { color: var(--text-0); text-decoration-color: currentColor; }
 
-  /* Cartao do setor */
-  .orbita-cartao {
-    position: relative;
-    display: grid;
-    gap: var(--s3);
-    padding: var(--s5);
-    border-radius: var(--radius-l);
-    border: 1px solid var(--line-2);
-    background: linear-gradient(160deg, rgba(27, 31, 36, 0.92), rgba(12, 13, 16, 0.96));
-    box-shadow: var(--shadow-1), 0 0 0 1px rgba(110, 200, 212, 0.05) inset;
-    animation: orbita-entrada var(--dur-3) var(--ease);
-  }
-  .orbita-cartao[hidden] { display: none; }
-  .orbita-cartao::before {
-    content: "";
-    position: absolute;
-    inset: 0 12% auto;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, var(--cyan-line), transparent);
-  }
-  .orbita-cartao-topo { display: flex; justify-content: space-between; align-items: center; }
-  .orbita-cartao-sigla { margin: 0; font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: 0.3em; color: var(--cyan); }
-  .orbita-cartao-titulo { margin: 0; font-family: var(--font-display); font-size: var(--fs-xl); font-weight: 500; color: var(--text-0); }
-  .orbita-cartao-diretor { margin: 0; color: var(--gold-2); font-size: var(--fs-s); letter-spacing: 0.04em; }
-  .orbita-cartao-texto { margin: 0; color: var(--text-1); font-size: var(--fs-s); line-height: 1.55; }
-  .orbita-energia { display: grid; gap: 6px; padding-top: var(--s3); border-top: 1px solid var(--line); }
-  .orbita-energia-rotulo { display: flex; justify-content: space-between; font-size: var(--fs-xs); color: var(--text-2); letter-spacing: 0.06em; text-transform: uppercase; }
-  .orbita-energia-trilho { height: 3px; border-radius: 3px; background: var(--bg-4); overflow: hidden; }
-  .orbita-energia-barra { display: block; height: 100%; background: linear-gradient(90deg, var(--gold), var(--cyan)); box-shadow: 0 0 12px var(--cyan); }
-  .orbita-conexoes { display: grid; gap: var(--s2); padding-top: var(--s3); border-top: 1px solid var(--line); }
-  .orbita-conexoes-rotulo { font-size: var(--fs-xs); color: var(--text-2); letter-spacing: 0.06em; text-transform: uppercase; }
-  .orbita-conexoes-lista { display: flex; flex-wrap: wrap; gap: 6px; }
-  .orbita-chip {
-    padding: 4px 10px;
-    border-radius: 999px;
-    border: 1px solid var(--cyan-line);
-    background: var(--cyan-dim);
-    color: var(--text-0);
-    font-family: var(--mono);
-    font-size: var(--fs-xs);
-    cursor: pointer;
-  }
-  .orbita-chip:hover, .orbita-chip:focus-visible { border-color: var(--cyan); outline: none; box-shadow: 0 0 14px -4px var(--cyan); }
-  .orbita-acao { justify-self: start; }
-  .orbita-dica { margin: 0; color: var(--text-2); font-size: var(--fs-xs); letter-spacing: 0.03em; }
+/* sugestoes de pergunta (Perguntar aos diretores) */
+.orbita-chip { padding: 7px 14px; border: 1px solid var(--line-2); border-radius: 999px; background: none; color: var(--text-1); font: inherit; font-size: 0.88rem; cursor: pointer; transition: background var(--dur-1), color var(--dur-1); }
+.orbita-chip:hover { background: var(--marca); color: var(--text-0); }
 
-  @media (max-width: 640px) {
-    .orbita-palco { height: 440px; }
-    .orbita-no-ponto { width: 44px; height: 44px; font-size: 0.64rem; }
-    .orbita-no-nome { font-size: 0.66rem; }
-    .orbita-nucleo { width: 76px; height: 76px; }
-    .orbita-nucleo-nome { font-size: 0.95rem; }
-  }
-
-  @keyframes orbita-giro { to { rotate: 360deg; } }
-  @keyframes orbita-pulso { 50% { box-shadow: 0 0 0 5px var(--cyan-dim), 0 0 30px -4px rgba(110, 200, 212, 0.8); } }
-  @keyframes orbita-aviso { 50% { box-shadow: 0 0 0 7px rgba(255, 216, 94, 0.22), 0 0 36px -2px rgba(255, 216, 94, 0.95); background: radial-gradient(circle at 30% 25%, rgba(255, 216, 94, 0.45), rgba(15, 17, 20, 0.78) 65%); } }
-  @keyframes orbita-entrada { from { opacity: 0; translate: 0 8px; } }
-
-  @media (prefers-reduced-motion: reduce) {
-    .orbita-nucleo::before, .orbita-no.is-relacionado .orbita-no-ponto, .orbita-cartao { animation: none; }
-    .orbita-no.tem-aviso:not(.is-ativo) .orbita-no-ponto { animation: none; box-shadow: 0 0 0 5px rgba(255, 216, 94, 0.3), 0 0 30px -2px rgba(255, 216, 94, 0.9); }
-  }
+@media (max-width: 700px) {
+  .orb-titulo { left: 16px; top: 10px; }
+  .orb-no { gap: 6px; font-size: 0.82rem; transform-origin: 50% 27px; }
+  .orb-no .orb-ico { width: 54px; height: 54px; }
+  .orb-cartao { left: 8px; right: 8px; top: auto; bottom: calc(var(--doca-h) - 2px); width: auto; max-height: 56%; padding: 16px; gap: 12px; }
+  .orb-cartao li small, .orb-liga { display: none; } /* no celular, so o essencial: os detalhes estao na tela do setor */
+  .orb-cartao[hidden] { translate: 0 30px; }
+  @starting-style { .orb-cartao:not([hidden]) { opacity: 0; translate: 0 30px; } }
 }
+@media (prefers-reduced-motion: reduce) { .tem-aviso:not(.is-ativo) .orb-ico::after { animation: none; opacity: 0.35; transform: scale(1.18); } }

@@ -1,364 +1,244 @@
-// Tela Orbita: o VEOS no centro e cada setor em orbita. Um campo de "celulas"
-// (como o grafo do conhecimento) se agrupa em cada setor e acende quando ele e
-// ativado; conexoes mostram os fluxos reais entre setores.
-// Canvas para as celulas; botoes reais para os setores (teclado e leitor de tela).
-// Posicoes via CSSOM (el.style), compativel com a CSP sem estilo embutido.
-import { clear, h } from "../dom.js";
+// ORBITA: o VEOS no centro e os setores em volta (refeita em 25/12/2026). Cada setor leva um disco de celulas: douradas =
+// tem algo esperando por voce, cianas = em dia. De tempos em tempos uma luz sai de quem tem pendencia e chega ao nucleo.
+// Arrastar gira, passar por cima para, tocar abre o que precisa ser feito naquele setor.
+// Canvas para a luz; botoes de verdade para os setores (teclado e leitor de tela). Posicoes via el.style, por causa da CSP.
+import { api } from "../../data/api.js";
 import { atividadeDoRadar } from "../../domain/orbita_avisos.js";
+import { abrirVoz, assinar, escrever, estado, pedir } from "../assistente.js";
+import { h } from "../dom.js";
+import { icone } from "../icones.js";
+import { temVoz } from "../microfone.js";
+import { reduzido } from "../movimento.js";
+import { montarNucleo } from "../nucleo.js";
 
-export { atividadeDoRadar };
-
-// Fluxos entre setores (quem entrega trabalho a quem). Direcao e Secretaria
-// coordenam todos.
+// quem entrega trabalho a quem (acende ao tocar no setor); Direcao e Secretaria falam com todos
 const FLUXOS = {
-  financas: ["vendas", "operacoes", "direcao", "pessoas"],
-  vendas: ["financas", "marketing", "operacoes", "posvenda"],
-  marketing: ["vendas", "posvenda", "direcao"],
-  operacoes: ["vendas", "financas", "tecnologia", "posvenda"],
-  tecnologia: ["operacoes", "posvenda", "direcao"],
-  posvenda: ["operacoes", "tecnologia", "vendas", "marketing"],
-  pessoas: ["financas", "operacoes", "direcao"],
-  direcao: ["financas", "vendas", "marketing", "operacoes", "tecnologia", "posvenda", "pessoas", "secretaria"],
-  secretaria: ["direcao", "financas", "vendas", "marketing", "operacoes", "tecnologia", "posvenda", "pessoas"],
+  financas: ["vendas", "operacoes", "direcao", "pessoas"], vendas: ["financas", "marketing", "operacoes", "posvenda"], marketing: ["vendas", "posvenda", "direcao"],
+  operacoes: ["vendas", "financas", "tecnologia", "posvenda"], tecnologia: ["operacoes", "posvenda", "direcao"], posvenda: ["operacoes", "tecnologia", "vendas", "marketing"], pessoas: ["financas", "operacoes", "direcao"],
+  direcao: ["financas", "vendas", "marketing", "operacoes", "tecnologia", "posvenda", "pessoas", "secretaria"], secretaria: ["direcao", "financas", "vendas", "marketing", "operacoes", "tecnologia", "posvenda", "pessoas"],
 };
-const ORDEM = ["direcao", "financas", "vendas", "marketing", "operacoes", "tecnologia", "posvenda", "pessoas", "secretaria"];
-const CELULAS_POR_SETOR = 26;
-const CELULAS_NUCLEO = 60;
-const POEIRA = 120;
-const LIGACAO = 46;
-const TAU = Math.PI * 2;
+const ORDEM = Object.keys({ direcao: 1, ...FLUXOS });
+const ICONES = { financas: "financeiro", vendas: "vender", operacoes: "operacao" }; // os outros tem o icone com o proprio nome
+const TAU = Math.PI * 2, OURO = "242, 197, 61", CIANO = "110, 200, 212", GRAVES = ["CRITICO", "ALTO"];
+const suave = (x) => 1 - (1 - Math.max(0, Math.min(1, x))) ** 4;
 
-const reduzido = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-export function renderOrbita(root, { setores, diretores, atividade = {}, signal }) {
-  const porId = Object.fromEntries(setores.map((s) => [s.id, s]));
-  const diretorDe = Object.fromEntries(diretores.map((d) => [d.setor_id, d]));
-  const lista = ORDEM.filter((id) => porId[id]).concat(setores.map((s) => s.id).filter((id) => !ORDEM.includes(id)));
-  const status = (id) => {
-    const a = atividade[id];
-    if (!a || !a.acessivel) return { pendencias: [], rotulo: "Acesso restrito", tom: "neutral", energia: 4, texto: "Dados sensíveis do setor" };
-    const tom = a.alertas ? "warn" : "live";
-    return {
-      pendencias: a.pendencias ?? [], rotulo: a.alertas ? "Pede atenção" : "Vigiando", tom, energia: Math.min(100, 12 + a.alertas * 9 + a.tarefas * 3), texto: `${a.alertas} alertas · ${a.tarefas} tarefas` };
-  };
+export async function telaOrbita(root, signal) {
+  const luz = h("canvas", { class: "orb-luz", "aria-hidden": "true" });
+  const resumo = h("p", { role: "status" });
+  const centro = h("button", { class: "orb-nucleo", type: "button", "aria-label": temVoz ? "Falar com o VEOS" : "Escrever para o VEOS" });
+  const grupo = h("div", { class: "orb-setores", role: "group", "aria-label": "Setores" });
+  const cartao = h("aside", { class: "orb-cartao", "aria-live": "polite", hidden: true });
+  const palco = h("section", { class: "orb", "aria-label": "Órbita dos setores" }, luz, h("header", { class: "orb-titulo" }, h("h1", null, "Órbita"), resumo), centro, grupo, cartao);
+  root.append(palco);
+  const ctx = luz.getContext("2d"), movimento = !reduzido();
+  const nucleo = montarNucleo(centro, signal, { raio: 0.62, orbitas: false });
+  signal.addEventListener("abort", assinar(() => nucleo.estado(estado().pensando ? "pensando" : "repouso")));
+  centro.addEventListener("click", () => { if (arrastou) return; if (temVoz) abrirVoz(); else escrever(); });
 
-  // ------------------------------------------------ estrutura
-  const canvas = h("canvas", { class: "orbita-canvas", "aria-hidden": "true" });
-  const nucleo = h("div", { class: "orbita-nucleo", "aria-hidden": "true" }, h("span", { class: "orbita-nucleo-nome" }, "VEOS"), h("span", { class: "orbita-nucleo-sub" }, "VOICE 360"));
-  const nos = lista.map((id) => {
-    const s = porId[id];
-    const pend = status(id).pendencias.length;
-    const b = h("button", { class: `orbita-no${pend ? " tem-aviso" : ""}`, type: "button", "aria-pressed": "false", "aria-label": `${s.sigla} — ${s.nome}${pend ? ` — ${pend} ${pend === 1 ? "aviso" : "avisos"} pendentes` : ""}` },
-      h("span", { class: "orbita-no-ponto" }, s.sigla),
-      h("span", { class: "orbita-no-nome" }, s.nome));
-    b.addEventListener("click", (e) => {
-      e.stopPropagation();
-      ativar(ativo === id ? null : id);
-    });
-    return { id, el: b };
-  });
-  const cartao = h("aside", { class: "orbita-cartao", "aria-live": "polite", hidden: true });
-  const palco = h("div", { class: "orbita-palco" }, canvas, nucleo, nos.map((n) => n.el));
-  const dica = h("p", { class: "orbita-dica" }, "Toque em um setor para ver o diretor, o estado e as conexões. Toque no espaço vazio para voltar a girar.");
-  palco.addEventListener("click", () => ativar(null));
-  clear(root).append(h("section", { class: "orbita", "aria-label": "Órbita dos setores" }, palco, cartao), dica);
-
-  // ------------------------------------------------ estado
-  const ctx = canvas.getContext("2d");
-  let W = 0, H = 0, R = 0, RY = 0, dpr = 1, esc = 1;
-  let rot = -Math.PI / 2, alvoRot = null, ativo = null, t0 = performance.now(), quadro = 0;
-  const pos = {}; // id -> {x, y, z}
-  const rand = mulberry32(20260930);
-
-  const celulas = [];
-  lista.forEach((id) => {
-    for (let k = 0; k < CELULAS_POR_SETOR; k++) celulas.push(novaCelula(id, 16 + rand() * 30));
-  });
-  for (let k = 0; k < CELULAS_NUCLEO; k++) celulas.push(novaCelula(null, 30 + rand() * 38));
-  const poeira = Array.from({ length: POEIRA }, () => ({ u: rand(), v: rand(), r: 0.4 + rand() * 1.1, f: rand() * TAU, vel: 0.00004 + rand() * 0.00008 }));
-
-  function novaCelula(dono, raio) {
-    return { dono, raio, ang: rand() * TAU, vel: (rand() < 0.5 ? -1 : 1) * (0.2 + rand() * 0.5), fase: rand() * TAU, x: 0, y: 0, tam: 1 + rand() * 1.8, brilho: 0 };
-  }
-
+  // ---------------------------------------------------------------- geometria
+  let W = 0, H = 0, nos = [], ativo = null, chegada = 0;
+  const aqui = { x: 0, y: 0, rx: 0, ry: 0, k: 1 }, alvo = { ...aqui }; // a orbita desliza quando o cartao abre
   function medir() {
-    const r = palco.getBoundingClientRect();
-    dpr = Math.min(2, window.devicePixelRatio || 1);
-    W = r.width; H = r.height;
-    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    const dpr = Math.min(1.5, devicePixelRatio || 1), folha = cartao.hidden ? 0 : 1, retrato = palco.clientWidth < 700;
+    W = palco.clientWidth; H = palco.clientHeight;
+    luz.width = Math.round(W * dpr); luz.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    // Inclinacao: elipse no desktop, quase circulo em tela estreita. O raio deixa
-    // espaco para o nome do setor nas laterais e no topo/base.
-    const incl = W < 560 ? 0.92 : 0.58;
-    R = Math.max(90, Math.min(W / 2 - 72, (H / 2 - 62) / incl, 340));
-    RY = R * incl;
-    esc = Math.max(0.5, Math.min(1, R / 300)); // celulas acompanham o tamanho
+    const lado = folha && !retrato ? cartao.offsetWidth + 24 : 0, baixo = 114 + (folha && retrato ? cartao.offsetHeight : 0), topo = retrato ? 92 : 64;
+    alvo.x = (W - lado) / 2; alvo.y = topo + (H - baixo - topo) / 2 - 8;
+    alvo.ry = Math.max(70, (H - baixo - topo) / 2 - 34);
+    alvo.rx = Math.max(110, Math.min((W - lado) / 2 - (retrato ? 50 : 110), alvo.ry * 2.5, 640));
+    alvo.ry = Math.min(alvo.ry, alvo.rx * 1.55);
+    alvo.k = Math.max(100, Math.min(centro.offsetWidth, Math.min(alvo.rx, alvo.ry) * 1.12)) / centro.offsetWidth; // orbita pequena, nucleo pequeno
+    if (!aqui.rx || !movimento) Object.assign(aqui, alvo);
   }
+  const olho = new ResizeObserver(medir);
+  olho.observe(palco);
+  medir();
 
-  function posicoes() {
-    const n = lista.length;
-    lista.forEach((id, i) => {
-      const a = (i / n) * TAU + rot;
-      pos[id] = { x: W / 2 + R * Math.cos(a), y: H / 2 + RY * Math.sin(a), z: Math.sin(a) };
-    });
-  }
+  // ---------------------------------------------------------------- girar: devagar sozinho, com o dedo, ou ate o setor tocado
+  let rot = -Math.PI / 2, embalo = 0, destino = null, parados = 0, arrasto = null, arrastou = false;
+  palco.addEventListener("pointerdown", (e) => { arrastou = false; if (e.button === 0 && !e.target.closest(".orb-cartao")) arrasto = { x: e.clientX, rot, antes: e.clientX, em: e.timeStamp }; });
+  addEventListener("pointermove", (e) => {
+    if (!arrasto) return;
+    if (!arrastou && Math.abs(e.clientX - arrasto.x) < 7) return;
+    arrastou = true; destino = null; palco.classList.add("girando");
+    rot = arrasto.rot - (e.clientX - arrasto.x) / aqui.rx;
+    embalo = -(e.clientX - arrasto.antes) / aqui.rx / Math.max(1, e.timeStamp - arrasto.em);
+    arrasto.antes = e.clientX; arrasto.em = e.timeStamp;
+  }, { signal, passive: true });
+  for (const ev of ["pointerup", "pointercancel"]) addEventListener(ev, () => { arrasto = null; palco.classList.remove("girando"); }, { signal });
+  palco.addEventListener("click", (e) => { if (!arrastou && !e.target.closest("button, .orb-cartao")) ativar(null); });
 
-  function relacionados(id) {
-    return id ? FLUXOS[id] || [] : [];
-  }
-
-  // ------------------------------------------------ interacao
+  // ---------------------------------------------------------------- setores
+  const ligados = (id) => FLUXOS[id] ?? [];
+  const achar = (id) => nos.find((n) => n.id === id);
   function ativar(id) {
     ativo = id;
     for (const n of nos) {
-      const on = n.id === id;
-      n.el.setAttribute("aria-pressed", String(on));
-      n.el.classList.toggle("is-ativo", on);
-      n.el.classList.toggle("is-relacionado", relacionados(id).includes(n.id));
-      n.el.classList.toggle("is-apagado", !!id && !on && !relacionados(id).includes(n.id));
+      n.el.setAttribute("aria-pressed", String(n.id === id));
+      n.el.classList.toggle("is-ativo", n.id === id);
+      n.el.classList.toggle("is-apagado", Boolean(id) && n.id !== id && !ligados(id).includes(n.id));
     }
-    if (!id) {
-      cartao.hidden = true;
-      alvoRot = null;
-      return;
+    cartao.hidden = !id;
+    palco.classList.toggle("com-cartao", Boolean(id));
+    if (id) { // traz o setor para a frente pelo caminho mais curto
+      montarCartao(achar(id));
+      const falta = Math.PI / 2 - (nos.indexOf(achar(id)) / nos.length) * TAU - rot;
+      destino = rot + falta - TAU * Math.round(falta / TAU);
+    } else destino = null;
+    medir();
+  }
+  function montarCartao({ id, nome, diretor, acessivel, pendencias }) {
+    const fechar = h("button", { class: "as-botao", type: "button", "aria-label": "Fechar" }, icone("fechar")), primeiro = h("button", { class: "btn", type: "button" }, icone("ia"), "O que fazer primeiro?");
+    fechar.addEventListener("click", () => { ativar(null); achar(id).el.focus({ preventScroll: true }); });
+    primeiro.addEventListener("click", () => pedir(`O que eu preciso fazer primeiro em ${nome}?`));
+    cartao.replaceChildren(
+      h("header", null, h("span", { class: "orb-ico", "aria-hidden": "true" }, icone(ICONES[id] ?? id)), h("div", null, h("h2", null, nome), diretor ? h("p", null, diretor) : null), fechar),
+      !acessivel ? h("p", { class: "orb-nota" }, "Só quem cuida deste setor vê o que está pendente.")
+        : pendencias.length ? h("ul", null, pendencias.slice(0, 4).map((p) => h("li", { class: GRAVES.includes(p.sev) ? "is-grave" : null }, h("strong", null, p.titulo), p.detalhe ? h("small", null, p.detalhe) : null)), pendencias.length > 4 ? h("li", { class: "orb-resto" }, `e mais ${pendencias.length - 4}`) : null)
+          : h("p", { class: "orb-emdia" }, icone("feito"), "Em dia. Nada esperando por você."),
+      h("div", { class: "orb-acoes" }, h("a", { class: "btn btn-primary", href: `#/setor/${id}` }, `Abrir ${nome}`), acessivel && pendencias.length ? primeiro : null),
+      h("div", { class: "orb-liga" }, h("small", null, "Trabalha com"), ligados(id).filter(achar).map((r) => { const b = h("button", { type: "button" }, achar(r).nome); b.addEventListener("click", () => ativar(r)); return b; })));
+  }
+  document.addEventListener("keydown", (e) => {
+    if (document.querySelector("dialog[open], .as-raiz.aberto")) return;
+    if (e.key === "Escape" && ativo) { const { el } = achar(ativo); ativar(null); el.focus({ preventScroll: true }); }
+    const passo = { ArrowRight: -1, ArrowLeft: 1 }[e.key];
+    if (passo && nos.length && (ativo || grupo.contains(document.activeElement))) {
+      const i = nos.findIndex((n) => n.id === ativo || (!ativo && n.el === document.activeElement)), n = nos.at((i + passo) % nos.length);
+      e.preventDefault(); ativar(n.id); n.el.focus({ preventScroll: true });
     }
-    // leva o setor para a frente (parte de baixo da elipse = mais perto)
-    const i = lista.indexOf(id);
-    const destino = Math.PI / 2 - (i / lista.length) * TAU;
-    alvoRot = rot + (((destino - rot) % TAU) + TAU + Math.PI) % TAU - Math.PI;
-    montarCartao(id);
+  }, { signal });
+
+  // ---------------------------------------------------------------- luz
+  const poeira = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), r: 0.4 + Math.random() * 0.9, f: Math.random() * TAU }));
+  const sinais = []; // luzes a caminho do nucleo
+  let proximo = 2200, vezDe = 0;
+  function brilho(x, y, r, cor, a = 1) {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(255, 255, 255, ${a})`); g.addColorStop(0.18, `rgba(${cor}, ${a * 0.8})`); g.addColorStop(1, `rgba(${cor}, 0)`);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+  }
+  const naCurva = (a, m, b, t) => [(1 - t) ** 2 * a[0] + 2 * (1 - t) * t * m[0] + t * t * b[0], (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * m[1] + t * t * b[1]];
+  /** Caminho curvo entre dois pontos (sai de lado, como quem entra em orbita). */
+  const curva = (a, b, torto = 0.22) => [(a[0] + b[0]) / 2 + (b[1] - a[1]) * torto, (a[1] + b[1]) / 2 - (b[0] - a[0]) * torto];
+  function trilha(a, b, cor, forca) {
+    const m = curva(a, b);
+    ctx.strokeStyle = `rgba(${cor}, ${forca})`; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(...a); ctx.quadraticCurveTo(...m, ...b); ctx.stroke();
+    return m;
   }
 
-  function montarCartao(id) {
-    const s = porId[id], d = diretorDe[id], st = status(id);
-    const barra = h("span", { class: "orbita-energia-barra" });
-    barra.style.width = `${st.energia}%`;
-    clear(cartao).append(
-      h("div", { class: "orbita-cartao-topo" },
-        h("span", { class: `stamp tone-${st.tom}` }, st.rotulo),
-        h("button", { class: "btn btn-ghost btn-icon", type: "button", "aria-label": "Fechar", onclick: (e) => { e.stopPropagation(); ativar(null); } }, "×")),
-      h("p", { class: "orbita-cartao-sigla" }, s.sigla),
-      h("h2", { class: "orbita-cartao-titulo" }, s.nome),
-      h("p", { class: "orbita-cartao-diretor" }, d ? d.nome : "Diretor a definir"),
-      h("p", { class: "orbita-cartao-texto" }, s.descricao),
-      st.pendencias.length ? h("div", { class: "orbita-avisos" },
-        h("span", { class: "orbita-conexoes-rotulo" }, `O que precisa ser feito · responsável: ${d ? d.nome : "a definir"}`),
-        h("ul", { class: "orbita-avisos-lista" }, st.pendencias.slice(0, 5).map((p) =>
-          h("li", { class: `orbita-aviso${p.sev === "CRITICO" || p.sev === "ALTO" ? " is-grave" : ""}` },
-            h("strong", null, p.titulo), p.detalhe ? h("small", null, p.detalhe) : null))),
-        st.pendencias.length > 5 ? h("small", { class: "orbita-aviso-mais" }, `e mais ${st.pendencias.length - 5} no setor`) : null) : null,
-      h("div", { class: "orbita-energia" },
-        h("div", { class: "orbita-energia-rotulo" }, h("span", null, "Atividade"), h("span", { class: "num" }, st.texto)),
-        h("div", { class: "orbita-energia-trilho" }, barra)),
-      h("div", { class: "orbita-conexoes" },
-        h("span", { class: "orbita-conexoes-rotulo" }, "Conectado a"),
-        h("div", { class: "orbita-conexoes-lista" },
-          relacionados(id).map((r) => h("button", { class: "orbita-chip", type: "button", onclick: (e) => { e.stopPropagation(); ativar(r); } }, porId[r]?.sigla ?? r)))),
-      h("a", { class: "btn btn-primary orbita-acao", href: `#/setor/${id}` }, `Abrir ${s.nome}`),
-    );
-    cartao.hidden = false;
-  }
-
-  const teclas = (e) => {
-    if (e.key === "Escape" && ativo) ativar(null);
-  };
-  document.addEventListener("keydown", teclas);
-
-  // ------------------------------------------------ desenho
-  function quadroDeAnimacao(agora) {
-    const dt = Math.min(50, agora - t0);
-    t0 = agora;
-    const movimento = !reduzido();
-    if (alvoRot !== null) {
-      rot += (alvoRot - rot) * Math.min(1, dt / 260);
-    } else if (movimento) {
-      rot += dt * 0.00009;
-    }
-    posicoes();
-
-    // setores (DOM): escala e opacidade pela profundidade
-    for (const n of nos) {
-      const p = pos[n.id];
-      const escala = 0.78 + 0.22 * ((p.z + 1) / 2);
-      n.el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%) scale(${n.id === ativo ? 1.12 : escala})`;
-      n.el.style.zIndex = String(n.id === ativo ? 40 : Math.round(10 + 10 * p.z));
-    }
-
+  function desenhar(agora, dt) {
+    const { x: cx, y: cy, rx, ry } = aqui, tempo = movimento ? agora : 0, aberto = suave(chegada / 1100);
     ctx.clearRect(0, 0, W, H);
-    desenharPoeira(agora, movimento);
-    desenharOrbitas();
-    desenharFluxos(agora);
-    desenharCelulas(agora, dt, movimento);
-    desenharNucleo(agora, movimento);
-    quadro = requestAnimationFrame(quadroDeAnimacao);
-  }
-
-  function desenharPoeira(agora, movimento) {
-    for (const p of poeira) {
-      if (movimento) p.u = (p.u + p.vel) % 1;
-      const a = 0.25 + 0.2 * Math.sin(agora * 0.001 + p.f);
-      ctx.fillStyle = `rgba(195,190,178,${a * 0.5})`;
-      ctx.beginPath();
-      ctx.arc(p.u * W, p.v * H, p.r, 0, TAU);
-      ctx.fill();
+    ctx.globalCompositeOperation = "lighter";
+    for (const p of poeira) { ctx.fillStyle = `rgba(200, 200, 196, ${0.13 + 0.1 * Math.sin(tempo * 0.0012 + p.f)})`; ctx.beginPath(); ctx.arc(p.x * W, p.y * H, p.r, 0, TAU); ctx.fill(); }
+    // aneis: a frente (embaixo) mais acesa que o fundo
+    const anel = ctx.createLinearGradient(0, cy - ry, 0, cy + ry);
+    anel.addColorStop(0, `rgba(${OURO}, ${0.1 * aberto})`); anel.addColorStop(1, `rgba(${OURO}, ${0.5 * aberto})`);
+    for (const [k, cor, traco, largura] of [[1, anel, [], 1.1], [0.66, `rgba(${CIANO}, ${0.2 * aberto})`, [2, 9], 1], [1.24, `rgba(${OURO}, ${0.1 * aberto})`, [1, 11], 1]]) {
+      ctx.strokeStyle = cor; ctx.lineWidth = largura; ctx.setLineDash(traco); ctx.lineDashOffset = -tempo * 0.006;
+      ctx.beginPath(); ctx.ellipse(cx, cy, rx * k * aberto, ry * k * aberto, 0, 0, TAU); ctx.stroke();
     }
-  }
-
-  function elipse(rx, ry, cor, traco) {
-    ctx.strokeStyle = cor;
-    ctx.setLineDash(traco);
-    ctx.beginPath();
-    ctx.ellipse(W / 2, H / 2, rx, ry, 0, 0, TAU);
-    ctx.stroke();
     ctx.setLineDash([]);
-  }
-
-  function desenharOrbitas() {
-    ctx.lineWidth = 1;
-    elipse(R, RY, "rgba(242, 197, 61,0.28)", []);
-    elipse(R * 0.62, RY * 0.62, "rgba(110,200,212,0.16)", [2, 6]);
-    elipse(R * 1.22, RY * 1.22, "rgba(242, 197, 61,0.08)", [1, 9]);
-  }
-
-  function desenharFluxos(agora) {
-    if (!ativo) return;
-    const a = pos[ativo];
-    const pulso = 0.5 + 0.5 * Math.sin(agora * 0.004);
-    // nucleo -> ativo (nasce na borda do nucleo, sem cruzar o nome VEOS)
-    const d = Math.hypot(a.x - W / 2, a.y - H / 2) || 1;
-    const borda = 54 * esc + 8;
-    linhaLuz(W / 2 + ((a.x - W / 2) / d) * borda, H / 2 + ((a.y - H / 2) / d) * borda, a.x, a.y, `rgba(255, 216, 94,${0.35 + 0.35 * pulso})`, 1.6);
-    for (const r of relacionados(ativo)) {
-      const b = pos[r];
-      if (!b) continue;
-      const mx = (a.x + b.x) / 2 + (H / 2 - (a.y + b.y) / 2) * 0.25;
-      const my = (a.y + b.y) / 2 - (W / 2 - (a.x + b.x) / 2) * 0.25;
-      ctx.strokeStyle = `rgba(110,200,212,${0.25 + 0.3 * pulso})`;
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.quadraticCurveTo(mx, my, b.x, b.y);
-      ctx.stroke();
-      // particula viajando no fluxo
-      const t = (agora * 0.0005 + r.length * 0.13) % 1;
-      const px = (1 - t) * (1 - t) * a.x + 2 * (1 - t) * t * mx + t * t * b.x;
-      const py = (1 - t) * (1 - t) * a.y + 2 * (1 - t) * t * my + t * t * b.y;
-      brilho(px, py, 3, "rgba(110,200,212,0.95)");
-    }
-  }
-
-  function linhaLuz(x1, y1, x2, y2, cor, largura) {
-    ctx.strokeStyle = cor;
-    ctx.lineWidth = largura;
-    ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x2, y2);
-    ctx.stroke();
-  }
-
-  function brilho(x, y, r, cor) {
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r * 4);
-    g.addColorStop(0, cor);
-    g.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(x, y, r * 4, 0, TAU);
-    ctx.fill();
-  }
-
-  function desenharCelulas(agora, dt, movimento) {
-    const rel = relacionados(ativo);
-    for (const c of celulas) {
-      const centro = c.dono ? pos[c.dono] : { x: W / 2, y: H / 2, z: 0 };
-      if (movimento) c.ang += c.vel * dt * 0.0006 * (c.dono === ativo ? 2.4 : 1);
-      const pulsa = c.dono === ativo ? 1.35 : 1;
-      const wob = movimento ? Math.sin(agora * 0.0012 + c.fase) * 4 : 0;
-      const rr = (c.dono ? c.raio : c.raio * 1.15) * esc * pulsa + wob;
-      const tx = centro.x + Math.cos(c.ang) * rr;
-      const ty = centro.y + Math.sin(c.ang) * rr * 0.8;
-      // mola: as celulas "seguem" o setor com atraso (sensacao organica)
-      const k = Math.min(1, dt / 140);
-      c.x += (tx - c.x) * (c.x === 0 ? 1 : k);
-      c.y += (ty - c.y) * (c.y === 0 ? 1 : k);
-      const alvo = !ativo ? 0.55 : c.dono === ativo ? 1 : rel.includes(c.dono) ? 0.6 : c.dono === null ? 0.45 : 0.14;
-      c.brilho += (alvo - c.brilho) * Math.min(1, dt / 220);
-    }
-    // ligacoes entre celulas proximas (grafo organico)
-    ctx.lineWidth = 0.6;
-    for (let i = 0; i < celulas.length; i++) {
-      const a = celulas[i];
-      for (let j = i + 1; j < celulas.length; j++) {
-        const b = celulas[j];
-        const dx = a.x - b.x, dy = a.y - b.y;
-        const d2 = dx * dx + dy * dy;
-        if (d2 > LIGACAO * LIGACAO) continue;
-        const f = (1 - Math.sqrt(d2) / LIGACAO) * Math.min(a.brilho, b.brilho) * 0.55;
-        const ciano = a.dono === ativo && b.dono === ativo && ativo;
-        ctx.strokeStyle = ciano ? `rgba(110,200,212,${f})` : `rgba(242, 197, 61,${f * 0.8})`;
-        ctx.beginPath();
-        ctx.moveTo(a.x, a.y);
-        ctx.lineTo(b.x, b.y);
-        ctx.stroke();
+    const raioNucleo = centro.offsetWidth * 0.36 * aqui.k, borda = (n) => { const d = Math.hypot(n.x - cx, n.y - cy) || 1; return [cx + ((n.x - cx) / d) * raioNucleo, cy + ((n.y - cy) / d) * raioNucleo]; };
+    // setor tocado: ligado ao nucleo e a quem trabalha com ele
+    const foco = ativo && achar(ativo);
+    if (foco) {
+      const de = [foco.x, foco.y], pulso = movimento ? 0.5 + 0.5 * Math.sin(agora * 0.004) : 0.5;
+      trilha(de, borda(foco), foco.cor, 0.45 + 0.3 * pulso);
+      for (const [k, r] of ligados(ativo).entries()) {
+        const n = achar(r);
+        if (!n) continue;
+        const ate = [n.x, n.y], m = trilha(de, ate, CIANO, 0.3);
+        if (movimento) brilho(...naCurva(de, m, ate, (agora * 0.00042 + k * 0.19) % 1), 9, CIANO, 0.9);
       }
     }
-    for (const c of celulas) {
-      const on = ativo && c.dono === ativo;
-      ctx.fillStyle = on ? `rgba(110,200,212,${c.brilho})` : c.dono === null ? `rgba(255, 216, 94,${c.brilho})` : `rgba(242, 197, 61,${c.brilho})`;
-      ctx.beginPath();
-      ctx.arc(c.x, c.y, c.tam * (on ? 1.4 : 1), 0, TAU);
-      ctx.fill();
+    // o que espera por voce chega ao nucleo
+    if (movimento && !ativo && chegada > proximo) {
+      const cheios = nos.filter((n) => n.pendencias.length);
+      if (cheios.length) sinais.push({ no: cheios[vezDe++ % cheios.length], t: 0 });
+      proximo = chegada + 2300;
     }
+    for (const s of [...sinais]) {
+      s.t += dt / 1500;
+      if (s.t >= 1) { sinais.splice(sinais.indexOf(s), 1); nucleo.nivel(0.5); setTimeout(() => nucleo.nivel(null), 220); continue; }
+      const de = [s.no.x, s.no.y], ate = borda(s.no), m = curva(de, ate), t = s.t * s.t * (3 - 2 * s.t);
+      for (let k = 7; k >= 0; k--) { const u = Math.max(0, t - k * 0.022); ctx.fillStyle = `rgba(${OURO}, ${0.5 * (1 - k / 8)})`; ctx.beginPath(); ctx.arc(...naCurva(de, m, ate, u), 1.9 - k * 0.18, 0, TAU); ctx.fill(); }
+      brilho(...naCurva(de, m, ate, t), 12, OURO, 0.95);
+    }
+    // celulas: um disco inclinado em volta de cada setor, com fios entre as vizinhas
+    for (const n of nos) {
+      const forca = n.brilho * n.vindo;
+      if (forca < 0.02) continue;
+      for (const c of n.celulas) {
+        if (movimento) c.a += c.v * dt * (n.id === ativo ? 2.2 : 1);
+        const r = c.r * n.escala * (n.id === ativo ? 1.16 : 1), u = Math.cos(c.a) * r, w = Math.sin(c.a) * r * 0.42;
+        c.x = n.x + u * 0.94 + w * 0.34; c.y = n.y - u * 0.34 + w * 0.94; c.f = 0.55 + 0.45 * Math.sin(c.a);
+      }
+      ctx.lineWidth = 0.7;
+      for (let i = 0; i < n.celulas.length; i++) for (let j = i + 1; j < n.celulas.length; j++) {
+        const a = n.celulas[i], b = n.celulas[j], d2 = (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+        if (d2 > 900) continue;
+        ctx.strokeStyle = `rgba(${n.cor}, ${(1 - Math.sqrt(d2) / 30) * forca * 0.5 * Math.min(a.f, b.f)})`;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+      for (const c of n.celulas) { ctx.fillStyle = `rgba(${n.cor}, ${forca * c.f})`; ctx.beginPath(); ctx.arc(c.x, c.y, c.t * n.escala, 0, TAU); ctx.fill(); }
+    }
+    ctx.globalCompositeOperation = "source-over";
   }
 
-  function desenharNucleo(agora, movimento) {
-    const cx = W / 2, cy = H / 2;
-    const p = movimento ? 0.5 + 0.5 * Math.sin(agora * 0.0016) : 0.5;
-    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 92);
-    g.addColorStop(0, `rgba(255, 216, 94,${0.32 + 0.12 * p})`);
-    g.addColorStop(0.45, "rgba(242, 197, 61,0.10)");
-    g.addColorStop(1, "rgba(10,11,13,0)");
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 92, 0, TAU);
-    ctx.fill();
-    // ondas que saem do nucleo
-    for (let k = 0; k < 2; k++) {
-      const t = movimento ? ((agora * 0.00035 + k * 0.5) % 1) : 0.4 + k * 0.3;
-      ctx.strokeStyle = `rgba(110,200,212,${0.35 * (1 - t)})`;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.arc(cx, cy, 34 + t * 60, 0, TAU);
-      ctx.stroke();
+  function mover(dt) {
+    const k = movimento ? Math.min(1, dt / 190) : 1;
+    for (const p in aqui) aqui[p] += (alvo[p] - aqui[p]) * k;
+    centro.style.transform = `translate(${aqui.x}px, ${aqui.y}px) translate(-50%, -50%) scale(${aqui.k})`;
+    if (destino !== null) { rot += (destino - rot) * Math.min(1, movimento ? dt / 230 : 1); embalo = 0; }
+    else if (!arrasto) {
+      embalo *= 0.95 ** (dt / 16);
+      rot += embalo * dt + (movimento && !parados ? dt * 0.00008 : 0);
     }
+    nos.forEach((n, i) => {
+      const a = (i / nos.length) * TAU + rot, perto = (Math.sin(a) + 1) / 2, on = n.id === ativo;
+      n.vindo = movimento ? suave((chegada - i * 55) / 950) : 1; // sai do nucleo e entra em orbita
+      n.x = aqui.x + aqui.rx * Math.cos(a) * n.vindo; n.y = aqui.y + aqui.ry * Math.sin(a) * n.vindo;
+      n.escala = 0.78 + 0.22 * perto;
+      n.brilho += ((ativo && !on && !ligados(ativo).includes(n.id) ? 0.12 : n.pendencias.length ? 0.95 : 0.55) - n.brilho) * k;
+      n.el.style.transform = `translate(${n.x}px, ${n.y}px) translate(-50%, -32px) scale(${(on ? 1.12 : n.escala) * (0.4 + 0.6 * n.vindo)})`;
+      n.el.style.opacity = String(n.vindo * (on ? 1 : 0.6 + 0.4 * perto));
+      n.el.style.zIndex = String(on ? 30 : Math.round(perto * 20));
+    });
   }
+  let quadro = 0, antes = performance.now();
+  function rodar(agora) {
+    quadro = requestAnimationFrame(rodar);
+    const dt = Math.min(50, agora - antes);
+    antes = agora;
+    if (document.body.classList.contains("voz-aberta")) return; // coberta pelo modo voz
+    if (nos.length) chegada += dt;
+    mover(dt); desenhar(agora, dt);
+  }
+  const seguir = () => { cancelAnimationFrame(quadro); if (!document.hidden) { antes = performance.now(); quadro = requestAnimationFrame(rodar); } };
+  document.addEventListener("visibilitychange", seguir, { signal });
+  signal.addEventListener("abort", () => { cancelAnimationFrame(quadro); olho.disconnect(); });
+  mover(0); seguir();
 
-  // ------------------------------------------------ ciclo de vida
-  const obs = new ResizeObserver(() => medir());
-  obs.observe(palco);
-  medir();
-  const visivel = () => {
-    cancelAnimationFrame(quadro);
-    if (!document.hidden) {
-      t0 = performance.now();
-      quadro = requestAnimationFrame(quadroDeAnimacao);
-    }
-  };
-  document.addEventListener("visibilitychange", visivel);
-  quadro = requestAnimationFrame(quadroDeAnimacao);
-  signal.addEventListener("abort", () => {
-    cancelAnimationFrame(quadro);
-    obs.disconnect();
-    document.removeEventListener("keydown", teclas);
-    document.removeEventListener("visibilitychange", visivel);
+  // ---------------------------------------------------------------- dados
+  const [{ setores, diretores }, radar] = await Promise.all([api.setores(), api.radar()]);
+  if (signal.aborted) return;
+  const atividade = atividadeDoRadar(setores, radar), peso = (s) => (ORDEM.includes(s.id) ? ORDEM.indexOf(s.id) : 99);
+  nos = [...setores].sort((a, b) => peso(a) - peso(b)).map((s) => {
+    const { pendencias, acessivel } = atividade[s.id], n = pendencias.length, grave = pendencias.some((p) => GRAVES.includes(p.sev));
+    const el = h("button", { class: `orb-no${n ? " tem-aviso" : ""}`, type: "button", "aria-pressed": "false", "aria-label": `${s.nome}${n ? `: ${n} ${n === 1 ? "pendência" : "pendências"}` : ", em dia"}` },
+      h("span", { class: "orb-ico" }, icone(ICONES[s.id] ?? s.id), n ? h("b", { class: grave ? "is-grave" : null }, String(n)) : null), h("span", { class: "orb-nome" }, s.nome));
+    el.addEventListener("click", () => { if (!arrastou) ativar(ativo === s.id ? null : s.id); });
+    // parado enquanto a pessoa mira nele
+    for (const [entra, sai] of [["pointerenter", "pointerleave"], ["focus", "blur"]]) { let dentro = 0; el.addEventListener(entra, () => { parados += 1 - dentro; dentro = 1; }); el.addEventListener(sai, () => { parados -= dentro; dentro = 0; }); }
+    const celulas = Array.from({ length: 15 + Math.min(18, n * 5) }, () => ({ a: Math.random() * TAU, r: 45 + Math.random() * 25, v: (0.00022 + Math.random() * 0.0003), t: 0.8 + Math.random() * 1.3, x: 0, y: 0, f: 1 }));
+    return { id: s.id, nome: s.nome, diretor: diretores.find((d) => d.setor_id === s.id)?.nome, acessivel, pendencias, celulas, cor: n ? OURO : CIANO, el, x: 0, y: 0, escala: 1, brilho: 0, vindo: 0 };
   });
-}
-
-// Gerador deterministico: o desenho das celulas e o mesmo a cada visita.
-function mulberry32(a) {
-  return () => {
-    a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+  grupo.replaceChildren(...nos.map((n) => n.el));
+  const cheios = nos.filter((n) => n.pendencias.length).length;
+  resumo.textContent = cheios ? `${cheios} ${cheios === 1 ? "setor tem" : "setores têm"} algo para você` : "Todos os setores em dia";
+  mover(0);
 }

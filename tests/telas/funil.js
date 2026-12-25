@@ -34,7 +34,7 @@ rodar(async (v) => {
   const esperar = (ms = 40) => new Promise((r) => setTimeout(r, ms));
   await telaFunil(v, { user_id: U, papel: "vendas" });
   if (caso === "vazio") {
-    exigir("Funil comercial", "Nenhum negócio ainda", "+ Adicionar negócio", "valor: sem dados");
+    exigir("Nenhum negócio ainda", "+ Adicionar negócio", "valor: sem dados"); // o titulo "Funil comercial" fica no topo da pagina
   } else if (caso === "quadro") {
     exigir("Qualificação", "Visita", "Proposta", "Projeto Família TESTE", "R$ 185.000,00", "Visita técnica na obra", "Atrasada", "Ligar sobre a proposta", "Mover para…");
   } else if (caso === "leads") {

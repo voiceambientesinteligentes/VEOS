@@ -127,4 +127,4 @@ export function abaDaRota(rota, secao) {
 }
 
 /** Itens para a busca global (todas as telas do perfil, com a area). */
-export const itensDeBusca = (menu) => menu.flatMap((s) => s.itens.map((i) => ({ titulo: i.rotulo, href: i.href, tipo: "Tela", extra: `${s.rotulo} ${PALAVRAS[i.href] ?? ""}`.trim() })));
+export const itensDeBusca = (menu) => menu.flatMap((s) => s.itens.map((i) => ({ titulo: i.rotulo, href: i.href, tipo: "Tela", area: s.rotulo, icone: s.icone, extra: `${s.rotulo} ${PALAVRAS[i.href] ?? ""}`.trim() })));

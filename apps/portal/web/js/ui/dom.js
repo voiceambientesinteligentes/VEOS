@@ -78,7 +78,7 @@ export function table({ caption, head, rows, align = [] }) {
       { class: "table" },
       caption ? h("caption", null, caption) : null,
       h("thead", null, h("tr", null, head.map((c, i) => h("th", { scope: "col", class: align[i] === "r" ? "r" : null }, c)))),
-      h("tbody", null, rows.length ? rows.map((r) => h("tr", null, r.map((c, i) => h("td", { class: align[i] === "r" ? "r num" : null }, c)))) : h("tr", null, h("td", { colspan: head.length, class: "muted" }, "Sem linhas."))),
+      h("tbody", null, rows.length ? rows.map((r) => h("tr", null, r.map((c, i) => h("td", { class: align[i] === "r" ? "r num" : null, "data-rotulo": typeof head[i] === "string" ? head[i] : "" }, c)))) : h("tr", null, h("td", { colspan: head.length, class: "muted" }, "Sem linhas."))),
     ),
   );
 }

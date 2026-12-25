@@ -11,7 +11,7 @@ import { telefoneWhatsApp } from "../../domain/proposta.js";
 import { textoResumo } from "../../domain/notificacoes.js";
 import { clear, errorNotice, field, h, method, panel, stamp } from "../dom.js";
 
-const NOMES = Object.fromEntries(CATALOGO.map((s) => [s.id, `${s.sigla} · ${s.nome}`]));
+const NOMES = Object.fromEntries(CATALOGO.map((s) => [s.id, s.nome]));
 const CANAL = { email: "E-mail", whatsapp: "WhatsApp" };
 const CAMPANHA_FECHADA = ["encerrada", "analisada", "cancelada"];
 const TIPOS_FORM = [["avulsa", "Avulsa"], ["prospeccao", "Prospecção / campanha"], ["proposta", "Proposta"], ["cobranca", "Cobrança"], ["pos_venda", "Pós-venda"], ["interna", "Interna (equipe da VOICE)"]];

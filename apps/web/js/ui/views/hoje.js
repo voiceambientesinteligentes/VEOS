@@ -1,14 +1,18 @@
-// HOJE (#/hoje): "o que eu faco agora?". So a lista do dia e os numeros que pedem acao (numero zerado nao aparece).
+// HOJE (#/hoje): "o que eu faco agora?". A primeira coisa do dia em destaque, o resto da lista e, ao lado, so os numeros que
+// pedem acao (numero zerado nao aparece).
 // A conversa e a tela inicial (#/ia), a Orbita tem a propria tela e os atalhos de criar ficam em "+ Novo", no menu.
 import { api } from "../../data/api.js";
 import { CATALOGO } from "../../data/catalogo.js";
 import { formatBRL } from "../../domain/format.js";
 import { clear, errorNotice, h } from "../dom.js";
+import { icone } from "../icones.js";
+import { esqueleto } from "../esqueleto.js";
+import { contarAte } from "../movimento.js";
 
 const brl = (v) => formatBRL(String(Number(v ?? 0).toFixed(2)));
 const SEV = { CRITICO: 0, ALTO: 1, MEDIO: 2, INFO: 3 };
 const SEV_TXT = { CRITICO: "Crítico", ALTO: "Alto", MEDIO: "Atenção", INFO: "Info" };
-const sigla = (id) => CATALOGO.find((s) => s.id === id)?.sigla ?? id;
+const nomeSetor = (id) => CATALOGO.find((s) => s.id === id)?.nome ?? id;
 const hojeISO = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const tentar = async (fn) => { try { return await fn(); } catch { return null; } };
 
@@ -28,6 +32,12 @@ export function prioridades(radar, hoje = hojeISO(), limite = 7, euId = null, pa
   return { itens: todas.slice(0, limite), total: todas.length };
 }
 
+/** Nove luzes do nucleo, uma por setor: 1 = tem algo esperando pela pessoa, 0 = em dia. */
+export function luzesDosSetores(radar, eu = {}) {
+  const pedem = new Set(prioridades(radar, undefined, 999, eu.user_id, eu.papel).itens.map((i) => i.setor));
+  return CATALOGO.map((s) => (pedem.has(s.id) ? 1 : 0));
+}
+
 export async function telaHoje(root, eu = {}, signal = new AbortController().signal) {
   const agora = new Date();
   const hora = agora.getHours();
@@ -36,12 +46,14 @@ export async function telaHoje(root, eu = {}, signal = new AbortController().sig
   const dataTxt = dataBruta.charAt(0).toUpperCase() + dataBruta.slice(1);
   const nome = String(eu.nome ?? "").split(" ")[0];
 
-  const lista = h("div", { class: "hj-lista", "aria-live": "polite" }, h("p", { class: "muted" }, "Carregando o seu dia…"));
+  const lista = h("div", { class: "hj-lista", "aria-live": "polite" }, esqueleto(4, "Carregando o seu dia…"));
   const numeros = h("div", { class: "hj-numeros" });
+  const conta = h("span", { class: "hj-conta", hidden: true });
   root.append(
-    h("section", { class: "hj-topo" }, h("h1", null, `${saudacao}${nome ? `, ${nome}` : ""}`), h("p", { class: "hj-data" }, dataTxt)),
-    numeros,
-    h("section", { class: "hj-prioridades" }, h("div", { class: "hj-card-topo" }, h("h2", null, "Para fazer hoje"), h("a", { href: "#/radar", class: "hj-link" }, "Ver tudo")), lista));
+    h("section", { class: "hj-topo" }, h("p", { class: "hj-data" }, dataTxt), h("h1", null, `${saudacao}${nome ? `, ${nome}` : ""}`)),
+    h("div", { class: "hj-grade" },
+      h("section", { class: "hj-prioridades" }, h("div", { class: "hj-card-topo" }, h("h2", null, "Para fazer hoje", conta), h("a", { href: "#/radar", class: "hj-link" }, "Ver tudo")), lista),
+      numeros));
 
   const [radar, orcs, peds, fila, caixa] = await Promise.all([tentar(() => api.radar()), tentar(() => api.comercialOrcamentos()), tentar(() => api.fluxoPedidos()),
     tentar(() => api.comercialOrcamentosAguardando()), tentar(() => api.mensagens("rascunho"))]);
@@ -50,16 +62,21 @@ export async function telaHoje(root, eu = {}, signal = new AbortController().sig
   if (!radar) lista.append(errorNotice("Não deu para ler o Radar agora."));
   else {
     const { itens, total } = prioridades(radar, undefined, undefined, eu.user_id, eu.papel);
-    if (!itens.length) lista.append(h("div", { class: "hj-vazio" }, h("strong", null, "Tudo em dia."), h("span", null, "Nenhum alerta importante nem tarefa vencida.")));
-    for (const i of itens) {
+    conta.textContent = String(total);
+    conta.hidden = !total;
+    if (!itens.length) lista.append(h("div", { class: "hj-vazio" }, h("span", { class: "hj-vazio-icone", "aria-hidden": "true" }, icone("feito")), h("strong", null, "Tudo em dia."), h("span", null, "Nenhum alerta importante nem tarefa vencida.")));
+    itens.forEach((i, n) => {
+      // o primeiro item e o foco do dia: maior, com a explicacao e o atalho para resolver conversando
+      const foco = n === 0, botao = foco ? "btn btn-primary" : "btn btn-ghost btn-mini";
       const acao = i.tipo === "tarefa"
-        ? (() => { const b = h("button", { class: "btn btn-ghost btn-mini", type: "button", title: "Marcar como feita" }, "Feito"); b.addEventListener("click", async () => { b.disabled = true; try { await api.concluirTarefa(i.id, "feita"); b.closest(".hj-item")?.classList.add("hj-feito"); b.textContent = "✓"; } catch (e) { b.disabled = false; b.title = e.message; } }); return b; })()
-        : h("a", { class: "btn btn-ghost btn-mini", href: i.href }, "Abrir");
-      lista.append(h("div", { class: `hj-item hj-${i.tipo}${i.sev ? ` sev-${i.sev.toLowerCase()}` : ""}` },
+        ? (() => { const b = h("button", { class: botao, type: "button", title: "Marcar como feita" }, "Feito"); b.addEventListener("click", async () => { b.disabled = true; try { await api.concluirTarefa(i.id, "feita"); b.closest(".hj-item")?.classList.add("hj-feito"); b.replaceChildren(icone("feito")); b.setAttribute("aria-label", "Feita"); } catch (e) { b.disabled = false; b.title = e.message; } }); return b; })()
+        : h("a", { class: botao, href: i.href }, "Abrir");
+      const onde = [i.tipo === "alerta" ? SEV_TXT[i.sev] : i.detalhe, nomeSetor(i.setor)].join(" · ");
+      lista.append(h("div", { class: `hj-item hj-${i.tipo}${i.sev ? ` sev-${i.sev.toLowerCase()}` : ""}${foco ? " hj-foco" : ""}` },
         h("span", { class: "hj-marca", "aria-hidden": "true" }),
-        h("div", { class: "hj-texto" }, h("strong", null, i.titulo), h("small", null, [i.tipo === "alerta" ? SEV_TXT[i.sev] : i.detalhe, sigla(i.setor)].join(" · "))),
-        acao));
-    }
+        h("div", { class: "hj-texto" }, h("strong", null, i.titulo), foco && i.tipo === "alerta" && i.detalhe ? h("p", null, i.detalhe) : null, h("small", null, onde)),
+        h("div", { class: "hj-acoes" }, acao, foco ? h("a", { class: "btn", href: `#/ia?pedido=${encodeURIComponent(`Me ajude a resolver: ${i.titulo}`)}` }, icone("ia"), "Resolver com o VEOS") : null)));
+    });
     if (total > itens.length) lista.append(h("a", { class: "hj-mais", href: "#/radar" }, `+ ${total - itens.length} outra(s) no Radar`));
   }
   // numeros do momento
@@ -67,14 +84,14 @@ export async function telaHoje(root, eu = {}, signal = new AbortController().sig
   const aberto = o.filter((x) => ["rascunho", "enviado"].includes(x.estado));
   const enviados = o.filter((x) => x.estado === "enviado");
   const ativos = (peds?.pedidos ?? []).filter((p) => !["concluido", "cancelado"].includes(p.estado));
-  const num = (rotulo, valor, sub, href) => h("a", { class: "hj-num", href }, h("span", null, rotulo), h("strong", null, valor), sub ? h("small", null, sub) : null);
+  const num = (rotulo, valor, sub, href) => h("a", { class: "hj-num", href }, h("span", null, rotulo), contarAte(h("strong"), valor, (x) => String(Math.round(x))), sub ? h("small", null, sub) : null);
   // o que espera pelo dono: orcamento fora da alcada (aprovar/devolver) e mensagens preparadas (nada sai sem o OK dele)
   const naFila = fila?.orcamentos?.length ?? 0, naCaixa = caixa?.mensagens?.length ?? 0, soma = (l) => brl(l.reduce((a, x) => a + Number(x.valor_total), 0));
   numeros.append(...[
-    naFila && num("Aguardando a direção", String(naFila), "aprovar ou devolver", "#/orcamentos"),
-    naCaixa && num("Mensagens a enviar", String(naCaixa), "confirme o envio", "#/mensagens"),
-    enviados.length && num("Aguardando o cliente", String(enviados.length), "ligue em 2 dias", "#/orcamentos?estado=enviado"),
-    aberto.length && num("Orçamentos em aberto", String(aberto.length), soma(aberto), "#/orcamentos"),
-    ativos.length && num("Pedidos em andamento", String(ativos.length), soma(ativos), "#/pedidos"),
+    naFila && num("Aguardando a direção", naFila, "aprovar ou devolver", "#/orcamentos"),
+    naCaixa && num("Mensagens a enviar", naCaixa, "confirme o envio", "#/mensagens"),
+    enviados.length && num("Aguardando o cliente", enviados.length, "ligue em 2 dias", "#/orcamentos?estado=enviado"),
+    aberto.length && num("Orçamentos em aberto", aberto.length, soma(aberto), "#/orcamentos"),
+    ativos.length && num("Pedidos em andamento", ativos.length, soma(ativos), "#/pedidos"),
   ].filter(Boolean));
 }
