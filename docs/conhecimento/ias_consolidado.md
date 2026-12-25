@@ -53,3 +53,13 @@ Metas e KPIs do organograma (R$ 150 mil/mês, markup 3x), comissão de 8/10/12%,
 ## 8. Segurança
 - O artefato "EST-000991 lado a lado" está público de propósito, à espera da conferência do Fernando; não avisar mais sobre isso.
 - Os índices citam notas fiscais, certidões, contratos, backups e logs de HA nos arquivos originais: ficam fora do repositório.
+
+
+## Atualização 25/12/2026 — o que a entrevista guiada (98 respostas) já respondeu
+As 98 respostas completas ficam no banco do VEOS (tabela de entrevista). Decisões do dono que fecham pontos que estavam em aberto:
+- Teto de desconto: vendedor até 10%; acima disso só o dono. Margem ideal 35%, piso 20%. Projeto de no mínimo R$ 5.000.
+- Proposta: validade de 7 a 15 dias; entrada de 40 a 50% e saldo em até 10 parcelas de boleto (nenhuma abaixo de R$ 1.500); 15 parcelas só como carta na manga.
+- Regime: continua no Simples Nacional em 2027 (não há exclusão); pesquisar o impacto da reforma tributária com a contabilidade.
+- Pós-obra: três visitas de suporte; primeira resposta em até 2 horas e visita em até 48 horas; contrato mensal de suporte ainda sem serviços nem preço.
+- Zoho (CRM, Books, Projects) e grupos de WhatsApp por obra saem de uso depois que o VEOS for testado e aprovado.
+- Continuam sem resposta: margem de lucro desejada, tarifa de boleto/cartão, alíquotas efetivas e faturamento dos 12 meses (RBT12), despesas fixas e vencimentos, serviços do plano de suporte.
