@@ -9,7 +9,7 @@ Criado em 25/12/2026. Nenhum segredo neste arquivo: o link do MCP aparece uma ú
 
 ## Passo a passo (uma vez)
 1. No VEOS: Integrações → "MCP do VEOS — ChatGPT e Claude como o dono" → criar link com escopo **completo** e validade longa. Copie na hora; ele não aparece de novo. Não cole o link em chats nem em arquivos.
-2. No claude.ai: Configurações → Conectores → Adicionar conector personalizado → colar o link → nome "VEOS".
+2. No claude.ai: abra claude.ai/plugins → botão preto "Adicionar" → conector personalizado → colar o link (método de login: Sem login) → nome "VEOS". (Configurações → Plugins só lista o que já está ativo; "Enviar plugin" é só para zip/skill.)
 3. Abra o Projeto **VEOS** (fixado na barra lateral) → Instruções do projeto → cole o texto abaixo.
 4. Em cada conversa, confira no "+" → Plugins → Conectores se o VEOS está ligado.
 

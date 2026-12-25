@@ -6,6 +6,17 @@ tudo o que apareceu foi corrigido e publicado (ver docs/ESTADO_ATUAL.md, seção
 
 **Pedidos de melhoria agora chegam em tecnologia@, guardados no VEOS e fora do Gmail** (ver ESTADO_ATUAL; recebimento provado em 25/12). Quando ele disser "veja os pedidos", rodar `node scripts/mcp/vigia-pedidos.mjs --uma-vez`, não procurar no Gmail. O Fernando não quer vigia ligado sozinho (25/12): conferir a fila quando ele chamar. A rotina na nuvem `trig_01X6sV5NArmAaEeCeQ5rpgRf` está desligada e procurava os pedidos no Gmail: se um dia for ligada, trocar para ler a caixa nova.
 
+
+## 25/12/2026 (fim da sessão) — Claude no claude.ai usando o VEOS: PROVADO
+
+- Conector "veos conector" criado pelo Fernando em claude.ai/plugins → Adicionar → conector personalizado (Sem login, link do MCP com acesso completo). Aparece em "+" → Plugins → Conectores, ligado.
+- Teste real (conversa comum, 25/12): o Claude chamou `veos_saude`, `veos_playbook` (pesquisa_de_mercado) e `veos_mercado` e respondeu "Itajaí: 107 escritórios de arquitetura (CNPJ ativo, atividade principal; Receita 12/2026), 203 com atividade secundária, autônomos fora (fonte CAU/BR não consultada)". O `veos_saude` mostra o Zoho como não conectado: esperado (o Zoho sai de uso; não é erro).
+- NÃO testado: o projeto fixado "VEOS" do claude.ai (tipo Claude Code, página bloqueada para a extensão do Chrome); ligar o conector lá é com o Fernando.
+- Chaves: Muse (Meta) e claude.ai entram pelo link secreto do MCP; Claude Code usa o login da assinatura; o Gemini do painel usa chave grátis do Google. Nenhuma serve para o painel chamar o Claude: isso exige a chave de API paga da Anthropic.
+- DECISÃO PENDENTE (Fernando): fazer o painel NÃO responder com Gemini e encaminhar tudo ao Claude. Opções: (1) fila `claude-code` já existente (manual, responde quando ele me chama); (2) vigia no PC que chama o Claude Code sozinho pela assinatura (a montar; PC ligado, gasta limite do Max); (3) chave de API da Anthropic como provedor em `CATALOGO_IA` (instantâneo, pago por uso). Recomendado: 2.
+- Pendente menor: tirar o Zoho do alerta de `veos_saude`; desligar os conectores Zoho do claude.ai (na conta dele); conferir se tudo do Zoho (negócios, histórico, orçamentos) está no VEOS antes de cancelar (só os 254 clientes estão confirmados).
+- Entrevista: ainda faltam margem de lucro mensal desejada, tarifa boleto/cartão, alíquotas efetivas, RBT12, despesas fixas/vencimentos, serviços do plano de suporte. Dados sensíveis (CNPJ, telefones, retiradas pessoais): ficam no banco; o repositório é PÚBLICO, ele ainda não respondeu se quer subir tudo mesmo assim.
+
 ## 25/12/2026 — Cadastro completo do cliente e backup da casa: NO AR
 
 Nada a publicar (ver ESTADO_ATUAL). Falta, com o Fernando:
