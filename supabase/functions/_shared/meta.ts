@@ -54,10 +54,19 @@ export async function conectarMeta(e: { app_id: string; segredo: string; token: 
       graph(tokenApp, "POST", `/${e.app_id}/subscriptions`, { object: objeto, callback_url: URL_WEBHOOK_META, verify_token: verificacao, fields: (campos as string[]).join(",") }));
   }
 
-  // WhatsApp: as contas que o token enxerga
-  const alvos = [...new Set<string>((info.granular_scopes ?? []).filter((g: any) => String(g.scope).startsWith("whatsapp_business")).flatMap((g: any) => g.target_ids ?? []).map(String))];
+  // contas que o token enxerga: as escolhidas no proprio token; se ele valer para todas, as da empresa
+  const doToken = (prefixo: string) => (info.granular_scopes ?? []).filter((g: any) => String(g.scope).startsWith(prefixo)).flatMap((g: any) => g.target_ids ?? []).map(String);
+  const contasWa = new Set<string>(doToken("whatsapp_business")), contasIg = new Set<string>(doToken("instagram_"));
+  if ((!contasWa.size || !contasIg.size) && permissoes.includes("business_management")) {
+    const empresas = await tentar("empresa", () => graph(e.token, "GET", "/me/businesses", { fields: "id" }, prova));
+    for (const emp of (empresas?.data ?? []).slice(0, 5)) {
+      if (!contasWa.size) (await tentar("contas de WhatsApp da empresa", () => graph(e.token, "GET", `/${emp.id}/owned_whatsapp_business_accounts`, { fields: "id" }, prova)))?.data?.forEach((x: any) => contasWa.add(String(x.id)));
+      if (!contasIg.size) (await tentar("perfis do Instagram da empresa", () => graph(e.token, "GET", `/${emp.id}/instagram_accounts`, { fields: "id" }, prova)))?.data?.forEach((x: any) => contasIg.add(String(x.id)));
+    }
+  }
+
   const whatsapp: any[] = [];
-  for (const id of alvos.slice(0, 10)) {
+  for (const id of [...contasWa].slice(0, 10)) {
     const w = await tentar("conta do WhatsApp", async () => {
       await graph(e.token, "POST", `/${id}/subscribed_apps`, {}, prova);
       const n = await graph(e.token, "GET", `/${id}/phone_numbers`, { fields: "id,display_phone_number,verified_name" }, prova);
@@ -65,17 +74,18 @@ export async function conectarMeta(e: { app_id: string; segredo: string; token: 
     });
     if (w) whatsapp.push(w);
   }
-  if (!alvos.length) avisos.push("WhatsApp: o token não enxerga nenhuma conta (falta atribuir a conta ao usuário do sistema ou a permissão)");
+  if (!contasWa.size) avisos.push("WhatsApp: o token não enxerga nenhuma conta (atribua a conta ao usuário do sistema e marque as permissões whatsapp_business)");
 
-  // Instagram: chega pela Pagina do Facebook ligada ao perfil
+  // Instagram com login unificado: liga o perfil direto, sem passar pela Pagina
   const instagram: any[] = [];
-  const paginas = await tentar("Páginas", () => graph(e.token, "GET", "/me/accounts", { fields: "id,name,access_token,instagram_business_account{id,username}", limit: "50" }, prova));
-  for (const p of (paginas?.data ?? []).filter((x: any) => x.instagram_business_account && x.access_token)) {
-    const ok = await tentar(`Instagram @${p.instagram_business_account.username ?? "?"}`, async () =>
-      await graph(p.access_token, "POST", `/${p.id}/subscribed_apps`, { subscribed_fields: "feed" }, await hmacHex(e.segredo, p.access_token)));
-    if (ok) instagram.push({ id: String(p.instagram_business_account.id), usuario: String(p.instagram_business_account.username ?? ""), pagina: String(p.name ?? "") });
+  for (const id of [...contasIg].slice(0, 10)) {
+    const x = await tentar("perfil do Instagram", async () => {
+      await graph(e.token, "POST", `/${id}/subscribed_apps`, { subscribed_fields: CAMPOS_META.instagram.join(",") }, prova);
+      return { id, usuario: String((await graph(e.token, "GET", `/${id}`, { fields: "username" }, prova))?.username ?? "") };
+    });
+    if (x) instagram.push(x);
   }
-  if (paginas && !instagram.length && !avisos.some((a) => a.startsWith("Instagram"))) avisos.push("Instagram: nenhuma Página com Instagram ligada ao token");
+  if (!contasIg.size) avisos.push("Instagram: o token não enxerga nenhum perfil (atribua o perfil ao usuário do sistema e marque as permissões instagram)");
 
   const ligado = whatsapp.length > 0 || instagram.length > 0;
   const detalhe = avisos.join(" · ").slice(0, 300) || null;
