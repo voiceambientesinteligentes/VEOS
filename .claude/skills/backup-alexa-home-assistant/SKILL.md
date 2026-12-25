@@ -7,6 +7,8 @@ description: "Use para fazer backup, conferir ou recriar a Alexa pelo celular es
 
 O backup fica no **VEOS**, na pasta da casa do cliente (aba Backup), para a casa ser refeita em outra conta se a atual cair. O conector do VEOS precisa estar ligado; sem ele, siga o mesmo roteiro num documento e avise.
 
+**Regra:** toda casa tem os dois backups **sempre vinculados**, central e Alexa, tecla por tecla, para saber exatamente o que existe na hora de reinstalar. Um lado pode ser lido antes do outro, mas a casa fica **incompleta** até os dois entrarem e cada aparelho ter o par.
+
 Responda em português do Brasil, com mensagens curtas, e avise o andamento em tarefas longas.
 
 ## 1. Início: a casa e o acesso
@@ -15,10 +17,16 @@ Primeiro, no VEOS: pergunte de qual cliente é a casa e chame `veos_backup_alexa
 
 Depois, peça a quem estiver operando, nesta ordem:
 
-1. **Celular:** desbloquear, abrir o Vincular ao Celular no Windows, confirmar o espelhamento, entrar no app Alexa na conta correta e deixar no carregador.
+1. **Celular:** desbloquear, deixar no carregador, abrir o app Alexa na conta correta e mostrar a tela no computador por um destes caminhos:
+   - **Vincular ao Celular** no Windows, com o espelhamento confirmado; ou
+   - **AnyDesk ou TeamViewer** instalado no celular: a pessoa diz o número que aparece nele e aceita a conexão no aparelho.
 2. **Chrome:** abrir o Chrome com a extensão do Claude conectada e entrar no Home Assistant na conta correta. Pergunte o endereço do Home Assistant.
 
 Espere a confirmação. A pessoa digita as senhas e códigos; nunca peça senha no chat nem digite. Confira na tela qual conta está aberta e confirme com a pessoa antes de seguir. Se faltar uma ferramenta (controle do computador ou Claude in Chrome), diga qual é.
+
+Só conecte no número que a pessoa disser que é o celular. A lista de recentes do AnyDesk e do TeamViewer pode ter computadores de outras pessoas. Se o celular não aparecer, pare e peça a conexão.
+
+A conta da Alexa aparece no menu **Mais**, no perfil ou nas Configurações (o lugar muda com a versão). Leia, anote em `conta_alexa` e confirme com a pessoa que é a conta daquela casa antes de copiar qualquer coisa.
 
 Se a programação estiver no Smart Life ou em outro aplicativo (e não no Home Assistant), peça para abrir esse aplicativo também. Os dois lados são obrigatórios.
 
@@ -56,10 +64,14 @@ Pergunte o objetivo: **copiar**, **conferir** ou **recriar**.
 
 ## 5. Home Assistant pelo Chrome
 
-- Use a aba já logada. Não mude configurações sem pedir.
+- Use a aba já logada. Não mude configurações sem pedir. Se ninguém souber o endereço, `my.home-assistant.io` abre a central usada por último naquele Chrome.
+- Antes de gravar, abra o perfil e veja **qual conta e qual casa** estão logadas. O backup vai na pasta dessa casa.
 - Verifique a data do último backup em Configurações > Sistema > Backups. Os nomes dos menus variam entre versões.
 - Peça OK antes de criar ou baixar um backup.
 - Se houver chave de criptografia, a pessoa a guarda; não copie a chave para o chat nem para o documento.
+- Backup manual: marque configurações, histórico, mídia e todos os aplicativos, dê um nome com a casa e a data e não apague os antigos. Depois confira que terminou sem falhas e anote a data no VEOS.
+- Arquivo acima de 50 MB não sobe para a nuvem do VEOS: fica na central ou na bancada, e o VEOS guarda onde ele está.
+- Se só der para ler o nome e o resumo de uma automação, grave assim e marque como resumo parcial. Não complete de cabeça.
 - Para cenas, scripts e automações, anote nomes e o que cada um faz (parte `central` do VEOS).
 - O arquivo do backup do Home Assistant é anexado pela pessoa no VEOS, na aba Arquivos da casa, tipo Backup.
 
@@ -81,6 +93,7 @@ Tabela obrigatória:
 - Os nomes podem ser diferentes nos dois lados. Não presuma o par só porque o nome parece igual.
 - Uma tomada ou interruptor pode ter várias teclas (ex.: três), cada uma com um nome e um comando na Alexa. Registre **uma linha por tecla**. Abra o dispositivo no Home Assistant e veja todas as entidades dele. Se várias teclas aparecerem na mesma entidade, registre isso e avise a pessoa.
 - Situação (campo `par`): **confirmado** (a tela mostra a ligação ou um teste provou), **provavel** (só nome ou cômodo batem), **sem_par** ou **fora** (não passa pelo Home Assistant; exige a origem e o nome nela).
+- Se houver gente no imóvel, não teste nada: deixe o par como **provavel** e siga.
 - Teste que liga um aparelho só com autorização. Depois confira no histórico do Home Assistant qual entidade mudou.
 - Dispositivo que não vem do Home Assistant (ex.: só Smart Life): registre a origem e o nome nela.
 - No fim, compare os totais: dispositivos na Alexa x linhas com par. Liste os prováveis e sem par. Enquanto houver algum, diga que o backup está **incompleto**.

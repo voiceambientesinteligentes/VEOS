@@ -2,6 +2,10 @@
 
 Atualize este arquivo ao fim de cada sessão: última ação, resultado e próximo passo.
 
+## 25/12/2026 — Sessão encerrada a pedido do Fernando
+- Última ação: lado da central da INS-00002 lido e guardado, com backup manual feito nela. O celular com a Alexa não estava acessível pelo computador.
+- **Próximo passo:** quando ele conectar o celular, seguir "RETOMAR AQUI" em `docs/PROXIMA_SESSAO.md`.
+
 ## 23/12/2026 — Implantação da Alexa (setor Tecnologia)
 - Padrão VOICE em `apps/web/js/domain/alexa_padrao.js`: nomes de dispositivo ("Luz Sala", "Cortina Suíte"...) e 10 rotinas fixas (bom dia, boa noite, saí de casa, cheguei, cinema, jantar, leitura, visita, apagar/acender tudo). `roteiroAlexa()` expande para a casa (ambientes, nomes particulares, extras) e devolve roteiro em markdown com checklist.
 - Ferramentas da IA/MCP: `veos_roteiro_alexa` e `veos_email_conta_alexa` (direção, tecnologia, pós-venda, secretaria). Registros novos em Tecnologia: `modelo_alexa` e `implantacao_alexa` (sem senha; dona da conta, e-mail, telefone, ambientes, nomes particulares).

@@ -1,4 +1,4 @@
-# Próxima sessão — ponto de partida (atualizado em 25/12/2026, tarde)
+# Próxima sessão — ponto de partida (atualizado em 25/12/2026, fim da tarde)
 
 Este arquivo trata só do **PROGRAMA** (o VEOS: telas, servidor, banco, IA, integrações).
 Situação em 23/12: os 9 setores passaram por duas varreduras com funcionários TESTE e por uma fiscalização técnica;
@@ -17,11 +17,22 @@ tudo o que apareceu foi corrigido e publicado (ver docs/ESTADO_ATUAL.md, seção
 - Pendente menor: tirar o Zoho do alerta de `veos_saude`; desligar os conectores Zoho do claude.ai (na conta dele); conferir se tudo do Zoho (negócios, histórico, orçamentos) está no VEOS antes de cancelar (só os 254 clientes estão confirmados).
 - Entrevista: ainda faltam margem de lucro mensal desejada, tarifa boleto/cartão, alíquotas efetivas, RBT12, despesas fixas/vencimentos, serviços do plano de suporte. Dados sensíveis (CNPJ, telefones, retiradas pessoais): ficam no banco; o repositório é PÚBLICO, ele ainda não respondeu se quer subir tudo mesmo assim.
 
+## RETOMAR AQUI — quando o Fernando disser que conectou o celular
+
+Objetivo: ler a Alexa da casa **INS-00002** e vincular com a central, que já está guardada. Seguir a skill `backup-alexa-home-assistant`.
+
+1. Ver a tela do celular: Vincular ao Celular, ou AnyDesk/TeamViewer com o número que ele passar. Em 25/12 nenhum dos três tinha o celular; os recentes do AnyDesk parecem computadores: não conectar neles.
+2. Ler qual conta está na Alexa, dizer a ele e confirmar que é a dessa casa.
+3. Copiar tudo até o fim (rotinas, aparelhos, cenas, grupos, alto-falantes, Echos, skills), gravando a cada parte.
+4. Achar o par de cada aparelho com a central, uma linha por tecla.
+5. **Só leitura, sem nenhum teste**: há pessoas no imóvel. O que só se confirma ligando fica `provavel`.
+6. Falta ainda nessa casa: completar 23 itens da central lidos só em resumo e anexar o arquivo da central (775 MB, acima do limite da nuvem: fica na central ou na bancada). Os achados da central estão na própria ficha.
+
 ## 25/12/2026 — Cadastro completo do cliente e backup da casa: NO AR
 
 Nada a publicar (ver ESTADO_ATUAL). Falta, com o Fernando:
-1. Instalar no claude.ai a skill nova `backup-alexa-home-assistant` (a do repositório, `.claude/skills/`), que grava direto no VEOS.
-2. INS-00001: ler o lado do Home Assistant/Smart Life e achar o par dos aparelhos. O lado da Alexa já está guardado na aba Backup.
+1. INS-00001: ler o lado do Home Assistant/Smart Life e achar o par dos aparelhos. O lado da Alexa já está guardado na aba Backup.
+2. Skill e instruções no claude.ai: ele mandou desconsiderar em 25/12. Não cobrar.
 3. Nunca foi feita uma troca de conta de verdade: o roteiro foi testado só com dados TESTE.
 
 ## 25/12/2026 — Pedidos por e-mail: NO AR

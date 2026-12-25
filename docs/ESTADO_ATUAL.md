@@ -11,6 +11,8 @@
 - **Refazer em outra conta**: roteiro na ordem certa, com o que já foi feito guardado; ao concluir, a conta antiga vai para o histórico. A Amazon não exporta nem importa: quem refaz é a pessoa ou o Claude no aplicativo.
 - **Bancada e telas antigas** não conhecem o backup: o servidor mantém o que elas não mandam (`manterOQueNaoVeio`).
 - **Skill** `backup-alexa-home-assistant` adaptada para gravar no VEOS (`.claude/skills/`).
+- **Regra confirmada pelo Fernando (25/12)**: os dois backups andam sempre vinculados, central × Alexa, tecla por tecla.
+- **Casas**: INS-00001 tem o lado da Alexa e falta a central. INS-00002 tem o lado da central (160 itens, 98 cenas/scripts/automações, backup manual de 25/12 feito nela) e falta a Alexa. As duas estão `incompleto`.
 - **Testes**: `tests/web/casa_backup.test.mjs`, `tests/web/cadastro_cliente.test.mjs`, `tests/banco/cadastro_cliente.sql` (11), `tests/online/e2e_cadastro.mjs` (27) e a tela `cadastro.html`.
 
 ## 25/12/2026 (tarde) — Caixa tecnologia@, separada do Gmail
