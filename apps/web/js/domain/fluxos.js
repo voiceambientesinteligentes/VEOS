@@ -2,6 +2,7 @@
 // que e a MESMA API do site com as permissoes de quem pediu. Nenhuma usa IA: sao passos fixos, entao custam zero token no
 // servidor; quem raciocina e o modelo do dono. Regras: nao inventam dado (o que falta vira "pendencias"), nao enviam nada a
 // terceiros, nao pagam, nao aceitam orcamento. Cada passo e independente: se um falha, os outros seguem e o resultado diz o que foi.
+import { resumirChecklist } from "./cadastro_fluxos.js";
 import { destaquesDoFechamento, candidatosContaNoEmail, projetoAutomacao, situacaoDoContato, PLAYBOOKS } from "./playbooks.js";
 
 const sem = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
@@ -48,7 +49,7 @@ export async function tudoSobre({ busca, incluir_email = true }, chamar) {
   const reg = (x) => (x.ok ? (x.dados.registros ?? []).map((r) => ({ id: r.id, tipo: r.tipo, titulo: r.titulo, estado: r.estado, valor: r.valor ?? null, prazo: r.prazo ?? null, atualizado_em: r.atualizado_em })) : []);
   const resultado = {
     busca: termo,
-    clientes: fichas.map((f, i) => (f.ok ? f.dados : { cliente: clientes[i], erro: f.erro })),
+    clientes: fichas.map((f, i) => (f.ok ? { ...f.dados, ...(f.dados.checklist ? { checklist: resumirChecklist(f.dados.checklist) } : {}), pode: undefined } : { cliente: clientes[i], erro: f.erro })),
     outros_clientes_parecidos: clientes.slice(2).map((c) => ({ id: c.id, codigo: c.codigo, nome: c.nome })),
     funil_e_comercial: reg(vendas), posvenda: reg(posvenda), tecnologia_e_alexa: reg(tecnologia),
     mensagens, gmail,
@@ -198,6 +199,9 @@ export async function onboardingCliente(a, chamar, { emailDaContaAlexa }) {
     if (p.ok) { feito.push(...p.dados.feito); pendencias.push(...p.dados.pendencias); dados.implantacao_id = p.dados.implantacao_id; dados.perguntas_ao_tecnico = p.dados.perguntas_ao_tecnico; dados.resumo_projeto = p.dados.resumo; } else pendencias.push(`Pré-programação não gerada: ${p.erro}`);
   } else proximos.push("Sem ambientes/planta ainda: quando chegar, use veos_projeto_automacao (playbook orcamento_da_planta).");
 
+  // 5. o que ainda falta no cadastro completo (dados, planta, orcamento de terceiros...), com as perguntas prontas
+  const falta = await tentar(() => chamar("GET", `comercial/clientes/${dados.cliente_id}/cadastro`));
+  if (falta.ok && falta.dados?.checklist) { dados.cadastro = resumirChecklist(falta.dados.checklist, 5); proximos.push("Complete o cadastro: faça as perguntas de dados.cadastro.perguntar_agora e guarde com veos_guardar_cadastro_cliente (planta e projetos: link ou anexo na ficha)."); }
   proximos.push("Orçamento: veos_buscar_produtos + veos_criar_orcamento_rascunho (enviar é com o dono).");
   return { feito, pendencias, proximos_passos: proximos, dados, playbooks: ["onboarding_cliente", "visita_tecnica", "orcamento_da_planta", "implantacao_zigbee"] };
 }

@@ -103,6 +103,7 @@ jobs:
           node tests/online/e2e_alcada_orcamento.mjs
           node tests/online/e2e_isolamento.mjs
           node tests/online/e2e_instalacoes.mjs
+          node tests/online/e2e_cadastro.mjs
       - name: Instalar navegador
         if: steps.seg.outputs.ok == 'true'
         run: npm i --no-save --no-audit --no-fund playwright@1.55.0 && npx playwright install --with-deps chromium

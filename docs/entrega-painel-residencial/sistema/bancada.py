@@ -30,6 +30,7 @@ MODES, STAGES, KINDS, PASSOS = CATALOGO["modos"], CATALOGO["etapas"], CATALOGO["
 VERSAO = CATALOGO["versao_painel"]
 FIELDS = ("nome","ambiente","entidade","modelo","ponto","orc_item","funcao","teste","planta","x","y")
 EXTRAS = ("uid","identificador","local","situacao","testado_em")
+# o que o painel do morador sabe mostrar; a ficha aceita qualquer entidade da central (portão, script...), o backup precisa do par
 DOMAINS = {"light", "switch", "climate", "cover", "media_player", "sensor", "binary_sensor"}
 
 @contextmanager
@@ -118,7 +119,7 @@ def salvar(pid):
         abort(400)
     fields = FIELDS
     itens = []
-    entities = set()
+    entities = {}
     with database() as db:
         plantas = {r[0] for r in db.execute("SELECT id FROM anexos WHERE projeto=? AND tipo='Planta'",(pid,))}
     extras = {k: form.getlist(k) for k in EXTRAS}
@@ -134,8 +135,11 @@ def salvar(pid):
         ent = item["entidade"]
         if not item["nome"] or not item["ambiente"]:
             abort(400,"Informe nome e ambiente de cada ponto.")
-        if ent and (not re.fullmatch(r"[a-z_]+\.[a-z0-9_]+",ent) or ent.split(".")[0] not in DOMAINS or ent in entities):
+        # repetida só vale para teclas diferentes do mesmo interruptor (mesma regra do VEOS)
+        canal, outras = str(item.get("canal") or "").casefold(), entities.setdefault(ent,[])
+        if ent and (not re.fullmatch(r"[a-z_]+\.[a-z0-9_]+",ent) or any(not c or not canal or c==canal for c in outras)):
             abort(400,"Entidade incompatível ou repetida.")
+        outras.append(canal)
         if item["planta"] and item["planta"] not in plantas:
             abort(400)
         if any(item[k] for k in ("x","y")):
@@ -145,7 +149,6 @@ def salvar(pid):
                 valid = False
             if not valid:
                 abort(400,"Verifique as coordenadas da planta.")
-        entities.add(ent)
         itens.append(item)
     data["itens"] = itens
     raw = json.dumps(data,ensure_ascii=False)
@@ -188,9 +191,12 @@ def arquivo(pid,aid):
     return send_file(FILES/r["hash"],as_attachment=True,download_name=r["nome"],mimetype="application/octet-stream")
 
 def controles(data):
-    """Só nome, ambiente e entidade. Na Alexa nativa entram apenas os itens com integração local confirmada."""
-    nativa = data["modo"] == "Alexa nativa"
-    return [{k:i[k] for k in ("nome","ambiente","entidade")} for i in data["itens"] if i["entidade"] and (not nativa or i["local"] in ("sim", True))]
+    """Só nome, ambiente e entidade que o painel sabe mostrar. Na Alexa nativa entram apenas os itens com integração local confirmada."""
+    nativa, vistos = data["modo"] == "Alexa nativa", {}
+    for i in data["itens"]:
+        if i["entidade"].split(".")[0] in DOMAINS and (not nativa or i["local"] in ("sim", True)):
+            vistos.setdefault(i["entidade"],{k:i[k] for k in ("nome","ambiente","entidade")})
+    return list(vistos.values())
 
 @app.get("/projeto/<pid>/kit.zip")
 def kit(pid):
@@ -289,6 +295,7 @@ def confirmar_conexao():
     return sincronizar_com(pid)
 
 def ficha_para_nuvem(pid,data):
+    """Só o que a bancada edita. O resto da ficha (backup da casa, ferramenta usada...) não vai: o VEOS mantém como está lá."""
     with database() as db:
         sha={r["id"]:r["hash"] for r in db.execute("SELECT id,hash FROM anexos WHERE projeto=?",(pid,))}
     itens=[{**i,"planta":sha.get(i["planta"],""),"local":i["local"] in ("sim",True)} for i in data["itens"]]
@@ -306,7 +313,8 @@ def sincronizar_com(pid,decisao=None):
         token=nuvem.abrir(v["token"])
         d=nuvem.chamar("GET","dossie",token=token)
         mudou_aqui, mudou_la = versao!=v["versao"], d["revisao"]!=v["revisao"]
-        if mudou_aqui and mudou_la and not decisao and ficha_para_nuvem(pid,data)!={k:x for k,x in d["ficha"].items() if k!="schema"}:
+        minha = ficha_para_nuvem(pid,data)
+        if mudou_aqui and mudou_la and not decisao and minha!={k:d["ficha"].get(k) for k in minha}:
             return render_template("conflito.html",pid=pid,d=data,v=v,versao=versao,remoto=d)
         # 1) arquivos primeiro: conteúdo igual não viaja de novo, e parar no meio não estraga a ficha
         with database() as db:

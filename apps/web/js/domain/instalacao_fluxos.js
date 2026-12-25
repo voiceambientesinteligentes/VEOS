@@ -1,5 +1,6 @@
 // Instalacoes pela conversa (IA do VEOS e MCP): uma frase acha a casa pelo nome, le, prepara e atualiza a ficha.
 // Mesmas rotas e regras da tela; chamar(metodo, rota, corpo) devolve os dados ou lanca erro.
+import { ajustarPar } from "./casa_backup.js";
 import { backupRecomendado, ETAPAS, itemVazio, localizar, MODOS, PERGUNTA_TECNICO } from "./instalacao.js";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -13,7 +14,7 @@ export async function listarInstalacoes({ busca = "" }, chamar) {
 }
 
 /** Uma instalacao pelo id, codigo ou nome. Mais de uma = devolve as opcoes para a pessoa escolher (nunca chuta). */
-async function achar(termo, chamar) {
+export async function achar(termo, chamar) {
   if (UUID_RE.test(String(termo ?? "").trim())) return { id: String(termo).trim() };
   if (String(termo ?? "").trim().length < 2) throw new Error("diga qual instalação (cliente, imóvel ou código INS-)");
   const { instalacoes } = await chamar("GET", `instalacoes?busca=${q(termo)}`);
@@ -27,11 +28,11 @@ export async function verInstalacao({ instalacao, equipamento }, chamar) {
   const a = await achar(instalacao, chamar);
   if (a.escolher) return a.escolher;
   const d = await chamar("GET", `instalacoes/${a.id}`), k = d.instalacao, nomePlanta = (s) => d.arquivos.find((x) => x.sha256 === s)?.nome ?? null;
-  const item = (i, n) => ({ numero: i.numero ?? n + 1, nome: i.nome, ambiente: i.ambiente, etiqueta: i.identificador || undefined, modelo: i.modelo || undefined, circuito: i.ponto || undefined, entidade: i.entidade || undefined, orcamento: i.orc_item || undefined, faz: i.funcao || undefined, teste: i.situacao ? `${i.situacao === "ok" ? "funcionou" : "falhou"}${i.testado_em ? ` em ${i.testado_em}` : ""}` : "sem teste", resultado: i.teste || undefined, na_alexa: i.alexa_nome || undefined, comando: i.alexa_comando || undefined, canal: i.canal || undefined, origem: i.origem || undefined, par_alexa_central: i.par ? { confirmado: "confirmado", provavel: "provável, falta testar", sem_par: "sem par na central" }[i.par] : undefined, na_planta: i.x !== "" ? `${nomePlanta(i.planta)}: ${i.x}% da esquerda, ${i.y}% do topo` : undefined });
+  const item = (i, n) => ({ numero: i.numero ?? n + 1, nome: i.nome, ambiente: i.ambiente, etiqueta: i.identificador || undefined, modelo: i.modelo || undefined, circuito: i.ponto || undefined, entidade: i.entidade || undefined, orcamento: i.orc_item || undefined, faz: i.funcao || undefined, teste: i.situacao ? `${i.situacao === "ok" ? "funcionou" : "falhou"}${i.testado_em ? ` em ${i.testado_em}` : ""}` : "sem teste", resultado: i.teste || undefined, na_alexa: i.alexa_nome || undefined, comando: i.alexa_comando || undefined, canal: i.canal || undefined, origem: i.origem || undefined, par_alexa_central: i.par ? { confirmado: "confirmado", provavel: "provável, falta testar", sem_par: "sem par na central", fora: "só no aplicativo de origem" }[i.par] : undefined, na_planta: i.x !== "" ? `${nomePlanta(i.planta)}: ${i.x}% da esquerda, ${i.y}% do topo` : undefined });
   const cab = { id: k.id, codigo: k.codigo, cliente: k.cliente.nome, imovel: k.imovel.nome, endereco: k.imovel.endereco || undefined, modalidade: d.ficha.modo, etapa: d.ficha.etapa, revisao: k.revisao, link: `#/instalacoes/${k.id}` };
   if (equipamento) { const achados = localizar(d.ficha, equipamento); return { ...cab, equipamentos: achados.slice(0, 20).map(item), nota: achados.length ? undefined : "nenhum equipamento com esse nome nesta instalação" }; }
   const b = backupRecomendado(d.arquivos);
-  return { ...cab, falta: d.pendencias.lista, passos: `${d.pendencias.feitos} de ${d.pendencias.total}`, observacoes: d.ficha.notas || undefined, equipamentos: d.ficha.itens.slice(0, 60).map(item), total_equipamentos: d.ficha.itens.length,
+  return { ...cab, falta: d.pendencias.lista, passos: `${d.pendencias.feitos} de ${d.pendencias.total}`, backup_da_casa: d.pendencias.backup, obra: d.obra && Object.keys(d.obra).length ? d.obra : undefined, observacoes: d.ficha.notas || undefined, equipamentos: d.ficha.itens.slice(0, 60).map(item), total_equipamentos: d.ficha.itens.length,
     backup_para_usar: b ? { nome: b.nome, enviado_em: b.enviado_em, versao: b.detalhe.versao || undefined, revisao_da_ficha: b.revisao, restauracao_testada: Boolean(b.detalhe.restauracao_testada), onde: b.na_nuvem ? "no VEOS (aba Arquivos)" : "só na bancada do escritório" } : "nenhum backup anexado",
     pedidos_de_protocolo: d.solicitacoes.filter((s) => s.estado === "aberta").map((s) => ({ equipamento: s.modelo, funcao: s.funcao, envio: s.envio })),
     protocolos_respondidos: d.solicitacoes.filter((s) => s.estado === "resolvida").slice(0, 20).map((s) => ({ equipamento: s.modelo, funcao: s.funcao, resposta: s.retorno })), bancada: d.bancada[0]?.revisao_sincronizada ? `revisão ${d.bancada[0].revisao_sincronizada} em ${d.bancada[0].sincronizado_em}` : undefined };
@@ -47,7 +48,7 @@ export async function prepararInstalacao({ cliente, imovel, modalidade, endereco
     if (!certo) return clientes.length ? { precisa_escolher: true, pergunta: "Qual cliente?", opcoes: clientes.slice(0, 10) } : { nao_encontrado: true, dica: "cliente não cadastrado: cadastre primeiro com veos_criar_cliente" };
     cliente_id = certo.id;
   }
-  const itens = (equipamentos ?? []).map((e) => itemVazio({ nome: e.nome, ambiente: e.ambiente || "Definir ambiente", modelo: e.modelo ?? "", funcao: e.funcao ?? "", alexa_nome: e.na_alexa ?? "", alexa_comando: e.comando ?? "", canal: e.canal ?? "", origem: e.origem ?? "", par: e.par ?? "" }));
+  const itens = (equipamentos ?? []).map((e) => itemVazio({ nome: e.nome, ambiente: e.ambiente || "Definir ambiente", modelo: e.modelo ?? "", funcao: e.funcao ?? "", alexa_nome: e.na_alexa ?? "", alexa_comando: e.comando ?? "", canal: e.canal ?? "", origem: e.origem ?? "", entidade_nome: e.nome_na_central ?? "", origem_nome: e.nome_na_origem ?? "", par: e.par ?? "" }));
   const r = await chamar("POST", "instalacoes", { cliente_id, imovel_nome: String(imovel).trim(), imovel_endereco: endereco, modo: modalidade, luzes: itens.length ? 0 : Number(luzes) || 0, itens });
   return { ...r, link: `#/instalacoes/${r.id}`, resultado: r.repetido ? "Este imóvel já tinha instalação: abri a existente." : "Instalação preparada." };
 }
@@ -63,8 +64,8 @@ export async function atualizarInstalacao({ instalacao, etapa, observacao, equip
   for (const e of equipamentos ?? []) {
     let i = f.itens.find((x) => igual(x.identificador, e.qual ?? e.nome) || igual(x.nome, e.qual ?? e.nome));
     if (!i) { if (!e.criar) { naoAchados.push(e.qual ?? e.nome); continue; } i = itemVazio({ nome: e.nome, ambiente: e.ambiente || "Definir ambiente" }); f.itens.push(i); feito.push(`novo: ${e.nome}`); }
-    for (const [de, para] of [["nome", "nome"], ["ambiente", "ambiente"], ["modelo", "modelo"], ["etiqueta", "identificador"], ["circuito", "ponto"], ["entidade", "entidade"], ["resultado", "teste"], ["na_alexa", "alexa_nome"], ["comando", "alexa_comando"], ["canal", "canal"], ["origem", "origem"]]) if (typeof e[de] === "string" && e[de].trim() && i[para] !== e[de].trim()) { i[para] = e[de].trim(); feito.push(`${i.nome}: ${de}`); }
-    if (["confirmado", "provavel", "sem_par"].includes(e.par) && i.par !== e.par) { i.par = e.par === "confirmado" && !(i.entidade && i.alexa_nome) ? "provavel" : e.par; feito.push(`${i.nome}: par ${i.par === e.par ? e.par.replace("_", " ") : "provável (para confirmar, informe o nome na Alexa e a entidade)"}`); }
+    for (const [de, para] of [["nome", "nome"], ["ambiente", "ambiente"], ["modelo", "modelo"], ["etiqueta", "identificador"], ["circuito", "ponto"], ["entidade", "entidade"], ["resultado", "teste"], ["na_alexa", "alexa_nome"], ["comando", "alexa_comando"], ["canal", "canal"], ["origem", "origem"], ["nome_na_central", "entidade_nome"], ["nome_na_origem", "origem_nome"]]) if (typeof e[de] === "string" && e[de].trim() && i[para] !== e[de].trim()) { i[para] = e[de].trim(); feito.push(`${i.nome}: ${de}`); }
+    if (["confirmado", "provavel", "sem_par", "fora"].includes(e.par) && i.par !== e.par) { i.par = ajustarPar({ ...i, par: e.par }); feito.push(`${i.nome}: par ${{ confirmado: "confirmado", provavel: "provável", sem_par: "sem par", fora: "só no aplicativo de origem" }[i.par]}${i.par === e.par ? "" : e.par === "fora" ? " (para marcar como fora da central, informe a origem e o nome lá)" : " (para confirmar, informe o nome na Alexa e a entidade)"}`); }
     if (["funcionou", "falhou"].includes(e.teste)) { i.situacao = e.teste === "funcionou" ? "ok" : "falha"; i.testado_em = hoje; feito.push(`${i.nome}: teste ${e.teste}`); }
   }
   if (!feito.length) return { nada_mudou: true, nao_encontrados: naoAchados.length ? naoAchados : undefined };

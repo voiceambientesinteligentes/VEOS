@@ -170,17 +170,31 @@
 - **O VEOS faz sozinho:** Mostra só o que o seu perfil acessa.
 - **Volta para você:** Nada: só abre a tela.
 
+## Cadastro completo do cliente
+
+*Onde:* ficha do cliente → Cadastro
+
+- **Para que serve:** Um checklist só, do primeiro contato à entrega: dados, obra, planta, projetos, orçamento de terceiros, contrato, casa e backup.
+- **Como pedir:** Abra o cliente. O painel Cadastro mostra o que falta agora; toque no item, preencha e salve: ele abre o próximo que falta. Na planta, no contrato e no orçamento de terceiros dá para mandar o arquivo ou colar o link. O que o cliente não tem, marque “Não se aplica”.
+- **Frases de exemplo:**
+  - “O que falta no cadastro da Ana?”
+  - “Na casa da Ana moram um casal e dois filhos; o eletricista é o Pedro, 47 99999-1234.”
+  - “A Ana já tem orçamento de outra empresa: cento e vinte mil, luz e som.”
+- **O VEOS faz sozinho:** Marca o que já existe (orçamento, pedido, instalação, backup), leva a planta para a pasta da casa e compara o orçamento de terceiros com o da VOICE.
+- **Volta para você:** Mandar os arquivos e dizer o que só o cliente sabe. Faltar algo é aviso, nunca trava.
+
 ## Instalações (casa do cliente)
 
 *Onde:* ficha do cliente, do projeto ou do pedido, e menu Operação → Instalações
 
 - **Para que serve:** A pasta técnica de cada imóvel: equipamentos, planta com os pontos, testes, backups, kit do painel do morador e pedidos de protocolo.
-- **Como pedir:** Na ficha do cliente, toque em Preparar instalação (ou Abrir instalação, se já existe). Siga os passos da modalidade; em “Levar para a casa” baixe o kit ou conecte a bancada do escritório. Depois da entrega, procure o equipamento pelo nome e use o backup marcado “Use este”.
+- **Como pedir:** Na ficha do cliente, toque em Preparar instalação (ou Abrir instalação, se já existe). Siga os passos da modalidade; em “Levar para a casa” baixe o kit ou conecte a bancada do escritório. Depois da entrega, procure o equipamento pelo nome e use o backup marcado “Use este”. Na aba Backup fica a casa inteira dos dois lados (Alexa e Home Assistant ou Smart Life), aparelho por aparelho, e o botão “Refazer em outra conta” mostra o passo a passo. Para ler a casa, use a skill de backup no Claude: ela grava direto ali.
 - **Frases de exemplo:**
   - “Qual backup eu uso para restaurar a casa do Carlos?”
   - “Na casa da praia da Ana, a L03 funcionou.”
   - “Falta o protocolo do volume da TV na casa da Ana: peça ao Claude.”
   - “O que falta para o backup da Alexa da minha casa?”
+  - “A conta da Alexa da Ana caiu: monte a troca para a conta nova.”
 - **O VEOS faz sozinho:** Guarda cada mudança como revisão, não duplica imóvel nem arquivo e separa um cliente do outro.
 - **Volta para você:** O aceite do cliente. O passo a passo que faltava volta pronto na aba Suporte da casa.
 

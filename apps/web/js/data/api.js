@@ -23,6 +23,17 @@ async function request(method, rota, body, headers = {}) {
   return dados;
 }
 
+/** Envia ao acervo privado: pergunta se o conteudo ja existe, sobe so se faltar e pede a conferencia do servidor. */
+async function enviarAoAcervo(base, dados, conteudo) {
+  const acao = (a) => request("POST", `${base}/${a}`, dados, { "Idempotency-Key": crypto.randomUUID() });
+  const r = await acao("arquivos");
+  if (!r.url) return r;
+  const envio = await fetch(r.url, { method: "PUT", headers: { "Content-Type": dados.mime }, body: conteudo }).catch(() => null);
+  // 400/409 = uma tentativa anterior ja tinha subido este conteudo: segue para a conferencia
+  if (!envio || (!envio.ok && ![400, 409].includes(envio.status))) throw new ApiError(0, "A conexão caiu durante o envio. Escolha o arquivo de novo: nada fica duplicado.");
+  return await acao("arquivos/confirmar");
+}
+
 const codigoTeste = () => {
   const d = new Date();
   const p = (n) => String(n).padStart(2, "0");
@@ -43,16 +54,7 @@ export const api = {
   instalacaoCriar: (dados, chave = crypto.randomUUID()) => request("POST", "instalacoes", dados, { "Idempotency-Key": chave }),
   instalacaoSalvar: (id, dados) => request("POST", `instalacoes/${encodeURIComponent(id)}`, dados, { "Idempotency-Key": crypto.randomUUID() }),
   instalacaoAcao: (id, acao, dados = {}) => request("POST", `instalacoes/${encodeURIComponent(id)}/${acao}`, dados, { "Idempotency-Key": crypto.randomUUID() }),
-  /** Envia ao acervo privado: pergunta se o conteudo ja existe, sobe so se faltar e pede a conferencia do servidor. */
-  instalacaoArquivo: async (id, dados, conteudo) => {
-    const acao = (a, corpo) => request("POST", `instalacoes/${encodeURIComponent(id)}/${a}`, corpo, { "Idempotency-Key": crypto.randomUUID() });
-    const r = await acao("arquivos", dados);
-    if (!r.url) return r;
-    const envio = await fetch(r.url, { method: "PUT", headers: { "Content-Type": dados.mime }, body: conteudo }).catch(() => null);
-    // 400/409 = uma tentativa anterior ja tinha subido este conteudo: segue para a conferencia
-    if (!envio || (!envio.ok && ![400, 409].includes(envio.status))) throw new ApiError(0, "A conexão caiu durante o envio. Escolha o arquivo de novo: nada fica duplicado.");
-    return await acao("arquivos/confirmar", dados);
-  },
+  instalacaoArquivo: (id, dados, conteudo) => enviarAoAcervo(`instalacoes/${encodeURIComponent(id)}`, dados, conteudo),
   radar: () => request("GET", "radar"),
   varrer: () => request("POST", "radar/varrer", {}, { "Idempotency-Key": crypto.randomUUID() }),
   setor: (id) => request("GET", `setor/${encodeURIComponent(id)}`),
@@ -116,6 +118,11 @@ export const api = {
   clientes: (busca = "", estado = "") => request("GET", `comercial/clientes?${new URLSearchParams(Object.entries({ busca, estado }).filter(([, v]) => v))}`),
   cliente: (id) => request("GET", `comercial/clientes/${encodeURIComponent(id)}`),
   clienteSalvar: (dados, id = null) => request("POST", `comercial/clientes${id ? `/${encodeURIComponent(id)}` : ""}`, dados, { "Idempotency-Key": crypto.randomUUID() }),
+  // cadastro completo: checklist, dados da obra e arquivos (planta, projetos, orcamento de terceiros, contrato)
+  clienteCadastro: (id) => request("GET", `comercial/clientes/${encodeURIComponent(id)}/cadastro`),
+  clienteCadastroSalvar: (id, dados) => request("POST", `comercial/clientes/${encodeURIComponent(id)}/cadastro`, dados, { "Idempotency-Key": crypto.randomUUID() }),
+  clienteAcao: (id, acao, dados = {}) => request("POST", `comercial/clientes/${encodeURIComponent(id)}/${acao}`, dados, { "Idempotency-Key": crypto.randomUUID() }),
+  clienteArquivo: (id, dados, conteudo) => enviarAoAcervo(`comercial/clientes/${encodeURIComponent(id)}`, dados, conteudo),
   clienteDoZoho: (zid) => request("POST", `comercial/clientes/zoho/${encodeURIComponent(zid)}`, {}, { "Idempotency-Key": crypto.randomUUID() }),
   // contato fora da copia do Zoho: acha o cliente do VEOS pelo nome do orcamento antigo ou cadastra so com o nome
   clienteDoZohoComNome: (zid, nome) => request("POST", `comercial/clientes/zoho/${encodeURIComponent(zid)}`, { nome }, { "Idempotency-Key": crypto.randomUUID() }),

@@ -250,6 +250,12 @@
     "texto": "O titular executa uma rotina pelo próprio aplicativo"
    },
    {
+    "id": "amz_backup",
+    "fase": "Entrega",
+    "protocolo": "AMZ-01",
+    "texto": "Salvar os dois lados do backup: a conta da Alexa e a programação da central (aba Backup)"
+   },
+   {
     "id": "entrega_guia",
     "fase": "Entrega",
     "protocolo": "KIT-01",

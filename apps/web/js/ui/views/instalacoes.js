@@ -3,10 +3,12 @@
 import { api, ApiError } from "../../data/api.js";
 import { gerarKit, previaDoPainel } from "../../data/kit.js";
 import { backupRecomendado, controlesDoMorador, diferencas, ETAPAS, FASES, itemVazio, LIMITE_NUVEM, localizar, MODO_EXPLICA, MODOS, motivoSemKit, PARES, passosDoModo, pendencias, SITUACOES_TESTE, tamanhoLegivel, TIPOS_ARQUIVO, usaCentralLocal } from "../../domain/instalacao.js";
+import { campoDoCadastro, PAPEIS } from "../../domain/cadastro_cliente.js";
 import { formatDateTime } from "../../domain/format.js";
 import { linkBancada } from "../../kit/veos.js";
 import { manterAberto } from "../calma.js";
 import { clear, errorNotice, field, h, panel, stamp } from "../dom.js";
+import { verBackupCasa } from "./backup_casa.js";
 
 const TOM = { Planejada: "neutral", "Em bancada": "warn", "Pronta para visita": "warn", Instalada: "ok", Aceita: "ok" };
 const hoje = () => new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
@@ -105,10 +107,11 @@ export async function telaInstalacoes(root) {
 }
 
 // ---------------------------------------------------------------- pasta do imovel
-const ABAS = [["passos", "Passos"], ["equipamentos", "Equipamentos"], ["planta", "Planta"], ["arquivos", "Arquivos"], ["casa", "Levar para a casa"], ["suporte", "Suporte"]];
+const ABAS = [["passos", "Passos"], ["equipamentos", "Equipamentos"], ["planta", "Planta"], ["backup", "Backup"], ["arquivos", "Arquivos"], ["casa", "Levar para a casa"], ["suporte", "Suporte"]];
 
 export async function telaInstalacao(root, id, signal) {
   let d = await api.instalacao(id), ficha = structuredClone(d.ficha), base = d.instalacao.revisao, aba = "passos", foco = null, fila = Promise.resolve(), espera = null;
+  const telaBackup = {};
   const q = new URLSearchParams(location.hash.split("?")[1] ?? "");
   if (ABAS.some(([a]) => a === q.get("aba"))) aba = q.get("aba");
   const editar = d.pode.editar;
@@ -175,7 +178,13 @@ export async function telaInstalacao(root, id, signal) {
           c.addEventListener("change", () => { if (c.checked) ficha.passos[p.id] = { em: hoje(), por: d.eu }; else delete ficha.passos[p.id]; salvar(); });
           return h("label", { class: "in-marca" }, c, h("span", null, p.texto, ficha.passos[p.id]?.em ? h("small", null, `${dataBR(ficha.passos[p.id].em)}${ficha.passos[p.id].por ? ` · ${ficha.passos[p.id].por}` : ""}`) : null));
         }));
-    }), h("details", { class: "in-fase" }, h("summary", null, h("strong", null, "Dados da obra")), field("in-modo-atual", "Modalidade", modo, MODO_EXPLICA[ficha.modo]), ...campoFicha(), ...campoVinculos())];
+    }), h("details", { class: "in-fase" }, h("summary", null, h("strong", null, "Dados da obra")), verObra(), field("in-modo-atual", "Modalidade", modo, MODO_EXPLICA[ficha.modo]), ...campoFicha(), ...campoVinculos())];
+  }
+  // o que ja esta na ficha do cliente e serve a quem instala: quem chamar, como entrar, o que ja tem
+  function verObra() {
+    const o = d.obra ?? {}, papel = (p) => PAPEIS.find(([k]) => k === p)?.[1] ?? "Contato";
+    const linhas = [...(o.pessoas ?? []).map((p) => [papel(p.papel), [p.nome, p.telefone, p.email].filter(Boolean).join(" · ")]), ...["acesso", "internet", "quadro_rack", "ja_tem", "sistemas", "area_m2", "pavimentos", "entrega_prevista"].filter((k) => o[k]).map((k) => [campoDoCadastro(k)[1], k === "entrega_prevista" ? dataBR(o[k]) : o[k]])];
+    return linhas.length ? h("dl", { class: "zoho-grade" }, linhas.map(([k, v]) => h("div", { class: "zoho-campo" }, h("dt", null, k), h("dd", null, v)))) : null;
   }
   const campoFicha = () => [["responsavel", "Responsável", 1], ["plataforma", "Ferramenta usada (Home Assistant, SMHUB, Zigbee, Alexa, própria...)", 1], ["automacao", "Automação feita nesta casa", 3], ["rede", usaCentralLocal(ficha.modo) ? "Central, coordenador, rede e portas" : "Echo, hub e titular da conta", 3], ["notas", "Observações e aceite", 3]].map(([k, t, linhas]) => {
     const c = linhas === 1 ? entrada(`in-${k}`, ficha[k]) : h("textarea", { class: "textarea", id: `in-${k}`, rows: linhas, value: ficha[k] });
@@ -220,7 +229,7 @@ export async function telaInstalacao(root, id, signal) {
       nome: entrada("it-nome", i.nome, { required: true }), ambiente: entrada("it-ambiente", i.ambiente === "Definir ambiente" ? "" : i.ambiente, { required: true, list: "it-ambientes" }), identificador: entrada("it-ident", i.identificador), entidade: entrada("it-ent", i.entidade, { placeholder: "light.sala", spellcheck: "false" }),
       modelo: entrada("it-modelo", i.modelo), ponto: entrada("it-ponto", i.ponto), orc_item: orc.length ? escolha("it-orc", [["", "Sem vínculo"], ...(i.orc_item && !orc.some(([v]) => v === i.orc_item) ? [[i.orc_item, i.orc_item]] : []), ...orc], i.orc_item) : entrada("it-orc", i.orc_item),
       funcao: entrada("it-func", i.funcao), situacao: escolha("it-sit", SITUACOES_TESTE, i.situacao), teste: entrada("it-teste", i.teste),
-      alexa_nome: entrada("it-alexa", i.alexa_nome), alexa_comando: entrada("it-comando", i.alexa_comando), canal: entrada("it-canal", i.canal, { placeholder: "L2" }), origem: entrada("it-origem", i.origem), par: escolha("it-par", PARES, i.par),
+      alexa_nome: entrada("it-alexa", i.alexa_nome), alexa_comando: entrada("it-comando", i.alexa_comando), canal: entrada("it-canal", i.canal, { placeholder: "L2" }), entidade_nome: entrada("it-ent-nome", i.entidade_nome), origem: entrada("it-origem", i.origem), origem_nome: entrada("it-origem-nome", i.origem_nome), par: escolha("it-par", PARES, i.par),
     };
     const local = h("input", { type: "checkbox", checked: i.local, id: "it-local" });
     for (const x of [...Object.values(c), local]) x.disabled = !editar;
@@ -236,7 +245,7 @@ export async function telaInstalacao(root, id, signal) {
     };
     const f = h("form", { class: "stack-s" }, h("datalist", { id: "it-ambientes" }, [...new Set(ficha.itens.map((x) => x.ambiente))].map((a) => h("option", { value: a }))),
       h("div", { class: "form-grid" }, field("it-nome", "Nome que o cliente usa", c.nome), field("it-ambiente", "Ambiente", c.ambiente), field("it-ident", "Etiqueta, IEEE ou série", c.identificador), field("it-modelo", "Marca e modelo", c.modelo), field("it-ponto", "Circuito ou posição", c.ponto), field("it-ent", "Entidade na central", c.entidade), field("it-orc", "Item do orçamento", c.orc_item), field("it-func", "O que faz", c.funcao), field("it-sit", "Teste", c.situacao, i.testado_em ? `Último em ${dataBR(i.testado_em)}` : null), field("it-teste", "Resultado e limitações", c.teste)),
-      h("details", { open: Boolean(i.par || i.alexa_nome) }, h("summary", null, "Na Alexa"), h("div", { class: "form-grid" }, field("it-alexa", "Nome na Alexa", c.alexa_nome), field("it-comando", "Frase que funciona", c.alexa_comando), field("it-canal", "Canal ou tecla", c.canal), field("it-origem", "Skill ou marca de origem", c.origem), field("it-par", "Par com a central", c.par, "Confirmado só depois de falar com a Alexa e ver a entidade mudar."))),
+      h("details", { open: Boolean(i.par || i.alexa_nome) }, h("summary", null, "Na Alexa"), h("div", { class: "form-grid" }, field("it-alexa", "Nome na Alexa", c.alexa_nome), field("it-comando", "Frase que funciona", c.alexa_comando), field("it-canal", "Canal ou tecla", c.canal), field("it-ent-nome", "Nome na central", c.entidade_nome), field("it-origem", "Aplicativo ou skill de origem", c.origem), field("it-origem-nome", "Nome no aplicativo de origem", c.origem_nome), field("it-par", "Par com a central", c.par, "Confirmado só depois de falar com a Alexa e ver a entidade mudar."))),
       usaCentralLocal(ficha.modo) ? null : h("label", { class: "in-marca" }, local, h("span", null, "Também tem integração local confirmada", h("small", null, "Só assim ele aparece no painel VOICE."))),
       h("div", { class: "row" }, editar ? salvarB : null, atual ? mapa : null, fecharB, editar && atual ? tirar : null), saida);
     f.addEventListener("submit", async (e) => {
@@ -254,7 +263,7 @@ export async function telaInstalacao(root, id, signal) {
   // ---- planta
   function verPlanta() {
     const plantas = d.arquivos.filter((a) => a.tipo === "Planta" && a.na_nuvem && !a.detalhe.arquivado);
-    if (!plantas.length) return [h("p", { class: "result-empty" }, "Anexe a planta em PNG ou JPEG para marcar os pontos."), editar ? campoArquivo("Planta") : null];
+    if (!plantas.length) return [h("p", { class: "result-empty" }, "Anexe a planta em PNG ou JPEG para marcar os pontos."), daFichaDoCliente(true), editar ? campoArquivo("Planta") : null];
     const alvo = ficha.itens.find((i) => i.uid === foco);
     let sel = plantas.find((p) => p.sha256 === alvo?.planta) ?? plantas[0];
     const qual = escolha("in-planta", plantas.map((p) => [p.sha256, p.nome]), sel.sha256), quem = escolha("in-quem", [["", "Escolha para marcar"], ...ficha.itens.map((i) => [i.uid, `${i.nome} · ${i.ambiente}${i.x !== "" ? " ✓" : ""}`])], foco ?? "");
@@ -335,11 +344,25 @@ export async function telaInstalacao(root, id, signal) {
     return h("li", { class: "in-arquivo" }, h("div", null, h("strong", null, a.nome), a.id === melhor?.id ? stamp("Use este", "ok") : null, h("small", null, [formatDateTime(a.enviado_em), tamanhoLegivel(a.tamanho), a.quem, a.detalhe.versao, `ficha na revisão ${a.revisao}`, a.tipo === "Backup" ? (a.detalhe.restauracao_testada ? "restauração testada" : "restauração ainda não testada") : null, a.na_nuvem ? null : "só na bancada (acima de 50 MB)"].filter(Boolean).join(" · "))),
       h("div", { class: "row" }, a.na_nuvem && (editar || a.tipo !== "Backup") ? baixarB : null, editar && a.tipo === "Backup" && !a.detalhe.restauracao_testada ? testado : null, editar ? arquivar : null));
   }
+  /** Planta, projetos e fotos que ja estao no cadastro do cliente: abre ou traz para esta casa, sem enviar de novo. */
+  function daFichaDoCliente(soPlanta = false) {
+    const l = (d.arquivos_cliente ?? []).filter((a) => !a.na_casa && (!soPlanta || a.tipo === "Planta" || a.tipo.startsWith("Projeto")));
+    if (!l.length) return null;
+    return h("section", null, h("h3", null, "Da ficha do cliente"), h("ul", { class: "in-arquivos" }, l.map((a) => {
+      const abrir = botao("Abrir"), usar = botao("Usar nesta casa");
+      abrir.addEventListener("click", async () => { const w = window.open("", "_blank"); try { const { url } = await api.instalacaoAcao(id, `arquivos-cliente/${a.id}/link`); if (w) { w.opener = null; w.location = url; } else location.assign(url); } catch (e) { w?.close(); clear(aviso).append(errorNotice(e.message)); } });
+      usar.addEventListener("click", async () => { usar.disabled = true; try { await api.instalacaoAcao(id, `arquivos-cliente/${a.id}/usar`); await recarregar(); dizer("Arquivo trazido para esta casa"); } catch (e) { usar.disabled = false; clear(aviso).append(errorNotice(e.message)); } });
+      return h("li", { class: "in-arquivo" }, h("div", null, h("strong", null, a.nome), h("small", null, `${a.tipo}${a.tem_arquivo ? "" : " · link"}`)), h("div", { class: "row" }, abrir, editar && a.tem_arquivo ? usar : null));
+    })));
+  }
+  function verBackup() {
+    return [verBackupCasa({ editar, tela: telaBackup, ficha: () => ficha, trocar: (f) => { ficha = f; }, d: () => d, salvar, dizer, irPara: (x) => { aba = x; desenhar(); }, erro: () => { const t = aviso.querySelector(".notice-risk")?.textContent ?? null; if (t) clear(aviso); return t; } })];
+  }
   function verArquivos() {
     const vivos = d.arquivos.filter((a) => !a.detalhe.arquivado), melhor = backupRecomendado(vivos), velhos = d.arquivos.length - vivos.length;
     return [editar ? h("details", { class: "in-fase", open: !vivos.length }, h("summary", null, h("strong", null, "Anexar arquivo")), campoArquivo()) : null,
       ...["Backup", ...TIPOS_ARQUIVO.filter((t) => t !== "Backup")].map((t) => [t, vivos.filter((a) => a.tipo === t)]).filter(([, l]) => l.length).map(([t, l]) => h("section", null, h("h3", null, t === "Backup" ? "Backups" : t), h("ul", { class: "in-arquivos" }, l.map((a) => linhaArquivo(a, melhor))))),
-      vivos.length ? null : h("p", { class: "result-empty" }, "Nenhum arquivo ainda."), velhos ? h("p", { class: "field-hint" }, `${velhos} arquivado(s), guardado(s) no histórico.`) : null].filter(Boolean);
+      daFichaDoCliente(), vivos.length ? null : h("p", { class: "result-empty" }, "Nenhum arquivo ainda."), velhos ? h("p", { class: "field-hint" }, `${velhos} arquivado(s), guardado(s) no histórico.`) : null].filter(Boolean);
   }
 
   // ---- levar para a casa: bancada + kit
@@ -386,7 +409,7 @@ export async function telaInstalacao(root, id, signal) {
     desenharTopo();
     clear(abas).append(...ABAS.map(([a, t]) => { const b = h("button", { class: "in-aba", type: "button", role: "tab", "aria-selected": String(a === aba) }, t); b.addEventListener("click", () => { aba = a; desenhar(); }); return b; }));
     abas.querySelector("[aria-selected=true]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
-    clear(corpo).append(...({ passos: verPassos, equipamentos: verEquipamentos, planta: verPlanta, arquivos: verArquivos, casa: verCasa, suporte: verSuporte })[aba]().filter(Boolean));
+    clear(corpo).append(...({ passos: verPassos, equipamentos: verEquipamentos, planta: verPlanta, backup: verBackup, arquivos: verArquivos, casa: verCasa, suporte: verSuporte })[aba]().filter(Boolean));
   }
   desenhar();
 }

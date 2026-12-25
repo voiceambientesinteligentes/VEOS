@@ -9,15 +9,18 @@
 //   POST /instalacoes/:id            {base, ficha}  -> nova revisao (409 se outra pessoa salvou antes)
 //   POST /instalacoes/:id/vinculos   {projeto_id?, pedido_id?, orcamento_id?}
 //   POST /instalacoes/:id/arquivos[/confirmar]   {tipo, nome, tamanho, sha256, mime?, detalhe?}; /arquivos/:aid {detalhe}; /arquivos/:aid/link
+//   POST /instalacoes/:id/arquivos-cliente/:aid/(link|usar)   planta, projeto ou foto que esta na ficha do cliente: abre ou traz para a casa
 //   POST /instalacoes/:id/solicitacoes {modelo, funcao, detalhe?}; /solicitacoes/:sid/(enviar|resolver)
 //   POST /instalacoes/:id/bancada    -> codigo de uso unico; /bancada/revogar
 // Bancada (sem login de pessoa; acesso temporario de UMA instalacao no cabecalho X-Bancada): rotas bancada/... no fim.
 // Papeis: tecnico ve e edita tudo; secretaria le (sem baixar backup); vendas e financas veem so o resumo. Preco e custo
 // nunca entram no dossie. Real e robo de teste nao se misturam (404).
 import { createHash } from "node:crypto";
-import { comQuem, HttpError, type Membro, registrarAcesso, SERVICE, servico, URL_BASE } from "../_shared/banco.ts";
+import { comQuem, HttpError, type Membro, registrarAcesso, servico } from "../_shared/banco.ts";
+import { anexarNaCasa, conferirEnvio, dadosDoArquivo, enderecoDeEnvio, jaGuardado, linkTemporario } from "../_shared/acervo.ts";
 import { ehTeste, filtroAutor } from "../_shared/teste.ts";
-import { fichaNova, kitDeLuzes, LIMITE_NUVEM, mensagemDeProtocolo, MODOS, normalizarFicha, pendencias, PERGUNTA_TECNICO, TIPOS_ARQUIVO } from "../_shared/dominio/instalacao.js";
+import { fichaNova, kitDeLuzes, LIMITE_NUVEM, manterOQueNaoVeio, mensagemDeProtocolo, MODOS, normalizarFicha, pendencias, PERGUNTA_TECNICO, TIPOS_ARQUIVO } from "../_shared/dominio/instalacao.js";
+import { TIPOS_DO_TECNICO } from "../_shared/dominio/cadastro_cliente.js";
 import { visivel } from "./comercial.ts";
 import { rotearNotificacoes } from "./notificacoes.ts";
 import { CAIXA_TECNOLOGIA } from "../_shared/correio.ts";
@@ -97,25 +100,8 @@ async function vinculos(eu: Membro, clienteId: string, corpo: Obj) {
 }
 
 // ---- arquivos -----------------------------------------------------------------------------------------------------
-const cabecalhos = { apikey: SERVICE, Authorization: `Bearer ${SERVICE}`, "Content-Type": "application/json" };
-async function storage(caminho: string, corpo: unknown): Promise<Obj> {
-  const r = await fetch(`${URL_BASE}/storage/v1${caminho}`, { method: "POST", headers: cabecalhos, body: JSON.stringify(corpo) });
-  const d = await r.json().catch(() => ({}));
-  // o Storage recusa assinar um caminho que ja tem objeto: quem chama decide (envio que caiu antes de confirmar)
-  if (d.statusCode === "409" || d.code === "KeyAlreadyExists") throw Object.assign(new HttpError(409, "o arquivo já está no armazenamento"), { jaChegou: true });
-  if (!r.ok) { console.error("storage", r.status, JSON.stringify(d).slice(0, 200)); throw new HttpError(502, "falha no armazenamento de arquivos"); }
-  return d;
-}
 const publico = ({ caminho, enviado_por: _e, ...a }: Obj) => ({ ...a, na_nuvem: Boolean(caminho) });
 
-function dadosDoArquivo(corpo: Obj) {
-  const a = { tipo: String(corpo.tipo), nome: txt(corpo.nome, 200)?.replace(/[\\/]/g, "_") ?? "", sha256: String(corpo.sha256 ?? "").toLowerCase(), tamanho: Number(corpo.tamanho), mime: /^[\w.+-]+\/[\w.+-]+$/.test(String(corpo.mime)) ? String(corpo.mime).slice(0, 100) : "application/octet-stream" };
-  if (!TIPOS_ARQUIVO.includes(a.tipo)) throw new HttpError(400, `tipo do arquivo: ${TIPOS_ARQUIVO.join(", ")}`);
-  if (!a.nome) throw new HttpError(400, "arquivo sem nome");
-  if (!SHA_RE.test(a.sha256)) throw new HttpError(400, "arquivo sem a conferência de conteúdo (sha256)");
-  if (!Number.isSafeInteger(a.tamanho) || a.tamanho <= 0) throw new HttpError(400, "arquivo vazio");
-  return a;
-}
 function detalheDoArquivo(v: unknown, base: Obj = {}) {
   const d = (v && typeof v === "object" ? v : {}) as Obj, r: Obj = { ...base };
   if (d.versao !== undefined) r.versao = txt(d.versao, 80) ?? "";
@@ -135,7 +121,7 @@ async function registrarArquivo(k: Obj, a: Obj, caminho: string | null, usuario:
 }
 /** Passo 1: ja existe? reaproveita. Senao, endereco de envio valido por pouco tempo. */
 async function pedirEnvio(k: Obj, corpo: Obj, usuario: string) {
-  const a = dadosDoArquivo(corpo), detalhe = detalheDoArquivo(corpo.detalhe);
+  const a = dadosDoArquivo(corpo, TIPOS_ARQUIVO), detalhe = detalheDoArquivo(corpo.detalhe);
   const [ja] = await servico(`/rest/v1/instalacao_arquivos?instalacao_id=eq.${k.id}&tipo=eq.${encodeURIComponent(a.tipo)}&sha256=eq.${a.sha256}&select=${ARQ_COLS}`);
   if (ja?.caminho) return { arquivo: publico(ja), repetido: true };
   if (a.tamanho > LIMITE_NUVEM) {
@@ -145,37 +131,18 @@ async function pedirEnvio(k: Obj, corpo: Obj, usuario: string) {
     return { arquivo: x, so_bancada: true };
   }
   const caminho = `${k.cliente_id}/${a.sha256}`;
-  // mesmo conteudo em outro imovel do MESMO cliente: reaproveita o objeto guardado (conferido quando entrou)
-  const [igual] = await servico(`/rest/v1/instalacao_arquivos?caminho=eq.${caminho}&select=id&limit=1`);
-  if (igual) {
+  // mesmo conteudo em outro imovel ou na ficha do MESMO cliente: reaproveita o objeto guardado (conferido quando entrou)
+  if (await jaGuardado(caminho)) {
     const x = await registrarArquivo(k, a, caminho, usuario, detalhe);
     await evento(k.id, "arquivo", `${a.tipo} anexado: ${a.nome}`, usuario);
     return { arquivo: x, reaproveitado: true };
   }
-  const assinar = () => storage(`/object/upload/sign/instalacoes/${caminho}`, {});
-  const s: Obj = await assinar().catch(async (e) => {
-    if (!e.jaChegou) throw e;
-    // chegou numa tentativa que caiu antes de confirmar: confere e registra agora, sem enviar de novo
-    try { return { pronto: await confirmarEnvio(k, corpo, usuario) }; } catch (x) { if (!(x instanceof HttpError) || x.status !== 409) throw x; }
-    return await assinar(); // o que tinha chegado estava errado e foi apagado
-  });
-  if (s.pronto) return { ...s.pronto, retomado: true };
-  return { url: `${URL_BASE}/storage/v1${s.url}` };
+  return await enderecoDeEnvio(caminho, () => confirmarEnvio(k, corpo, usuario));
 }
-/** Passo 2: baixa de volta, confere o conteudo e so entao registra. Conteudo trocado e apagado do armazenamento (nunca o de um arquivo ja registrado). */
+/** Passo 2: baixa de volta, confere o conteudo e so entao registra. */
 async function confirmarEnvio(k: Obj, corpo: Obj, usuario: string) {
-  const a = dadosDoArquivo(corpo), caminho = `${k.cliente_id}/${a.sha256}`;
-  const r = await fetch(`${URL_BASE}/storage/v1/object/instalacoes/${caminho}`, { headers: cabecalhos });
-  if (!r.ok || !r.body) throw new HttpError(409, "o arquivo não chegou inteiro; envie de novo");
-  const h = createHash("sha256");
-  let n = 0;
-  for await (const p of r.body as unknown as AsyncIterable<Uint8Array>) { h.update(p); n += p.length; }
-  // so conteudo trocado e apagado: tamanho informado errado nunca pode apagar um arquivo bom que ja estava guardado
-  if (h.digest("hex") !== a.sha256) {
-    await fetch(`${URL_BASE}/storage/v1/object/instalacoes`, { method: "DELETE", headers: cabecalhos, body: JSON.stringify({ prefixes: [caminho] }) }).catch(() => {});
-    throw new HttpError(409, "o arquivo chegou diferente do original; envie de novo");
-  }
-  if (n !== a.tamanho) throw new HttpError(400, "o tamanho informado não confere com o arquivo");
+  const a = dadosDoArquivo(corpo, TIPOS_ARQUIVO), caminho = `${k.cliente_id}/${a.sha256}`;
+  await conferirEnvio(caminho, a);
   const x = await registrarArquivo(k, a, caminho, usuario, detalheDoArquivo(corpo.detalhe));
   await evento(k.id, "arquivo", `${a.tipo} anexado: ${a.nome}`, usuario);
   return { arquivo: x };
@@ -184,15 +151,14 @@ async function linkDoArquivo(k: Obj, filtro: string) {
   const [x] = await servico(`/rest/v1/instalacao_arquivos?instalacao_id=eq.${k.id}&${filtro}&select=${ARQ_COLS}`);
   if (!x) throw new HttpError(404, "arquivo inexistente nesta instalação");
   if (!x.caminho) throw new HttpError(409, "este arquivo passa de 50 MB e está só na bancada do escritório");
-  const s = await storage(`/object/sign/instalacoes/${x.caminho}`, { expiresIn: 300 });
-  return { x, url: `${URL_BASE}/storage/v1${s.signedURL}` };
+  return { x, url: await linkTemporario(x.caminho) };
 }
 const arquivosDe = (id: string): Promise<Obj[]> => servico(`/rest/v1/instalacao_arquivos?instalacao_id=eq.${id}&select=${ARQ_COLS}&order=enviado_em.desc&limit=500`);
 
 // ---- ficha --------------------------------------------------------------------------------------------------------
 async function salvarFicha(k: Obj, corpo: Obj, chave: string, quem: { usuario: string; origem: string; estacao?: string | null }) {
   const plantas = (await arquivosDe(k.id)).filter((a) => a.tipo === "Planta").map((a) => a.sha256);
-  const { ficha, erros } = normalizarFicha(corpo.ficha, { plantas });
+  const { ficha, erros } = normalizarFicha(manterOQueNaoVeio(k.ficha, corpo.ficha), { plantas });
   if (erros.length) throw new HttpError(400, erros.slice(0, 5).join(" "));
   const r = await rpc("instalacao_salvar", { p: { id: k.id, base: Number(corpo.base) || 0, chave, ficha, usuario: quem.usuario, origem: quem.origem, estacao: quem.estacao ?? null, resumo: txt(corpo.resumo, 300) ?? `${ficha.etapa} · ${ficha.itens.length} equipamento(s)` } });
   if (!r.conflito && !r.repetido) await evento(k.id, "revisao", `Revisão ${r.revisao} salva ${quem.origem === "bancada" ? `pela bancada${quem.estacao ? ` ${quem.estacao}` : ""}` : "no VEOS"} · ${ficha.etapa}`, quem.usuario);
@@ -261,7 +227,12 @@ async function criar(eu: Membro, corpo: Obj, chave: string, origem: string) {
   if (erros.length) throw new HttpError(400, erros.slice(0, 5).join(" "));
   const v = await vinculos(eu, c.id, corpo);
   const r = await rpc("instalacao_criar", { p: { usuario: eu.user_id, cliente_id: c.id, imovel_id: corpo.imovel_id ?? null, imovel_nome: nome, imovel_endereco: txt(corpo.imovel_endereco, 300), ...v, ficha, chave: `${eu.user_id}:${chave}`, origem } });
-  if (!r.repetido) await evento(r.id, "criada", `Instalação preparada para ${c.nome}`, eu.user_id);
+  if (!r.repetido) {
+    await evento(r.id, "criada", `Instalação preparada para ${c.nome}`, eu.user_id);
+    // primeira casa do cliente: a planta que ja estava na ficha dele vem junto
+    const casas: Obj[] = await servico(`/rest/v1/instalacoes?cliente_id=eq.${c.id}&select=id&limit=2`);
+    if (casas.length === 1) for (const a of await servico(`/rest/v1/cliente_arquivos?cliente_id=eq.${c.id}&tipo=eq.Planta&arquivado=is.false&caminho=not.is.null&select=nome,sha256,tamanho,mime,caminho&limit=10`)) await anexarNaCasa({ id: r.id, revisao: 1 }, a, "Planta", eu.user_id);
+  }
   // ja existia: completa so os vinculos que estavam vazios (abriu pelo projeto ou pelo pedido)
   else if (Object.values(v).some(Boolean)) {
     const [k] = await servico(`/rest/v1/instalacoes?id=eq.${r.id}&select=projeto_id,pedido_id,orcamento_id`);
@@ -269,6 +240,21 @@ async function criar(eu: Membro, corpo: Obj, chave: string, origem: string) {
     if (Object.keys(falta).length) await servico(`/rest/v1/instalacoes?id=eq.${r.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify(falta) });
   }
   return r;
+}
+
+/** Da ficha do cliente, so o que quem instala precisa: planta, projetos e fotos, quem chamar e como entrar. Nunca contrato,
+ *  documento, orcamento de terceiros ou quanto ele pretende investir. */
+const OBRA = ["acesso", "internet", "quadro_rack", "ja_tem", "sistemas", "area_m2", "pavimentos", "entrega_prevista", "pessoas"];
+async function daFichaDoCliente(k: Obj, arquivos: Obj[]) {
+  const [[c], l]: [Obj[], Obj[]] = await Promise.all([servico(`/rest/v1/clientes?id=eq.${k.cliente_id}&select=cadastro,fase_obra`),
+    servico(`/rest/v1/cliente_arquivos?cliente_id=eq.${k.cliente_id}&arquivado=is.false&tipo=in.(${TIPOS_DO_TECNICO.map((t: string) => encodeURIComponent(`"${t}"`)).join(",")})&select=id,tipo,nome,sha256,caminho,link,enviado_em&order=enviado_em.desc&limit=100`)]);
+  const obra = Object.fromEntries(OBRA.filter((x) => c?.cadastro?.[x]).map((x) => [x, c.cadastro[x]]));
+  return { obra: { ...obra, ...(c?.fase_obra ? { fase_obra: c.fase_obra } : {}) }, arquivos_cliente: l.map(({ caminho, sha256: s, ...a }) => ({ ...a, tem_arquivo: Boolean(caminho), na_casa: Boolean(s) && arquivos.some((x) => x.sha256 === s) })) };
+}
+async function arquivoDoCliente(k: Obj, id: string) {
+  const [x] = UUID_RE.test(id) ? await servico(`/rest/v1/cliente_arquivos?id=eq.${id}&cliente_id=eq.${k.cliente_id}&arquivado=is.false&select=id,tipo,nome,sha256,tamanho,mime,caminho,link`) : [];
+  if (!x || !TIPOS_DO_TECNICO.includes(x.tipo)) throw new HttpError(404, "arquivo inexistente na ficha do cliente");
+  return x;
 }
 
 async function dossie(eu: Membro, k: Obj) {
@@ -288,7 +274,7 @@ async function dossie(eu: Membro, k: Obj) {
   const agora = new Date().toISOString();
   return { eu: eu.nome, papel: eu.papel, instalacao: resto, ficha, arquivos: await comQuem(arquivos.map((a) => ({ ...publico(a), usuario: a.enviado_por }))), eventos, revisoes, solicitacoes: await comQuem(solicitacoes as (Obj & { usuario: string })[]),
     bancada: acessos.map((a: Obj) => ({ ...a, ativo: !a.revogado_em && a.expira_em > agora })), vizinhas, opcoes, orcamento_itens: itensOrc, projeto: projeto[0] ?? null, pedido: pedido[0] ?? null,
-    pendencias: pendencias(ficha, { arquivos, solicitacoes }), pode: { editar: EDITAR.includes(eu.papel) } };
+    ...(await daFichaDoCliente(k, arquivos)), pendencias: pendencias(ficha, { arquivos, solicitacoes }), pode: { editar: EDITAR.includes(eu.papel) } };
 }
 
 export async function rotearInstalacoes(req: Request, partes: string[], eu: Membro) {
@@ -305,7 +291,7 @@ export async function rotearInstalacoes(req: Request, partes: string[], eu: Memb
     const linhas: Obj[] = await servico(`/rest/v1/instalacoes?select=${COLS},ficha${filtros}${await filtroAutor(eu)}&order=atualizado_em.desc&limit=300`);
     const ids = linhas.map((k) => k.id);
     const [arqs, sols, imoveis]: Obj[][] = await Promise.all([
-      ids.length ? servico(`/rest/v1/instalacao_arquivos?instalacao_id=in.(${ids.join(",")})&select=instalacao_id,tipo&limit=5000`) : [],
+      ids.length ? servico(`/rest/v1/instalacao_arquivos?instalacao_id=in.(${ids.join(",")})&select=instalacao_id,tipo,detalhe&limit=5000`) : [],
       ids.length ? servico(`/rest/v1/instalacao_solicitacoes?instalacao_id=in.(${ids.join(",")})&estado=eq.aberta&select=instalacao_id,estado&limit=2000`) : [],
       q.get("cliente") ? servico(`/rest/v1/imoveis?cliente_id=eq.${q.get("cliente")}&select=id,nome,endereco&order=nome&limit=100`) : [],
     ]);
@@ -329,7 +315,7 @@ export async function rotearInstalacoes(req: Request, partes: string[], eu: Memb
   if (post && !a) { exigir(eu, EDITAR); return await criar(eu, corpo, chave, origem); }
 
   if (!a) throw new HttpError(404, "rota inexistente");
-  const soAbre = post && b === "arquivos" && d === "link"; // a secretaria abre planta e evidencia; backup continua so com o tecnico
+  const soAbre = post && (b === "arquivos" || b === "arquivos-cliente") && d === "link"; // a secretaria abre planta e evidencia; backup continua so com o tecnico
   exigir(eu, post && !soAbre ? EDITAR : VER);
   const k = await buscarInstalacao(eu, a);
   if (!post && !b) { await registrarAcesso(eu.user_id, `instalacao:${k.codigo}`); return await dossie(eu, k); }
@@ -366,6 +352,14 @@ export async function rotearInstalacoes(req: Request, partes: string[], eu: Memb
       await servico(`/rest/v1/instalacao_arquivos?id=eq.${c}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ detalhe }) });
       if (detalhe.restauracao_testada && !x.detalhe.restauracao_testada) await evento(k.id, "backup", `Restauração testada: ${x.nome}`, eu.user_id);
       return { ok: true, detalhe };
+    }
+  }
+  if (post && b === "arquivos-cliente" && c) {
+    const x = await arquivoDoCliente(k, c);
+    if (d === "link") return { url: x.caminho ? await linkTemporario(x.caminho) : x.link, nome: x.nome };
+    if (d === "usar") {
+      if (!x.caminho) throw new HttpError(409, "este está só como link: baixe e anexe o arquivo aqui");
+      return { ok: true, novo: await anexarNaCasa(k as { id: string; revisao: number }, x, x.tipo === "Foto da obra" ? "Evidência" : "Planta", eu.user_id) };
     }
   }
   if (post && b === "solicitacoes" && !c) {

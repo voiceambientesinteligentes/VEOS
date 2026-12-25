@@ -10,6 +10,7 @@ import { formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
 import { formularioRegistro } from "../componentes.js";
 import { formularioAtividade } from "./funil.js";
 import { diaSP, horaSP, rotuloEtapa, rotuloTipoAtividade, SITUACAO_ATIVIDADE, situacaoAtividade } from "../../domain/funil.js";
+import { painelCadastro } from "./cadastro_cliente.js";
 import { painelInstalacoes } from "./instalacoes.js";
 import { clear, errorNotice, field, h, panel, stamp, stat, table } from "../dom.js";
 import { nomeCodigo } from "../nome.js";
@@ -134,15 +135,17 @@ export async function telaCliente(root, id) {
       h("div", { class: "cfo-stats" }, stat("Orçamentos em aberto", String(emAberto.length), emAberto.length ? brl(emAberto.reduce((a, o) => a + Number(o.valor_total), 0)) : "nenhum"),
         stat("Fechado (aceito)", brl(totalAceito), `${d.pedidos.length} pedido(s)`), stat("Oportunidades", String(d.oportunidades.length), "no funil do Comercial")),
       h("dl", { class: "zoho-grade" },
-        ...[["Telefone", c.telefone ? formatarTelefone(c.telefone) : "—"], ["E-mail", c.email ?? "—"], ["CPF/CNPJ", c.documento ? formatarDocumento(c.documento) : "falta (necessário para contrato)"],
-          ["Contato", c.contato_nome ?? "—"], ["Cidade", [c.cidade, c.uf].filter(Boolean).join("/") || "—"], ["Obra", c.endereco_obra ?? "—"], ["Imóvel", rotulo(TIPOS_IMOVEL, c.tipo_imovel)],
-          ["Fase da obra", rotulo(FASES_OBRA, c.fase_obra)], ["Origem", rotulo(ORIGENS, c.origem)], ["Parceiro", c.parceiro ?? "—"], ["Aceita mensagens", c.aceita_contato ? "Sim" : "Não (LGPD)"]]
-          .map(([k, v]) => h("div", { class: "zoho-campo" }, h("dt", null, k), h("dd", null, v)))),
+        // so o que existe: o que falta esta no Cadastro, logo abaixo, com a pergunta pronta
+        ...[["Telefone", c.telefone && formatarTelefone(c.telefone)], ["E-mail", c.email], ["CPF/CNPJ", c.documento && formatarDocumento(c.documento)],
+          ["Contato", c.contato_nome], ["Cidade", [c.cidade, c.uf].filter(Boolean).join("/")], ["Obra", c.endereco_obra], ["Imóvel", c.tipo_imovel && rotulo(TIPOS_IMOVEL, c.tipo_imovel)],
+          ["Fase da obra", c.fase_obra && rotulo(FASES_OBRA, c.fase_obra)], ["Origem", c.origem && rotulo(ORIGENS, c.origem)], ["Parceiro", c.parceiro], ["Mensagens", c.aceita_contato ? null : "Não aceita (LGPD)"]]
+          .filter(([, v]) => v).map(([k, v]) => h("div", { class: "zoho-campo" }, h("dt", null, k), h("dd", null, v)))),
       c.observacao ? h("p", { class: "zoho-texto" }, c.observacao) : null,
       h("div", { class: "row" },
         tel && c.aceita_contato ? h("a", { class: "btn btn-ghost", href: `https://wa.me/${tel}`, target: "_blank", rel: "noopener noreferrer" }, "Abrir WhatsApp") : null,
         c.email && c.aceita_contato ? h("a", { class: "btn btn-ghost", href: `mailto:${encodeURIComponent(c.email)}` }, "Escrever e-mail") : null)),
     area,
+    d.checklist ? painelCadastro({ cliente: c, dados: d }) : null,
     painelInstalacoes({ cliente: c }),
     panel({ title: "Orçamentos", subtitle: "Do VEOS, com a versão vigente de cada um." },
       d.orcamentos.length ? table({ head: ["Número", "Situação", "Valor", "Validade", "Próximo passo"], align: ["", "", "r", "", ""],

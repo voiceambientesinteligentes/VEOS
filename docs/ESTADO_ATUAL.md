@@ -1,5 +1,18 @@
 # Estado atual — 25/12/2026 (as seções do topo são as mais recentes)
 
+## 25/12/2026 (fim da tarde) — Cadastro completo do cliente e backup da casa (Alexa × central)
+
+**Pedido do Fernando**: um checklist para preencher, com o backup da automação guardado para refazer a casa em outra conta se a da Alexa cair, e um cadastro que tenha tudo (planta, orçamento de terceiros...).
+
+- **Cadastro** (ficha do cliente → painel Cadastro): 5 etapas (primeiro contato, visita e projeto, proposta e contrato, automação e backup, entrega). O que o VEOS já sabe se marca sozinho; o resto se preenche no lugar ou por voz. Faltar é aviso, nunca trava. Regras em `domain/cadastro_cliente.js`; itens novos entram em `ITENS_CADASTRO`.
+- **Banco** (`20261225180000_cadastro_completo.sql`): `clientes.cadastro` (jsonb), tabela `cliente_arquivos` (RLS sem policy) e `cliente_cadastro_salvar`. Arquivos no mesmo balde privado `instalacoes`, em `<cliente>/<sha256>`. Nada é apagado: arquiva.
+- **Quem vê os arquivos do cliente**: direção, finanças, vendas e pós-venda. Quem instala vê planta, projetos e fotos na pasta da casa, nunca contrato, documento ou orçamento de terceiros. A planta vai sozinha para a casa quando o cliente tem uma só.
+- **Backup da casa** (Instalações → aba Backup): conta, rotinas, grupos, cenas, alto-falantes, Echos, skills, cenas da central e cada aparelho com o par nos dois lados. Fica em `ficha.backup`, então cada mudança é uma revisão. "Completo" só com tudo lido até o fim e todo aparelho com par (`confirmado`, ou `fora` com o nome no aplicativo de origem). Senha nunca: só onde está guardada. "Baixar documento" gera a cópia para fora do VEOS.
+- **Refazer em outra conta**: roteiro na ordem certa, com o que já foi feito guardado; ao concluir, a conta antiga vai para o histórico. A Amazon não exporta nem importa: quem refaz é a pessoa ou o Claude no aplicativo.
+- **Bancada e telas antigas** não conhecem o backup: o servidor mantém o que elas não mandam (`manterOQueNaoVeio`).
+- **Skill** `backup-alexa-home-assistant` adaptada para gravar no VEOS (`.claude/skills/`).
+- **Testes**: `tests/web/casa_backup.test.mjs`, `tests/web/cadastro_cliente.test.mjs`, `tests/banco/cadastro_cliente.sql` (11), `tests/online/e2e_cadastro.mjs` (27) e a tela `cadastro.html`.
+
 ## 25/12/2026 (tarde) — Caixa tecnologia@, separada do Gmail
 
 - **Para que serve**: só pedidos de melhoria do VEOS. Os avisos automáticos (função nova e protocolo que falta) e o que o Fernando escrever para `tecnologia@voiceambientesinteligentes.com` ficam guardados no VEOS (tela Gestão de e-mail) e não aparecem no Gmail. Os outros endereços do domínio continuam indo para o Gmail.

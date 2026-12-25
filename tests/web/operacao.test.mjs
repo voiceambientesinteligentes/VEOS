@@ -34,7 +34,7 @@ test("cliente: normaliza e exige nome e um contato", () => {
   assert.ok(ruim.erros.some((e) => /nome/.test(e)));
   assert.ok(ruim.erros.some((e) => /CPF ou CNPJ/.test(e)));
   assert.ok(ruim.erros.some((e) => /E-mail/.test(e)));
-  assert.ok(ruim.erros.some((e) => /Opção inválida/.test(e)));
+  assert.ok(ruim.erros.some((e) => /Como chegou: escolha entre/.test(e)));
   assert.ok(normalizarCliente({ nome: "Fulano" }).erros.some((e) => /pelo menos um contato/.test(e)));
   // PJ com CPF: incoerente
   assert.ok(normalizarCliente({ tipo: "pj", nome: "Empresa X", telefone: "4733334444", documento: "52998224725" }).erros.some((e) => /CNPJ/.test(e)));

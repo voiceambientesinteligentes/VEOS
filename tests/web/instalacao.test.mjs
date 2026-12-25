@@ -32,11 +32,14 @@ test("dez luzes prontas, com etiqueta e sem repetir identidade", () => {
   assert.deepEqual(normalizarFicha(fichaNova({ modo: ZIGBEE, itens: k })).erros, []);
 });
 
-test("ficha: recusa entidade repetida, entidade que não é da central, posição fora da planta e planta de outra casa", () => {
+test("ficha: recusa entidade repetida, entidade mal escrita, posição fora da planta e planta de outra casa", () => {
   const sha = "a".repeat(64), i = (x) => itemVazio({ nome: "Luz", ambiente: "Sala", ...x });
   const erros = (...itens) => normalizarFicha(fichaNova({ modo: ZIGBEE, itens }), { plantas: [sha] }).erros.join(" ");
   assert.match(erros(i({ entidade: "light.a" }), i({ entidade: "light.a" })), /já está em/);
-  assert.match(erros(i({ entidade: "lock.porta" })), /não serve/);
+  assert.match(erros(i({ entidade: "sala" })), /não serve/);
+  assert.equal(erros(i({ entidade: "light.a", canal: "L1" }), i({ entidade: "light.a", canal: "L2" })), "", "duas teclas do mesmo interruptor");
+  assert.match(erros(i({ entidade: "light.a", canal: "L1" }), i({ entidade: "light.a", canal: "l1" })), /já está em/);
+  assert.equal(erros(i({ entidade: "lock.porta" }), i({ entidade: "script.cinema" })), "", "o backup precisa de qualquer entidade da central");
   assert.match(erros(i({ planta: sha, x: "120", y: "10" })), /0 a 100/);
   assert.match(erros(i({ planta: "b".repeat(64), x: "10", y: "10" })), /não está nesta instalação/);
   assert.equal(erros(i({ planta: sha, x: "33.333", y: "10" })), "");
@@ -50,6 +53,12 @@ test("o painel do morador recebe só nome, ambiente e entidade", () => {
   for (const x of ["SECRET", "MODELO X", "item 3", "Sem central"]) assert.ok(!texto.includes(x), x);
 });
 
+test("o painel do morador nunca recebe portão, fechadura ou script, nem a mesma entidade duas vezes", () => {
+  const i = (nome, entidade, canal = "") => itemVazio({ nome, ambiente: "Sala", entidade, canal });
+  const f = fichaNova({ modo: ZIGBEE, itens: [i("Luz", "light.a", "L1"), i("Luz 2", "light.a", "L2"), i("Porta", "lock.porta"), i("Cinema", "script.cinema"), i("Alarme", "alarm_control_panel.casa")] });
+  assert.deepEqual(controlesDoMorador(f).map((c) => c.nome), ["Luz"]);
+});
+
 test("Alexa nativa só entra no painel com integração local confirmada", () => {
   const f = fichaNova({ modo: ALEXA, itens: [itemVazio({ nome: "Echo", ambiente: "Sala", entidade: "light.a" })] });
   assert.equal(controlesDoMorador(f).length, 0);
@@ -59,10 +68,11 @@ test("Alexa nativa só entra no painel com integração local confirmada", () =>
   assert.equal(motivoSemKit(f), null);
 });
 
-test("pendências: planta, ambiente, falha e backup só quando a central é local", () => {
+test("pendências: planta, ambiente, falha e o backup da casa depois de instalada", () => {
   const falta = (modo, etapa) => pendencias(fichaNova({ modo, etapa, itens: [itemVazio({ nome: "L", ambiente: "Definir ambiente", situacao: "falha" })] })).lista.join("; ");
   assert.match(falta(ZIGBEE, "Instalada"), /ambiente.*planta.*falha.*backup/);
-  assert.ok(!/backup/.test(falta(ALEXA, "Instalada")) && !/backup/.test(falta(ZIGBEE, "Em bancada")));
+  assert.match(falta(ALEXA, "Instalada"), /backup da casa/);
+  assert.ok(!/backup/.test(falta(ALEXA, "Em bancada")) && !/backup/.test(falta(ZIGBEE, "Em bancada")));
 });
 
 test("localizar sem acento e por etiqueta; backup testado vem antes do mais novo", () => {

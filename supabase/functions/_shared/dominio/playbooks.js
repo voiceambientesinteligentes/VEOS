@@ -275,11 +275,11 @@ export const PLAYBOOKS = {
   visita_tecnica: {
     nome: "Visita técnica",
     quando_usar: "Há visita marcada ou a marcar (cliente final ou escritório).",
-    ferramentas_em_ordem: ["veos_agendar_visita", "veos_tudo_sobre", "veos_atualizar_atividade (feita + resultado)"],
+    ferramentas_em_ordem: ["veos_agendar_visita", "veos_tudo_sobre", "veos_checklist_cliente", "veos_guardar_cadastro_cliente", "veos_atualizar_atividade (feita + resultado)"],
     passos: [
-      "1. Antes: ler tudo sobre o cliente (veos_tudo_sobre), ver planta e fase da obra, e levar o checklist.",
+      "1. Antes: ler tudo sobre o cliente (veos_tudo_sobre) e o que falta no cadastro (veos_checklist_cliente): são as perguntas da visita. Ver a planta e a fase da obra.",
       "2. Na visita (entrevista rigorosa: prioridades, necessidades e as sensações que o cliente espera): confirmar o que cada ambiente precisa; medir/observar quadro de luz, pontos de rede, forro, neutro nas caixas, posição provável do rack e do hub.",
-      "3. Registrar: marcar a atividade como feita com o resultado (veos_atualizar_atividade) e atualizar o negócio (próximo passo e data).",
+      "3. Registrar: guardar o que foi dito no cadastro (veos_guardar_cadastro_cliente: obra, moradores, internet, quadro, quem é quem, orçamento de terceiros), marcar a atividade como feita (veos_atualizar_atividade) e atualizar o negócio (próximo passo e data).",
       "4. Em até 2 dias úteis: devolver o pré-projeto/orçamento (playbook orcamento_da_planta).",
     ],
     checklist_levar: [
@@ -308,10 +308,10 @@ export const PLAYBOOKS = {
       "2b. QUANTITATIVO: inventariar pranchas e revisão; identificar sistemas e ambientes; contar pontos, dispositivos e canais SEPARADAMENTE; cruzar as disciplinas (elétrica, luminotécnico, climatização) e listar as divergências; guardar prancha, revisão e ambiente de origem de cada quantidade. Só então compor preço.",
       "3. Chamar veos_projeto_automacao com cliente, pavimentos, ambientes e dispositivos. Ele devolve: nomes padrão, rotinas, infraestrutura (hub, malha Zigbee, Wi-Fi), checklist da planta e as PERGUNTAS que só o técnico responde. Com registrar=true cria a implantação e a tarefa do técnico.",
       "4. Montar o orçamento com os itens do catálogo (veos_buscar_produtos, produto_id liga o estoque) e criar o RASCUNHO (veos_criar_orcamento_rascunho). Preço: só tabela, custo real ou Política V1; se faltar, registrar como ideia/proposta. Nunca inventar preço.",
-      "5. Anexar a referência da planta no registro (planta_ref) para o técnico achar. Enviar o orçamento ao cliente é decisão do dono, na tela.",
+      "5. A planta fica na ficha do cliente (Cadastro → Planta do projeto, ou o link por veos_guardar_cadastro_cliente) e vai sozinha para a pasta da casa. Se ele já tem orçamento de outra empresa, guardar também: o VEOS compara com o da VOICE. Enviar o orçamento ao cliente é decisão do dono, na tela.",
     ],
     regras: ["Escopo e preço são do dono: o sistema sugere e pergunta, não decide.", "O que a planta não mostra vira pergunta ao técnico (lista gerada pela função)."],
-    perguntas_em_aberto: ["Onde a planta fica armazenada (Drive? pasta do cliente?) para o técnico abrir?", "Tabela de preço de mão de obra por ponto: qual a oficial?"],
+    perguntas_em_aberto: ["Tabela de preço de mão de obra por ponto: qual a oficial?"],
     pronto_quando: "Implantação criada com a pré-programação, perguntas do técnico abertas e orçamento em rascunho.",
   },
 

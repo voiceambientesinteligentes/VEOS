@@ -17,6 +17,17 @@ export const FASES_OBRA = [
   ["acabamento", "Acabamento"], ["pronto_reforma", "Pronto (reforma/retrofit)"],
 ];
 export const UFS = "AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO".split(" ");
+const chao = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter((p) => p.length > 2 && p !== "obra");
+const COMUNS = { casa: "casa_alto_padrao", residencia: "casa_alto_padrao", loja: "comercial_varejo", reforma: "pronto_reforma" };
+/** A opcao que a pessoa quis dizer ("casa de praia", "Instagram", "acabamento"), ou null quando nao da para ter certeza. */
+export function escolherOpcao(lista, v) {
+  const exata = lista.find(([k, r]) => k === v || chao(r).join() === chao(v).join());
+  if (exata) return exata[0];
+  const ps = chao(v), comum = ps.length === 1 ? COMUNS[ps[0]] : null;
+  if (comum && lista.some(([k]) => k === comum)) return comum;
+  const bate = ps.length ? lista.filter(([, r]) => { const t = chao(r); return ps.every((p) => t.some((x) => x.startsWith(p.length > 4 ? p.slice(0, -1) : p))); }) : [];
+  return bate.length === 1 ? bate[0][0] : null;
+}
 export const rotulo = (lista, v) => lista.find(([k]) => k === v)?.[1] ?? (v || "—");
 
 const digitos = (v) => String(v ?? "").replace(/\D/g, "");
@@ -81,10 +92,10 @@ export function normalizarCliente(e = {}, { parcial = false } = {}) {
     if (dados.uf && !UFS.includes(dados.uf)) erros.push("UF inválida.");
   }
   for (const [k, max] of [["contato_nome", 120], ["cidade", 120], ["endereco_obra", 300], ["parceiro", 200], ["observacao", 2000]]) if (tem(k)) dados[k] = txt(e[k], max);
-  for (const [k, lista] of [["origem", ORIGENS], ["tipo_imovel", TIPOS_IMOVEL], ["fase_obra", FASES_OBRA]]) {
+  for (const [k, lista, nome] of [["origem", ORIGENS, "Como chegou"], ["tipo_imovel", TIPOS_IMOVEL, "Tipo de imóvel"], ["fase_obra", FASES_OBRA, "Fase da obra"]]) {
     if (!tem(k)) continue;
-    dados[k] = e[k] ? String(e[k]) : null;
-    if (dados[k] && !lista.some(([v]) => v === dados[k])) erros.push(`Opção inválida em ${k}.`);
+    dados[k] = e[k] ? escolherOpcao(lista, String(e[k])) : null;
+    if (e[k] && !dados[k]) erros.push(`${nome}: escolha entre ${lista.map(([, r]) => r).join(", ")}.`);
   }
   if (tem("aceita_contato")) dados.aceita_contato = e.aceita_contato !== false && e.aceita_contato !== "nao";
   if (parcial && Object.prototype.hasOwnProperty.call(e, "estado")) {

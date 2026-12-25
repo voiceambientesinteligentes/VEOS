@@ -6,6 +6,13 @@ tudo o que apareceu foi corrigido e publicado (ver docs/ESTADO_ATUAL.md, seção
 
 **Pedidos de melhoria agora chegam em tecnologia@, guardados no VEOS e fora do Gmail** (ver ESTADO_ATUAL; recebimento provado em 25/12). Quando ele disser "veja os pedidos", rodar `node scripts/mcp/vigia-pedidos.mjs --uma-vez`, não procurar no Gmail. O Fernando não quer vigia ligado sozinho (25/12): conferir a fila quando ele chamar. A rotina na nuvem `trig_01X6sV5NArmAaEeCeQ5rpgRf` está desligada e procurava os pedidos no Gmail: se um dia for ligada, trocar para ler a caixa nova.
 
+## 25/12/2026 — Cadastro completo do cliente e backup da casa: NO AR
+
+Nada a publicar (ver ESTADO_ATUAL). Falta, com o Fernando:
+1. Instalar no claude.ai a skill nova `backup-alexa-home-assistant` (a do repositório, `.claude/skills/`), que grava direto no VEOS.
+2. INS-00001: ler o lado do Home Assistant/Smart Life e achar o par dos aparelhos. O lado da Alexa já está guardado na aba Backup.
+3. Nunca foi feita uma troca de conta de verdade: o roteiro foi testado só com dados TESTE.
+
 ## 25/12/2026 — Pedidos por e-mail: NO AR
 
 Nada a publicar. Falta:

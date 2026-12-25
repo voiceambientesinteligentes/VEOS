@@ -19,6 +19,7 @@
 //   GET  /comercial/clientes[?busca=]      clientes do VEOS (cadastro proprio)
 //   GET  /comercial/clientes/:id           ficha: dados, orcamentos, pedidos, oportunidades e historico
 //   POST /comercial/clientes[/:id]         cria / altera (parcial)
+//   .../clientes/:id/(cadastro|arquivos)   cadastro completo: checklist, dados extras e arquivos (ver cadastro_cliente.ts)
 //   POST /comercial/clientes/zoho/:zid     cria o cliente a partir de um contato do Zoho Books (ou devolve o existente)
 //   GET  /comercial/retomar[?busca=]       orcamentos antigos do Zoho nao fechados (rascunho, enviado, expirado, recusado)
 //   GET  /comercial/retomar/:zid           itens do orcamento antigo ligados ao catalogo do VEOS, para virar orcamento novo
@@ -27,6 +28,7 @@
 import { comQuem, HttpError, lerCorpo, type Membro, registrarAcesso, servico } from "../_shared/banco.ts";
 import { baseComercial, cadenciaDoRegistro, CADENCIAS, IMPLANTACAO } from "../_shared/dominio/comercial.js";
 import { clienteDoZoho, normalizarCliente } from "../_shared/dominio/clientes.js";
+import { cadastroCompleto, rotearCadastroCliente } from "./cadastro_cliente.ts";
 import { contatoDoRegistro } from "../_shared/comercial_vigia.ts";
 import { ehTeste, filtroAutor, idsTeste } from "../_shared/teste.ts";
 import { rbt12 } from "../_shared/zoho.ts";
@@ -38,7 +40,7 @@ import { chaveDeEstoque } from "../_shared/itens_catalogo.ts";
 
 const CADASTRAR = ["direcao", "vendas", "financas", "marketing", "posvenda"];
 const DATA_RE = /^\d{4}-\d{2}-\d{2}$/;
-const CLIENTE_COLS = "id,codigo,tipo,nome,documento,contato_nome,telefone,email,cidade,uf,endereco_obra,tipo_imovel,fase_obra,origem,parceiro,aceita_contato,observacao,zoho_contact_id,estado,criado_por,criado_em,atualizado_em";
+const CLIENTE_COLS = "id,codigo,tipo,nome,documento,contato_nome,telefone,email,cidade,uf,endereco_obra,tipo_imovel,fase_obra,origem,parceiro,aceita_contato,observacao,cadastro,zoho_contact_id,estado,criado_por,criado_em,atualizado_em";
 // alcada/faixa/precisa_direcao: so o resultado da conferencia (sem margem nem custo), para a lista e a fila da direcao
 const ORC_COLS = "id,numero,versao,serie,cliente_id,cliente_nome,referencia,condicao,estado,valor_total,desconto,validade,prazo_execucao,enviado_em,decidido_em,motivo_recusa,pedido_id,criado_em,atualizado_em,"
   + "alcada:resumo->>alcada,faixa:resumo->>faixa,precisa_direcao:resumo->>precisa_direcao,aprovado_em,devolvido_em,motivo_devolucao";
@@ -364,6 +366,10 @@ export async function rotearComercial(req: Request, partes: string[], eu: Membro
     await registrarAcesso(eu.user_id, "comercial:clientes");
     return { clientes };
   }
+  if (a === "clientes" && b && b !== "zoho" && partes[3]) {
+    exigir(eu, post ? CADASTRAR : VER);
+    return await rotearCadastroCliente(req, partes, eu, await clienteVisivel(eu, b), corpo);
+  }
   if (!post && a === "clientes" && b) {
     exigir(eu, VER);
     const c = await clienteVisivel(eu, b);
@@ -388,8 +394,9 @@ export async function rotearComercial(req: Request, partes: string[], eu: Membro
       servico(`/rest/v1/atividades_comerciais?or=(cliente_id.eq.${b}${regIds.length ? `,registro_id.in.(${regIds.join(",")})` : ""})${autor}&select=id,registro_id,cliente_id,tipo,titulo,quando,estado,resultado,responsavel&order=quando.desc&limit=100`).catch(() => []),
     ]);
     await registrarAcesso(eu.user_id, `cliente:${b}`);
-    const { criado_por: _c, ...cliente } = c;
-    return { cliente, orcamentos, pedidos, oportunidades, historico: await comQuem(historico), parcelas, contratos, atividades, posvenda };
+    const completo = await cadastroCompleto(eu, c, { orcamentos, pedidos, contratos });
+    const { criado_por: _c, cadastro: _d, ...cliente } = c;
+    return { cliente, ...completo, orcamentos, pedidos, oportunidades, historico: await comQuem(historico), parcelas, contratos, atividades, posvenda };
   }
   if (post && a === "clientes" && b === "zoho" && partes[3]) {
     exigir(eu, CADASTRAR);

@@ -1,6 +1,7 @@
 // INSTALACOES RESIDENCIAIS: modalidades, etapas por modalidade (protocolos de campo), validacao da ficha, busca de
 // equipamento e o kit do painel do morador. Sem E/S: usado pela tela, pela API (copia em _shared/dominio) e pela IA.
 // A bancada (Python) usa as MESMAS listas por sistema/etapas.json (scripts/gerar-etapas-bancada.mjs).
+import { ajustarPar, backupTemDados, normalizarBackup, normalizarMigracao, situacaoDoBackup } from "./casa_backup.js";
 export const MODOS = ["Zigbee local", "Alexa nativa", "Assist local com satélite de voz"];
 export const MODO_EXPLICA = {
   "Zigbee local": "Central própria na casa (Home Assistant). Funciona sem internet e abre o painel VOICE.",
@@ -11,10 +12,11 @@ export const MODO_EXPLICA = {
 export const PLATAFORMAS = ["Home Assistant", "SMHUB + Zigbee2MQTT", "Zigbee (outro coordenador)", "Alexa nativa", "Plataforma própria VOICE", "Outra"];
 export const ETAPAS = ["Planejada", "Em bancada", "Pronta para visita", "Instalada", "Aceita"];
 export const TIPOS_ARQUIVO = ["Planta", "Backup", "Orçamento", "Evidência"];
+/** O que o painel do morador sabe mostrar. A ficha aceita qualquer entidade da central (portao, script, fechadura...): o backup precisa do par. */
 export const DOMINIOS = ["light", "switch", "climate", "cover", "media_player", "sensor", "binary_sensor"];
 export const SITUACOES_TESTE = [["", "Sem teste"], ["ok", "Funcionou"], ["falha", "Falhou"]];
 /** Par Alexa x central: qual nome da Alexa comanda qual entidade. Sem isso o backup da Alexa nao serve para refazer a casa. */
-export const PARES = [["", "Não se aplica"], ["confirmado", "Confirmado"], ["provavel", "Provável (falta testar)"], ["sem_par", "Sem par (falta achar)"]];
+export const PARES = [["", "Não se aplica"], ["confirmado", "Confirmado"], ["provavel", "Provável (falta testar)"], ["sem_par", "Sem par (falta achar)"], ["fora", "Só no aplicativo de origem (ex.: Smart Life)"]];
 export const LIMITE_NUVEM = 50 * 1024 * 1024; // teto por arquivo do armazenamento privado
 export const MAX_ITENS = 400;
 export const VERSAO_PAINEL = "v2";
@@ -48,6 +50,7 @@ export const PASSOS = [
   { id: "demo_reinicio", fase: "Entrega", protocolo: "DEMO-01", modos: TODAS, texto: "Reiniciar a central, o Echo ou a ponte e repetir um comando" },
   { id: "kit_painel", fase: "Entrega", protocolo: "KIT-01", modos: LOCAL, texto: "Abrir o painel com o acesso do morador, no celular e no tablet" },
   { id: "amz_rotina", fase: "Entrega", protocolo: "AMZ-01", modos: [A], texto: "O titular executa uma rotina pelo próprio aplicativo" },
+  { id: "amz_backup", fase: "Entrega", protocolo: "AMZ-01", modos: [A], texto: "Salvar os dois lados do backup: a conta da Alexa e a programação da central (aba Backup)" },
   { id: "kit_backup", fase: "Entrega", protocolo: "KIT-01", modos: LOCAL, texto: "Fazer o backup final e anexar aqui" },
   { id: "entrega_guia", fase: "Entrega", protocolo: "KIT-01", modos: TODAS, texto: "Entregar o guia do morador (nomes e frases de voz) e explicar a nomenclatura" },
   { id: "entrega_retorno", fase: "Entrega", protocolo: "KIT-01", modos: TODAS, opcional: true, texto: "Agendar a visita de retorno para ajustes (opcional)" },
@@ -58,7 +61,7 @@ export const FASES = ["Antes da visita", "Bancada", "Visita", "Entrega"];
 export const passosDoModo = (modo) => PASSOS.filter((p) => p.modos.includes(modo)).sort((a, b) => FASES.indexOf(a.fase) - FASES.indexOf(b.fase));
 export const usaCentralLocal = (modo) => modo !== A;
 
-const CAMPOS_ITEM = { nome: 80, ambiente: 60, entidade: 120, modelo: 120, identificador: 80, ponto: 120, orc_item: 160, funcao: 160, teste: 300, planta: 64, x: 8, y: 8, situacao: 5, testado_em: 10, alexa_nome: 80, alexa_comando: 160, canal: 60, origem: 80, par: 10 };
+const CAMPOS_ITEM = { nome: 80, ambiente: 60, entidade: 120, modelo: 120, identificador: 80, ponto: 120, orc_item: 160, funcao: 160, teste: 300, planta: 64, x: 8, y: 8, situacao: 5, testado_em: 10, alexa_nome: 80, alexa_comando: 160, canal: 60, origem: 80, par: 10, entidade_nome: 120, origem_nome: 120 };
 const CAMPOS_FICHA = { plataforma: 200, automacao: 600, orcamento: 500, rede: 2000, notas: 4000, responsavel: 120 };
 const ENTIDADE_RE = /^[a-z_]+\.[a-z0-9_]+$/;
 const UID_RE = /^[A-Za-z0-9-]{6,40}$/;
@@ -103,13 +106,15 @@ export function normalizarFicha(entrada, { plantas = null } = {}) {
     const quem = i.nome || i.identificador || `equipamento ${f.itens.length + 1}`;
     if (!i.nome || !i.ambiente) erros.push(`${quem}: informe nome e ambiente.`);
     if (i.entidade) {
-      if (!ENTIDADE_RE.test(i.entidade) || !DOMINIOS.includes(dominioDaEntidade(i.entidade))) erros.push(`${quem}: a entidade "${i.entidade}" não serve para o painel (ex.: light.sala).`);
-      else if (entidades.has(i.entidade)) erros.push(`${quem}: a entidade ${i.entidade} já está em ${entidades.get(i.entidade)}.`);
-      else entidades.set(i.entidade, quem);
+      // a mesma entidade em duas linhas so vale para teclas diferentes do mesmo interruptor (cada tecla e uma linha)
+      const outras = entidades.get(i.entidade) ?? [], repetida = outras.find((o) => !o.canal || !i.canal || semAcento(o.canal) === semAcento(i.canal));
+      if (!ENTIDADE_RE.test(i.entidade)) erros.push(`${quem}: a entidade "${i.entidade}" não serve (o formato é light.sala).`);
+      else if (repetida) erros.push(`${quem}: a entidade ${i.entidade} já está em ${repetida.quem}.`);
+      else entidades.set(i.entidade, [...outras, { quem, canal: i.canal }]);
     }
     if (!["", "ok", "falha"].includes(i.situacao)) i.situacao = "";
     if (!PARES.some(([v]) => v === i.par)) i.par = "";
-    if (i.par === "confirmado" && !(i.entidade && i.alexa_nome)) i.par = "provavel"; // confirmado exige os dois lados
+    i.par = ajustarPar(i);
     if (i.x !== "" || i.y !== "" || i.planta) {
       const [x, y] = [Number(i.x), Number(i.y)];
       if (!i.planta || (plantas && !plantas.includes(i.planta))) erros.push(`${quem}: a planta marcada não está nesta instalação.`);
@@ -120,7 +125,20 @@ export function normalizarFicha(entrada, { plantas = null } = {}) {
     }
     f.itens.push(i);
   }
+  const b = normalizarBackup(e.backup), m = normalizarMigracao(e.migracao);
+  if (backupTemDados(b)) f.backup = b;
+  if (m) f.migracao = m;
   return { ficha: f, erros };
+}
+
+/** Quem grava pode ser uma versao antiga (tela em cache, bancada do escritorio) que nao conhece todos os campos: o que nao veio
+ *  fica como estava. Apagar de proposito e mandar vazio ("" ou null). */
+export function manterOQueNaoVeio(antiga, nova) {
+  if (!antiga || !nova || typeof nova !== "object") return nova;
+  const falta = (de, para, chaves) => Object.fromEntries(chaves.filter((k) => para[k] === undefined && de[k] !== undefined).map((k) => [k, de[k]]));
+  const itens = new Map((antiga.itens ?? []).map((i) => [i.uid, i]));
+  return { ...nova, ...falta(antiga, nova, [...Object.keys(CAMPOS_FICHA), "backup", "migracao"]),
+    itens: Array.isArray(nova.itens) ? nova.itens.map((i) => (itens.has(i?.uid) ? { ...i, ...falta(itens.get(i.uid), i, Object.keys(CAMPOS_ITEM)) } : i)) : nova.itens };
 }
 
 /** O que falta, em frases curtas e na ordem de resolver. */
@@ -134,17 +152,20 @@ export function pendencias(ficha, { arquivos = [], solicitacoes = [] } = {}) {
   if (falhas) r.push(`resolver ${falhas} teste${falhas > 1 ? "s" : ""} com falha`);
   const semPar = itens.filter((i) => ["sem_par", "provavel"].includes(i.par)).length;
   if (semPar) r.push(`confirmar ${semPar} equipamento${semPar > 1 ? "s" : ""} da Alexa na central (nome na Alexa × entidade)`);
-  if (usaCentralLocal(ficha.modo) && ["Instalada", "Aceita"].includes(ficha.etapa) && !arquivos.some((a) => a.tipo === "Backup")) r.push("anexar o backup");
+  const bk = situacaoDoBackup(ficha, arquivos);
+  if (bk.estado !== "completo" && (ficha.backup || ["Instalada", "Aceita"].includes(ficha.etapa))) r.push(`${bk.estado === "sem" ? "fazer" : "completar"} o backup da casa (aba Backup)`);
   if (!String(ficha.plataforma ?? "").trim()) r.push("informar a ferramenta usada nesta casa (Home Assistant, SMHUB, Zigbee, Alexa...)");
   if (!String(ficha.rede ?? "").trim()) r.push("descrever a rede cabeada (pontos por ambiente) no campo Rede");
   const abertas = solicitacoes.filter((s) => s.estado === "aberta").length;
   if (abertas) r.push(`${abertas} protocolo${abertas > 1 ? "s" : ""} aguardando resposta`);
   const feitos = passos.filter((p) => ficha.passos?.[p.id]).length;
-  return { lista: r, feitos, total: passos.length };
+  return { lista: r, feitos, total: passos.length, backup: bk.estado };
 }
 
-/** Controles do painel do morador: so nome, ambiente e entidade. Na Alexa nativa, so com integracao local confirmada. */
-export const controlesDoMorador = (ficha) => (ficha.itens ?? []).filter((i) => i.entidade && (usaCentralLocal(ficha.modo) || i.local)).map(({ nome, ambiente, entidade }) => ({ nome, ambiente, entidade }));
+/** Controles do painel do morador: so nome, ambiente e entidade. Na Alexa nativa, so com integracao local confirmada.
+ *  Portao, fechadura, script e afins ficam fora; tecla que divide a entidade com outra aparece uma vez. */
+export const controlesDoMorador = (ficha) => (ficha.itens ?? []).filter((i) => i.entidade && DOMINIOS.includes(dominioDaEntidade(i.entidade)) && (usaCentralLocal(ficha.modo) || i.local))
+  .filter((i, n, l) => l.findIndex((x) => x.entidade === i.entidade) === n).map(({ nome, ambiente, entidade }) => ({ nome, ambiente, entidade }));
 
 export function motivoSemKit(ficha) {
   if (controlesDoMorador(ficha).length) return null;
@@ -163,7 +184,7 @@ export function localizar(ficha, busca) {
   const termos = semAcento(busca).split(/\s+/).filter((t) => t.length > 1 || /\d/.test(t));
   if (!termos.length) return [];
   return (ficha.itens ?? []).map((i, n) => ({ ...i, numero: n + 1 }))
-    .filter((i) => { const alvo = semAcento([i.nome, i.ambiente, i.identificador, i.modelo, i.entidade, i.ponto, i.funcao, i.alexa_nome, i.alexa_comando, i.canal, i.origem].join(" ")); return termos.every((t) => alvo.includes(t)); });
+    .filter((i) => { const alvo = semAcento([i.nome, i.ambiente, i.identificador, i.modelo, i.entidade, i.ponto, i.funcao, i.alexa_nome, i.alexa_comando, i.canal, i.origem, i.entidade_nome, i.origem_nome].join(" ")); return termos.every((t) => alvo.includes(t)); });
 }
 
 /** Backup a usar primeiro: restauracao testada, depois o mais novo. Arquivado e grande demais (so na bancada) ficam atras. */
@@ -181,6 +202,8 @@ export function diferencas(a, b) {
   for (const [u, i] of ib) if (!ia.has(u)) r.push(`+ ${i.nome}`);
   for (const [u, i] of ia) if (!ib.has(u)) r.push(`− ${i.nome}`);
   for (const [u, i] of ib) if (ia.has(u) && Object.keys(CAMPOS_ITEM).some((k) => (ia.get(u)[k] ?? "") !== (i[k] ?? "")) || (ia.has(u) && Boolean(ia.get(u).local) !== Boolean(i.local))) r.push(`${i.nome} alterado`);
+  if (JSON.stringify(a.backup ?? null) !== JSON.stringify(b.backup ?? null)) r.push("backup da casa alterado");
+  if (JSON.stringify(a.migracao ?? null) !== JSON.stringify(b.migracao ?? null)) r.push("troca de conta da Alexa alterada");
   const pa = Object.keys(a.passos ?? {}).length, pb = Object.keys(b.passos ?? {}).length;
   if (pa !== pb) r.push(`passos feitos: ${pa} → ${pb}`);
   return r;
