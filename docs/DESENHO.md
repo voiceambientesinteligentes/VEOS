@@ -18,9 +18,12 @@ redesenho com liberdade total, com as animações de que ele gosta).
 3. **O topo da página diz o nome do que abriu** ("Casa Itacorubi"), com os botões da ficha ao lado, e não o tipo ("Cliente").
 4. **Só o primeiro painel nasce aberto.** Explicação fica no "?".
 5. **Sem faixa colorida na lateral e sem moldura à toa.** O estado é uma bolinha ou um selo; a separação é uma linha fina.
-6. **Texto como se fala.** Nada de `casa_alto_padrao` nem sigla de setor na tela: passe por `legivel()`.
+6. **Texto como se fala.** Nada de `casa_alto_padrao` nem sigla de setor na tela: passe por `legivel()`. Dinheiro dentro de um aviso
+   passa por `reais()`: "-R$ 7.962,90", nunca "-7962.90". As duas ficam em `domain/texto.js`.
 7. **Movimento curto e com motivo.** Mostra de onde veio e para onde foi. Tudo para com "movimento reduzido" ligado no aparelho.
-8. **Celular é o mesmo VEOS.** Conferir sempre em 390 px: sem rolagem para o lado, botão com pelo menos 40 px.
+8. **Celular é o mesmo VEOS.** Conferir sempre em 390 px e **como aparelho de toque** (sem mouse aparecem controles que no computador
+   ficam escondidos): sem rolagem para o lado, alvo de toque com pelo menos 40 px, nenhuma palavra partida em botão. O teste de telas
+   já abre assim. Palavra comprida (e-mail, endereço de site) quebra a linha sozinha; não precisa de regra por tela.
 
 ## As peças
 

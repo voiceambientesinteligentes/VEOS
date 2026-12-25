@@ -457,6 +457,9 @@ select.select, select.input { background-color: #141517; }
 .barra-filtro > .filtros[open] { flex-basis: 100%; }
 /* no celular, cada linha da tabela vira um cartao: nada de arrastar para o lado */
 @media (max-width: 640px) {
+  /* palavra comprida (e-mail, endereco de site) quebra a linha em vez de empurrar a pagina para o lado */
+  body { overflow-wrap: anywhere; }
+  button, .btn, label, select, .stamp, .table caption { overflow-wrap: normal; }
   .panel { padding: 16px; }
   .panel.recolhido { padding: 10px 16px; }
   .panel .table-wrap { margin-inline: 0; }
@@ -553,7 +556,8 @@ body[data-rota="funil"] .content { max-width: 1840px; }
 .funil-passo .stamp { padding: 0 7px; border-radius: 6px; font-size: 0.78rem; }
 .funil-passo.funil-sem { color: var(--warn); }
 .funil-rodape { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
-.funil-rodape .select { min-height: 34px; min-width: 0; padding: 0 8px; font-size: 0.86rem; }
+.funil-rodape .select { flex: 1; min-height: 34px; min-width: 0; padding: 0 8px; font-size: 0.86rem; }
+.funil-rodape .btn { flex: none; white-space: nowrap; }
 /* com mouse, arrastar e clicar resolvem: os controles so aparecem para quem anda pelo teclado */
 @media (hover: hover) and (pointer: fine) {
   .funil-cartao[draggable="true"]:active { cursor: grabbing; }
@@ -719,4 +723,12 @@ a.in-cartao:hover .in-abrir { color: var(--text-0); }
   .contrato-doc :is(tr, .contrato-assinaturas, .proposta-totais, .proposta-cliente) { break-inside: avoid; }
   .contrato-doc :is(h2, h3) { break-after: avoid; }
   .contrato-assinaturas { margin-top: 52px; break-before: avoid; } /* nunca sozinha na ultima folha */
+}
+
+/* dedo: todo alvo de toque com 40 px ou mais; a linha de texto que abre cresce por dentro e nao afasta o que esta em volta */
+@media (pointer: coarse) {
+  .btn, .segmented .btn, .select-mini, .funil-rodape .select, .funil-chip, .calma-tudo, .ia2-cap-aba, .eo-no { min-height: 40px; }
+  :is(.method, .manual-proc, .rascunho, .zoho-bloco, details:not([class])) > summary { padding-block: 10px; margin-block: -10px; }
+  .calma-ajuda { position: relative; }
+  .calma-ajuda::after { content: ""; position: absolute; inset: -7px; }
 }

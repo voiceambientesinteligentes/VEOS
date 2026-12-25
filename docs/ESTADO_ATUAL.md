@@ -16,9 +16,10 @@
 - **Abertura**: tela própria enquanto carrega; se o sistema não abrir, ela avisa e tenta de novo (`js/partida.js`). Cada tela é baixada só quando alguém abre, e os arquivos da primeira são pedidos de uma vez.
 - **Defeito antigo corrigido**: no site publicado a segurança bloqueava estilos escritos no JavaScript, e as barras de Pendências, do fluxo de caixa e o recuo da DRE não apareciam.
 - **Proposta, contrato e termo de aceite**: saem em PDF com o logotipo oficial, o total alinhado e a assinatura inteira na mesma página. Corrigido junto: no PDF da proposta o cabeçalho (logotipo, dados da empresa e número) não aparecia, porque a regra de impressão escondia todo `header`.
-- **Servidor e banco**: nada mudou.
+- **Celular de toque**: botões, campos e linhas que abrem têm 40 px ou mais para o dedo, e-mail comprido quebra a linha em vez de empurrar a página, e o botão "+ Atividade" do funil não sai mais cortado. O teste de telas passou a abrir o celular como aparelho de toque e a acusar palavra partida em botão.
+- **Banco**: nada mudou. **Servidor**: só a escrita do dinheiro nos avisos do caixa e da DRE ("-R$ 7.962,90" em vez de "-7962.90").
 - **Revisão independente** antes de publicar: 10 defeitos achados no código novo e corrigidos, cada um provado nas duas versões (Enter rápido na busca cortava a frase; arrastar no funil apagava o que se escrevia ao lado; erro do funil escondido no celular; o microfone reabria sobre a resposta...).
-- **Testado**: as 310 telas simuladas (computador e celular), 409 testes do painel, regras, portal e bancada, fotos das telas principais em 1920, 1366 e 390, e os PDFs da proposta, do contrato e do termo de aceite. **Não testado**: a voz e o microfone do Fernando (a fala foi simulada) e um celular de verdade.
+- **Testado**: as 310 telas simuladas (computador e celular), 410 testes do painel, regras, portal e bancada, fotos das telas principais em 1920, 1366 e 390, e os PDFs da proposta, do contrato e do termo de aceite. **Não testado**: a voz e o microfone do Fernando (a fala foi simulada) e um celular de verdade.
 
 
 ## 25/12/2026 (fim da tarde) — Cadastro completo do cliente e backup da casa (Alexa × central)

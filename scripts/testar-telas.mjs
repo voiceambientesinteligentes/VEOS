@@ -23,10 +23,12 @@ const casos = paginas.flatMap((p) => {
   return (hashes.length ? hashes : [""]).flatMap((hs) => [[p, hs, 1366, 900], [p, hs, 390, 844]]);
 });
 let falhas = 0;
+// no celular nao ha mouse: a tela abre como em aparelho de toque (os controles que o mouse dispensa aparecem)
+const TOQUE = "--blink-settings=primaryHoverType=1,availableHoverTypes=1,primaryPointerType=2,availablePointerTypes=2";
 /** Abre a tela no navegador headless e devolve o DOM final ("" se o navegador travar). */
 function abrir(p, hs, w, hgt) {
   const perfil = mkdtempSync(join(tmpdir(), "veos-edge-")), alvo = `${p}${hs ? `#${hs}` : ""}`;
-  const args = ["--headless=new", "--disable-gpu", "--no-first-run", ...(process.platform === "linux" ? ["--no-sandbox"] : []), `--user-data-dir=${perfil}`, `--window-size=${Math.max(w, 600)},${hgt + 100}`, "--virtual-time-budget=10000", "--dump-dom", w < 500 ? `${BASE}_moldura.html?w=${w}&h=${hgt}&src=${encodeURIComponent(alvo)}` : `${BASE}${alvo}`];
+  const args = ["--headless=new", "--disable-gpu", "--no-first-run", ...(process.platform === "linux" ? ["--no-sandbox"] : []), ...(w < 500 ? [TOQUE] : []), `--user-data-dir=${perfil}`, `--window-size=${Math.max(w, 600)},${hgt + 100}`, "--virtual-time-budget=10000", "--dump-dom", w < 500 ? `${BASE}_moldura.html?w=${w}&h=${hgt}&src=${encodeURIComponent(alvo)}` : `${BASE}${alvo}`];
   return new Promise((ok) => execFile(EDGE, args, { encoding: "utf8", timeout: 60000, maxBuffer: 64 * 1024 * 1024 }, (_e, dom) => ok(String(dom ?? ""))));
 }
 async function testar([p, hs, w, hgt]) {
@@ -45,6 +47,7 @@ async function testar([p, hs, w, hgt]) {
   if (attr("overflow") === "true") prob.push(`rolagem lateral${attr("largos") ? ` (${attr("largos")})` : ""}`);
   if (w < 500 && Number(attr("largura")) !== w) prob.push(`largura real ${attr("largura")}px`);
   if (attr("ruins")) prob.push(`texto ruim: ${attr("ruins")}`);
+  if (attr("partidas")) prob.push(`palavra partida em botão ou etiqueta: ${attr("partidas")}`);
   if (prob.length) falhas++;
   linhas.push(`${prob.length ? "FALHA" : "ok   "} ${p}${hs ? `#${hs}` : ""} @${w}px${prob.length ? ` -> ${prob.join("; ")}` : ""}`);
   // no GitHub Actions a falha vira anotacao (legivel pela API publica de check-runs, sem login)

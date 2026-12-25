@@ -33,6 +33,12 @@ const PALAVRAS = {
   whatsapp: "WhatsApp", wifi: "Wi-Fi", youtube: "YouTube", aceitavel: "aceitável", responsavel: "responsável", imovel: "imóvel", proximo: "próximo", titulo: "título", periodo: "período", preventiva: "preventiva",
 };
 
+/** Dinheiro como se le: -7962.9 -> "-R$ 7.962,90". */
+export function reais(v) {
+  const n = Number(v) || 0;
+  return `${n < 0 ? "-" : ""}R$ ${Math.abs(n).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".")}`;
+}
+
 /** "em_contato" -> "Em contato"; "P1_critico" -> "P1 · Crítico"; texto ja escrito -> igual. */
 export function legivel(v) {
   const s = String(v ?? "").trim();

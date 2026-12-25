@@ -4,6 +4,8 @@
 // 12-15%, sec.13). Transferencias entre contas nao sao receita nem despesa; o que nao foi classificado
 // aparece como pendencia e o DRE fica marcado como incompleto.
 
+import { reais } from "./texto.js";
+
 const r2 = (v) => Math.round(v * 100) / 100;
 const pct = (a, b) => (b > 0 ? Math.round((a / b) * 1000) / 10 : null);
 
@@ -67,10 +69,10 @@ export function dre({ movimentos = [], plano = [], impostos = null, saldoInicio 
   ];
   const avisos = [];
   if (!movimentos.length) avisos.push("LACUNA: nenhum lançamento de extrato no mês. Importe o extrato das contas da empresa.");
-  if (pendentes.quantidade) avisos.push(`DRE INCOMPLETO: ${pendentes.quantidade} lançamento(s) sem categoria (entradas ${pendentes.entradas.toFixed(2)}, saídas ${pendentes.saidas.toFixed(2)}).`);
+  if (pendentes.quantidade) avisos.push(`DRE INCOMPLETO: ${pendentes.quantidade} lançamento(s) sem categoria (entradas ${reais(pendentes.entradas)}, saídas ${reais(pendentes.saidas)}).`);
   if (naoOperacional) avisos.push("Há despesa pessoal paga pela conta da empresa: separe as contas (proposta PL-004).");
-  if (receita > 0 && !categorias.some((c) => c.codigo === "2.1") && impostoEstimado !== null) avisos.push(`Nenhum imposto pago no mês: o imposto desta receita (estimado em ${impostoEstimado.toFixed(2)}) vence no dia 20 do mês seguinte.`);
-  if (variacao !== null && Math.abs(variacao - soma) > 0.01) avisos.push(`Conferência: a variação do saldo (${variacao.toFixed(2)}) difere da soma dos lançamentos (${soma.toFixed(2)}). Falta extrato de algum período ou o saldo informado está desatualizado.`);
+  if (receita > 0 && !categorias.some((c) => c.codigo === "2.1") && impostoEstimado !== null) avisos.push(`Nenhum imposto pago no mês: o imposto desta receita (estimado em ${reais(impostoEstimado)}) vence no dia 20 do mês seguinte.`);
+  if (variacao !== null && Math.abs(variacao - soma) > 0.01) avisos.push(`Conferência: a variação do saldo (${reais(variacao)}) difere da soma dos lançamentos (${reais(soma)}). Falta extrato de algum período ou o saldo informado está desatualizado.`);
   return {
     linhas, categorias, pendentes, transferencias: r2(transferencias),
     indicadores: { receita: r2(receita), receitaLiquida: rl, margemContribuicao: mc, margemContribuicaoPct: pct(mc, rl), resultadoOperacional: operacional, margemOperacionalPct: pct(operacional, rl), resultadoCaixa },

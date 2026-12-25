@@ -6,6 +6,8 @@
 //   - imposto sobre as entradas do mes (DAS) entra no dia 20 do mes seguinte, salvo se ja houver
 //     conta de imposto (2.1) lancada para aquele mes; aliquota informada pelo contador ou SIMULACAO.
 
+import { reais } from "./texto.js";
+
 const r2 = (v) => Math.round(v * 100) / 100;
 const dia = (iso, d) => new Date(Date.parse(`${iso}T12:00:00Z`) + d * 864e5).toISOString().slice(0, 10);
 const proximoMes20 = (mes) => { const [a, m] = mes.split("-").map(Number); const d = new Date(Date.UTC(a, m, 20)); return d.toISOString().slice(0, 10); };
@@ -74,9 +76,9 @@ export function projetar({ hoje, semanas = 13, saldos = [], parcelas = [], conta
   if (saldoHoje === null) alertas.push("LACUNA: nenhuma conta com saldo (importe um extrato com saldo ou informe o saldo de uma data).");
   if (semSaldo.length && saldoHoje !== null) alertas.push(`Saldo parcial: sem saldo em ${semSaldo.join(", ")}.`);
   const negativa = finais.find((s) => s.saldo_final < 0);
-  if (negativa) alertas.push(`O caixa fica NEGATIVO na semana ${negativa.n} (${negativa.inicio.split("-").reverse().join("/")}): ${negativa.saldo_final.toFixed(2)}.`);
+  if (negativa) alertas.push(`O caixa fica NEGATIVO na semana ${negativa.n} (${negativa.inicio.split("-").reverse().join("/")}): ${reais(negativa.saldo_final)}.`);
   if (reservaMeta && menor && menor.saldo_final >= 0 && menor.saldo_final < reservaMeta) alertas.push(`Abaixo da reserva da Política (3 meses de fixos) a partir da semana ${finais.find((s) => s.saldo_final < reservaMeta).n}.`);
-  if (receberAtrasado.length) alertas.push(`${receberAtrasado.length} parcela(s) de cliente atrasada(s) fora da projeção (a cobrar): ${r2(receberAtrasado.reduce((s, p) => s + Number(p.valor), 0)).toFixed(2)}.`);
+  if (receberAtrasado.length) alertas.push(`${receberAtrasado.length} parcela(s) de cliente atrasada(s) fora da projeção (a cobrar): ${reais(receberAtrasado.reduce((s, p) => s + Number(p.valor), 0))}.`);
   if (pagarAtrasado.length) alertas.push(`${pagarAtrasado.length} conta(s) a pagar atrasada(s) lançada(s) na semana 1.`);
   return {
     saldoHoje, semSaldo, semanas: lista, menorSaldo: menor ? { semana: menor.n, valor: menor.saldo_final, inicio: menor.inicio } : null,
