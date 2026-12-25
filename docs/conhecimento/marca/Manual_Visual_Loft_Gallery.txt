@@ -1,0 +1,39 @@
+VOICE | LOFT GALLERY — MANUAL V1.0
+
+01 / Direção criativa
+Identidade aprovada: segunda das duas últimas capas, clara e amadeirada. Conceito: A arte de tornar a tecnologia invisível. Estética de hotel boutique, editorial de arquitetura, arte abstrata regional, materiais naturais e tecnologia discreta. A imagem é conceitual, não um render do projeto.
+
+02 / Formato e grade
+A4 vertical, 210 × 297 mm; sangria de 3 mm para gráfica; área segura de 15 mm em todos os lados. Grade de 6 colunas de 26,67 mm com 4 mm de intervalo. Ritmo vertical de 4 mm. Rodapé a 12 mm da borda, numeração discreta à direita; capa sem número. Imagens a 300 dpi no tamanho final (2480 × 3508 px para A4).
+
+03 / Tipografia
+Montserrat Light 300: título de capa 42–48 pt, caixa alta, espaçamento +60/1000 em, entrelinha 0,95. Montserrat Light 300: títulos internos 28–34 pt, entrelinha 1,1. Montserrat Medium 500: subtítulos 13–16 pt. Montserrat Regular 400: corpo 10,5–11 pt, entrelinha 1,45. Montserrat Medium: legendas 8–9 pt, etiquetas 8 pt em caixa alta. Assinatura em Montserrat Light Italic, 15–18 pt. Valores em Montserrat Medium, 28–34 pt. Alinhamento à esquerda, sem justificar. Não usar mais famílias; Arial como alternativa apenas se necessário.
+
+04 / Paleta cromática
+Proporção indicativa: 65% neutros claros, 25% madeira e pedra, 8% grafite/champagne e 2% azul. Usar grafite para texto sobre fundo claro e marfim sobre áreas escuras. Azul exclusivamente para linhas e pequenos acentos; não para textos longos.
+
+05 / Capa e assinatura
+Preservar a imagem aprovada como referência, sem redesenhar a marca. Para uma reconstrução editável: logotipo oficial no alto à esquerda (largura 40–45 mm); título no terço superior, alinhado à esquerda; assinatura logo abaixo, com linha fina champagne; identificação Cliente | Penha, SC no rodapé. Imagem em página inteira, com gradiente local escuro de 15–35% somente onde necessário para contraste. Não esticar a imagem: recortar proporcionalmente e validar enquadramento.
+
+06 / Fotografia e grafismos
+Fotografia conceitual quente, luz de 2700–3000 K como referência visual, sombras suaves, madeira natural, pedra, tecidos neutros. Evitar saturação excessiva, filtros frios e renderizações falsas do projeto. Curvas orgânicas translúcidas em azul VOICE, 10–25% de opacidade, traço de 0,5–1 pt; linhas champagne de 0,5 pt. Painéis marfim com 85–95% de opacidade quando houver texto sobre imagem. Evitar excesso de ícones e cartões.
+
+07 / Referências arquitetônicas
+Prancha 01/01, Jéssica Chaves, novembro de 2026: piso vinílico no tom do MDF do teto, muxarabi, mesa torneada em pedra, cama estofada com recamier, bandejas de pedra, canoa no teto com inscrição Loft Gallery e obras de arte da região. Não assumir teto ripado, espécies de madeira, obras específicas ou acabamentos definitivos. Cassete de uma via, TV com flap, duas Alexas e cortina constam na planta; isso não confirma fornecimento na proposta.
+
+08 / Modelos de página
+Manifesto: imagem 65–75% da área e texto breve. Experiências: imagem principal e até cinco cenas em texto. Conectividade e automação: imagem 45–60%, escopo em coluna clara. Áudio invisível e flap: imagem 65–75%, título expressivo e especificações em bloco inferior. Investimento: fundo marfim, quatro linhas de sistemas e total em destaque. Encerramento: condições confirmadas e assinatura institucional. Alternar enquadramentos, nunca a identidade.
+
+09 / Controle comercial e revisão
+Fonte comercial: EST-000989 (1), 10/12/2026, total R$ 96.729,68. Áudio: duas caixas invisíveis 50 W, subwoofer ativo 8 pol. 100 W RMS e amplificador SoundSmart 50 W HDMI. Flap para TV 55 pol. com controladora. Não inventar modelos, abertura do flap ou instalação invisível do subwoofer. Prazo, garantia, pagamento e fornecimento de TV, Alexas e motor de cortina a confirmar. Imagens de ambiente devem trazer legenda “Imagem conceitual”.
+
+10 / Entrega e controle de qualidade
+Manter textos, formas e logotipo em camadas editáveis; imagens separadas. Exportar PDF digital em sRGB, fontes incorporadas, e PDF de impressão conforme perfil solicitado pela gráfica. Conferir margens, contraste, ortografia, valores, proporções, consistência de títulos e ausência de cortes. Usar este manual como referência única; alterações de identidade exigem nova revisão. As fontes, medidas, cores e posições aqui são especificações propostas, não metadados extraídos da capa rasterizada.
+
+PALETA
+Marfim #F5F2ED
+Areia #D8CFC2
+Madeira #916B4B
+Champagne #C4AE8A
+Grafite #282522
+Azul VOICE #2FA8D5
