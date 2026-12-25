@@ -4,6 +4,7 @@ import { api } from "../../data/api.js";
 import { formatDateTime } from "../../domain/format.js";
 import { codigoDaPonte, PASSOS_PONTE, urlDaPonteValida } from "../../domain/ponte_google.js";
 import { chaveBrevoValida, ehChaveSmtpBrevo, LINKS_BREVO, PASSOS_BREVO, ROTULO_EVENTO } from "../../domain/brevo.js";
+import { CANAL_META, idDoAppValido, LINKS_META, PASSOS_META, ROTULO_META, segredoDoAppValido, tokenMetaValido } from "../../domain/meta.js";
 import { clear, errorNotice, h, method, panel, stamp, table } from "../dom.js";
 
 // validade do link do MCP: "sem validade" (data no ano 2100+) ou a data COM o ano (o formato curto escondia o ano)
@@ -216,6 +217,62 @@ function painelBrevo(eu) {
   return caixa;
 }
 
+// INSTAGRAM E WHATSAPP (Meta): o VEOS cadastra o webhook no app da VOICE e guarda as mensagens que chegam. So direcao.
+function painelMeta() {
+  const corpo = h("div", { class: "stack" });
+  const saida = h("div", { role: "status" });
+  const caixa = panel({ title: "Instagram e WhatsApp — Meta", subtitle: "As mensagens e os comentários que chegam no Instagram e no WhatsApp da VOICE entram no VEOS. O VEOS só recebe: não responde nada sozinho." }, corpo, saida);
+
+  async function desenhar(msg) {
+    clear(corpo);
+    let st;
+    try { st = await api.metaSituacao(); } catch (e) { corpo.append(errorNotice(e.message)); return; }
+    if (msg) corpo.append(h("p", { class: `notice notice-${msg[1]}`, role: "status" }, msg[0]));
+    const contas = [...st.whatsapp.flatMap((w) => w.numeros.map((n) => `WhatsApp ${n.numero}`)), ...st.instagram.map((x) => `Instagram @${x.usuario}`)];
+    corpo.append(h("div", { class: "row" }, st.conectado ? stamp("Conectado", "ok") : stamp(st.situacao === "desligado" ? "Não conectado" : "Conexão incompleta", st.situacao === "desligado" ? "neutral" : "warn"), ...contas.map((c) => h("strong", null, c))));
+    if (st.detalhe) corpo.append(h("p", { class: "notice notice-warn" }, st.detalhe));
+    if (st.vence) corpo.append(h("p", { class: "notice notice-warn" }, `Este token vence em ${formatDateTime(st.vence)}.`));
+    if (st.situacao === "desligado") formulario(st);
+    else {
+      const trocar = h("button", { class: "btn btn-ghost", type: "button" }, "Trocar as chaves");
+      trocar.addEventListener("click", () => { trocar.remove(); formulario(st); });
+      const desligar = h("button", { class: "btn btn-ghost", type: "button" }, "Desconectar");
+      desligar.addEventListener("click", async () => {
+        if (!confirm("Desconectar o Instagram e o WhatsApp? As mensagens novas deixam de entrar no VEOS.")) return;
+        try { const r = await api.metaDesconectar(); await desenhar([r.aviso, "warn"]); } catch (e) { clear(saida); saida.append(errorNotice(e.message)); }
+      });
+      corpo.append(h("div", { class: "row" }, trocar, desligar));
+      corpo.append(st.eventos.length
+        ? table({ head: ["Quando", "Canal", "De", "O quê"], rows: st.eventos.map((e) => [formatDateTime(e.ocorrido_em), CANAL_META[e.canal], e.nome ?? e.contato ?? "—", e.texto ?? `${ROTULO_META[e.tipo]}${e.detalhe ? ` (${e.detalhe})` : ""}`]) })
+        : h("p", { class: "field-hint" }, "Nenhuma mensagem chegou ainda."));
+    }
+  }
+
+  function formulario(st) {
+    const app = h("input", { class: "input", type: "text", inputmode: "numeric", autocomplete: "off", placeholder: "ID do aplicativo", "aria-label": "ID do aplicativo", value: st.app_id ?? "" });
+    const segredo = h("input", { class: "input", type: "password", autocomplete: "off", placeholder: "Chave secreta do app", "aria-label": "Chave secreta do app" });
+    const token = h("input", { class: "input", type: "password", autocomplete: "off", placeholder: "Token do usuário do sistema", "aria-label": "Token do usuário do sistema" });
+    const conectar = h("button", { class: "btn btn-primary", type: "button" }, "Conectar");
+    conectar.addEventListener("click", async () => {
+      clear(saida);
+      const d = { app_id: app.value.trim(), segredo: segredo.value.trim(), token: token.value.trim() };
+      const erro = !idDoAppValido(d.app_id) ? "O ID do aplicativo tem só números." : !segredoDoAppValido(d.segredo) ? "A chave secreta do app tem 32 letras e números." : !tokenMetaValido(d.token) ? "Cole o token inteiro." : null;
+      if (erro) { saida.append(errorNotice(erro)); return; }
+      conectar.disabled = true; conectar.textContent = "Conectando…";
+      try {
+        const r = await api.metaConectar(d);
+        segredo.value = ""; token.value = "";
+        await desenhar(r.conectado ? ["Conectado. As mensagens novas entram aqui.", "ok"] : ["As chaves funcionam, mas nenhuma conta ficou ligada: veja o detalhe.", "warn"]);
+      } catch (e) { saida.append(errorNotice(e.message)); conectar.disabled = false; conectar.textContent = "Conectar"; }
+    });
+    corpo.append(h("ol", { class: "stack-s" }, PASSOS_META.map((p) => h("li", null, p))),
+      h("div", { class: "row" }, novaAba(LINKS_META.apps, "Abrir o app na Meta"), novaAba(LINKS_META.usuarios, "Usuários do sistema")),
+      h("div", { class: "row" }, app, segredo, token, conectar));
+  }
+  desenhar();
+  return caixa;
+}
+
 // E-MAIL E AGENDA (Gmail da VOICE): ponte gratuita no Google Apps Script. Com ela o VEOS ve as respostas (tambem dos
 // e-mails que sairam pela Brevo), le a caixa e a agenda e pode ENVIAR pelo proprio Gmail o que a pessoa confirma.
 function painelGmail(eu) {
@@ -392,7 +449,7 @@ export async function telaIntegracoes(root, eu) {
   const conteudo = h("div", { class: "stack" });
   // MCP remoto e Entrevista: as rotas sao so da direcao (os outros perfis receberiam 403)
   const soDirecao = eu?.papel === "direcao";
-  root.append(...[painelBrevo(eu), painelGmail(eu), painelPesquisa(eu), conteudo, soDirecao ? painelMcpRemoto(eu) : null, soDirecao ? painelEntrevista(eu) : null].filter(Boolean));
+  root.append(...[painelBrevo(eu), painelGmail(eu), painelPesquisa(eu), soDirecao ? painelMeta() : null, conteudo, soDirecao ? painelMcpRemoto(eu) : null, soDirecao ? painelEntrevista(eu) : null].filter(Boolean));
 
   async function desenhar(aviso) {
     const st = await api.zohoStatus();

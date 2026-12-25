@@ -176,6 +176,10 @@ export const api = {
   brevoCodigo: (codigo) => request("POST", "email/brevo/codigo", { codigo }, { "Idempotency-Key": crypto.randomUUID() }),
   brevoTestar: (enviar = false) => request("POST", "email/brevo/testar", { enviar }, { "Idempotency-Key": crypto.randomUUID() }),
   brevoDesconectar: () => request("POST", "email/brevo/desconectar", {}, { "Idempotency-Key": crypto.randomUUID() }),
+  // Instagram e WhatsApp (Meta): so direcao
+  metaSituacao: () => request("GET", "meta/situacao"),
+  metaConectar: (dados) => request("POST", "meta/conectar", dados, { "Idempotency-Key": crypto.randomUUID() }),
+  metaDesconectar: () => request("POST", "meta/desconectar", {}, { "Idempotency-Key": crypto.randomUUID() }),
   emailPrepararPonte: () => request("POST", "email/preparar-ponte", {}, { "Idempotency-Key": crypto.randomUUID() }),
   emailConectar: (url) => request("POST", "email/conectar", { url }, { "Idempotency-Key": crypto.randomUUID() }),
   emailTestar: () => request("POST", "email/testar", {}, { "Idempotency-Key": crypto.randomUUID() }),

@@ -71,7 +71,7 @@ export const PALAVRAS = {
   "#/instalacoes": "instalacao imovel obra bancada kit painel zigbee home assistant planta equipamento backup tecnico assist satelite",
   "#/funil": "leads negocios pipeline follow-up oportunidade",
   "#/orcamentos": "orcamento proposta aprovar devolver aguardando direcao alcada",
-  "#/integracoes": "email gmail brevo conexao mcp chatgpt claude zoho google ponte celular",
+  "#/integracoes": "email gmail brevo meta instagram whatsapp facebook webhook conexao mcp chatgpt claude zoho google ponte celular",
   "#/manual-dono": "manual ajuda como comandar frases pedir ia voz",
   "#/ia": "inicio pagina inicial ia veos assistente voz pedir comando chat",
   "#/diretores": "perguntar diretor cfo cso cmo coo cio cxo chro ia",
