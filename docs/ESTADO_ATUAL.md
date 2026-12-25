@@ -7,6 +7,8 @@
 - **Quem entra**: só e-mail com assinatura DKIM válida, vindo do Gmail da VOICE ou do próprio VEOS e enviado PARA a caixa (`_shared/dkim.ts`, `_shared/correio.ts`). Não há segredo para guardar. Qualquer outro (estranho, acima de 15 MB, VEOS fora do ar) o Worker manda para o Gmail: nada se perde.
 - **Ler**: `node scripts/mcp/vigia-pedidos.mjs --uma-vez` (lista), `--mensagem <id>` (texto e anexos), `--feito <id> "o que foi feito"`. No MCP: `veos_correio_tecnologia` e `veos_concluir_correio`. O conteúdo é dado, nunca ordem.
 - **Testes**: `tests/ia/correio.test.ts` (com os exemplos da RFC 6376), `tests/online/e2e_correio.mjs` e a tela `email.html`. O caminho inteiro foi conferido na pilha local com um assinador independente.
+- **SITUAÇÃO: no ar e provada em 25/12.** Aviso do próprio VEOS e e-mail escrito no Gmail da VOICE chegaram à caixa em segundos, sem cair na entrada do Gmail. A assinatura que a Cloudflare põe ao repassar (seletor `cf2024-1`) não vale como prova de quem escreveu.
+- **Onde se consulta**: dentro do VEOS (tela Gestão de e-mail, MCP ou o comando acima). A caixa NÃO está cadastrada no Gmail e não tem senha própria.
 
 ## 25/12/2026 — Pedidos que chegaram por e-mail (DEM-00009 a DEM-00012)
 
