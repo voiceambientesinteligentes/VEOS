@@ -118,7 +118,7 @@ export async function telaTermoAceite(root, id) {
     field("ta-texto", "Texto do termo (aprovado)", texto), h("div", { class: "row" }, imprimir));
   form.classList.add("nao-imprimir");
   form.addEventListener("input", montar);
-  root.append(h("p", { class: "nao-imprimir" }, h("a", { href: `#/pedidos/${id}` }, `‹ Pedido ${p.numero}`)), form, doc);
+  root.append(form, doc);
   montar();
 }
 

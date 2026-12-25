@@ -7,6 +7,12 @@ tudo o que apareceu foi corrigido e publicado (ver docs/ESTADO_ATUAL.md, seção
 **Pedidos de melhoria agora chegam em tecnologia@, guardados no VEOS e fora do Gmail** (ver ESTADO_ATUAL; recebimento provado em 25/12). Quando ele disser "veja os pedidos", rodar `node scripts/mcp/vigia-pedidos.mjs --uma-vez`, não procurar no Gmail. O Fernando não quer vigia ligado sozinho (25/12): conferir a fila quando ele chamar. A rotina na nuvem `trig_01X6sV5NArmAaEeCeQ5rpgRf` está desligada e procurava os pedidos no Gmail: se um dia for ligada, trocar para ler a caixa nova.
 
 
+## 25/12/2026 (noite) — Desenho novo do painel
+
+- Regras, peças e como criar uma tela: `docs/DESENHO.md`. O que mudou: ESTADO_ATUAL, primeira seção.
+- **Falta ver com ele**: o modo voz com o microfone e a voz dele (aqui a fala foi simulada) e a opinião dele depois de usar.
+- Se ele pedir para voltar atrás em alguma parte, cada peça é um arquivo (`docs/DESENHO.md` tem a tabela); o desenho anterior está no commit `fc5c340`.
+
 ## 25/12/2026 (fim da sessão) — Claude no claude.ai usando o VEOS: PROVADO
 
 - Conector "veos conector" criado pelo Fernando em claude.ai/plugins → Adicionar → conector personalizado (Sem login, link do MCP com acesso completo). Aparece em "+" → Plugins → Conectores, ligado.

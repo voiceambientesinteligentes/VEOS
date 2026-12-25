@@ -42,7 +42,7 @@ try {
   await pg.click("form.form-cliente button[type=submit]");
   await pg.waitForURL(/#\/clientes\/[0-9a-f-]{36}$/, { timeout: 20000 });
   await pg.waitForSelector("text=+ Novo orçamento");
-  const codigo = await pg.locator("#view").innerText();
+  const codigo = await pg.locator("#conteudo").innerText(); // o codigo mora no topo da pagina
   assert.match(codigo, /CLI-T\d{5}/); ok("cliente cadastrado pela tela (série de teste)");
 
   // 2. orcamento
@@ -66,7 +66,7 @@ try {
   await pg.click("button:has-text('Salvar orçamento')");
   await pg.waitForURL(/#\/orcamentos\/[0-9a-f-]{36}$/, { timeout: 20000 });
   await pg.waitForSelector("text=Proposta em PDF e envio");
-  const ficha = await pg.locator("#view").innerText();
+  const ficha = await pg.locator("#conteudo").innerText();
   assert.match(ficha, /ORV-T\d{5} · versão 1/); ok(`orçamento salvo: ${ficha.match(/ORV-T\d{5}/)[0]}`);
 
   // 3. proposta em PDF + marcar enviado
@@ -79,13 +79,13 @@ try {
   ok("marcado como enviado pela tela da proposta");
 
   // 4. aceite -> pedido
-  await pg.click("text=‹ Orçamento");
+  await pg.click("#view-voltar"); // o voltar mora no topo da pagina
   await pg.waitForSelector("text=Cliente aceitou → gerar pedido");
   await pg.click("text=Cliente aceitou → gerar pedido");
   await pg.waitForURL(/#\/pedidos\/[0-9a-f-]{36}$/, { timeout: 20000 });
   pedido = pg.url().split("/").pop();
-  await pg.waitForFunction(() => /PED-T\d{5}/.test(document.getElementById("view")?.innerText ?? ""), null, { timeout: 30000 });
-  ok(`cliente aceitou: pedido ${(await pg.locator("#view").innerText()).match(/PED-T\d{5}/)[0]} aberto na tela`);
+  await pg.waitForFunction(() => /PED-T\d{5}/.test(document.getElementById("conteudo")?.innerText ?? ""), null, { timeout: 30000 });
+  ok(`cliente aceitou: pedido ${(await pg.locator("#conteudo").innerText()).match(/PED-T\d{5}/)[0]} aberto na tela`);
   assert.deepEqual(erros, [], `erros JS: ${erros.join(" | ")}`); ok("sem erro de JavaScript no caminho");
 } finally {
   if (pedido) {

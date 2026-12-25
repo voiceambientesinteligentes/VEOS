@@ -638,6 +638,27 @@ a.in-cartao:hover .in-abrir { color: var(--text-0); }
 @keyframes sai { to { opacity: 0; } }
 @keyframes chega { from { opacity: 0; } }
 
+/* ---------------- documentos (proposta, contrato, termo de aceite): folha branca, com a marca da VOICE */
+.contrato-doc { box-sizing: border-box; width: 100%; padding: 48px 54px; border-radius: 10px; color: #1d1e21; font-size: 0.93rem; line-height: 1.6; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.contrato-doc h1 { font: 600 1.6rem/1.25 var(--font-display); letter-spacing: -0.025em; text-wrap: balance; }
+.contrato-doc h2 { margin: 28px 0 8px; font: 600 1.08rem/1.3 var(--font-display); letter-spacing: -0.01em; }
+.contrato-tabela { margin: 4px 0 10px; font-size: 0.87rem; }
+.contrato-tabela th, .contrato-tabela td { padding: 8px 12px 8px 0; border: 0; border-bottom: 1px solid #e3e0d8; vertical-align: top; }
+.contrato-tabela th { padding-bottom: 6px; border-bottom-color: #b9b5aa; color: #6a6861; font-weight: 500; font-size: 0.8rem; }
+.contrato-tabela :is(th, td):last-child { padding-right: 0; }
+.contrato-tabela tfoot td { border-bottom: 0; color: #55534d; font-weight: 600; }
+.contrato-assinaturas { margin-top: 64px; }
+.proposta-topo { justify-content: space-between; margin: 0 0 12px; padding: 0 26px 0 0; border: 0; border-radius: 10px; background: #080808; overflow: hidden; }
+.proposta-logo { width: 290px; height: 96px; object-fit: cover; }
+.proposta-num { gap: 1px; color: #c9c7c4; }
+.proposta-num strong { color: var(--gold); font: 600 1.15rem var(--font-display); white-space: nowrap; }
+.contrato-doc .proposta-dados { margin: 0 0 24px; color: #6a6861; font-size: 0.8rem; }
+.proposta-dados span { display: inline-block; } /* CNPJ e telefone nao quebram no meio */
+.proposta-cliente { margin: 14px 0 18px; padding: 12px 16px; border: 0; border-radius: 10px; background: #f5f3ee; }
+.proposta-secao { margin: 22px 0 2px; color: #7a5f14; font: 600 0.98rem var(--font-display); }
+.proposta-totais { width: auto; min-width: min(340px, 100%); margin-left: auto; }
+.proposta-total td { padding-top: 12px; border-top: 2px solid #1d1e21; border-bottom: 0; font: 600 1.18rem var(--font-display); }
+
 /* ---------------- celular */
 @media (max-width: 960px) {
   body:not(.tela-inicio) .menu-toggle { display: inline-flex; }
@@ -665,6 +686,11 @@ a.in-cartao:hover .in-abrir { color: var(--text-0); }
   .doca-item { width: 62px; }
   .as-raiz { padding: 0 8px calc(8px + env(safe-area-inset-bottom)); }
   .mv-conversa { font-size: 1.02rem; padding-inline: 16px; }
+  .contrato-doc { padding: 16px 16px 24px; }
+  .contrato-doc h1 { font-size: 1.3rem; }
+  .proposta-topo { flex-wrap: nowrap; padding-right: 14px; }
+  .proposta-logo { flex: 0 1 auto; width: 160px; height: 60px; }
+  .proposta-num strong { font-size: 0.95rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -672,6 +698,16 @@ a.in-cartao:hover .in-abrir { color: var(--text-0); }
   .brilha { -webkit-text-fill-color: currentColor; background: none; }
 }
 @media print {
+  @page { margin: 14mm 15mm; }
+  :root { color-scheme: light; } /* sem isto a margem da folha sai preta */
   .as-raiz, .tela-cabeca, .topbar, dialog, .abertura { display: none !important; }
   .content { padding: 0; max-width: none; }
+  .contrato-doc { width: 100%; margin: 0; padding: 0; font-size: 0.88rem; line-height: 1.5; }
+  .contrato-doc h2 { margin-top: 20px; }
+  .contrato-tabela { font-size: 0.82rem; }
+  .contrato-tabela th, .contrato-tabela td { padding-block: 6px; }
+  .contrato-doc header { display: flex !important; } /* o cabecalho do app some; o da proposta, nao */
+  .contrato-doc :is(tr, .contrato-assinaturas, .proposta-totais, .proposta-cliente) { break-inside: avoid; }
+  .contrato-doc :is(h2, h3) { break-after: avoid; }
+  .contrato-assinaturas { margin-top: 52px; break-before: avoid; } /* nunca sozinha na ultima folha */
 }

@@ -509,6 +509,6 @@ export async function telaContrato(root, id) {
     field("ct-clausulas", "Cláusulas gerais (texto aprovado)", clausulas), h("div", { class: "row" }, imprimir));
   form.classList.add("nao-imprimir");
   form.addEventListener("input", montar);
-  root.append(h("p", { class: "nao-imprimir" }, h("a", { href: `#/pedidos/${id}` }, `‹ Pedido ${p.numero}`)), form, doc);
+  root.append(form, doc);
   montar();
 }

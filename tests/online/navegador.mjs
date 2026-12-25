@@ -84,7 +84,7 @@ async function percorrer(nome, viewport, telas, { extras = true } = {}) {
     for (let vez = 0; vez < 2 && !(fotos.total && fotos.ok === fotos.total); vez++) {
       falhasImg.length = 0;
       if (vez) await pg.reload({ waitUntil: "networkidle" }).catch(() => {});
-      await pg.goto(`${SITE}#/produtos`, { waitUntil: "networkidle" });
+      await pg.goto(`${SITE}#/produtos`, { waitUntil: "networkidle" }).catch(() => {}); // foto demorada: quem decide e a contagem abaixo
       await pg.waitForFunction(() => [...document.querySelectorAll("img.produto-foto")].filter((x) => x.getBoundingClientRect().top < innerHeight).reduce((ok, x, _, l) => ok && l.length > 0 && x.complete, true) && document.querySelectorAll("img.produto-foto").length > 0, null, { timeout: 20000 }).catch(() => {});
       fotos = await pg.evaluate(() => { const i = [...document.querySelectorAll("img.produto-foto")].filter((x) => x.getBoundingClientRect().top < innerHeight); return { total: i.length, ok: i.filter((x) => x.complete && x.naturalWidth > 0).length }; });
     }
