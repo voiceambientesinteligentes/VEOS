@@ -8,7 +8,7 @@ Todas são **rascunho para o dono**: a rotina prepara e recomenda; pagar, aceita
 | Briefing semanal de decisões | segunda ou "o que preciso decidir?" | caixa 13 semanas, vencidos, funil, margem das propostas abertas, projetos em risco, no máx. 5 decisões com evidência | PLAYBOOK `briefing_de_decisoes` (usa `veos_fechamento`) |
 | Parecer de exceção de margem | proposta com margem < 30% | recalcular sobre o líquido pós-desconto, RT, frete, imposto com/sem nota; propor contrapartida; decisão é dele | PLAYBOOK `excecao_de_margem` |
 | Confrontador | ele propõe algo que fere margem/posicionamento | contra-argumento curto com dado | regra no playbook acima |
-| Checagem mensal de metas | mensal | faturamento × meta, com periodicidade explícita | ESPERA (meta de 160 mil mensal ou total?) |
+| Checagem mensal de metas | mensal | faturamento × meta, com periodicidade explícita | ESPERA (meta ainda não estabelecida) |
 
 ## Vendas
 | Rotina | Gatilho | Passos | Estado |
@@ -20,7 +20,7 @@ Todas são **rascunho para o dono**: a rotina prepara e recomenda; pagar, aceita
 | Negociação ao vivo | reunião com cliente | custo real, desconto, imposto com/sem nota, margem 40/30/25, ticket ≥ 15 mil | PLAYBOOK `excecao_de_margem` |
 | Follow-up com condição datada | 3 dias antes da validade | alertar, nunca usar oferta vencida | EXISTE (`follow_up_orcamento`) + regra de validade |
 | Régua do cliente que some (3 passos) e cobrança elegante | 48h sem resposta / parcela vencida | ver `ias_consolidado.md` seção 3 | PLAYBOOK `cobranca_elegante` |
-| Registro de indicação | antes de negociar | registrar quem indicou; crédito formalizado | ESPERA (RT sem percentual) |
+| Registro de indicação | antes de negociar | registrar quem indicou; crédito formalizado | RT 10% a princípio, editável |
 
 ## Marketing
 | Rotina | Gatilho | Passos | Estado |
@@ -59,7 +59,7 @@ Quase nada no material. Rotinas possíveis, sem decisão dele: trilha de integra
 |---|---|---|---|
 | Entrega e pós-obra | instalação aceita | acessos, vídeo de uso, manual de comandos de voz (QR, PDF atualizável), grupo de WhatsApp, visita de retorno | EXISTE (`entrega_e_pos_venda`, guia do morador) |
 | Revisão 30–60 dias e manutenção preventiva | prazo após entrega | contato, revisão, convite | CRIAR (cadência `pos_venda` já existe) |
-| Garantia | chamado | visita em até 48h de agendamento prévio; fora da garantia, tabela vigente | ESPERA (garantia 2 anos × 12 meses) |
+| Garantia | chamado | visita em até 48h de agendamento prévio; fora da garantia, tabela vigente | garantia 12 meses a princípio |
 | Chamados e SLA | chamado | canal → registro → nível → resolução → recorrência | ESPERA (SLA não definido) |
 
 ## Secretaria

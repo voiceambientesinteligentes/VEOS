@@ -366,15 +366,19 @@ export function produtividadeDe(d = {}) {
   return numeroBR(d.produtividade_pct);
 }
 
+export const RT_PADRAO_PCT = 10;
+
 /** Canais de venda com os custos de cada um. Sem lista, monta Direto / Com RT-indicacao / Turn key das respostas antigas. */
 export function canaisDe(d = {}) {
   const lista = (d.canais ?? []).filter((c) => c.nome).map((c) => ({ nome: c.nome, comissao: numeroBR(c.comissao_pct) ?? 0, rt: numeroBR(c.rt_pct) ?? 0, outros: numeroBR(c.outros_pct) ?? 0, padrao: c.padrao === "sim" }));
   if (lista.length) return lista;
   const com = numeroBR(d.comissao_vendedor_pct) ?? 0;
-  const rt = d.paga_indicacao === "sim" ? numeroBR(d.indicacao_pct) ?? 0 : 0;
+  const paga = d.paga_indicacao === "sim";
+  // RT: 10% a principio (decisao do Fernando em 25/12/2026); editavel no Formulario do CFO -> Canais e RT
+  const rt = numeroBR(d.indicacao_pct) ?? RT_PADRAO_PCT;
   return [
-    { nome: "Com RT/indicação", comissao: com, rt, outros: 0, padrao: rt > 0 },
-    { nome: "Direto (sem indicação)", comissao: com, rt: 0, outros: 0, padrao: rt === 0 },
+    { nome: "Com RT/indicação", comissao: com, rt, outros: 0, padrao: paga && rt > 0 },
+    { nome: "Direto (sem indicação)", comissao: com, rt: 0, outros: 0, padrao: !(paga && rt > 0) },
     { nome: "Turn key", comissao: com, rt: 0, outros: 0, padrao: false },
   ];
 }

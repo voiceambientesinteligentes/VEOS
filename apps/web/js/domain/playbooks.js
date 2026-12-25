@@ -82,6 +82,8 @@ export const CONHECIMENTO_VOICE = {
     "Automação Wi-Fi NÃO entra nos critérios de venda da VOICE (pequenas falhas e dificuldades). A automação sem fio da VOICE usa um PROTOCOLO ESPECÍFICO de automação (o interruptor parece comum, mas por dentro tem um chip com protocolo próprio, não Wi-Fi): ganha-se estabilidade, clareza na configuração e agilidade.",
     "REDE: Wi-Fi sozinho não entrega tudo num apartamento de alto padrão. Rede estruturada CABEADA para TVs e equipamentos de performance (ex.: TV 4K só no Wi-Fi não rende o melhor); o Wi-Fi fica para smartphones, tablets e automação sem fio. A rede cabeada tem de ser planejada na obra, e o orçamento parte da expectativa do cliente e da realidade da obra.",
     "NÃO FAZEMOS: alvenaria, hidráulica e rede elétrica predial (a elétrica precisa estar pronta, NBR 5410 e NBR 14136).",
+    "A VOICE usa TODAS as plataformas conforme a casa: Home Assistant, SMHUB + Zigbee2MQTT, Zigbee, Alexa e, no futuro, uma plataforma própria. Cada instalação registra a ferramenta usada e a automação feita (campos da ficha da instalação).",
+    "Garantia padrão: 12 meses a princípio. RT padrão: 10% a princípio, editável.",
     "Marcas confirmadas por compra/teste/cotação: UniFi, TP-Link, Furukawa, JBL, Arylic, Intelbras, SMLIGHT SMHUB, Moes e Alexa. Outras marcas (Control4, Crestron, Lutron) só aparecem em texto de IA: não citar.",
     "Com o arquiteto: apoio ao projeto e ao escritório, nunca 'fios escondidos'. Com o cliente final: vivência e função, não marca.",
     "O nome do protocolo não foi dito nos vídeos já ouvidos: confirmar com o Fernando antes de afirmar 'Zigbee' ao cliente.",
@@ -157,8 +159,8 @@ export const PLAYBOOKS = {
       "3. Propor a CONTRAPARTIDA de qualquer concessão: ajuste de escopo, faseamento ou condição de pagamento. Toda concessão tem contrapartida.",
       "4. Registrar o parecer como proposta (veos_registrar_ideia_ou_proposta). A decisão é do dono, na tela.",
     ],
-    regras: ["Nunca usar omissão de nota fiscal como desconto.", "Se ele propuser algo que feriria margem ou posicionamento, contraponha com dado, em poucas linhas, antes de executar.", "Percentuais de RT e hora técnica não validados: trate como estimativa e diga isso."],
-    perguntas_em_aberto: ["Qual o teto de desconto sem aprovar?", "Qual o percentual padrão da RT do arquiteto?"],
+    regras: ["Nunca usar omissão de nota fiscal como desconto.", "Se ele propuser algo que feriria margem ou posicionamento, contraponha com dado, em poucas linhas, antes de executar.", "RT: 10% a princípio (decisão do dono em 25/12/2026), editável no Formulário do CFO, em Canais e RT, e por negociação. Hora técnica e alíquotas não validadas: trate como estimativa e diga isso."],
+    perguntas_em_aberto: ["Qual o teto de desconto sem aprovar?"],
     pronto_quando: "O parecer mostra margem com e sem nota, a contrapartida sugerida e fica registrado para o dono decidir.",
   },
   proposta_comercial: {
@@ -173,7 +175,7 @@ export const PLAYBOOKS = {
       "5. Campos que ainda não foram definidos (prazo, validade, garantia, escopo extra) ficam como [a definir] e viram pergunta ao dono; nunca preencher por conta própria.",
       "6. Visual: veja docs/conhecimento/design_voice.md (família da proposta: FORMMA escuro para mão de obra, Loft para projeto). Enviar é decisão do dono.",
     ],
-    regras: ["Imagem gerada por IA leva a legenda 'Imagem conceitual'.", "Nunca inventar preço, modelo, prazo ou condição.", "Garantia (2 anos ou 12 meses) e contrato vigente estão em aberto: não afirmar."],
+    regras: ["Imagem gerada por IA leva a legenda 'Imagem conceitual'.", "Nunca inventar preço, modelo, prazo ou condição.", "Garantia: 12 meses a princípio (decisão do dono em 25/12/2026, ajustável por proposta). O contrato vigente ainda está em aberto: não afirmar cláusulas."],
     pronto_quando: "A proposta tem as duas camadas, a conta confere, os campos em aberto estão marcados e o dono revisou antes de enviar.",
   },
   cobranca_elegante: {
@@ -216,7 +218,7 @@ export const PLAYBOOKS = {
       "5. Dispositivo novo ou modelo sem protocolo: homologar (firmware, documentação, teste em bancada) ANTES de orçar; sem protocolo, abrir veos_solicitar_protocolo.",
     ],
     regras: ["Silêncio não prova autocorreção: confirme com teste.", "Microfalhas isoladas ficam no registro técnico, não vão ao cliente como ruído.", "Portão, fechadura e alarme nunca se testam sem a pessoa pedir naquele momento."],
-    perguntas_em_aberto: ["A VOICE segue com Home Assistant ou com SMHUB + Zigbee2MQTT + gateway por casa? (as IAs registram as duas direções)"],
+    perguntas_em_aberto: ["A VOICE vai criar a própria plataforma: quando ela existir, entra como opção no campo 'Ferramenta usada' da instalação."],
     pronto_quando: "Há backup, a causa foi isolada nível a nível e a instalação mostra o estado real dos dispositivos.",
   },
   prospeccao_arquiteto: {

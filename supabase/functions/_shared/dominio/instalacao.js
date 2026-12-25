@@ -8,6 +8,8 @@ export const MODO_EXPLICA = {
   "Alexa nativa": "Tudo na conta Amazon do titular. O controle é pelo aplicativo Alexa.",
   "Assist local com satélite de voz": "Central própria na casa, com voz em português por um satélite já preparado.",
 };
+/** Ferramentas que a VOICE usa nas casas (sugestoes; o campo e livre e aceita varias, separadas por virgula). */
+export const PLATAFORMAS = ["Home Assistant", "SMHUB + Zigbee2MQTT", "Zigbee (outro coordenador)", "Alexa nativa", "Plataforma própria VOICE", "Outra"];
 export const ETAPAS = ["Planejada", "Em bancada", "Pronta para visita", "Instalada", "Aceita"];
 export const TIPOS_ARQUIVO = ["Planta", "Backup", "Orçamento", "Evidência"];
 export const DOMINIOS = ["light", "switch", "climate", "cover", "media_player", "sensor", "binary_sensor"];
@@ -58,7 +60,7 @@ export const passosDoModo = (modo) => PASSOS.filter((p) => p.modos.includes(modo
 export const usaCentralLocal = (modo) => modo !== A;
 
 const CAMPOS_ITEM = { nome: 80, ambiente: 60, entidade: 120, modelo: 120, identificador: 80, ponto: 120, orc_item: 160, funcao: 160, teste: 300, planta: 64, x: 8, y: 8, situacao: 5, testado_em: 10, alexa_nome: 80, alexa_comando: 160, canal: 60, origem: 80, par: 10 };
-const CAMPOS_FICHA = { orcamento: 500, rede: 2000, notas: 4000, responsavel: 120 };
+const CAMPOS_FICHA = { plataforma: 200, automacao: 600, orcamento: 500, rede: 2000, notas: 4000, responsavel: 120 };
 const ENTIDADE_RE = /^[a-z_]+\.[a-z0-9_]+$/;
 const UID_RE = /^[A-Za-z0-9-]{6,40}$/;
 const txt = (v, max) => String(v ?? "").trim().slice(0, max);
@@ -72,7 +74,7 @@ export const kitDeLuzes = (n = 10) => Array.from({ length: n }, (_, i) => {
   const cod = `L${String(i + 1).padStart(2, "0")}`;
   return itemVazio({ nome: `Luz ${cod}`, ambiente: "Definir ambiente", identificador: cod, funcao: "Ligar e desligar" });
 });
-export const fichaNova = ({ modo = Z, itens = [], ...resto } = {}) => ({ schema: 2, modo, etapa: ETAPAS[0], orcamento: "", rede: "", notas: "", responsavel: "", passos: {}, itens, ...resto });
+export const fichaNova = ({ modo = Z, itens = [], ...resto } = {}) => ({ schema: 2, modo, etapa: ETAPAS[0], plataforma: "", automacao: "", orcamento: "", rede: "", notas: "", responsavel: "", passos: {}, itens, ...resto });
 
 /** Limpa e valida a ficha inteira. plantas = sha256 das plantas da instalacao. Devolve { ficha, erros }. */
 export function normalizarFicha(entrada, { plantas = null } = {}) {
@@ -134,6 +136,7 @@ export function pendencias(ficha, { arquivos = [], solicitacoes = [] } = {}) {
   const semPar = itens.filter((i) => ["sem_par", "provavel"].includes(i.par)).length;
   if (semPar) r.push(`confirmar ${semPar} equipamento${semPar > 1 ? "s" : ""} da Alexa na central (nome na Alexa × entidade)`);
   if (usaCentralLocal(ficha.modo) && ["Instalada", "Aceita"].includes(ficha.etapa) && !arquivos.some((a) => a.tipo === "Backup")) r.push("anexar o backup");
+  if (!String(ficha.plataforma ?? "").trim()) r.push("informar a ferramenta usada nesta casa (Home Assistant, SMHUB, Zigbee, Alexa...)");
   if (!String(ficha.rede ?? "").trim()) r.push("descrever a rede cabeada (pontos por ambiente) no campo Rede");
   const abertas = solicitacoes.filter((s) => s.estado === "aberta").length;
   if (abertas) r.push(`${abertas} protocolo${abertas > 1 ? "s" : ""} aguardando resposta`);
@@ -175,7 +178,7 @@ export function diferencas(a, b) {
   const r = [], ia = new Map((a.itens ?? []).map((i) => [i.uid, i])), ib = new Map((b.itens ?? []).map((i) => [i.uid, i]));
   if (a.modo !== b.modo) r.push(`modalidade: ${a.modo} → ${b.modo}`);
   if (a.etapa !== b.etapa) r.push(`etapa: ${a.etapa} → ${b.etapa}`);
-  for (const k of Object.keys(CAMPOS_FICHA)) if ((a[k] ?? "") !== (b[k] ?? "")) r.push(`${{ orcamento: "orçamento", rede: "rede", notas: "observações", responsavel: "responsável" }[k]} alterado`);
+  for (const k of Object.keys(CAMPOS_FICHA)) if ((a[k] ?? "") !== (b[k] ?? "")) r.push(`${{ orcamento: "orçamento", rede: "rede", notas: "observações", responsavel: "responsável", plataforma: "ferramenta usada", automacao: "automação feita" }[k]} alterado`);
   for (const [u, i] of ib) if (!ia.has(u)) r.push(`+ ${i.nome}`);
   for (const [u, i] of ia) if (!ib.has(u)) r.push(`− ${i.nome}`);
   for (const [u, i] of ib) if (ia.has(u) && Object.keys(CAMPOS_ITEM).some((k) => (ia.get(u)[k] ?? "") !== (i[k] ?? "")) || (ia.has(u) && Boolean(ia.get(u).local) !== Boolean(i.local))) r.push(`${i.nome} alterado`);

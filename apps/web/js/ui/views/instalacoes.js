@@ -177,7 +177,7 @@ export async function telaInstalacao(root, id, signal) {
         }));
     }), h("details", { class: "in-fase" }, h("summary", null, h("strong", null, "Dados da obra")), field("in-modo-atual", "Modalidade", modo, MODO_EXPLICA[ficha.modo]), ...campoFicha(), ...campoVinculos())];
   }
-  const campoFicha = () => [["responsavel", "Responsável", 1], ["rede", usaCentralLocal(ficha.modo) ? "Central, coordenador, rede e portas" : "Echo, hub e titular da conta", 3], ["notas", "Observações e aceite", 3]].map(([k, t, linhas]) => {
+  const campoFicha = () => [["responsavel", "Responsável", 1], ["plataforma", "Ferramenta usada (Home Assistant, SMHUB, Zigbee, Alexa, própria...)", 1], ["automacao", "Automação feita nesta casa", 3], ["rede", usaCentralLocal(ficha.modo) ? "Central, coordenador, rede e portas" : "Echo, hub e titular da conta", 3], ["notas", "Observações e aceite", 3]].map(([k, t, linhas]) => {
     const c = linhas === 1 ? entrada(`in-${k}`, ficha[k]) : h("textarea", { class: "textarea", id: `in-${k}`, rows: linhas, value: ficha[k] });
     c.disabled = !editar;
     c.addEventListener("change", () => { ficha[k] = c.value; salvar(); });
