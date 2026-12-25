@@ -43,7 +43,7 @@ export const JEITOS = [
     volta: "Nada: é só leitura." },
   { id: "chat", nome: "Barra de baixo (falar e conversar)", onde: "em todas as telas",
     serve: "O mesmo cérebro da IA VEOS sem sair da tela em que você está.",
-    como: "Toque na esfera do meio para falar, ou em Conversa para escrever. O selo vermelho mostra avisos novos e respostas. Início, Hoje e Menu ficam na mesma barra. Rolando a página, ela encolhe e fica só a esfera.",
+    como: "Toque na esfera do meio para falar, ou em Conversa para escrever. Nos dois aparecem três pedidos prontos da tela aberta (na ficha de um cliente, “Tudo sobre” ele): tocar já pergunta. O selo vermelho mostra avisos novos e respostas. Início, Hoje e Menu ficam na mesma barra. Rolando a página, ela encolhe e fica só a esfera.",
     frases: ["“abrir o funil”", "“Prepare uma mensagem para o cliente Silva sobre a visita de quinta.”"],
     sozinho: "Traz os alertas altos e críticos e as respostas dos diretores.",
     volta: "Os mesmos limites da IA VEOS." },
