@@ -26,8 +26,8 @@ Todas são **rascunho para o dono**: a rotina prepara e recomenda; pagar, aceita
 | Rotina | Gatilho | Passos | Estado |
 |---|---|---|---|
 | Reativação de arquitetos antigos | inativo ≥ 40 dias | interagir com projeto recente → caso afim → DM curta; 3 mensagens (abertura, 5 dias, encerramento) | EXISTE (`reativacao_inativo`) |
-| Calendário editorial | semanal | 5 formatos; 3 de valor : 1 de relacionamento; impulsionar só o que performou em 48–72h | CRIAR |
-| Encontro com arquiteto (VOICE Experience, 40–60 min) | convite aceito | ouvir 5 / ficha 10 / planta 10 / aplicação 10 / decisão-responsável-prazo 5; checklist D-10 a 30d; classificar A/B/C | CRIAR (após o piloto com 1 escritório) |
+| Calendário editorial | semanal | 5 formatos; 3 de valor : 1 de relacionamento; impulsionar só o que performou em 48–72h | PLAYBOOK `calendario_editorial` |
+| Encontro com arquiteto (VOICE Experience, 40–60 min) | convite aceito | ouvir 5 / ficha 10 / planta 10 / aplicação 10 / decisão-responsável-prazo 5; checklist D-10 a 30d; classificar A/B/C | PLAYBOOK `encontro_com_arquiteto` |
 | Regra de conteúdo | sempre | sem imagem de obra/cliente sem autorização; "Imagem conceitual" | regra em `marca_voice` |
 
 ## Operações
@@ -37,8 +37,8 @@ Todas são **rascunho para o dono**: a rotina prepara e recomenda; pagar, aceita
 | Gates do projeto | venda fechada | oportunidade → solução viável → venda aprovada → compras (contrato + entrada) → instalação (obra pronta) → comissionamento → entrega; não comprar equipamento relevante sem contrato e entrada | PLAYBOOK `passagem_para_execucao` |
 | Visita técnica e checklist de 14 itens com arquiteto | visita | decisão/responsável/prazo por item | EXISTE (`visita_tecnica`); lista de 14 itens a anexar |
 | Mudança de escopo | cliente pede algo novo | registrar, impacto em prazo/custo/margem, aprovação, ordem de mudança (+15% mínimo) | PLAYBOOK `passagem_para_execucao` |
-| Cronograma-modelo (70 tarefas, 10 fases) | projeto aberto | 00 Gestão … 09 Pós-entrega | CRIAR (CSV do Zoho Projects fica fora do repositório) |
-| Escopo ao eletricista parceiro | obra | o que é dele × o que a VOICE fornece; pedir mão de obra, material, prazo, garantia | CRIAR |
+| Cronograma-modelo (70 tarefas, 10 fases) | projeto aberto | 00 Gestão … 09 Pós-entrega | PLAYBOOK `cronograma_modelo` |
+| Escopo ao eletricista parceiro | obra | o que é dele × o que a VOICE fornece; pedir mão de obra, material, prazo, garantia | PLAYBOOK `escopo_eletricista` |
 
 ## Finanças
 | Rotina | Gatilho | Passos | Estado |
@@ -46,8 +46,8 @@ Todas são **rascunho para o dono**: a rotina prepara e recomenda; pagar, aceita
 | Fechamento diário/semanal | diário/semana | saldo × projetado, recebimentos atrasados, pagamentos da semana | EXISTE (`fechamento`, `veos_fechamento`) |
 | Briefing financeiro com rótulos de cobertura | pedido | rótulo "BASE NÃO VALIDADA" enquanto ele disser que os lançamentos não estão corretos; ausente ≠ zero; saldo contábil ≠ bancário | regra em `fechamento` |
 | Fluxo de 13 semanas | semanal | confirmado / provável / contratado não faturado / oportunidade | EXISTE (previsão de caixa) |
-| Fechamento mensal por projeto | mensal | orçado × realizado, causa do desvio | CRIAR |
-| Ficha de custo por obra | projeto | materiais, serviços, impostos, RT, frete | CRIAR |
+| Fechamento mensal por projeto | mensal | orçado × realizado, causa do desvio | PLAYBOOK `fechamento_mensal_projeto` |
+| Ficha de custo por obra | projeto | materiais, serviços, impostos, RT, frete | PLAYBOOK `ficha_de_custo_obra` |
 | Contas a pagar do e-mail | e-mails | candidatos a conta | EXISTE (`conta_a_pagar_do_email`) |
 | Política financeira (entrada cobre compra etc.) | — | — | ESPERA (políticas não aprovadas) |
 
@@ -82,3 +82,6 @@ Quase nada no material. Rotinas possíveis, sem decisão dele: trilha de integra
 
 ## Limiares de alerta herdados do painel legado do Manus (não aprovados, ponto de partida)
 Fatura vencida somando > R$ 10 mil (crítico); estimativa "enviada" parada > 7 dias; deal sem alteração > 7 dias; deal com fechamento em 0–7 dias; lead sem contato > 3 dias (crítico > 5); projeto sem atualização > 14 dias. Follow-up em 48h, ligar após 7 dias sem resposta, requalificar/arquivar após 14 dias. Já cobertos em parte pelas cadências de `comercial.js`; comparar antes de duplicar.
+
+
+**25/12/2026:** as rotinas marcadas CRIAR viraram playbooks (calendario_editorial, encontro_com_arquiteto, cronograma_modelo, escopo_eletricista, fechamento_mensal_projeto, ficha_de_custo_obra, integracao_do_tecnico). Seguem como rascunho para o dono; "Checagem mensal de metas" e a política financeira continuam em ESPERA.
