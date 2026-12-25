@@ -11,9 +11,9 @@ const dns = (mapa: Record<string, string[]> = { "s1._domainkey.exemplo.test": [T
 const b = (s: string) => new Uint8Array(Buffer.from(s, "latin1"));
 
 /** Monta e assina um e-mail (relaxed/relaxed), como o Gmail e a Brevo fazem. */
-function email({ de = "Dono <dono@exemplo.test>", para = CAIXA_TECNOLOGIA, corpo = "Quero  mudar o painel \r\n\r\n\r\n", d = "exemplo.test", h = "from:to:subject", extra = "" } = {}) {
+function email({ de = "Dono <dono@exemplo.test>", para = CAIXA_TECNOLOGIA, corpo = "Quero  mudar o painel \r\n\r\n\r\n", d = "exemplo.test", h = "from:to:subject", extra = "", s = "s1" } = {}) {
   const cab = [["From", de], ["To", para], ["Subject", "Painel  maior"]];
-  const base = `v=1; a=rsa-sha256; c=relaxed/relaxed; d=${d}; s=s1;${extra}\r\n h=${h};\r\n bh=${createHash("sha256").update(corpoCanonico(corpo, "relaxed")).digest("base64")}; b=`;
+  const base = `v=1; a=rsa-sha256; c=relaxed/relaxed; d=${d}; s=${s};${extra}\r\n h=${h};\r\n bh=${createHash("sha256").update(corpoCanonico(corpo, "relaxed")).digest("base64")}; b=`;
   const linhas = h.split(":").flatMap((n) => { const c = cab.find(([x]) => x.toLowerCase() === n); return c ? [campoCanonico({ nome: n, bruto: `${c[0]}: ${c[1]}` }, "relaxed")] : []; });
   const assinado = `${linhas.map((l) => `${l}\r\n`).join("")}${campoCanonico({ nome: "dkim-signature", bruto: `DKIM-Signature: ${base}` }, "relaxed")}`;
   return `Received: de algum lugar\r\nDKIM-Signature: ${base}${sign("sha256", Buffer.from(assinado, "latin1"), privateKey).toString("base64").replace(/(.{60})/g, "$1\r\n ")}\r\n${cab.map(([n, v]) => `${n}: ${v}`).join("\r\n")}\r\n\r\n${corpo}`;
@@ -47,6 +47,7 @@ test("assinatura de outro dominio, parcial, vencida ou sem o destinatario nao va
   assert.match(await m({ d: "plo.test", de: "x@exemplo.test" }), /sem assinatura/, "pedaco do nome nao conta");
   assert.equal(await m({ de: "x@mail.exemplo.test" }), "ok", "subdominio do mesmo dono");
   assert.match(await m({ extra: " l=5;" }), /não aceito/);
+  assert.match(await m({ s: "cf2024-1" }), /sem assinatura/, "assinatura do repasse da Cloudflare nao prova o autor");
   assert.match(await m({ extra: " x=1000;" }), /vencida/);
   assert.match(await m({ h: "from:subject" }), /sem assinatura/);
   assert.match(await m({ para: "x".repeat(250_000) }), /grande demais/);

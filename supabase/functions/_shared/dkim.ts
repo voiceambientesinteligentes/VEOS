@@ -51,6 +51,7 @@ export async function conferirDkim(bruto: Uint8Array, buscarTxt: (nome: string) 
   for (const assin of dos("dkim-signature").slice(0, 6)) {
     const t = tags(valor(assin)), d = (t.d ?? "").toLowerCase();
     if (!d || !(dominioDe === d || dominioDe.endsWith(`.${d}`))) continue;
+    if (/^cf\d{4}-\d+$/.test(t.s ?? "")) continue; // a Cloudflare assina com o dominio tudo o que ela repassa: nao prova quem escreveu
     const [modoCab, modoCorpo = "simple"] = (t.c || "simple/simple").split("/"), nomes = (t.h ?? "").toLowerCase().split(":");
     if (t.a !== "rsa-sha256" || t.l !== undefined || !/^[A-Za-z0-9._-]{1,100}$/.test(t.s ?? "")) { motivo = "tipo de assinatura não aceito"; continue; }
     if (!nomes.includes("from") || !nomes.includes("to")) { motivo = "remetente ou destinatário sem assinatura"; continue; }
