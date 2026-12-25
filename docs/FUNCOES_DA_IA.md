@@ -7,6 +7,7 @@ Fonte: `apps/web/js/domain/mcp.js` (as mesmas funções valem para a IA do paine
 - Roteiro de implantação da Alexa de uma casa: dispositivos, nomes e rotinas padrão (`veos_roteiro_alexa`).
 - Preparar e-mail 1:1 com o visual da VOICE, produtos com foto e prospecção (`veos_preparar_email`); enviar pela Brevo ou pelo Gmail, só com o OK do Fernando (`veos_enviar_email`); ver a caixa de saída (`veos_caixa_de_saida`).
 - Ler a caixa de entrada e as conversas do Gmail da VOICE (`veos_emails_recebidos`, `veos_ler_conversa_email`); rascunho de WhatsApp (`veos_rascunho_mensagem`).
+- Ler os pedidos de melhoria que chegaram em tecnologia@ (`veos_correio_tecnologia`) e marcar como feito (`veos_concluir_correio`, só pelo MCP). Essa caixa não passa pelo Gmail (25/12).
 
 ## Vendas e funil
 - Funil, leads, negócios e atividades com lembrete (`veos_funil`, `veos_criar_lead`, `veos_criar_negocio`, `veos_criar_atividade`, `veos_atualizar_atividade`).

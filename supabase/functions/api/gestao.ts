@@ -16,7 +16,7 @@ import {
 } from "../_shared/dominio/demandas.js";
 import { ehTeste, filtroAutor, idsTeste } from "../_shared/teste.ts";
 import { brevoPronta, enviarPelaBrevo, NOME_REMETENTE } from "../_shared/brevo.ts";
-import { ponteLigada } from "../_shared/google.ts";
+import { CAIXA_TECNOLOGIA } from "../_shared/correio.ts";
 
 const CHAVE_RE = /^[A-Za-z0-9-]{16,64}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -28,15 +28,14 @@ const DATA_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * PEDIDO DE FUNCAO NOVA (23/12/2026): quando a IA do painel ou o muse nao consegue fazer algo, abre uma demanda
- * "[FUNÇÃO NOVA] ..." e AQUI o VEOS manda um e-mail ao Gmail da VOICE com o pedido e a ideia. Uma rotina do Claude Code
- * (na nuvem) le esse e-mail, debate com um especialista do setor, cria a funcao, publica e encerra a demanda.
+ * "[FUNÇÃO NOVA] ..." e AQUI o VEOS avisa a caixa tecnologia@ (25/12/2026: separada do Gmail do dia a dia; ver
+ * _shared/correio.ts). O Claude Code le a fila, cria a funcao, publica e encerra a demanda.
  * A marca "VEOS-FUNCAO-NOVA" no assunto e no texto e o que a rotina confere. Falha de e-mail so e registrada.
  */
 async function avisarFuncaoNova(d: any, corpo: any) {
   try {
-    const [b, ponte] = await Promise.all([brevoPronta(), ponteLigada().catch(() => null)]);
-    const para = ponte?.conta ?? b?.conta ?? b?.remetente?.email ?? null;
-    if (!b || !para) return;
+    const b = await brevoPronta(), para = CAIXA_TECNOLOGIA;
+    if (!b) return;
     const texto = [
       `VEOS-FUNCAO-NOVA ${d.codigo} (id ${d.id})`,
       `Setor: ${d.setor_id} · Prioridade: ${d.prioridade}`,

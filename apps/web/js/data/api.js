@@ -173,6 +173,8 @@ export const api = {
   emailConectar: (url) => request("POST", "email/conectar", { url }, { "Idempotency-Key": crypto.randomUUID() }),
   emailTestar: () => request("POST", "email/testar", {}, { "Idempotency-Key": crypto.randomUUID() }),
   emailDesconectar: () => request("POST", "email/desconectar", {}, { "Idempotency-Key": crypto.randomUUID() }),
+  correio: (estado = "nova") => request("GET", `correio?${new URLSearchParams({ estado })}`),
+  correioMensagem: (id) => request("GET", `correio/${encodeURIComponent(id)}`),
   emailCaixa: (busca = "", max = 15) => request("GET", `email/caixa?${new URLSearchParams(Object.entries({ busca, max: String(max) }).filter(([, v]) => v))}`),
   emailConversa: (thread) => request("GET", `email/conversa/${encodeURIComponent(thread)}`),
   pesquisaSituacao: () => request("GET", "pesquisa/situacao"),

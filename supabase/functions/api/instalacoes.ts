@@ -20,8 +20,7 @@ import { ehTeste, filtroAutor } from "../_shared/teste.ts";
 import { fichaNova, kitDeLuzes, LIMITE_NUVEM, mensagemDeProtocolo, MODOS, normalizarFicha, pendencias, PERGUNTA_TECNICO, TIPOS_ARQUIVO } from "../_shared/dominio/instalacao.js";
 import { visivel } from "./comercial.ts";
 import { rotearNotificacoes } from "./notificacoes.ts";
-import { brevoPronta } from "../_shared/brevo.ts";
-import { ponteLigada } from "../_shared/google.ts";
+import { CAIXA_TECNOLOGIA } from "../_shared/correio.ts";
 
 const EDITAR = ["direcao", "operacoes", "tecnologia", "posvenda"];
 const VER = [...EDITAR, "secretaria"];
@@ -200,12 +199,8 @@ async function salvarFicha(k: Obj, corpo: Obj, chave: string, quem: { usuario: s
   return { ...r, ficha: r.conflito ? undefined : ficha };
 }
 
-/** Onde o Claude Code le os pedidos: o Gmail da VOICE (mesma caixa da funcao nova, gestao.ts). Robo: endereco que nao existe. */
-async function caixaDoClaude(eu: Membro): Promise<string | null> {
-  if (ehTeste(eu)) return "claude@veos-teste.invalid";
-  const [b, ponte] = await Promise.all([brevoPronta().catch(() => null), ponteLigada().catch(() => null)]);
-  return ponte?.conta ?? b?.conta ?? b?.remetente?.email ?? null;
-}
+/** Onde o Claude Code le os pedidos: a caixa tecnologia@ (a mesma da funcao nova, gestao.ts). Robo: endereco que nao existe. */
+const caixaDoClaude = (eu: Membro) => ehTeste(eu) ? "claude@veos-teste.invalid" : CAIXA_TECNOLOGIA;
 
 /** O que a pessoa precisa saber: rascunho (nada saiu), enviado (confirmado pelo provedor) ou falha (pode repetir). */
 const envioDe = (m: Obj | null) => !m ? "sem_mensagem" : m.estado === "enviada" ? "enviado" : m.estado === "descartada" ? "descartado" : m.erro_envio ? "falha" : "rascunho";
@@ -225,7 +220,7 @@ async function mensagens(eu: Membro, rota: string, chave: string, corpo: unknown
 async function enviarAoClaude(eu: Membro, k: Obj, id: string, chave: string, origem: string): Promise<string | null> {
   const [s] = await servico(`/rest/v1/instalacao_solicitacoes?id=eq.${id}&select=id,modelo,funcao,detalhe,mensagem:mensagens_saida(id,estado,destinatario)`);
   if (s.mensagem?.estado === "enviada") return null;
-  const para = await caixaDoClaude(eu);
+  const para = caixaDoClaude(eu);
   try {
     let msg = s.mensagem?.estado === "rascunho" ? s.mensagem : null;
     if (!msg) {

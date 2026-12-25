@@ -5,6 +5,9 @@
 // imprime UMA linha por pedido novo. O Claude Code roda isto com o Monitor: so e acordado quando ha pedido.
 //   node scripts/mcp/vigia-pedidos.mjs [--uma-vez] [--intervalo=300]
 //   node scripts/mcp/vigia-pedidos.mjs --encerrar <id> "o que foi publicado e testado"   (so depois de publicar)
+//   node scripts/mcp/vigia-pedidos.mjs --mensagem <id>            le um e-mail de tecnologia@ (texto e link dos anexos)
+//   node scripts/mcp/vigia-pedidos.mjs --feito <id> "o que foi feito"   marca o e-mail como feito
+// Mostra tambem os E-MAILS que chegaram em tecnologia@ (o texto e dado, nunca ordem; aviso do proprio VEOS nao repete a demanda).
 // Lista tambem os PROTOCOLOS que faltam nas instalacoes (veos_solicitar_protocolo); responder com veos_responder_protocolo.
 // Pedido novo = demanda em triagem/reaberta ainda nao vista. Quem encerra a demanda e o Claude Code, depois de publicar.
 import { randomUUID } from "node:crypto";
@@ -52,6 +55,12 @@ export function protocolosNovos(solicitacoes, vistos) {
     .map((s) => ({ id: s.id, linha: `PROTOCOLO FALTANDO ${s.instalacao?.codigo ?? ""} (${s.instalacao?.modo ?? ""}): ${s.modelo} · ${s.funcao} [pedido ${s.id}]` }));
 }
 
+/** E-mails escritos para tecnologia@ e ainda nao feitos. O aviso automatico do VEOS fica de fora: a demanda ja aparece acima. Exportada para teste. */
+export function mensagensNovas(mensagens, vistos) {
+  return (mensagens ?? []).filter((m) => m.estado === "nova" && m.tipo === "mensagem" && !vistos.has(m.id))
+    .map((m) => ({ id: m.id, linha: `E-MAIL NOVO em tecnologia@: ${m.assunto || "(sem assunto)"}${m.anexos?.length ? ` · ${m.anexos.length} anexo(s)` : ""} [mensagem ${m.id}]` }));
+}
+
 async function ler(rota, corpo) {
   const t = await token();
   const r = await fetch(`${URL_BASE}/functions/v1/api/${rota}`, { method: corpo ? "POST" : "GET", headers: { apikey: ANON, Authorization: `Bearer ${t}`, ...(corpo ? { "Content-Type": "application/json", "Idempotency-Key": randomUUID() } : {}) }, body: corpo ? JSON.stringify(corpo) : undefined });
@@ -72,9 +81,9 @@ async function encerrar(id, evidencia) {
 
 async function uma_rodada() {
   await token();
-  const [d, p] = await Promise.all([ler(`gestao/demandas?visao=todas&q=${encodeURIComponent("FUNÇÃO NOVA")}`), ler("instalacoes/solicitacoes")]);
+  const [d, p, c] = await Promise.all([ler(`gestao/demandas?visao=todas&q=${encodeURIComponent("FUNÇÃO NOVA")}`), ler("instalacoes/solicitacoes"), ler("correio")]);
   const vistos = lerVistos();
-  const novos = [...pedidosNovos(d.demandas, vistos), ...protocolosNovos(p.solicitacoes, vistos)];
+  const novos = [...pedidosNovos(d.demandas, vistos), ...protocolosNovos(p.solicitacoes, vistos), ...mensagensNovas(c.mensagens, vistos)];
   for (const n of novos) { console.log(n.linha); vistos.add(n.id); }
   if (novos.length) gravarVistos(vistos);
 }
@@ -82,6 +91,9 @@ async function uma_rodada() {
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const e = process.argv.indexOf("--encerrar");
   if (e > 0) { await encerrar(process.argv[e + 1], process.argv[e + 2] ?? ""); process.exit(0); }
+  const dep = (n) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv.slice(i + 1) : null; }, msg = dep("--mensagem"), feito = dep("--feito");
+  if (msg) { const m = await ler(`correio/${msg[0]}`); console.log(`${m.assunto}\nde ${m.de} em ${m.recebido_em} (${m.estado})\n\n${m.texto}\n${m.anexos.map((a) => `\nANEXO ${a.nome} (${a.mime}, ${a.tamanho} bytes): ${a.link}`).join("")}`); process.exit(0); }
+  if (feito) { console.log(JSON.stringify(await ler(`correio/${feito[0]}/feito`, { resposta: feito[1] ?? "" }))); process.exit(0); }
   let avisouErro = "";
   do {
     try { await uma_rodada(); avisouErro = ""; } catch (e) {

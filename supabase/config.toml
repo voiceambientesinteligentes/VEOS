@@ -422,6 +422,10 @@ verify_jwt = false
 [functions.mcp]
 verify_jwt = false
 
+# Caixa tecnologia@: quem chama e o repasse de e-mail da Cloudflare; a autenticacao e a assinatura DKIM do e-mail.
+[functions.correio]
+verify_jwt = false
+
 # Avisos da Brevo (entregue, aberto, voltou, spam): a autenticacao e o segredo no caminho, nao o JWT do Supabase.
 [functions.brevo]
 verify_jwt = false

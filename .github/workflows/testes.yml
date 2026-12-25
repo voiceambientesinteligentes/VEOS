@@ -96,6 +96,7 @@ jobs:
           node tests/online/e2e_funil.mjs
           node tests/online/e2e_estrutura.mjs
           node tests/online/e2e_mercado.mjs
+          node tests/online/e2e_correio.mjs
           node tests/online/e2e_push.mjs
           node tests/online/e2e_entrevista.mjs
           node tests/online/e2e_mcp_remoto.mjs

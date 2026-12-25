@@ -185,7 +185,7 @@ export function diferencas(a, b) {
 
 export const tamanhoLegivel = (n) => n >= 1048576 ? `${(n / 1048576).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
 
-/** Pedido do protocolo que falta: vai para a caixa da VOICE, onde o Claude Code le (a marca e a mesma da funcao nova).
+/** Pedido do protocolo que falta: vai para a caixa tecnologia@, onde o Claude Code le (a marca e a mesma da funcao nova).
  *  Leva o codigo da instalacao, nunca o nome do cliente ou do imovel; o que a pessoa escreveu entra como dado, nao como ordem. */
 export const PERGUNTA_TECNICO = "Pergunta ao técnico: ";
 export function mensagemDeProtocolo({ id, referencia, modo, modelo, funcao, detalhe }) {

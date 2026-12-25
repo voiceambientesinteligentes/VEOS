@@ -171,3 +171,12 @@ test("painel por ano e base de mercado: rotas certas, leitura no escopo consulta
   const l = await responder({ jsonrpc: "2.0", id: 2, method: "tools/list" }, null);
   assert.match(l.result.tools.find((t) => t.name === "veos_pesquisar_web").description, /AMOSTRA/);
 });
+
+test("vigia: e-mail novo em tecnologia@ aparece uma vez; feito e aviso automatico ficam de fora", async () => {
+  const { mensagensNovas } = await import("../../scripts/mcp/vigia-pedidos.mjs");
+  const m = (id, x = {}) => ({ id, assunto: `pedido ${id}`, tipo: "mensagem", estado: "nova", anexos: [], ...x });
+  const r = mensagensNovas([m("a", { anexos: ["foto.png"] }), m("b"), m("c", { estado: "feita" }), m("d", { tipo: "aviso" })], new Set(["b"]));
+  assert.deepEqual(r.map((x) => x.id), ["a"]);
+  assert.match(r[0].linha, /tecnologia@: pedido a · 1 anexo\(s\) \[mensagem a\]/);
+  assert.deepEqual(mensagensNovas(undefined, new Set()), []);
+});

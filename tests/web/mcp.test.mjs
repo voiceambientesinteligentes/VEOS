@@ -10,6 +10,7 @@ test("escopo consulta não expõe nenhuma ferramenta de escrita; completo expõe
   assert.ok(c.includes("veos_ler") && c.includes("veos_consultar_precedentes"));
   assert.ok(c.includes("veos_pesquisar_web") && c.includes("veos_registros") && c.includes("veos_emails_recebidos"), "leitura continua no escopo consulta");
   assert.ok(c.includes("veos_mercado") && !c.includes("veos_guardar_mercado") && t.includes("veos_guardar_mercado"), "consulta le a base de mercado; so o completo guarda");
+  assert.ok(c.includes("veos_correio_tecnologia") && !c.includes("veos_concluir_correio") && t.includes("veos_concluir_correio"), "consulta le a caixa tecnologia@; so o completo marca como feito");
   assert.ok(t.includes("veos_criar_tarefa") && t.includes("veos_enviar_email") && t.includes("veos_criar_registro") && t.length > c.length);
 });
 test("tiposDeRegistro: resumo sem setor; detalhe com setor; setor inválido recusado", () => {

@@ -122,9 +122,10 @@
 
 *Onde:* #/email (menu Hoje)
 
-- **Para que serve:** Ver os e-mails recebidos no Gmail da VOICE (qualquer endereço @voiceambientesinteligentes.com chega ali) e ir para caixa de saída, modelos, clientes e conexão.
-- **Como pedir:** Abra a tela, filtre (2 dias, 7 dias, não lidos) ou busque por endereço, assunto ou “código Amazon”. Toque num e-mail para ler e em “Pedir resposta à IA” para a IA preparar a resposta (você confirma o envio).
+- **Para que serve:** Ver os e-mails recebidos no Gmail da VOICE (qualquer endereço @voiceambientesinteligentes.com chega ali, menos tecnologia@), os pedidos de melhoria que chegaram em tecnologia@ e ir para caixa de saída, modelos, clientes e conexão.
+- **Como pedir:** Abra a tela, filtre (2 dias, 7 dias, não lidos) ou busque por endereço, assunto ou “código Amazon”. Toque num e-mail para ler e em “Pedir resposta à IA” para a IA preparar a resposta (você confirma o envio). Quer mudar algo no VEOS? Escreva do Gmail da VOICE para tecnologia@voiceambientesinteligentes.com, com foto ou arquivo se precisar (até uns 10 MB): fica guardado no VEOS, fora do Gmail, e o Claude lê quando você pedir.
 - **Frases de exemplo:**
+  - “o que chegou no tecnologia?”
   - “abra a gestão de e-mail”
   - “abrir a caixa de saída”
   - “Algum arquiteto respondeu? Prepare a resposta.”

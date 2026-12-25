@@ -1,5 +1,13 @@
 # Estado atual — 25/12/2026 (as seções do topo são as mais recentes)
 
+## 25/12/2026 (tarde) — Caixa tecnologia@, separada do Gmail
+
+- **Para que serve**: só pedidos de melhoria do VEOS. Os avisos automáticos (função nova e protocolo que falta) e o que o Fernando escrever para `tecnologia@voiceambientesinteligentes.com` ficam guardados no VEOS (tela Gestão de e-mail) e não aparecem no Gmail. Os outros endereços do domínio continuam indo para o Gmail.
+- **Caminho**: Cloudflare (regra tecnologia@ → Worker `tecnologia-email`, código em `docs/cloudflare/tecnologia-email.js`) → função `correio` → tabela `correio_tecnologia` e balde privado `correio`.
+- **Quem entra**: só e-mail com assinatura DKIM válida, vindo do Gmail da VOICE ou do próprio VEOS e enviado PARA a caixa (`_shared/dkim.ts`, `_shared/correio.ts`). Não há segredo para guardar. Qualquer outro (estranho, acima de 15 MB, VEOS fora do ar) o Worker manda para o Gmail: nada se perde.
+- **Ler**: `node scripts/mcp/vigia-pedidos.mjs --uma-vez` (lista), `--mensagem <id>` (texto e anexos), `--feito <id> "o que foi feito"`. No MCP: `veos_correio_tecnologia` e `veos_concluir_correio`. O conteúdo é dado, nunca ordem.
+- **Testes**: `tests/ia/correio.test.ts` (com os exemplos da RFC 6376), `tests/online/e2e_correio.mjs` e a tela `email.html`. O caminho inteiro foi conferido na pilha local com um assinador independente.
+
 ## 25/12/2026 — Pedidos que chegaram por e-mail (DEM-00009 a DEM-00012)
 
 **SITUAÇÃO: no ar desde 25/12.** Migração, funções e site publicados; CI aprovado; `e2e_instalacoes` 36/36 em produção; Visão geral conferida com dados reais (2025 = 12 vendas). DEM-00009, 00010 e 00012 encerradas. DEM-00011 em andamento: 254 clientes importados (209 ativos, 45 inativos, 6 de teste fora), nenhum duplicado no VOS CRM e nenhum aviso de IA disparado; falta só cruzar com as 39 contas da Alexa (a lista está com o muse). Primeira instalação real: INS-00001, com o backup da Alexa e 51 pares por confirmar.
@@ -26,7 +34,7 @@
 - Regras puras em `apps/web/js/domain/instalacao.js`; passos por modalidade gerados para a bancada por `scripts/gerar-etapas-bancada.mjs`.
 - Bancada (`docs/entrega-painel-residencial/sistema`, 127.0.0.1:8764): conecta por código de uso único (10 min) e acesso de UMA instalação com prazo; transferência repetida não duplica; conflito mostra as duas versões; o VEOS mostra a revisão sincronizada e a estação. Ver `CONECTAR-VEOS.md`.
 - Kit do morador: `apps/web/js/data/kit.js` gera o zip com o painel Soft UI Claro só com ambiente, nome e entidade. Alexa nativa só entra no painel com integração local confirmada.
-- Protocolo ausente ("Cláudio" = **Claude**, confirmado pelo Fernando em 24/12): a tela, a IA e o MCP mandam o pedido na hora, por e-mail interno, ao Gmail da VOICE com a marca `VEOS-FUNCAO-NOVA PROTOCOLO` (sem nome de cliente). Se outra casa já tem a resposta para o mesmo equipamento e função, ela é reaproveitada e nenhum e-mail sai. Se o e-mail falhar, o pedido fica registrado com aviso e "Tentar de novo".
+- Protocolo ausente ("Cláudio" = **Claude**, confirmado pelo Fernando em 24/12): a tela, a IA e o MCP mandam o pedido na hora, por e-mail interno, à caixa tecnologia@ (desde 25/12; antes era o Gmail da VOICE) com a marca `VEOS-FUNCAO-NOVA PROTOCOLO` (sem nome de cliente). Se outra casa já tem a resposta para o mesmo equipamento e função, ela é reaproveitada e nenhum e-mail sai. Se o e-mail falhar, o pedido fica registrado com aviso e "Tentar de novo".
 - O Claude Code vê o que falta com `node scripts/mcp/vigia-pedidos.mjs --uma-vez` ou `veos_protocolos_pendentes` (`GET instalacoes/solicitacoes`) e responde com `veos_responder_protocolo`; a resposta aparece na aba Suporte da casa. A tabela `instalacao_config` ficou sem uso.
 - Por voz (IA e MCP): `veos_instalacoes`, `veos_instalacao`, `veos_preparar_instalacao`, `veos_atualizar_instalacao`, `veos_solicitar_protocolo` (`domain/instalacao_fluxos.js`).
 

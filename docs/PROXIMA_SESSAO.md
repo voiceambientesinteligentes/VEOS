@@ -1,8 +1,10 @@
-# Próxima sessão — ponto de partida (atualizado em 24/12/2026, tarde)
+# Próxima sessão — ponto de partida (atualizado em 25/12/2026, tarde)
 
 Este arquivo trata só do **PROGRAMA** (o VEOS: telas, servidor, banco, IA, integrações).
 Situação em 23/12: os 9 setores passaram por duas varreduras com funcionários TESTE e por uma fiscalização técnica;
 tudo o que apareceu foi corrigido e publicado (ver docs/ESTADO_ATUAL.md, seção 23/12). O VEOS começa a operar em 24/12.
+
+**Pedidos de melhoria agora chegam em tecnologia@, guardados no VEOS e fora do Gmail** (ver ESTADO_ATUAL). O Fernando não quer vigia ligado sozinho (25/12): conferir a fila quando ele chamar. A rotina na nuvem `trig_01X6sV5NArmAaEeCeQ5rpgRf` está desligada e procurava os pedidos no Gmail: se um dia for ligada, trocar para ler a caixa nova.
 
 ## 25/12/2026 — Pedidos por e-mail: NO AR
 
