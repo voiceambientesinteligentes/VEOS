@@ -2,7 +2,7 @@
 // abas. Cada gesto salva sozinho uma revisao; conflito com outra pessoa nunca apaga nada.
 import { api, ApiError } from "../../data/api.js";
 import { gerarKit, previaDoPainel } from "../../data/kit.js";
-import { backupRecomendado, controlesDoMorador, diferencas, ETAPAS, FASES, itemVazio, LIMITE_NUVEM, localizar, MODO_EXPLICA, MODOS, motivoSemKit, passosDoModo, pendencias, SITUACOES_TESTE, tamanhoLegivel, TIPOS_ARQUIVO, usaCentralLocal } from "../../domain/instalacao.js";
+import { backupRecomendado, controlesDoMorador, diferencas, ETAPAS, FASES, itemVazio, LIMITE_NUVEM, localizar, MODO_EXPLICA, MODOS, motivoSemKit, PARES, passosDoModo, pendencias, SITUACOES_TESTE, tamanhoLegivel, TIPOS_ARQUIVO, usaCentralLocal } from "../../domain/instalacao.js";
 import { formatDateTime } from "../../domain/format.js";
 import { linkBancada } from "../../kit/veos.js";
 import { manterAberto } from "../calma.js";
@@ -200,7 +200,7 @@ export async function telaInstalacao(root, id, signal) {
       const itens = busca.value.trim() ? localizar(ficha, busca.value) : ficha.itens.map((i, n) => ({ ...i, numero: n + 1 }));
       const grupos = Map.groupBy ? Map.groupBy(itens, (i) => i.ambiente || "Sem ambiente") : itens.reduce((m, i) => m.set(i.ambiente, [...(m.get(i.ambiente) ?? []), i]), new Map());
       clear(lista).append(...(itens.length ? [...grupos].flatMap(([amb, l]) => [h("h3", null, amb), ...l.map((i) => {
-        const b = h("button", { class: "in-item", type: "button" }, h("span", { class: `in-bola ${i.situacao}`, "aria-hidden": "true" }), h("span", null, h("strong", null, i.nome), h("small", null, [i.identificador, i.modelo, i.entidade || "sem entidade"].filter(Boolean).join(" · "))), h("span", { class: "in-item-lado" }, i.situacao === "falha" ? "Falhou" : i.situacao === "ok" ? "Funcionou" : "Sem teste", i.x !== "" ? " · na planta" : ""));
+        const b = h("button", { class: "in-item", type: "button" }, h("span", { class: `in-bola ${i.situacao}`, "aria-hidden": "true" }), h("span", null, h("strong", null, i.nome), h("small", null, [i.identificador, i.modelo, i.entidade || "sem entidade", i.par === "sem_par" ? "sem par na central" : i.par === "provavel" ? "par a confirmar" : null].filter(Boolean).join(" · "))), h("span", { class: "in-item-lado" }, i.situacao === "falha" ? "Falhou" : i.situacao === "ok" ? "Funcionou" : "Sem teste", i.x !== "" ? " · na planta" : ""));
         b.addEventListener("click", () => abrir(i.uid));
         return b;
       })]) : [h("p", { class: "result-empty" }, busca.value.trim() ? "Nada encontrado." : "Nenhum equipamento ainda.")]));
@@ -220,6 +220,7 @@ export async function telaInstalacao(root, id, signal) {
       nome: entrada("it-nome", i.nome, { required: true }), ambiente: entrada("it-ambiente", i.ambiente === "Definir ambiente" ? "" : i.ambiente, { required: true, list: "it-ambientes" }), identificador: entrada("it-ident", i.identificador), entidade: entrada("it-ent", i.entidade, { placeholder: "light.sala", spellcheck: "false" }),
       modelo: entrada("it-modelo", i.modelo), ponto: entrada("it-ponto", i.ponto), orc_item: orc.length ? escolha("it-orc", [["", "Sem vínculo"], ...(i.orc_item && !orc.some(([v]) => v === i.orc_item) ? [[i.orc_item, i.orc_item]] : []), ...orc], i.orc_item) : entrada("it-orc", i.orc_item),
       funcao: entrada("it-func", i.funcao), situacao: escolha("it-sit", SITUACOES_TESTE, i.situacao), teste: entrada("it-teste", i.teste),
+      alexa_nome: entrada("it-alexa", i.alexa_nome), alexa_comando: entrada("it-comando", i.alexa_comando), canal: entrada("it-canal", i.canal, { placeholder: "L2" }), origem: entrada("it-origem", i.origem), par: escolha("it-par", PARES, i.par),
     };
     const local = h("input", { type: "checkbox", checked: i.local, id: "it-local" });
     for (const x of [...Object.values(c), local]) x.disabled = !editar;
@@ -235,6 +236,7 @@ export async function telaInstalacao(root, id, signal) {
     };
     const f = h("form", { class: "stack-s" }, h("datalist", { id: "it-ambientes" }, [...new Set(ficha.itens.map((x) => x.ambiente))].map((a) => h("option", { value: a }))),
       h("div", { class: "form-grid" }, field("it-nome", "Nome que o cliente usa", c.nome), field("it-ambiente", "Ambiente", c.ambiente), field("it-ident", "Etiqueta, IEEE ou série", c.identificador), field("it-modelo", "Marca e modelo", c.modelo), field("it-ponto", "Circuito ou posição", c.ponto), field("it-ent", "Entidade na central", c.entidade), field("it-orc", "Item do orçamento", c.orc_item), field("it-func", "O que faz", c.funcao), field("it-sit", "Teste", c.situacao, i.testado_em ? `Último em ${dataBR(i.testado_em)}` : null), field("it-teste", "Resultado e limitações", c.teste)),
+      h("details", { open: Boolean(i.par || i.alexa_nome) }, h("summary", null, "Na Alexa"), h("div", { class: "form-grid" }, field("it-alexa", "Nome na Alexa", c.alexa_nome), field("it-comando", "Frase que funciona", c.alexa_comando), field("it-canal", "Canal ou tecla", c.canal), field("it-origem", "Skill ou marca de origem", c.origem), field("it-par", "Par com a central", c.par, "Confirmado só depois de falar com a Alexa e ver a entidade mudar."))),
       usaCentralLocal(ficha.modo) ? null : h("label", { class: "in-marca" }, local, h("span", null, "Também tem integração local confirmada", h("small", null, "Só assim ele aparece no painel VOICE."))),
       h("div", { class: "row" }, editar ? salvarB : null, atual ? mapa : null, fecharB, editar && atual ? tirar : null), saida);
     f.addEventListener("submit", async (e) => {

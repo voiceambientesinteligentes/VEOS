@@ -26,6 +26,7 @@ import { projetar, reserva } from "../dominio/caixa13.js";
 import { dre } from "../dominio/dre.js";
 import { indicadores } from "../dominio/indicadores.js";
 import { contasComSaldo, dadosFechamento, dadosIndicadores, dadosSemanas, hojeSP } from "../caixa_dados.ts";
+import { painelDoPeriodo } from "../painel_dados.ts";
 import { caixaPedido } from "../../api/compras.ts";
 import { baseComercial, CADENCIAS, cadenciaDoRegistro, CANAIS, DONOS_METAS, IMPLANTACAO } from "../dominio/comercial.js";
 import { funilNecessario } from "../dominio/equilibrio.js";
@@ -537,10 +538,10 @@ const FERRAMENTAS: Ferramenta[] = [
   {
     nome: "painel_executivo",
     papeis: FIN,
-    descricao: "Painel executivo: vendas aceitas por mês, faturado (NF registradas), caixa previsto x recebido, pedidos com margem bruta orçada, funil do CRM e alertas.",
-    parametros: obj({}),
-    async executar(_a, ctx) {
-      const r = await rpc("painel_executivo", { p_meses: 12 });
+    descricao: "Resultado da empresa nos últimos 12 meses, num ANO (ex.: 2025, 'passado') ou num intervalo: vendas (quantidade, total, ticket médio), margem bruta estimada por mês, orçamentos por situação, conversão, faturado, caixa, comparação com um ano antes e o que não existe (lacunas). Use resumo.frase.",
+    parametros: obj({ ano: str("ano, ex.: 2025; ou 'passado' / 'atual' (opcional)"), de: str("início AAAA-MM-DD (opcional)"), ate: str("fim AAAA-MM-DD (opcional)") }),
+    async executar(a, ctx) {
+      const r = await painelDoPeriodo(a as any);
       fonte(ctx, "Painel executivo do VEOS", "dado");
       const cortar = (v: any): any => Array.isArray(v) ? v.slice(0, 24).map(cortar) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).filter(([k]) => !/cliente|contato|email|telefone|nome_cliente/i.test(k)).map(([k, x]) => [k, cortar(x)])) : v;
       return cortar(r);

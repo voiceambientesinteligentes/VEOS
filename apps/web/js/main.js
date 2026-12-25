@@ -156,7 +156,7 @@ const TELAS = {
   "#/conselho": { fn: telaConselho, titulo: ["Conselho consultivo", "Os diretores especialistas da VOICE"] },
   "#/ia": { fn: (root, signal) => renderIA(root, signal, eu), titulo: ["IA VEOS", "Converse com os diretores por voz ou texto"], calmo: false },
   "#/orbita": { fn: telaOrbita, titulo: ["Órbita", "Os setores em órbita do VEOS"], calmo: false },
-  "#/visao": { fn: (root) => (["direcao", "financas"].includes(eu.papel) ? telaPainel(root) : telaVisao(root)), titulo: ["Visão geral", "Painel executivo: vendas, faturamento, caixa, funil e alertas"] },
+  "#/visao": { fn: (root) => (["direcao", "financas"].includes(eu.papel) ? telaPainel(root, { ano: consulta().get("ano"), de: consulta().get("de"), ate: consulta().get("ate") }) : telaVisao(root)), titulo: ["Visão geral", "Painel executivo: vendas, faturamento, caixa, funil e alertas"] },
   "#/agenda": { fn: (root) => telaAgenda(root, eu), titulo: ["Agenda", "Compromissos da agenda do Google: hoje e a semana"] },
   "#/tour": { calmo: false, fn: (root) => telaTour(root, eu), titulo: ["Tour guiado", "Preencha, passo a passo, o que o VEOS precisa para funcionar. A empresa começa zerada."] },
   "#/cadastros": { fn: (root) => telaCadastros(root, eu), titulo: ["Cadastros internos", "Pessoas, treinamentos, equipamentos, contratos e outros registros da empresa. Tudo começa vazio: use + Adicionar."] },

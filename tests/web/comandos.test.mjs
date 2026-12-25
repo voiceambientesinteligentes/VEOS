@@ -68,3 +68,9 @@ test("telas de e-mail, Alexa e manual abrem por comando; pedido de acao curto na
   assert.equal(interpretar("mande email").rota, undefined, "mande email e uma acao (vai para a IA), nao abre tela");
   assert.equal(interpretar("mande email").acao, true);
 });
+
+test("resultado de um ano abre o painel naquele ano; pergunta continua indo para a IA", () => {
+  for (const [frase, rota] of [["Crie dashboard do resultado do ano passado", "#/visao?ano=passado"], ["abrir o resultado de 2025", "#/visao?ano=2025"], ["resultado do ano passado", "#/visao?ano=passado"], ["mostre o painel de 2024", "#/visao?ano=2024"], ["painel deste ano", "#/visao?ano=atual"]]) assert.equal(interpretar(frase).rota, rota, frase);
+  for (const frase of ["Qual foi o resultado do ano passado?", "quanto vendemos em 2025", "compare o resultado de 2024 com o de 2025", "prepare um e-mail contando as vendas de 2025 para o contador"]) assert.equal(interpretar(frase).rota, undefined, frase);
+  assert.equal(interpretar("ir para a visão geral").rota, "#/visao");
+});

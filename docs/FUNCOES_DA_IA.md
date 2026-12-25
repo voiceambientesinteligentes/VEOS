@@ -12,6 +12,8 @@ Fonte: `apps/web/js/domain/mcp.js` (as mesmas funções valem para a IA do paine
 - Funil, leads, negócios e atividades com lembrete (`veos_funil`, `veos_criar_lead`, `veos_criar_negocio`, `veos_criar_atividade`, `veos_atualizar_atividade`).
 - Clientes e rascunho de orçamento (`veos_clientes`, `veos_criar_cliente`, `veos_criar_orcamento_rascunho`); pedidos e itens (`veos_pedidos`, `veos_pedido`).
 - Achar empresas e escritórios de arquitetura com contato público (`veos_encontrar_contatos`); pesquisar na web e ler páginas (`veos_pesquisar_web`, `veos_ler_pagina`).
+- Pesquisa ampla: `veos_pesquisar_web` aceita variações da pergunta e mais resultados, sem repetidos, e avisa que é amostra (25/12).
+- Mercado de uma cidade: `veos_mercado` (Receita + o que já foi achado, com fonte e data) e `veos_guardar_mercado` (guarda uma lista; não cria parceiro nem manda mensagem) (25/12).
 - Buscar produtos do catálogo, com código e foto (`veos_buscar_produtos`).
 
 ## Agenda e tarefas
@@ -23,6 +25,7 @@ Fonte: `apps/web/js/domain/mcp.js` (as mesmas funções valem para a IA do paine
 - Faltas de estoque e compras em andamento (`veos_faltas_e_compras`); fornecedores (`veos_fornecedores`, `veos_criar_fornecedor`).
 - Conta a pagar (cadastrar; pagar é do Fernando) (`veos_criar_conta_a_pagar`); contrato de suporte (`veos_criar_contrato_suporte`).
 - Previsão de caixa e painel executivo (`veos_previsao_caixa`, `veos_painel`); leitura livre de telas de dados (`veos_ler`).
+- Resultado de um ano ou de um período: `veos_painel` com `ano` ou `de`/`ate`; "resultado do ano passado" abre a tela pronta (25/12).
 
 ## Cadastros de qualquer setor
 - Ver o que se pode cadastrar e criar/atualizar registros (lead, parceiro, obra, compra, chamado, colaborador, treinamento, reunião, risco...) (`veos_tipos_de_registro`, `veos_registros`, `veos_criar_registro`, `veos_atualizar_registro`).

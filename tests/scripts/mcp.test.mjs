@@ -155,3 +155,19 @@ test("vigia de pedidos: só avisa [FUNÇÃO NOVA] abertas e ainda não vistas", 
   assert.match(p[0].linha, /PROTOCOLO FALTANDO INS-00001 \(Zigbee local\): TV X · volume \[pedido x\]/);
   assert.ok(!p[0].linha.includes("Ana"));
 });
+
+test("painel por ano e base de mercado: rotas certas, leitura no escopo consulta e guardar só no completo", async () => {
+  const chamadas = [];
+  const chamar = async (...a) => { chamadas.push(a.slice(0, 2).join(" ")); return { ok: true }; };
+  const call = (name, args) => responder({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }, chamar);
+  await call("veos_painel", {});
+  await call("veos_painel", { ano: "2025" });
+  await call("veos_painel", { de: "2025-03-01", ate: "2025-06-30" });
+  await call("veos_mercado", { municipios: "BC e Itajaí", listar: true });
+  await call("veos_pesquisar_web", { consulta: "arquitetura Itajaí", quantidade: "40", variacoes: ["alto padrão", "casacor"] });
+  await call("veos_guardar_mercado", { itens: [{ nome: "X" }], fonte: "pesquisa" });
+  assert.deepEqual(chamadas, ["GET painel", "GET painel?ano=2025", "GET painel?de=2025-03-01&ate=2025-06-30", "GET prospeccao/mercado?municipios=BC+e+Itaja%C3%AD&listar=1", "GET pesquisa/web?q=arquitetura+Itaja%C3%AD&n=40&v=alto%20padr%C3%A3o&v=casacor", "POST prospeccao/mercado"]);
+  assert.equal((await call("veos_guardar_mercado", { itens: [] , fonte: "" })).result.isError, true, "sem fonte nao guarda");
+  const l = await responder({ jsonrpc: "2.0", id: 2, method: "tools/list" }, null);
+  assert.match(l.result.tools.find((t) => t.name === "veos_pesquisar_web").description, /AMOSTRA/);
+});

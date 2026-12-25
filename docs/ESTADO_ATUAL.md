@@ -1,4 +1,18 @@
-# Estado atual — 24/12/2026 (as seções do topo são as mais recentes)
+# Estado atual — 25/12/2026 (as seções do topo são as mais recentes)
+
+## 25/12/2026 — Pedidos que chegaram por e-mail (DEM-00009 a DEM-00012)
+
+**SITUAÇÃO: código pronto e testado na pilha local. Só está no ar depois da migração `20261225100000_painel_periodo_mercado.sql` aplicada; a ordem é migração → push → importação dos clientes.** Ver `PROXIMA_SESSAO.md`.
+
+- **DEM-00012, resultado de um ano**: `veos_painel` e a tela Visão geral aceitam `ano` ou `de`/`ate` (`#/visao?ano=2025`; por voz, "resultado do ano passado"). Banco: `painel_periodo`; `painel_executivo` virou um atalho dela. Corrigido junto: orçamento já FATURADO no Zoho não era contado como venda. O Zoho não tem faturas, notas nem parcelas de 2025: a tela mostra o que foi vendido e diz o que não existe.
+- **DEM-00009, pesquisa que só trazia 8**: `veos_pesquisar_web` aceita variações da pergunta e quantidade maior, junta e tira repetidos (`domain/pesquisa_ampla.js`), e avisa que é amostra.
+- **DEM-00010, mercado**: base que acumula (`mercado_achados`), com fonte e data em cada nome. `veos_mercado` soma a Receita com o que já foi achado, sem contar duas vezes; `veos_guardar_mercado` guarda uma lista (até 200 por vez). Guardar não cria parceiro nem manda mensagem. Playbook `pesquisa_de_mercado`.
+- **DEM-00011, clientes do Zoho**: nunca tinha havido importação em massa, e os contatos saíram do espelho em 21/12. `scripts/importar-clientes-zoho.mjs` lê o backup de 21/12 (que tem todos), simula por padrão e só grava com `--gravar`; pode rodar de novo sem duplicar (`zoho-backup:<id>`). E-mail da VOICE ou repetido entre clientes não vira contato do cliente; `voice*@gmail.com` vai para a observação como "Conta da casa". Os 260 ids já existem no VOS CRM, então a ponte não duplica.
+- A migração também faz `evento_cliente()` ignorar a importação: sem isso, cada cliente chamaria três diretores da IA (~760 análises). **Nunca rodar `--gravar` antes dela.**
+- **Alexa nas instalações**: cada equipamento guarda o nome na Alexa, comando, canal, origem e o par na central (`sem_par`, `provavel`, `confirmado`). "Confirmado" exige a entidade e o nome. Playbook `backup_alexa`.
+
+**Testes**: `tests/web/mercado.test.mjs`, `tests/scripts/clientes-zoho.test.mjs`, `tests/banco/painel.sql` (15), `tests/online/e2e_mercado.mjs` (11).
+
 
 ## 24/12/2026 (tarde) — Instalações residenciais (bancada + painel do morador) e tela inicial de conversa
 

@@ -8,6 +8,7 @@
 // deno-lint-ignore-file no-explicit-any
 import { HttpError, servico } from "./banco.ts";
 import { lerIntegracao } from "./integracoes.ts";
+import { avisoDeAmostra, juntarResultados, MAX_AMPLA, MAX_SIMPLES, PADRAO, variarConsulta } from "./dominio/pesquisa_ampla.js";
 import { dominioDe, ehPortal, escolherEmail, extrairContatos, htmlParaTexto, juntarContatos, lerResultadosDuckDuckGo, metaDaPagina, nomeDaEmpresa, urlPublica } from "./dominio/web_contatos.js";
 
 const NAVEGADOR = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
@@ -28,7 +29,7 @@ async function chaveDe(provedor: "tavily" | "brave" | "serper") {
 // ---------------------------------------------------------------- provedores de pesquisa
 async function tavily(q: string, n: number, chave: string): Promise<Resultado[]> {
   const r = await fetch("https://api.tavily.com/search", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${chave}` },
-    body: JSON.stringify({ query: q, max_results: Math.min(n, 15), search_depth: "basic", include_answer: false }), signal: AbortSignal.timeout(15_000) });
+    body: JSON.stringify({ query: q, max_results: Math.min(n, 20), search_depth: "basic", include_answer: false }), signal: AbortSignal.timeout(15_000) });
   if (!r.ok) throw new Error(`Tavily ${r.status}`);
   const d = await r.json();
   return (d.results ?? []).map((x: any) => ({ titulo: String(x.title ?? "").slice(0, 200), url: String(x.url ?? ""), trecho: String(x.content ?? "").replace(/\s+/g, " ").slice(0, 400) }));
@@ -87,7 +88,7 @@ const consultas = (q: string) => {
 };
 async function parallel(q: string, n: number): Promise<Resultado[]> {
   const d = await chamarParallel("web_search", { objective: `Encontrar na web: ${q}`.slice(0, 300), search_queries: consultas(q) });
-  return (d.results ?? []).slice(0, Math.max(n, 15)).map((x: any) => ({ titulo: String(x.title ?? "").slice(0, 200), url: String(x.url ?? ""), trecho: (x.excerpts ?? []).join(" ").replace(/\s+/g, " ").slice(0, 400) }));
+  return (d.results ?? []).slice(0, n).map((x: any) => ({ titulo: String(x.title ?? "").slice(0, 200), url: String(x.url ?? ""), trecho: (x.excerpts ?? []).join(" ").replace(/\s+/g, " ").slice(0, 400) }));
 }
 /** Le paginas pela Parallel (excertos em markdown, com os links) quando o site bloqueia o servidor. */
 export async function lerViaParallel(urls: string[], objetivo: string): Promise<{ url: string; titulo: string; texto: string }[]> {
@@ -122,10 +123,10 @@ export async function situacaoPesquisa() {
 }
 
 /** Pesquisa com cache de 24 h. Tenta os provedores na ordem; devolve o primeiro que responder. */
-export async function pesquisarWeb(consulta: string, n = 8): Promise<{ provedor: string; resultados: Resultado[]; cache?: boolean; falhas?: string[] }> {
+export async function pesquisarWeb(consulta: string, n = PADRAO): Promise<{ provedor: string; resultados: Resultado[]; cache?: boolean; falhas?: string[] }> {
   const q = String(consulta ?? "").replace(/\s+/g, " ").trim().slice(0, 300);
   if (q.length < 3) throw new HttpError(400, "escreva o que pesquisar");
-  const qtd = Math.max(1, Math.min(15, Math.round(Number(n) || 8)));
+  const qtd = Math.max(1, Math.min(MAX_SIMPLES, Math.round(Number(n) || PADRAO)));
   const chave = await sha256(`v1|${q.toLowerCase()}|${qtd}`);
   try {
     const [c] = await servico(`/rest/v1/pesquisa_cache?chave=eq.${chave}&em=gt.${encodeURIComponent(new Date(Date.now() - 86_400_000).toISOString())}&select=resultado`);
@@ -151,6 +152,38 @@ export async function pesquisarWeb(consulta: string, n = 8): Promise<{ provedor:
     }
   }
   throw new HttpError(502, `a pesquisa na web não respondeu agora (${falhas.join("; ")}). Para mais estabilidade, ligue uma chave gratuita do Tavily em Integrações.`);
+}
+
+/**
+ * Pesquisa para responder: uma busca simples ou, acima de MAX_SIMPLES resultados / com variacoes / ampla, uma VARREDURA
+ * (ate 6 consultas, 3 por vez, juntas e sem repeticao). Sempre devolve amostra=true e o aviso de que nao e o total.
+ */
+export async function pesquisarAmplo(consulta: string, { n = PADRAO, variacoes = [], ampla = false }: { n?: number; variacoes?: string[]; ampla?: boolean } = {}) {
+  const qtd = Math.max(1, Math.min(MAX_AMPLA, Math.round(Number(n) || PADRAO)));
+  const varrer = ampla || variacoes.length > 0 || qtd > MAX_SIMPLES;
+  const buscas = varrer ? variarConsulta(consulta, variacoes) : [consulta];
+  if (!buscas.length) throw new HttpError(400, "escreva o que pesquisar");
+  const feitas: { consulta: string; resultados: number; provedor?: string; falhou?: string }[] = [], listas: Resultado[][] = [];
+  const t0 = Date.now();
+  let ultimo: unknown = null;
+  for (let i = 0; i < buscas.length; i += 3) {
+    if (i && Date.now() - t0 > 45_000) break; // a funcao tem tempo limitado: devolve o que ja achou
+    await Promise.all(buscas.slice(i, i + 3).map(async (q, j) => {
+      try {
+        const r = await pesquisarWeb(q, varrer ? MAX_SIMPLES : qtd);
+        feitas[i + j] = { consulta: q, resultados: r.resultados.length, provedor: r.provedor };
+        listas[i + j] = r.resultados;
+      } catch (e) { ultimo = e; feitas[i + j] = { consulta: q, resultados: 0, falhou: (e as Error).message.slice(0, 160) }; listas[i + j] = []; }
+    }));
+  }
+  const certas = feitas.filter((f) => f && !f.falhou);
+  if (!certas.length) throw ultimo instanceof HttpError ? ultimo : new HttpError(502, "a pesquisa na web não respondeu agora");
+  const j = juntarResultados(listas.filter(Boolean), qtd);
+  return {
+    provedor: [...new Set(certas.map((f) => f.provedor))].join(" + "), resultados: j.resultados, mostrados: j.resultados.length, amostra: true,
+    ...(varrer ? { buscas: feitas.filter(Boolean), paginas_distintas: j.paginas_distintas, empresas_distintas: j.empresas_distintas } : {}),
+    aviso: avisoDeAmostra({ mostrados: j.resultados.length, consultas: certas.length, empresas: j.empresas_distintas }),
+  };
 }
 
 // ---------------------------------------------------------------- leitura de pagina
@@ -296,6 +329,7 @@ export async function encontrarContatos(busca: string, quantidade = 5, autor = "
     bloqueados: empresas.filter((e) => e.bloqueado).map((e) => ({ nome: e.nome, email: e.email, aviso: "pediu para não receber mensagens: não contatar" })),
     nao_lidos: lidos.filter((x: any) => x.erro).slice(0, 5).map((x: any) => ({ url: x.r.url, motivo: x.erro })),
     portais_e_redes: portais.slice(0, 5).map((r) => ({ titulo: r.titulo, url: r.url })),
-    aviso: "Contatos públicos dos sites das próprias empresas (B2B). Confira antes de enviar; quem pedir para sair entra na lista de bloqueio e não recebe mais nada.",
+    amostra: true,
+    aviso: "AMOSTRA de uma busca: estas empresas não são todas as que existem (para quantas existem, use veos_mercado). Contatos públicos dos sites das próprias empresas (B2B). Confira antes de enviar; quem pedir para sair entra na lista de bloqueio e não recebe mais nada.",
   };
 }

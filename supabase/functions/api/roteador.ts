@@ -25,6 +25,7 @@ import { rotearAcoes } from "./acoes.ts";
 import { rotearFunil } from "./funil.ts";
 import { rotearProspeccao } from "./prospeccao.ts";
 import { rotearInstalacoes } from "./instalacoes.ts";
+import { painelDoPeriodo } from "../_shared/painel_dados.ts";
 
 const CHAVE_RE = /^[A-Za-z0-9-]{16,64}$/;
 
@@ -60,7 +61,8 @@ export async function rotearComMembro(req: Request, rota: string, eu: Membro) {
   if (req.method === "GET" && rota === "me") return eu;
   if (req.method === "GET" && rota === "painel") {
     if (!["direcao", "financas"].includes(eu.papel)) throw new HttpError(403, "somente direção e finanças");
-    return await servico("/rest/v1/rpc/painel_executivo", { method: "POST", body: JSON.stringify({ p_meses: 12 }) });
+    const q = new URL(req.url).searchParams;
+    return await painelDoPeriodo({ ano: q.get("ano"), de: q.get("de"), ate: q.get("ate") });
   }
   if (req.method === "GET" && rota === "setores") {
     const [setores, diretores] = await Promise.all([

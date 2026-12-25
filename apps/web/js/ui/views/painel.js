@@ -5,7 +5,7 @@ import { api } from "../../data/api.js";
 import { formatBRL } from "../../domain/format.js";
 import { h, method, panel, stamp, stat, table } from "../dom.js";
 import { barrasMensais } from "../grafico.js";
-import { resumoPainel, soma } from "../../domain/painel.js";
+import { margemEstimada, resumoPainel, rotuloMes, soma } from "../../domain/painel.js";
 import { montarQuadro } from "../../domain/funil.js";
 import { painelReceitaRecorrente } from "./contratos.js";
 
@@ -15,7 +15,47 @@ import { SEV_ROTULO, SEV_TOM, setorPorId } from "../componentes.js";
 
 const brl = (v) => (v === null || v === undefined ? "—" : formatBRL(String(Number(v).toFixed(2))));
 const mil = (v) => (v >= 1e6 ? `${(v / 1e6).toFixed(1).replace(".", ",")} mi` : v >= 1e3 ? `${Math.round(v / 1e3)} mil` : String(Math.round(v)));
-export async function telaPainel(root) {
+const pctBR = (v) => `${String(v).replace(".", ",")}%`;
+
+/** Anos que dao para abrir com um toque: o atual e os tres anteriores. */
+function seletorDePeriodo(anoHoje, atual) {
+  const item = (rotulo, href, ativo) => h("a", { class: "funil-chip", href, "aria-current": ativo ? "page" : null }, rotulo);
+  return h("nav", { class: "row painel-periodo", "aria-label": "Período do painel" },
+    item("Últimos 12 meses", "#/visao", !atual),
+    [0, 1, 2, 3].map((n) => anoHoje - n).map((a) => item(String(a), `#/visao?ano=${a}`, atual === a)));
+}
+
+/** Resultado de UM periodo (ano ou intervalo): so o que e daquele periodo; funil, alertas e recorrencia sao de hoje e ficam de fora. */
+function resultadoDoPeriodo(p) {
+  const r = p.resumo, c = r.comparacao, m = r.margem_bruta_estimada;
+  const antes = c && c.vendas_qtd ? `${c.variacao_pct === null ? "" : `${c.variacao_pct > 0 ? "+" : ""}${pctBR(c.variacao_pct)} sobre `}um ano antes (${c.vendas_qtd} venda${c.vendas_qtd > 1 ? "s" : ""}, ${brl(c.vendas_total)})` : "sem vendas registradas um ano antes";
+  const linhas = p.meses.filter((x) => x.vendas_qtd).map((x) => { const e = margemEstimada([x]); return [rotuloMes(x.mes), String(x.vendas_qtd), brl(x.vendas_total), e ? pctBR(e.pct) : "sem custo"]; });
+  return [
+    h("p", { class: "painel-frase" }, h("strong", null, `Resultado de ${p.periodo.rotulo}: `), r.frase),
+    h("div", { class: "grid-4" },
+      stat("Vendas fechadas", brl(r.vendas_total), antes),
+      stat("Ticket médio", brl(r.ticket_medio), r.melhor_mes ? `melhor mês: ${rotuloMes(r.melhor_mes.mes)}, ${brl(r.melhor_mes.vendas_total)}` : "sem vendas no período"),
+      stat("Margem bruta estimada", m ? pctBR(m.pct) : "sem dados", m ? `${brl(m.lucro_bruto)} sobre ${pctBR(m.cobertura_pct)} das vendas (itens com custo cadastrado)` : "os itens vendidos não têm custo cadastrado"),
+      stat("Conversão de orçamentos", r.conversao_pct === null ? "—" : `${r.conversao_pct}%`, r.orcamentos_decididos ? `de ${r.orcamentos_decididos} decididos no período` : "sem orçamentos decididos")),
+    panel({ title: "Vendas fechadas por mês" },
+      barrasMensais({ titulo: "Vendas fechadas por mês", meses: p.meses.map((x) => x.mes), series: [{ nome: "Vendas fechadas", valores: p.meses.map((x) => x.vendas_total) }], formatar: brl, compacto: mil }),
+      linhas.length ? h("details", null, h("summary", null, "Vendas e margem por mês"), table({ caption: "Vendas por mês", head: ["Mês", "Vendas", "Total", "Margem estimada"], align: ["", "r", "r", "r"], rows: linhas })) : null),
+    p.tem_parcelas ? panel({ title: "Caixa: previsto × recebido", subtitle: "Parcelas dos pedidos do VEOS." },
+      barrasMensais({ titulo: "Caixa previsto e recebido por mês", meses: p.meses.map((x) => x.mes), series: [{ nome: "Previsto", valores: p.meses.map((x) => x.caixa_previsto) }, { nome: "Recebido", valores: p.meses.map((x) => x.caixa_recebido) }], formatar: brl, compacto: mil })) : null,
+    p.orcamentos.length ? panel({ title: "Orçamentos do período por situação" },
+      table({ caption: "Orçamentos", head: ["Situação", "Qtd.", "Total"], align: ["", "r", "r"], rows: p.orcamentos.map((o) => [SIT[o.status] ?? o.status, String(o.qtd), brl(o.total)]) })) : null,
+    r.lacunas.length ? panel({ title: "O que não está registrado" }, h("ul", { class: "stack-s" }, r.lacunas.map((l) => h("li", null, l)))) : null,
+    method("Fontes e limites", `Período: ${p.de.split("-").reverse().join("/")} a ${p.ate.split("-").reverse().join("/")}.`,
+      "Venda fechada = orçamento aceito ou faturado: os antigos do Zoho Books (data do orçamento) e os do VEOS (data do aceite).", m ? m.nota : null),
+  ];
+}
+
+export async function telaPainel(root, periodo = {}) {
+  if (periodo.ano || periodo.de) {
+    const p = await api.painel(periodo);
+    root.append(seletorDePeriodo(Number(p.periodo.hoje.slice(0, 4)), p.periodo.ano), ...resultadoDoPeriodo(p).filter(Boolean));
+    return;
+  }
   const [p, funil, contratos] = await Promise.all([api.painel(), api.funil().catch(() => null), api.contratosSuporte().catch(() => null)]);
   const etapas = funil ? montarQuadro(funil.registros, funil.atividades, "oportunidade").filter((c) => c.cartoes.length) : [];
   const r = resumoPainel(p);
@@ -26,6 +66,7 @@ export async function telaPainel(root) {
   }, {}));
 
   root.append(
+    seletorDePeriodo(Number((p.periodo?.hoje ?? p.ate).slice(0, 4)), null),
     h("div", { class: "grid-4" },
       stat("Vendas aceitas (12 meses)", brl(r.vendas12), `orçamentos aceitos (Zoho Books e VEOS) · últimos 3 meses: ${brl(r.vendas3)}`),
       stat("Faturado (12 meses)", r.faturado12 === null ? "sem dados" : brl(r.faturado12), p.tem_nf || p.tem_faturas_zoho ? "notas registradas no VEOS + faturas do Zoho" : "nenhuma NF registrada e o Books não tem faturas"),

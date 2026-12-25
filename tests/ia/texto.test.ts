@@ -63,3 +63,14 @@ test("orcamento citado pelo numero: le o orcamento antes de agir, e a regra mand
   assert.deepEqual(levantamentoPrevio("aprove o ORV-00121", ["funil_comercial"]), []); // setor sem a ferramenta
   for (const t of ["/#/orcamentos/<id>", "NÃO crie demanda", "orcamento_do_veos", "erro\", ela NÃO foi feita"]) assert.ok(REGRAS_EXECUCAO.includes(t), `faltou: ${t}`);
 });
+
+test("ano citado na pergunta: o painel vem daquele ano e passa na frente; contagem de mercado nunca sai da pesquisa", async () => {
+  const { levantamentoPrevio, montarSistema, REGRAS_EXECUCAO } = await import("../../supabase/functions/_shared/ia/texto.ts");
+  const tem = ["funil_comercial", "fechamento_do_mes", "painel_executivo"];
+  assert.deepEqual(levantamentoPrevio("Como foi o resultado de 2025?", tem)[0], { nome: "painel_executivo", args: { ano: "2025" } });
+  assert.deepEqual(levantamentoPrevio("quanto vendemos no ano passado", tem)[0], { nome: "painel_executivo", args: { ano: "passado" } });
+  assert.deepEqual(levantamentoPrevio("quanto vendemos", tem)[0], { nome: "painel_executivo", args: {} });
+  assert.deepEqual(levantamentoPrevio("resultado de 2025", ["funil_comercial"]), []);
+  const s = montarSistema({ diretor: { titulo: "CSO", nome: "X" }, setorNome: "Vendas", hoje: "25/12/2026", quem: "Fernando", gratuito: true, procedimentos: [] });
+  assert.ok(s.includes("AMOSTRA") && s.includes("ferramenta mercado") && REGRAS_EXECUCAO.includes("AMOSTRA"));
+});

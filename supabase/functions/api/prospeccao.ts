@@ -11,11 +11,16 @@
 //   POST /prospeccao/campanhas/:id/aprovar-material  (so a direcao) grava quem aprovou o material da campanha e quando
 //        (material_revisado_por, data_revisao_material e a marca aprovacao_material, que so esta rota escreve). Sem essa
 //        aprovacao, mensagem ligada a campanha nao sai (POST /mensagens/:id/enviar recusa).
+//   GET  /prospeccao/mercado?municipios=&segmento=arquitetura&listar=1&pagina=   QUANTOS existem por cidade: Receita (CNPJ ativo)
+//        + achados das pesquisas, com fonte e data (DEM-00009/00010). municipios = texto livre ("BC, Itajai e Itapema")
+//   POST /prospeccao/mercado  {itens: [{nome, municipio, instagram?, site?, email?, telefone?, cnpj?, base_confirmada?}...ate 200],
+//        segmento?, municipio?, fonte, fonte_url?}   soma achados de pesquisa a base (sem repetir; nao cria parceiro nem contata)
 // Papeis: direcao, vendas, marketing. Todo POST exige Idempotency-Key (repetir nao duplica).
 // deno-lint-ignore-file no-explicit-any
 import { HttpError, lerCorpo, type Membro, SERVICE, servico, URL_BASE } from "../_shared/banco.ts";
 import { ehTeste, filtroAutor } from "../_shared/teste.ts";
-import { filtrosConsulta, LIMITE_LOTE, planejarLote, POR_PAGINA } from "../_shared/dominio/escritorios_cnpj.js";
+import { filtrosConsulta, LIMITE_LOTE, nomeExibicao, planejarLote, POR_PAGINA } from "../_shared/dominio/escritorios_cnpj.js";
+import { acharMunicipios, casarComReceita, MAX_ACHADOS, normalizarAchado, respostaDeMercado, SEGMENTOS } from "../_shared/dominio/mercado.js";
 import { CATALOGO } from "../_shared/setores/catalogo.ts";
 import type { Setor } from "../_shared/setores/motor.ts";
 import { RegistroInvalido, tipoDoSetor, validarRegistro } from "../_shared/setores/registros.ts";
@@ -31,6 +36,20 @@ const CAMPANHA_ENCERRADA = ["encerrada", "analisada", "cancelada"];
 const rpc = (fn: string, corpo: unknown) => servico(`/rest/v1/rpc/${fn}`, { method: "POST", body: JSON.stringify(corpo) });
 const hojeSP = () => new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
 const lista = (xs: string[]) => xs.map((x) => `"${encodeURIComponent(x.replace(/"/g, ""))}"`).join(",");
+
+const NOMES_POR_PAGINA = 100;
+const lista_ = (xs: string[]) => xs.map((x) => `"${encodeURIComponent(x)}"`).join(",");
+const municipiosDaBase = async (): Promise<string[]> => (await rpc("escritorios_cnpj_municipios", {})).map((m: { municipio: string }) => m.municipio);
+/** Todos os escritorios ativos de uma cidade (a leitura do banco vem em paginas de 1.000). */
+async function todosDaCidade(municipio: string) {
+  const todos: any[] = [];
+  for (let i = 0; i < 10; i++) {
+    const p = await servico(`/rest/v1/escritorios_cnpj?situacao=eq.ativa&municipio=eq.${encodeURIComponent(municipio)}&select=cnpj,razao_social,nome_fantasia,email&order=cnpj&limit=1000&offset=${i * 1000}`);
+    todos.push(...p);
+    if (p.length < 1000) break;
+  }
+  return todos;
+}
 
 function exigir(eu: Membro) {
   if (!PODE_PROSPECCAO.includes(eu.papel)) throw new HttpError(403, "a prospecção é da direção e das equipes de vendas e marketing");
@@ -157,6 +176,50 @@ export async function rotearProspeccao(req: Request, partes: string[], eu: Membr
       servico("/rest/v1/escritorios_cnpj_rodadas?select=competencia,regiao,completa,encontrados,gravados,sairam,concluida_em&order=id.desc&limit=1"),
     ]);
     return { filtros: f, por_pagina: POR_PAGINA, total, itens, cidades, ultima_rodada: rodadas[0] ?? null };
+  }
+
+  // ------------------------------------------------------------ mercado: quantos existem, com fonte e data
+  if (!post && a === "mercado" && !b) {
+    const q = new URL(req.url).searchParams;
+    const segmento = SEGMENTOS[q.get("segmento") as keyof typeof SEGMENTOS] ? String(q.get("segmento")) : "arquitetura";
+    const lista = await municipiosDaBase();
+    const municipios = acharMunicipios(q.get("municipios") ?? "", lista);
+    if (!municipios.length) throw new HttpError(400, "diga a cidade (a base da Receita cobre Santa Catarina). Ex.: Balneário Camboriú, Itajaí");
+    if (municipios.length > 20) throw new HttpError(400, "até 20 cidades por vez");
+    const teste = ehTeste(eu);
+    const r = respostaDeMercado(await rpc("mercado_resumo", { p_municipios: municipios, p_segmento: segmento, p_teste: teste }), segmento);
+    if (q.get("listar") !== "1") return { segmento, ...r };
+    const pagina = Math.max(1, Math.min(200, Math.trunc(Number(q.get("pagina"))) || 1)), cnae = segmento === "arquitetura" ? "7111100" : segmento === "interiores" ? "7410202" : null;
+    const onde = `municipio=in.(${lista_(municipios)})`;
+    const [daReceita, achados] = await Promise.all([
+      cnae ? servico(`/rest/v1/escritorios_cnpj?situacao=eq.ativa&cnae_principal=eq.${cnae}&${onde}&select=cnpj,razao_social,nome_fantasia,municipio,bairro,email,telefones,lead_registro_id&order=municipio,razao_social,cnpj&limit=${NOMES_POR_PAGINA}&offset=${(pagina - 1) * NOMES_POR_PAGINA}`) : [],
+      servico(`/rest/v1/mercado_achados?segmento=eq.${segmento}&teste=is.${teste}&${onde}&select=nome,municipio,instagram,site,email,telefone,base_confirmada,cnpj,fonte,visto_em&order=nome&limit=${NOMES_POR_PAGINA}&offset=${(pagina - 1) * NOMES_POR_PAGINA}`),
+    ]);
+    return { segmento, ...r, pagina, por_pagina: NOMES_POR_PAGINA,
+      da_receita: daReceita.map((e: any) => ({ nome: nomeExibicao(e), cidade: e.municipio, bairro: e.bairro ?? undefined, email: e.email ?? undefined, telefone: e.telefones?.[0], cnpj: e.cnpj, ja_parceiro: Boolean(e.lead_registro_id) || undefined })),
+      achados_em_pesquisa: achados, proxima: daReceita.length === NOMES_POR_PAGINA || achados.length === NOMES_POR_PAGINA ? pagina + 1 : null };
+  }
+  if (post && a === "mercado" && !b) {
+    chaveDe(req);
+    const corpo = ((await lerCorpo(req)) ?? {}) as Record<string, any>;
+    const itens = Array.isArray(corpo.itens) ? corpo.itens : [];
+    if (!itens.length) throw new HttpError(400, "mande a lista em itens: [{nome, municipio, ...}]");
+    if (itens.length > MAX_ACHADOS) throw new HttpError(400, `até ${MAX_ACHADOS} por vez: mande o resto em outra chamada`);
+    const municipios = await municipiosDaBase(), teste = ehTeste(eu), recusados: string[] = [], linhas = new Map<string, any>();
+    for (const i of itens) {
+      const r: any = normalizarAchado(i ?? {}, { segmento: corpo.segmento, municipios, municipio: corpo.municipio, fonte: corpo.fonte, fonte_url: corpo.fonte_url });
+      if (r.erro) recusados.push(r.erro); else linhas.set(`${r.linha.municipio}|${r.linha.segmento}|${r.linha.nome_busca}`, r.linha);
+    }
+    if (!linhas.size) throw new HttpError(400, `nada para guardar: ${recusados.slice(0, 5).join("; ")}`);
+    const cidades = [...new Set([...linhas.values()].map((l) => l.municipio))];
+    // confere com a lista da Receita da mesma cidade (nao conta duas vezes quem ja esta la)
+    const daReceita = new Map<string, any[]>(await Promise.all(cidades.map(async (c): Promise<[string, any[]]> => [c, await todosDaCidade(c)])));
+    const antes = new Set((await servico(`/rest/v1/mercado_achados?teste=is.${teste}&municipio=in.(${lista_(cidades)})&select=municipio,segmento,nome_busca&limit=20000`)).map((x: any) => `${x.municipio}|${x.segmento}|${x.nome_busca}`));
+    const agora = new Date().toISOString();
+    const gravar = [...linhas.values()].map((l) => ({ ...l, cnpj: casarComReceita(l, daReceita.get(l.municipio) ?? []), teste, criado_por: eu.user_id, visto_em: hojeSP(), atualizado_em: agora }));
+    await servico("/rest/v1/mercado_achados?on_conflict=teste,uf,municipio,segmento,nome_busca", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(gravar) });
+    const novos = [...linhas.keys()].filter((k) => !antes.has(k)).length;
+    return { guardados: gravar.length, novos, atualizados: gravar.length - novos, ja_na_receita: gravar.filter((l) => l.cnpj).length, recusados: recusados.slice(0, 20), nota: "Guardado na base de mercado. Ninguém foi contatado nem virou parceiro." };
   }
 
   // ------------------------------------------------------------ virar parceiro (um escritorio)

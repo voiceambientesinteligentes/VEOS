@@ -97,9 +97,11 @@
 *Onde:* Ajustes → Integrações → “MCP do VEOS”
 
 - **Para que serve:** Mandar no VEOS de dentro do ChatGPT ou do Claude, como se fosse você.
-- **Como pedir:** Crie um link (escopo “consulta” só lê; “completo” também cadastra), com validade de 7, 30 ou 90 dias, e cole no ChatGPT ou no Claude seguindo o passo a passo da tela. O link é uma senha: não compartilhe; revogue na mesma tela se perder.
+- **Como pedir:** Crie um link (escopo “consulta” só lê; “completo” também cadastra), com validade de 7, 30 ou 90 dias, e cole no ChatGPT ou no Claude seguindo o passo a passo da tela. O link é uma senha: não compartilhe; revogue na mesma tela se perder. Quando o VEOS ganha função nova, o link continua o MESMO: só abra uma conversa nova (ou atualize o conector) para a lista de ferramentas ser lida de novo. Troque o link apenas se ele vencer ou for revogado.
 - **Frases de exemplo:**
   - “Resumo do dia do VEOS.”
+  - “Quantos escritórios de arquitetura existem em Balneário Camboriú?”
+  - “Mostre o resultado do ano passado.”
   - “Cadastre o fornecedor Elétrica Silva, CNPJ …”
   - “Prepare um e-mail para o escritório X e me mostre antes de enviar.”
 - **O VEOS faz sozinho:** Lê e cadastra com as mesmas permissões do dono; toda chamada fica registrada.
@@ -140,6 +142,19 @@
 - **O VEOS faz sozinho:** Espelha cliente, orçamento e a situação dele (enviado, aceito, recusado). Falha na ligação nunca trava o VEOS.
 - **Volta para você:** Orçamento criado só no CRM entra no VEOS como rascunho: a alçada continua sendo sua.
 
+## Resultado do ano
+
+*Onde:* #/visao (diga “resultado do ano passado”)
+
+- **Para que serve:** Ver um ano fechado ou o atual: vendas fechadas, ticket médio, margem bruta estimada, conversão e a comparação com o ano anterior.
+- **Como pedir:** Diga “abrir o resultado de 2025” ou toque no ano no alto da Visão geral. Para outro intervalo, peça à IA: “vendas de março a junho”.
+- **Frases de exemplo:**
+  - “resultado do ano passado”
+  - “abrir o painel de 2024”
+  - “Quanto vendemos em 2025?”
+- **O VEOS faz sozinho:** Soma os orçamentos fechados (os antigos do Zoho e os do VEOS) e diz o que não está registrado, sem inventar.
+- **Volta para você:** Nada: é só leitura.
+
 ## Busca (Ctrl K ou /)
 
 *Onde:* lupa no topo de qualquer tela
@@ -164,6 +179,7 @@
   - “Qual backup eu uso para restaurar a casa do Carlos?”
   - “Na casa da praia da Ana, a L03 funcionou.”
   - “Falta o protocolo do volume da TV na casa da Ana: peça ao Claude.”
+  - “O que falta para o backup da Alexa da minha casa?”
 - **O VEOS faz sozinho:** Guarda cada mudança como revisão, não duplica imóvel nem arquivo e separa um cliente do outro.
 - **Volta para você:** O aceite do cliente. O passo a passo que faltava volta pronto na aba Suporte da casa.
 

@@ -32,7 +32,7 @@ const codigoTeste = () => {
 export const api = {
   me: () => request("GET", "me"),
   setores: () => request("GET", "setores"),
-  painel: () => request("GET", "painel"),
+  painel: (periodo = {}) => { const q = new URLSearchParams(Object.entries(periodo).filter(([, v]) => v)).toString(); return request("GET", q ? `painel?${q}` : "painel"); },
   orcamentos: () => request("GET", "orcamentos"),
   projetos: () => request("GET", "projetos"),
   // Instalacoes residenciais: imoveis, dossie tecnico, arquivos privados e a bancada do escritorio

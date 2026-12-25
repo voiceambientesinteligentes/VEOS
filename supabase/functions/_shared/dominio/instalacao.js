@@ -12,6 +12,8 @@ export const ETAPAS = ["Planejada", "Em bancada", "Pronta para visita", "Instala
 export const TIPOS_ARQUIVO = ["Planta", "Backup", "Orçamento", "Evidência"];
 export const DOMINIOS = ["light", "switch", "climate", "cover", "media_player", "sensor", "binary_sensor"];
 export const SITUACOES_TESTE = [["", "Sem teste"], ["ok", "Funcionou"], ["falha", "Falhou"]];
+/** Par Alexa x central: qual nome da Alexa comanda qual entidade. Sem isso o backup da Alexa nao serve para refazer a casa. */
+export const PARES = [["", "Não se aplica"], ["confirmado", "Confirmado"], ["provavel", "Provável (falta testar)"], ["sem_par", "Sem par (falta achar)"]];
 export const LIMITE_NUVEM = 50 * 1024 * 1024; // teto por arquivo do armazenamento privado
 export const MAX_ITENS = 400;
 export const VERSAO_PAINEL = "v2";
@@ -55,7 +57,7 @@ export const FASES = ["Antes da visita", "Bancada", "Visita", "Entrega"];
 export const passosDoModo = (modo) => PASSOS.filter((p) => p.modos.includes(modo)).sort((a, b) => FASES.indexOf(a.fase) - FASES.indexOf(b.fase));
 export const usaCentralLocal = (modo) => modo !== A;
 
-const CAMPOS_ITEM = { nome: 80, ambiente: 60, entidade: 120, modelo: 120, identificador: 80, ponto: 120, orc_item: 160, funcao: 160, teste: 300, planta: 64, x: 8, y: 8, situacao: 5, testado_em: 10 };
+const CAMPOS_ITEM = { nome: 80, ambiente: 60, entidade: 120, modelo: 120, identificador: 80, ponto: 120, orc_item: 160, funcao: 160, teste: 300, planta: 64, x: 8, y: 8, situacao: 5, testado_em: 10, alexa_nome: 80, alexa_comando: 160, canal: 60, origem: 80, par: 10 };
 const CAMPOS_FICHA = { orcamento: 500, rede: 2000, notas: 4000, responsavel: 120 };
 const ENTIDADE_RE = /^[a-z_]+\.[a-z0-9_]+$/;
 const UID_RE = /^[A-Za-z0-9-]{6,40}$/;
@@ -105,6 +107,8 @@ export function normalizarFicha(entrada, { plantas = null } = {}) {
       else entidades.set(i.entidade, quem);
     }
     if (!["", "ok", "falha"].includes(i.situacao)) i.situacao = "";
+    if (!PARES.some(([v]) => v === i.par)) i.par = "";
+    if (i.par === "confirmado" && !(i.entidade && i.alexa_nome)) i.par = "provavel"; // confirmado exige os dois lados
     if (i.x !== "" || i.y !== "" || i.planta) {
       const [x, y] = [Number(i.x), Number(i.y)];
       if (!i.planta || (plantas && !plantas.includes(i.planta))) erros.push(`${quem}: a planta marcada não está nesta instalação.`);
@@ -127,6 +131,8 @@ export function pendencias(ficha, { arquivos = [], solicitacoes = [] } = {}) {
   if (!arquivos.some((a) => a.tipo === "Planta")) r.push("anexar a planta");
   const falhas = itens.filter((i) => i.situacao === "falha").length;
   if (falhas) r.push(`resolver ${falhas} teste${falhas > 1 ? "s" : ""} com falha`);
+  const semPar = itens.filter((i) => ["sem_par", "provavel"].includes(i.par)).length;
+  if (semPar) r.push(`confirmar ${semPar} equipamento${semPar > 1 ? "s" : ""} da Alexa na central (nome na Alexa × entidade)`);
   if (usaCentralLocal(ficha.modo) && ["Instalada", "Aceita"].includes(ficha.etapa) && !arquivos.some((a) => a.tipo === "Backup")) r.push("anexar o backup");
   if (!String(ficha.rede ?? "").trim()) r.push("descrever a rede cabeada (pontos por ambiente) no campo Rede");
   const abertas = solicitacoes.filter((s) => s.estado === "aberta").length;
@@ -155,7 +161,7 @@ export function localizar(ficha, busca) {
   const termos = semAcento(busca).split(/\s+/).filter((t) => t.length > 1 || /\d/.test(t));
   if (!termos.length) return [];
   return (ficha.itens ?? []).map((i, n) => ({ ...i, numero: n + 1 }))
-    .filter((i) => { const alvo = semAcento([i.nome, i.ambiente, i.identificador, i.modelo, i.entidade, i.ponto, i.funcao].join(" ")); return termos.every((t) => alvo.includes(t)); });
+    .filter((i) => { const alvo = semAcento([i.nome, i.ambiente, i.identificador, i.modelo, i.entidade, i.ponto, i.funcao, i.alexa_nome, i.alexa_comando, i.canal, i.origem].join(" ")); return termos.every((t) => alvo.includes(t)); });
 }
 
 /** Backup a usar primeiro: restauracao testada, depois o mais novo. Arquivado e grande demais (so na bancada) ficam atras. */

@@ -82,10 +82,22 @@ export function pedidoDeAcao(bruto) {
   });
 }
 
+/** "resultado de 2025", "dashboard do ano passado", "painel deste ano": abre o painel ja no periodo. Pergunta ("qual foi...") vai para a IA. */
+export function painelDoAno(texto) {
+  const ano = /\b(ano passado|ano anterior)\b/.test(texto) ? "passado" : /\b(este ano|deste ano|ano atual|esse ano|desse ano)\b/.test(texto) ? "atual" : /\b(20[12]\d)\b/.exec(texto)?.[1];
+  if (!ano || /\b(qual|quais|quanto|quantos|quantas|como|porque|por que|compare|comparar)\b/.test(texto)) return null;
+  const quadro = /\b(dashboard|painel|grafico|visao geral)\b/.test(texto), resultado = /\b(resultado|resultados|desempenho|faturamento|vendas)\b/.test(texto);
+  const curto = texto.split(" ").length <= 5, abrir = /\b(abrir|abre|abra|mostrar|mostre|mostra|ver)\b/.test(texto);
+  if (!quadro && !(resultado && (curto || abrir))) return null;
+  return { rota: `#/visao?ano=${ano}`, fala: `Abrindo o resultado ${ano === "passado" ? "do ano passado" : ano === "atual" ? "deste ano" : `de ${ano}`}.` };
+}
+
 /** Retorna {texto, rota?, fala, diretor?, acao} para um comando falado ou digitado. */
 export function interpretar(bruto) {
   const texto = normalizar(bruto);
   if (!texto) return { texto, fala: "Não entendi. Tente de novo." };
+  const doAno = painelDoAno(texto);
+  if (doAno) return { texto, ...doAno, acao: false };
   const palavras = texto.split(" ").length;
   const querNavegar = /\b(abrir|abre|abra|ir|va|vai|mostrar|mostre|mostra|ver|voltar|volte)\b/.test(texto);
   const nav = NAVEGACAO.find((n) => n.termos.some((t) => temTermo(texto, t)));

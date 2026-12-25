@@ -1,6 +1,6 @@
 // Edge Function "api" - servidor do portal VEOS online.
 //   GET  /api/me          -> membro autenticado
-//   GET  /api/painel      -> painel executivo (direcao e financas)
+//   GET  /api/painel[?ano=2025 | ?de=&ate=]  -> painel executivo (direcao e financas): 12 meses, um ano ou um intervalo
 //   GET  /api/setores     -> setores e diretores
 //   GET  /api/orcamentos  -> ultimos orcamentos com avisos
 //   POST /api/orcamentos  -> vigia avalia e grava orcamento + avisos + evento

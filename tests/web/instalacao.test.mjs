@@ -190,3 +190,19 @@ test("rede cabeada entra em todas as modalidades e o guia do morador não vaza d
   assert.doesNotMatch(guiaDoMorador("Casa", { ...f, modo: ZIGBEE }), /Alexa,/);
   assert.match(pendencias(fichaNova({ modo: ZIGBEE }), {}).lista.join(" "), /rede cabeada/);
 });
+
+test("par Alexa × central: confirmado exige os dois lados, vira pendência, é achado pelo nome da Alexa e atualizado pela conversa", async () => {
+  const i = (x) => itemVazio({ nome: "Luz", ambiente: "Sala", ...x });
+  const { ficha, erros } = normalizarFicha(fichaNova({ modo: ALEXA, itens: [
+    i({ nome: "Lustre", alexa_nome: "Lustre da Sala Fictícia", entidade: "light.lustre", par: "confirmado", canal: "L2", origem: "Tuya" }), i({ nome: "Abajur", alexa_nome: "Abajur Esquerdo", par: "confirmado" }), i({ nome: "Fita", par: "sem_par" }), i({ nome: "Sem Alexa", par: "qualquer" })] }));
+  assert.deepEqual(erros, []);
+  assert.deepEqual(ficha.itens.map((x) => x.par), ["confirmado", "provavel", "sem_par", ""]);
+  assert.ok(pendencias(ficha).lista.some((l) => l.startsWith("confirmar 2 equipamentos da Alexa na central")));
+  assert.ok(!pendencias(normalizarFicha(fichaNova({ modo: ALEXA, itens: [i({})] })).ficha).lista.some((l) => /Alexa na central/.test(l)), "casa sem par anotado não ganha pendência");
+  assert.deepEqual(localizar(ficha, "sala ficticia L2").map((x) => x.nome), ["Lustre"]);
+  let gravado = null;
+  const chamar = async (m, r, c) => (m === "GET" ? (r.includes("?busca=") ? { instalacoes: [{ id: ID, imovel: { nome: "Casa" }, cliente: {} }] } : { instalacao: { id: ID, revisao: 3 }, ficha: structuredClone(ficha) }) : ((gravado = c), { revisao: 4 }));
+  const r = await atualizarInstalacao({ instalacao: "Casa", equipamentos: [{ qual: "Abajur", entidade: "light.abajur", par: "confirmado", comando: "ligue o abajur" }, { qual: "Fita", par: "confirmado" }] }, chamar);
+  assert.deepEqual(gravado.ficha.itens.slice(1, 3).map((x) => [x.par, x.entidade, x.alexa_comando]), [["confirmado", "light.abajur", "ligue o abajur"], ["provavel", "", ""]]);
+  assert.ok(r.feito.some((f) => /Fita: par provável \(para confirmar/.test(f)));
+});
