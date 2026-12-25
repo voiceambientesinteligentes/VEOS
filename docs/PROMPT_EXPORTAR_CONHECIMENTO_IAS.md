@@ -2,6 +2,20 @@
 
 Como usar: abrir CADA IA, em CADA conta que o Fernando usou, e colar o comando abaixo (o bloco inteiro). Se a IA parar no meio, responder "continue". Salvar a resposta como arquivo `.md` com o nome `IA_<nome>_<conta>_<AAAA-MM-DD>.md` (ex.: `IA_chatgpt_pessoal_2026-12-25.md`). Se a IA gerar arquivos (orçamento em PDF, planilha, imagem de design), baixar também e mandar junto.
 
+Anexos: a seção 12 do comando faz a IA listar todos os arquivos e dizer onde baixar cada um. Depois, baixar na mão (ChatGPT: conversa ou "Arquivos" do projeto; Claude: "Projetos > Arquivos" e os artefatos; Gemini: Drive) e guardar assim:
+
+```
+conhecimento-ias/
+  IA_chatgpt_pessoal_2026-12-25.md
+  IA_chatgpt_pessoal_anexos/
+    orcamento_final.pdf
+    planta_cliente1.png
+  IA_claude_empresa_2026-12-25.md
+  IA_claude_empresa_anexos/
+```
+
+Use o mesmo nome da tabela do `.md` em cada arquivo. Se um anexo tiver dado pessoal de cliente (CPF, telefone, endereço), cubra ou apague esses campos antes de enviar.
+
 Formato recomendado para enviar ao Claude Code: **Markdown (.md)** para o texto, mais os **arquivos originais** dos documentos de exemplo (PDF, XLSX, DOCX, PNG) numa pasta ao lado. Não converter tudo para PDF: o Markdown mantém a estrutura sem perda e o PDF/imagem original só vale para mostrar o visual.
 
 ---
@@ -41,13 +55,15 @@ SEÇÕES
 
 11. FERRAMENTAS E CONTAS: sistemas que eu uso ou citei (nomes e para que servem, sem senha).
 
-12. RESUMO FINAL: as 20 coisas mais importantes que outro assistente precisa saber para me atender como você atende.
+12. ANEXOS: faça uma tabela com TODOS os arquivos que conseguir ver nesta conta: (a) que eu enviei (orçamentos, plantas, fotos, PDFs, planilhas, catálogos, prints de design) e (b) que você gerou para mim (documentos, imagens, planilhas, código). Colunas: nome do arquivo, tipo, data aproximada, o que é, em que conversa/projeto apareceu, se é a VERSÃO FINAL aprovada ou um rascunho, e se eu consigo baixar. Para cada arquivo de texto ou código que você gerou, cole o conteúdo inteiro numa seção "ANEXO <nome>". Para arquivo que você não consegue colar (PDF, imagem, planilha), diga exatamente onde eu baixo (ex.: "conversa X, botão de download" ou "Projeto Y > Arquivos"). Não descreva do que você lembra: se não vê o arquivo, escreva "não acessível".
+
+13. RESUMO FINAL: as 20 coisas mais importantes que outro assistente precisa saber para me atender como você atende.
 
 ---
 
 ## O que o Claude Code faz com o arquivo recebido
 
-1. Lê os `.md` e os originais (PDF/imagem/planilha) de cada IA.
+1. Lê os `.md` e os originais (PDF: texto e visual; imagem: vejo direto; planilha: leio as fórmulas; DOCX: leio texto e estilos) de cada IA, conferindo contra a tabela de anexos.
 2. Separa fato, preferência e inferência; descarta o que a versão mais nova contradiz.
 3. Integra no VEOS: regras de negócio e estilo de resposta nos playbooks/manuais da IA; documentos de exemplo como modelos (orçamento, proposta, e-mail); design nos temas e nos modelos de documento; perguntas recorrentes como respostas prontas e testes.
 4. Nada de senha, chave ou dado pessoal de cliente é gravado no repositório.
