@@ -2,7 +2,7 @@
 
 ## 25/12/2026 — Pedidos que chegaram por e-mail (DEM-00009 a DEM-00012)
 
-**SITUAÇÃO: código pronto e testado na pilha local. Só está no ar depois da migração `20261225100000_painel_periodo_mercado.sql` aplicada; a ordem é migração → push → importação dos clientes.** Ver `PROXIMA_SESSAO.md`.
+**SITUAÇÃO: no ar desde 25/12.** Migração, funções e site publicados; CI aprovado; `e2e_instalacoes` 36/36 em produção; Visão geral conferida com dados reais (2025 = 12 vendas). DEM-00009, 00010 e 00012 encerradas. DEM-00011 em andamento: 254 clientes importados (209 ativos, 45 inativos, 6 de teste fora), nenhum duplicado no VOS CRM e nenhum aviso de IA disparado; falta só cruzar com as 39 contas da Alexa (a lista está com o muse). Primeira instalação real: INS-00001, com o backup da Alexa e 51 pares por confirmar.
 
 - **DEM-00012, resultado de um ano**: `veos_painel` e a tela Visão geral aceitam `ano` ou `de`/`ate` (`#/visao?ano=2025`; por voz, "resultado do ano passado"). Banco: `painel_periodo`; `painel_executivo` virou um atalho dela. Corrigido junto: orçamento já FATURADO no Zoho não era contado como venda. O Zoho não tem faturas, notas nem parcelas de 2025: a tela mostra o que foi vendido e diz o que não existe.
 - **DEM-00009, pesquisa que só trazia 8**: `veos_pesquisar_web` aceita variações da pergunta e quantidade maior, junta e tira repetidos (`domain/pesquisa_ampla.js`), e avisa que é amostra.

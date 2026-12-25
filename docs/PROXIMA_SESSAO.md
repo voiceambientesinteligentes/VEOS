@@ -4,15 +4,13 @@ Este arquivo trata só do **PROGRAMA** (o VEOS: telas, servidor, banco, IA, inte
 Situação em 23/12: os 9 setores passaram por duas varreduras com funcionários TESTE e por uma fiscalização técnica;
 tudo o que apareceu foi corrigido e publicado (ver docs/ESTADO_ATUAL.md, seção 23/12). O VEOS começa a operar em 24/12.
 
-## 25/12/2026 — Pedidos por e-mail: terminar de colocar no ar
+## 25/12/2026 — Pedidos por e-mail: NO AR
 
-Nesta ordem (as funções novas dependem do banco):
-1. Migração `20261225100000_painel_periodo_mercado.sql` em produção (`db push`) e `tests/banco/painel.sql`.
-2. `git push` e conferir o CI; depois `node scripts/online.mjs tests/online/e2e_mercado.mjs`.
-3. Clientes: `node scripts/online.mjs scripts/importar-clientes-zoho.mjs --backup=<pasta do backup de 21/12> --usuario=<id do Fernando> --empresas="<regex>" --relatorio=<csv fora do repositório>` sem `--gravar`, conferir (254 entram, 6 de teste ficam de fora) e só então com `--gravar`. Conferir que o VOS CRM não duplicou.
-4. Encerrar DEM-00009 a DEM-00012 com `vigia-pedidos.mjs --encerrar`.
-5. Backup da Alexa que o Fernando mandou por e-mail: cadastrar como instalação dele no VEOS (dados pessoais, nunca no repositório).
-6. Com o muse: receber a lista das 39 contas da Alexa, para cruzar com os clientes, e a dos 161 escritórios, por `veos_guardar_mercado`.
+Nada a publicar. Falta:
+1. DEM-00011 (em andamento): cruzar os clientes com as 39 contas da Alexa. A lista está com o muse, que já consegue comparar com `veos_clientes`; depois encerrar com `vigia-pedidos.mjs --encerrar`.
+2. O muse mandar os 161 escritórios por `veos_guardar_mercado` (até 200 por vez).
+3. INS-00001: achar o par de cada nome da Alexa na central (51 `sem_par`) e os ajustes de cada Echo.
+4. Cerca de metade dos clientes veio sem telefone porque o Zoho não tinha. O relatório está no computador do Fernando, fora do repositório.
 
 ## 24/12/2026 — Instalações e tela inicial de conversa: NO AR
 
