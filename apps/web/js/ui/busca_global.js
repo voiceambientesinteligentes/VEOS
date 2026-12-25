@@ -44,7 +44,8 @@ export function abrirBusca(nav, { recentes = [], pedir = null } = {}) {
   if (dialogo?.open) return dialogo.close();
   const entrada = h("input", { class: "input", type: "search", placeholder: pedir ? "Busque pelo nome ou diga o que quer fazer" : "Busque pelo nome ou pela função", "aria-label": "Buscar no VEOS", autocomplete: "off", role: "combobox", "aria-expanded": "true", "aria-controls": "busca-lista" });
   const lista = h("ul", { class: "list-plain busca-lista", id: "busca-lista", role: "listbox", "aria-label": "Resultados" });
-  dialogo = h("dialog", { class: "busca-dialogo", "aria-label": "Busca global" }, h("div", { class: "busca-campo" }, icone("buscar"), entrada, h("kbd", null, "Esc")), lista);
+  dialogo = h("dialog", { class: "busca-dialogo", "aria-label": "Busca global" }, h("div", { class: "busca-campo" }, icone("buscar"), entrada,
+    h("button", { class: "busca-fechar", type: "button", "aria-label": "Fechar a busca", title: "Fechar (Esc)" }, h("kbd", null, "Esc"), icone("fechar"))), lista);
   document.body.append(dialogo);
   const telas = typeof nav === "function" ? nav() : itensDoMenu(nav);
   // so sugere o que a pessoa acessa: a intencao vale se a tela de destino esta no menu do perfil
@@ -114,7 +115,7 @@ export function abrirBusca(nav, { recentes = [], pedir = null } = {}) {
     else if (e.key === "Enter") { e.preventDefault(); confirmar(); }
   });
   dialogo.addEventListener("close", (e) => { clearTimeout(t); versao += 1; e.target.remove(); if (dialogo === e.target) dialogo = null; });
-  dialogo.addEventListener("click", (e) => { if (e.target === dialogo) dialogo.close(); });
+  dialogo.addEventListener("click", (e) => { if (e.target === dialogo || e.target.closest(".busca-fechar")) dialogo.close(); });
   dialogo.showModal();
   pintar(inicio);
   entrada.focus();

@@ -17,6 +17,7 @@ import { formularioRegistro } from "../componentes.js";
 import { clear, errorNotice, field, h, panel, stamp, stat } from "../dom.js";
 import { icone } from "../icones.js";
 import { comemorar } from "../movimento.js";
+import { voltarFecha } from "../voltar.js";
 
 const VENDAS = CATALOGO.find((s) => s.id === "vendas");
 const TIPO = (t) => VENDAS.registros.find((r) => r.tipo === t);
@@ -104,7 +105,7 @@ function linhaAtividade(a, { pessoas = [], nomeAlvo = "", aoMudar, agora = Date.
     acoes, area);
 }
 
-export async function telaFunil(root, eu = null) {
+export async function telaFunil(root, eu = null, signal = null) {
   const abaInicial = ["leads", "agenda"].includes(consulta().get("aba")) ? consulta().get("aba") : "negocios";
   let d = await api.funil();
   const corpo = h("div", { class: "stack" });
@@ -125,6 +126,7 @@ export async function telaFunil(root, eu = null) {
     gaveta.querySelector(".funil-fechar").focus({ preventScroll: true }); // Esc fecha sem precisar clicar nela antes
   };
   gaveta.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); fecharGaveta(); } });
+  voltarFecha(gaveta, () => !gaveta.hidden, fecharGaveta, signal);
 
   // ------------------------------------------------ adicionar lead e negocio (o essencial; o resto na ficha)
   function novoLead() {

@@ -22,7 +22,8 @@ redesenho com liberdade total, com as animações de que ele gosta).
    passa por `reais()`: "-R$ 7.962,90", nunca "-7962.90". As duas ficam em `domain/texto.js`.
 7. **Movimento curto e com motivo.** Mostra de onde veio e para onde foi. Tudo para com "movimento reduzido" ligado no aparelho.
 8. **Celular é o mesmo VEOS.** Conferir sempre em 390 px e **como aparelho de toque** (sem mouse aparecem controles que no computador
-   ficam escondidos): sem rolagem para o lado, alvo de toque com pelo menos 40 px, nenhuma palavra partida em botão. O teste de telas
+   ficam escondidos): sem rolagem para o lado, alvo de toque com pelo menos 40 px, campo com letra de 16 px
+   (menor que isso o iPhone aproxima a tela sozinho), nenhuma palavra partida em botão. O teste de telas
    já abre assim. Palavra comprida (e-mail, endereço de site) quebra a linha sozinha; não precisa de regra por tela.
 
 ## As peças
@@ -38,6 +39,8 @@ redesenho com liberdade total, com as animações de que ele gosta).
 | Título da ficha | `titulo.js` | `painelFicha()` e `noTopo()` levam o nome e os botões para o topo. |
 | Painéis recolhidos | `calma.js` + `domain/calma.js` | A regra 4, para todas as telas. |
 | Linha que abre | `linhas.js` | Tocar em qualquer parte da linha abre a ficha. |
+| Teclado do celular | `teclado.js` | Mede a parte da tela que sobra com o teclado aberto; a conversa e a busca cabem nela (classe `teclado`). |
+| Voltar do Android | `voltar.js` | O que abre por cima da tela (menu, conversa, ficha ao lado) fecha com o botão voltar, sem trocar de tela. |
 | Espera | `esqueleto.js` | O desenho da tela enquanto os dados chegam. |
 | Texto legível | `domain/texto.js` | `legivel("casa_alto_padrao")` → "Casa de alto padrão". |
 

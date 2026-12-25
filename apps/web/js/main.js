@@ -19,6 +19,8 @@ import { ligarLuz, transicao } from "./ui/movimento.js";
 import { ligarLinhas } from "./ui/linhas.js";
 import { nucleoPronto } from "./ui/nucleo.js";
 import { lembrarTela, montarAbas, montarMenu, telasRecentes } from "./ui/moldura.js";
+import { vigiarTeclado } from "./ui/teclado.js";
+import { voltarFecha } from "./ui/voltar.js";
 
 const el = Object.fromEntries(Object.entries({ view: "view", nav: "nav", status: "sidebar-status", main: "conteudo", titulo: "view-title", sub: "view-sub", acoes: "view-acoes", volta: "view-voltar", onde: "topbar-onde", nome: "topbar-nome", novo: "novo", subnav: "subnav", abertura: "abertura" })
   .map(([k, id]) => [k, document.getElementById(id)]));
@@ -53,7 +55,7 @@ function de(arquivo, abrir) {
 const TELAS = {
   "#/hoje": { fn: de("hoje", (m, root, signal) => m.telaHoje(root, eu, signal)), titulo: ["Hoje", "O que precisa de você agora"], calmo: false, cabeca: false },
   "#/operar": { fn: de("operar", (m, root) => m.telaOperar(root)), titulo: ["Começar a operar", "Do primeiro contato ao pedido entregue: o que já está feito e a ferramenta de cada etapa"] },
-  "#/funil": { fn: de("funil", (m, root) => m.telaFunil(root, eu)), titulo: ["Funil comercial", "Leads e negócios por etapa, com a agenda de atividades e o lembrete de cada follow-up"] },
+  "#/funil": { fn: de("funil", (m, root, signal) => m.telaFunil(root, eu, signal)), titulo: ["Funil comercial", "Leads e negócios por etapa, com a agenda de atividades e o lembrete de cada follow-up"] },
   "#/clientes": { fn: de("clientes", (m, root) => m.telaClientes(root)), titulo: ["Clientes", "Cadastro de clientes da VOICE: contato, obra, origem e tudo o que foi orçado"] },
   "#/orcamentos": { fn: de("orcamento", (m, root) => m.telaOrcamentos(root, consulta().get("aba") === "zoho" ? "zoho" : "veos")), titulo: ["Orçamentos", "Do rascunho ao pedido: PDF, envio, aceite e versões"] },
   "#/orcamentos/novo": { calmo: false, fn: de("orcamento", (m, root) => m.telaNovoOrcamento(root, { clienteId: consulta().get("cliente"), zohoId: consulta().get("zoho"), editarId: consulta().get("editar") })), titulo: ["Novo orçamento", "Cliente, ambientes, produtos do catálogo e mão de obra · margem e alçada ao vivo"] },
@@ -159,6 +161,7 @@ const adiantar = (href) => { const { arquivo } = resolver(href).fn; if (arquivo)
 
 // ---------------------------------------------------------------- moldura
 const gaveta = setupDrawer({ sidebar: document.getElementById("sidebar"), toggle: document.getElementById("menu-toggle"), backdrop: document.getElementById("backdrop"), sempre: true });
+voltarFecha(document.getElementById("sidebar"), () => document.getElementById("sidebar").classList.contains("is-open"), () => gaveta.close());
 
 function montarMoldura() {
   menu = menuDoPerfil(eu.papel);
@@ -392,6 +395,7 @@ const telasDaBusca = () => [...itensDeBusca(menu), ...NOVOS.filter(([, , , p]) =
   ...CATALOGO.filter((s) => setorNaBusca(s.id)).map((s) => ({ titulo: s.nome, codigo: s.sigla, href: `#/setor/${s.id}`, tipo: "Setor", extra: `setor ${s.sigla}` }))];
 const buscar = () => { if (eu) abrirBusca(telasDaBusca, { recentes: telasRecentes(menu, 4), pedir }); };
 ligarAtalhos(buscar);
+vigiarTeclado();
 document.getElementById("busca-botao").addEventListener("click", buscar);
 // "Pular para o conteudo": so leva o foco (um # no endereco trocaria de tela)
 document.querySelector(".skip-link").addEventListener("click", (e) => { e.preventDefault(); el.main.focus(); });

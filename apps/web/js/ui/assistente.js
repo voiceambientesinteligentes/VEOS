@@ -22,6 +22,7 @@ import { clear, h } from "./dom.js";
 import { icone } from "./icones.js";
 import { temVoz } from "./microfone.js";
 import { montarNucleo } from "./nucleo.js";
+import { voltarFecha } from "./voltar.js";
 
 const K = { msgs: "veos.assistente.msgs", conversas: "veos.assistente.conversas", vistos: "veos.assistente.vistos", voz: "veos.assistente.voz", nomeVoz: "veos.assistente.nomevoz2", naoLidas: "veos.assistente.naolidas" };
 const ler = (k, p) => { try { return JSON.parse(localStorage.getItem(k) ?? "null") ?? p; } catch { return p; } };
@@ -389,7 +390,7 @@ function montarFlutuante() {
   const { form, campo } = caixaDeEntrada({ placeholder: "Peça, pergunte ou abra uma tela…" });
   const fechar = h("button", { class: "as-botao", type: "button", "aria-label": "Fechar a conversa" }, icone("fechar"));
   const vozBtn = h("button", { class: "as-botao", type: "button", "aria-label": "Voz" }, icone("som"));
-  const painel = h("section", { class: "as-painel", role: "dialog", "aria-label": "Conversa com o VEOS" },
+  const painel = h("section", { class: "as-painel", role: "dialog", tabindex: "-1", "aria-label": "Conversa com o VEOS" },
     h("header", { class: "as-topo" }, orbe(), h("strong", { class: "as-topo-texto" }, "VEOS"),
       h("a", { class: "as-botao", href: "#/ia", "aria-label": "Abrir em tela cheia", title: "Tela cheia" }, icone("expandir")), vozBtn, fechar),
     lista, h("footer", { class: "as-rodape" }, form));
@@ -412,22 +413,27 @@ function montarFlutuante() {
     lista.append(h("div", { class: `as-sugestoes${vazia ? " so" : ""}` }, vazia ? orbe() : null, h("p", null, "Nesta tela você pode pedir"), botoesDeSugestao("as-sugestao")));
     lista.scrollTop = lista.scrollHeight;
   };
+  let noFim = true; // o teclado do celular encolhe a lista: a ultima mensagem continua a vista
+  lista.addEventListener("scroll", () => { noFim = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 40; }, { passive: true });
+  new ResizeObserver(() => { if (noFim) lista.scrollTop = lista.scrollHeight; }).observe(lista);
   let parar = null; // enquanto a conversa esta aberta, resposta nova nao conta como nao lida
-  const abrir = (v, texto = null) => {
+  const abrir = (v, texto = null, escrever = false) => {
     raizFlutuante.classList.toggle("aberto", v);
     botao.setAttribute("aria-expanded", String(v));
     parar?.(); parar = v ? estouVendo() : null;
     if (!v) return;
     marcarLidas(); desenharLista();
     if (texto) { campo.value = texto; campo.dispatchEvent(new Event("input")); }
-    setTimeout(() => campo.focus(), 50);
+    // no celular o teclado cobriria a conversa: ele so abre para quem pediu para escrever
+    setTimeout(() => (escrever || matchMedia("(pointer: fine)").matches ? campo : painel).focus({ preventScroll: true }), 50);
   };
   botao.addEventListener("click", () => abrir(!raizFlutuante.classList.contains("aberto")));
+  voltarFecha(raizFlutuante, () => raizFlutuante.classList.contains("aberto"), () => abrir(false));
   fechar.addEventListener("click", () => { abrir(false); botao.focus(); });
-  falarBtn.addEventListener("click", () => (temVoz ? abrirVoz() : abrir(true)));
+  falarBtn.addEventListener("click", () => (temVoz ? abrirVoz() : abrir(true, null, true)));
   menu.addEventListener("click", () => document.getElementById("menu-toggle")?.click());
   vozBtn.addEventListener("click", () => ligarVoz(!vozLigada()));
-  addEventListener("veos:escrever", (e) => { if (!raizFlutuante.hidden) abrir(true, e.detail); });
+  addEventListener("veos:escrever", (e) => { if (!raizFlutuante.hidden) abrir(true, e.detail, true); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && raizFlutuante.classList.contains("aberto")) { abrir(false); botao.focus(); } });
   lista.addEventListener("click", (e) => { if (e.target.closest("a")) abrir(false); });
   window.addEventListener("hashchange", () => abrir(false)); // mudou de tela (link ou pedido de tela): a conversa se recolhe
