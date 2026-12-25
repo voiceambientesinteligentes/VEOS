@@ -18,6 +18,7 @@ import { montarEmail } from "../../domain/email_visual.js";
 import { linkWhatsapp, MODELOS_WHATSAPP, whatsPreenchido } from "../../domain/modelos_whatsapp.js";
 import { avisoVazamento, vazamentosDeCusto } from "../../domain/campanha.js";
 import { CUIDADOS, enderecoCompleto, mensagemPara, ondeEncontrar, PUBLICOS, registroParceiro } from "../../domain/prospeccao.js";
+import { legivel } from "../../domain/texto.js";
 import { telaEscritoriosCnpj } from "./escritorios_cnpj.js";
 import { clear, errorNotice, field, h, method, panel, stamp, table } from "../dom.js";
 
@@ -71,7 +72,7 @@ export async function telaContatoRapido(root, eu = null) {
     ]);
     return [
       ...cli.filter((c) => mesmoTelefone(c.telefone, digitos)).map((c) => ({ texto: `Cliente ${c.nome}${c.codigo ? ` (${c.codigo})` : ""}`, href: recepcao ? null : `#/clientes/${c.id}` })),
-      ...leads.filter((l) => mesmoTelefone(l.dados?.telefone, digitos)).map((l) => ({ texto: `Lead ${l.titulo} (${l.estado})`, href: recepcao ? null : "#/funil?aba=leads" })),
+      ...leads.filter((l) => mesmoTelefone(l.dados?.telefone, digitos)).map((l) => ({ texto: `Lead ${l.titulo} (${legivel(l.estado)})`, href: recepcao ? null : "#/funil?aba=leads" })),
     ].slice(0, 5);
   }
   const form = h("form", { class: "stack-s", novalidate: true },

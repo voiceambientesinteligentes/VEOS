@@ -14,7 +14,7 @@ export async function rodar(fn, { esperar = 0 } = {}) {
     erros.push(String(e?.stack || e));
   }
   const texto = document.getElementById("view").innerText;
-  const ruins = (texto.match(/\b(null|undefined|NaN)\b/g) || []);
+  const ruins = (texto.match(/\b(?:null|undefined|NaN)+\b/g) || []);
   b.dataset.largura = String(window.innerWidth);
   b.dataset.overflow = String(document.documentElement.scrollWidth > window.innerWidth + 1);
   if (b.dataset.overflow === "true") {

@@ -6,6 +6,7 @@ import { api } from "../../data/api.js";
 import { parseMoneyInput } from "../../domain/controls.js";
 import { formatBRL, formatDate, formatPct } from "../../domain/format.js";
 import { clear, errorNotice, field, h, panel, stamp, stat, table } from "../dom.js";
+import { painelFicha } from "../titulo.js";
 import { nomeCodigo } from "../nome.js";
 
 // A empresa usa dados reais: o selo TESTE so existe para os robos de teste (nao aparece na tela do dia a dia).
@@ -89,7 +90,7 @@ export async function telaProjetos(root) {
   root.append(
     panel({ title: "Projetos e caixa", subtitle: "Posição e exposição de caixa por projeto (Política V1.1) e cobertura por fase (V1 sec.10)." },
       linhas.length
-        ? table({ caption: "Projetos", head: ["Código", "Projeto", "Contrato", "Recebido", "Compromissos", "Exposição", "Situação"], rows: linhas, align: ["", "", "r", "r", "r", "r", ""] })
+        ? table({ caption: "Projetos", head: ["Projeto", "Contrato", "Recebido", "Compromissos", "Exposição", "Situação"], rows: linhas, align: ["", "r", "r", "r", "r", ""] })
         : h("p", { class: "result-empty" }, "Nenhum projeto ainda. A empresa começa zerada: use \"+ Adicionar projeto\" aqui embaixo quando tiver um projeto para acompanhar.")),
     panel({ title: "+ Adicionar projeto", subtitle: "Projeto em andamento ou que vai gerar entrada de dinheiro. Só preencha quando existir: o VEOS começa zerado." }, novo),
   );
@@ -106,7 +107,7 @@ export async function telaProjeto(root, id) {
   function desenharCaixa(av, destaque) {
     const r = av.resumo;
     clear(caixa).append(
-      panel({ title: dados.projeto.nome, subtitle: `${dados.projeto.codigo} · ${dados.projeto.cliente || "Cliente não informado"}`, actions: h("div", { class: "row" }, dados.projeto.status && dados.projeto.status !== "ativo" ? stamp(dados.projeto.status === "concluido" ? "Encerrado" : "Cancelado", "neutral") : null, situacao(av.situacao), testTag(), ...botoesSituacao()) },
+      painelFicha(root, { title: dados.projeto.nome, subtitle: `${dados.projeto.codigo} · ${dados.projeto.cliente || "Cliente não informado"}`, actions: h("div", { class: "row" }, dados.projeto.status && dados.projeto.status !== "ativo" ? stamp(dados.projeto.status === "concluido" ? "Encerrado" : "Cancelado", "neutral") : null, situacao(av.situacao), testTag(), ...botoesSituacao()) },
         h("div", { class: "form-grid" },
           stat("Valor do Contrato", formatBRL(r.valor_contrato)),
           stat("Recebido efetivo", formatBRL(r.recebido_efetivo)),

@@ -8,14 +8,14 @@ test("histórico: lista os campos tocados, com dados legíveis", () => {
 });
 test("histórico: texto de criação, mudança de estado e alteração simples", () => {
   const em = "2026-11-05T15:30:00Z";
-  assert.match(linhaHistorico({ acao: "criado", para_estado: "novo", mudancas: {}, usuario: "Fernando", em }), /12:30 · Fernando · criado como "novo"/);
-  assert.match(linhaHistorico({ acao: "alterado", de_estado: "novo", para_estado: "em_contato", mudancas: { estado: "em_contato", dados: { proximo_contato: "x" } }, usuario: "Ana", em }), /estado: novo → em_contato · campos: proximo contato/);
+  assert.match(linhaHistorico({ acao: "criado", para_estado: "novo", mudancas: {}, usuario: "Fernando", em }), /12:30 · Fernando · criado como "Novo"/);
+  assert.match(linhaHistorico({ acao: "alterado", de_estado: "novo", para_estado: "em_contato", mudancas: { estado: "em_contato", dados: { proximo_contato: "x" } }, usuario: "Ana", em }), /estado: Novo → Em contato · campos: proximo contato/);
   assert.match(linhaHistorico({ acao: "alterado", de_estado: "novo", para_estado: "novo", mudancas: { titulo: "t" }, usuario: null, em }), /sistema · alterado · campos: título/);
 });
 test("histórico mostra O QUE mudou: campo = novo valor (data, dinheiro, opção e texto longo legíveis)", () => {
   const em = "2026-12-22T15:30:00Z";
   const l = linhaHistorico({ acao: "alterado", de_estado: "visita", para_estado: "proposta", mudancas: { estado: "proposta", valor: "150000.00", dados: { data_proximo_passo: "2027-01-10", fase_obra: "pronto_reforma", proximo_passo: "Enviar a proposta revisada com o novo escopo de automação" } }, usuario: "Ana", em }, { data_proximo_passo: "Data do próximo passo" });
-  assert.match(l, /estado: visita → proposta · campos: valor = R\$ 150\.000,00; Data do próximo passo = 10\/01\/2027; fase obra = pronto reforma; proximo passo = Enviar a proposta revisada com o novo e…/);
+  assert.match(l, /estado: Visita → Proposta · campos: valor = R\$ 150\.000,00; Data do próximo passo = 10\/01\/2027; fase obra = Pronto ou em reforma; proximo passo = Enviar a proposta revisada com o novo e…/);
 });
 test("cadastro interno: de → para por campo; criado e arquivado sem diferenças", async () => {
   const { diferencas, linhaHistoricoCadastro } = await import("../../apps/web/js/domain/historico.js");

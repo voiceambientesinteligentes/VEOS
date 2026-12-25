@@ -13,6 +13,7 @@ import { comCompatibilidade, estimadosQueFicam, numeroBR, parametros, progresso,
 import { formatBRL, formatDateTime } from "../../domain/format.js";
 import { revelar } from "../calma.js";
 import { clear, errorNotice, field, h, method, panel, stamp, stat, table } from "../dom.js";
+import { nomeCodigo } from "../nome.js";
 
 const brl = (v) => (v === null || v === undefined || Number.isNaN(v) ? "—" : formatBRL(String(Number(v).toFixed(2))));
 const pct = (v) => (v === null || v === undefined ? "—" : `${String(Math.round(v * 10) / 10).replace(".", ",")}%`);
@@ -254,10 +255,10 @@ export async function telaPrecosCfo(root) {
     const vis = linhas.filter(({ x }) => !q || `${x.codigo} ${x.nome}`.toLowerCase().includes(q));
     clear(tabela).append(table({
       caption: `Preço mínimo por produto (Política V1: MC sobre a receita líquida, com provisão de 2%) · ${vis.length} de ${linhas.length}`,
-      head: ["Código", "Produto", "Pago (AliExpress)", "Dólar desde a compra", "Fator de importação", "Custo no Brasil hoje", "Meta 35%", "Mínimo 30%", "Piso 25%", "Preço atual", "MC do preço atual"],
-      align: ["", "", "r", "r", "r", "r", "r", "r", "r", "r", "r"],
+      head: ["Produto", "Pago (AliExpress)", "Dólar desde a compra", "Fator de importação", "Custo no Brasil hoje", "Meta 35%", "Mínimo 30%", "Piso 25%", "Preço atual", "MC do preço atual"],
+      align: ["", "r", "r", "r", "r", "r", "r", "r", "r", "r"],
       rows: vis.map(({ x, f, custo, precos, atual, m, vd }) => [
-        h("a", { href: `#/produtos/${x.id}` }, x.codigo), x.nome, brl(x.custo),
+        nomeCodigo(x.nome, x.codigo, `#/produtos/${x.id}`), brl(x.custo),
         vd ? h("span", { title: `PTAX ${vd.de.data}: ${vd.de.venda} → ${vd.para.data}: ${vd.para.venda}` }, `${vd.fator >= 1 ? "+" : ""}${String(Math.round((vd.fator - 1) * 1000) / 10).replace(".", ",")}%`) : "—",
         h("span", { title: f.origem }, f.fator === null ? "—" : String(f.fator).replace(".", ",")), brl(custo),
         h("strong", null, brl(precos.meta)), brl(precos.minimo), brl(precos.piso), brl(atual),
@@ -342,8 +343,8 @@ export async function telaDiagnosticoCfo(root) {
       h("ul", { class: "list-plain stack-s" }, r.sinais.map((s) => h("li", { class: "row" }, stamp(`${s.n}×`, SINAIS[s.id].peso >= 3 ? "risk" : SINAIS[s.id].peso === 2 ? "warn" : "neutral"), h("span", null, s.texto))))),
     panel({ title: "Orçamento por orçamento" },
       table({
-        head: ["Data", "Nº", "Cliente", "Total", "Desconto", "Margem bruta dos produtos", "MC estimada", "Sinais"], align: ["", "", "", "r", "r", "r", "r", ""],
-        rows: r.aceitos.map((a) => [dataBR(a.data), a.numero, a.cliente, brl(a.total), pct(a.descPct), pct(a.margemBensPct),
+        head: ["Cliente", "Data", "Total", "Desconto", "Margem bruta dos produtos", "MC estimada", "Sinais"], align: ["", "", "r", "r", "r", "r", ""],
+        rows: r.aceitos.map((a) => [nomeCodigo(a.cliente, a.numero), dataBR(a.data), brl(a.total), pct(a.descPct), pct(a.margemBensPct),
           a.margem ? stamp(`${pct(a.margem.pct)}${a.margemCompleta ? "" : " parcial"}`, a.margemCompleta ? FAIXA_TOM[a.faixa] : "neutral") : "—",
           h("span", { class: "field-hint" }, `${a.sinais.length} sinal(is)${pedidos[a.numero] ? " · você informou o realizado" : ""}`)]),
       }),
@@ -422,7 +423,7 @@ function painelRecentes(orcamentos, p, params, simulado) {
         stat("Margem do orçamento", a.mcTotal ? pct(a.mcTotal.pct) : "—", a.mcTotal ? `${FAIXA_TXT[faixa(a.mcTotal.pct)]}${simulado ? " · impostos simulados" : ""}` : "faltam dados")),
       a.pontos.length ? h("ul", { class: "stack-s cfo-pontos" }, a.pontos.map((x) => h("li", null, x))) : h("p", { class: "notice notice-ok" }, "Nenhum ponto de atenção."),
       tabelaCorrecao(o, base),
-      h("div", { class: "row" }, h("a", { class: "btn btn-ghost", href: `#/diretores?setor=financas&pergunta=${encodeURIComponent(`Analise o orçamento ${o.numero}: veja os erros e refaça com os valores corretos.`)}` }, `Perguntar ao CFO sobre o ${o.numero}`)),
+      h("div", { class: "row" }, h("a", { class: "btn btn-ghost", href: `#/diretores?setor=financas&pergunta=${encodeURIComponent(`Analise o orçamento ${o.numero}: veja os erros e refaça com os valores corretos.`)}` }, "Perguntar à IA sobre este orçamento")),
       a.produtos.abaixo.length ? method(`Produtos abaixo de 30% (${a.produtos.abaixo.length})`, ...a.produtos.abaixo.map((i) => `${i.nome}: cobrado ${brl(i.preco)}, custo ${brl(i.custo)}, margem ${i.mc === null ? "—" : pct(i.mc)} → preço mínimo ${brl(i.meta)}`)) : null,
       method("Como as horas foram calculadas", ...a.mo.linhas.map((l) => `${l.dispositivo}${l.tecnologia !== "na" ? ` (${l.tecnologia === "sem_fio" ? "sem fio" : "cabeado"})` : ""} × ${l.qtd}: ${l.minUnit} min cada (${l.atividades.join(" + ")})`),
         a.mo.premissas.cenas ? `Cenas: ${a.mo.premissas.cenas} (hipótese: uma por interruptor)` : null,

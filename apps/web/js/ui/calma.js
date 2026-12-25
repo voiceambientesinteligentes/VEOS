@@ -14,8 +14,10 @@ const gravar = (v) => { try { localStorage.setItem(CHAVE, JSON.stringify(v)); } 
 const CONTEUDO = "table, form, ul, ol, textarea, .notice, .table-wrap";
 const igual = (a, b) => String(a ?? "").trim().toLowerCase() === String(b ?? "").trim().toLowerCase();
 
-/** Liga o modo calmo numa tela. rota = chave da memoria; titulo = o que ja esta escrito no topo. */
-export function acalmar(root, { rota, titulo, signal }) {
+/** Liga o modo calmo numa tela. rota = chave da memoria; titulo = o que ja esta escrito no topo: texto, lista ou
+ *  funcao (a ficha troca o titulo quando descobre o nome do que abriu); toque = onde a pessoa toca (os botoes da ficha ficam
+ *  no topo, fora da tela). */
+export function acalmar(root, { rota, titulo, toque = root, signal }) {
   let mexeu = false, agendado = 0;
   const vistos = new Map(); // titulo -> aberto?, para a tela que se redesenha continuar como estava
   const tudo = h("button", { class: "calma-tudo", type: "button", hidden: true }, "Abrir tudo");
@@ -40,7 +42,7 @@ export function acalmar(root, { rota, titulo, signal }) {
     p.dataset.calmo = "1";
     const texto = t.textContent.trim(), dica = c.querySelector(":scope > div:first-child > p");
     t.dataset.titulo = texto;
-    if (igual(texto, titulo)) { c.classList.add("calma-repetido"); if (!c.querySelector(":scope > div:first-child ~ *")) c.classList.add("calma-so-titulo"); if (!p.querySelector(CONTEUDO)) p.classList.add("calma-barra"); return; }
+    if ([typeof titulo === "function" ? titulo() : titulo].flat().some((x) => igual(texto, x))) { c.classList.add("calma-repetido"); if (!c.querySelector(":scope > div:first-child ~ *")) c.classList.add("calma-so-titulo"); if (!p.querySelector(CONTEUDO)) p.classList.add("calma-barra"); return; }
     const botao = h("button", { class: "calma-abre", type: "button", "aria-expanded": "true" }, texto);
     t.replaceChildren(botao);
     botao.addEventListener("click", () => { const abrir = p.classList.contains("recolhido"); por(p, abrir); lembrar(texto, abrir); });
@@ -57,7 +59,7 @@ export function acalmar(root, { rota, titulo, signal }) {
     if (!novos.length) return contar();
     const todos = doTopo();
     todos.forEach(vestir);
-    const uteis = todos.map((p) => ({ titulo: nome(p), util: !cabeca(p)?.classList.contains("calma-repetido"), alerta: Boolean(p.querySelector(".notice-risk")), aberto: p.dataset.calma === "aberto" }));
+    const uteis = todos.map((p) => ({ titulo: nome(p), util: !cabeca(p)?.classList.contains("calma-repetido"), alerta: Boolean(p.querySelector(".notice-risk")), aberto: p.dataset.calma === "aberto", fechado: p.dataset.calma === "fechado" }));
     // painel que repete o titulo e traz o conteudo da tela conta como o primeiro aberto
     const cheio = todos.some((p) => cabeca(p)?.classList.contains("calma-repetido") && p.querySelector(CONTEUDO));
     if (cheio) uteis.unshift({ titulo: "\u0000", util: true });
@@ -83,8 +85,8 @@ export function acalmar(root, { rota, titulo, signal }) {
     const p = e.target.closest(".panel.recolhido");
     if (p && e.target.closest("button, a, input, select")) por(p, true); // botao de acao no cabecalho
   };
-  root.addEventListener("click", tocou, true);
-  root.addEventListener("change", tocou, true);
+  toque.addEventListener("click", tocou, { capture: true, signal });
+  toque.addEventListener("change", tocou, { capture: true, signal });
   // a tela descobriu, depois de carregar, que este painel tem o que a pessoa veio buscar
   root.addEventListener("calma:abrir", (e) => { if (e.target.dataset.calmo && ler()[rota]?.[nome(e.target)] !== false) por(e.target, true); });
   tudo.addEventListener("click", () => { for (const p of root.querySelectorAll(".panel.recolhido")) por(p, true); });
@@ -94,6 +96,9 @@ export function acalmar(root, { rota, titulo, signal }) {
 
 /** O painel nasce aberto nesta tela, mesmo nao sendo o primeiro (ex.: cliente que ja tem instalacao). */
 export function manterAberto(painel) { painel.dataset.calma = "aberto"; painel.dispatchEvent(new CustomEvent("calma:abrir", { bubbles: true })); }
+
+/** O painel nasce recolhido nesta tela (ex.: formulario de criar embaixo de uma lista). */
+export function comecarFechado(painel) { painel.dataset.calma = "fechado"; return painel; }
 
 /** Mostra um elemento que pode estar dentro de painel recolhido (links para uma secao da tela). */
 export function revelar(el) { const p = el?.closest?.(".panel.recolhido"); if (p) p.querySelector(".calma-abre")?.click(); return el; }

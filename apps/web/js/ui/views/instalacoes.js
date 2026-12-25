@@ -5,6 +5,7 @@ import { gerarKit, previaDoPainel } from "../../data/kit.js";
 import { backupRecomendado, controlesDoMorador, diferencas, ETAPAS, FASES, itemVazio, LIMITE_NUVEM, localizar, MODO_EXPLICA, MODOS, motivoSemKit, PARES, passosDoModo, pendencias, SITUACOES_TESTE, tamanhoLegivel, TIPOS_ARQUIVO, usaCentralLocal } from "../../domain/instalacao.js";
 import { campoDoCadastro, PAPEIS } from "../../domain/cadastro_cliente.js";
 import { formatDateTime } from "../../domain/format.js";
+import { legivel } from "../../domain/texto.js";
 import { linkBancada } from "../../kit/veos.js";
 import { manterAberto } from "../calma.js";
 import { clear, errorNotice, field, h, panel, stamp } from "../dom.js";
@@ -21,7 +22,7 @@ const textoPendencias = (p) => (p.lista.length ? `Falta ${p.lista[0]}${p.lista.l
 
 const cartao = (k) => h("a", { class: "in-cartao", href: `#/instalacoes/${k.id}` },
   h("span", { class: "in-cartao-topo" }, h("strong", null, k.imovel.nome), stamp(k.etapa, TOM[k.etapa])),
-  h("span", { class: "muted" }, `${k.cliente.nome} · ${k.codigo}`), h("span", { class: "in-cartao-pe" }, textoPendencias(k.pendencias)));
+  h("span", { class: "muted" }, k.cliente.nome), h("span", { class: "in-cartao-pe" }, textoPendencias(k.pendencias), h("small", { class: "codigo-ref" }, k.codigo)));
 
 // ---------------------------------------------------------------- preparar
 /** Formulario curto: cliente (se ainda nao se sabe), imovel e modalidade. */
@@ -193,7 +194,7 @@ export async function telaInstalacao(root, id, signal) {
     return field(`in-${k}`, t, c, k === "rede" ? "Não escreva senha aqui: anote só onde ela está guardada." : null);
   });
   function campoVinculos() {
-    const k = d.instalacao, lista = [["orcamento_id", "Orçamento", d.opcoes.orcamentos.map((o) => [o.id, `${o.numero} · ${o.estado}`])], ["pedido_id", "Pedido / OS", d.opcoes.pedidos.map((p) => [p.id, `${p.numero} · ${p.estado}`])], ["projeto_id", "Projeto", d.projeto && !d.opcoes.projetos.length ? [[d.projeto.id, `${d.projeto.codigo} · ${d.projeto.nome}`]] : d.opcoes.projetos.map((p) => [p.id, `${p.codigo} · ${p.nome}`])]];
+    const k = d.instalacao, lista = [["orcamento_id", "Orçamento", d.opcoes.orcamentos.map((o) => [o.id, `${o.numero} · ${legivel(o.estado)}`])], ["pedido_id", "Pedido / OS", d.opcoes.pedidos.map((p) => [p.id, `${p.numero} · ${p.estado}`])], ["projeto_id", "Projeto", d.projeto && !d.opcoes.projetos.length ? [[d.projeto.id, `${d.projeto.codigo} · ${d.projeto.nome}`]] : d.opcoes.projetos.map((p) => [p.id, `${p.codigo} · ${p.nome}`])]];
     return lista.filter(([, , o]) => o.length).map(([campo, nome, o]) => {
       const c = escolha(`in-${campo}`, [["", "Sem vínculo"], ...o], k[campo] ?? "");
       c.disabled = !editar;

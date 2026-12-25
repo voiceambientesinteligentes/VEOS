@@ -5,6 +5,7 @@ import { api } from "../../data/api.js";
 import { CATEGORIAS_FORNECEDOR, formatarDocumento, formatarTelefone, normalizarFornecedor, rotuloCategoria, UFS } from "../../domain/fornecedores.js";
 import { formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
 import { clear, errorNotice, field, h, panel, stat, table } from "../dom.js";
+import { painelFicha } from "../titulo.js";
 import { nomeCodigo } from "../nome.js";
 
 const brl = (v) => formatBRL(String(Number(v ?? 0).toFixed(2)));
@@ -92,8 +93,7 @@ export async function telaFornecedor(root, id) {
   const comprado = d.compras.filter((c) => c.estado !== "cancelada").reduce((s, c) => s + Number(c.valor_total), 0);
   const aPagar = d.contas.filter((k) => k.estado === "aberta").reduce((s, k) => s + Number(k.valor), 0);
   root.append(
-    h("p", null, h("a", { href: "#/fornecedores" }, "‹ Fornecedores")),
-    panel({ title: f.nome, subtitle: `${f.codigo} · ${rotuloCategoria(f.categoria)}${f.estado === "inativo" ? " · INATIVO" : ""}`, actions: h("div", { class: "row" }, h("a", { class: "btn btn-primary", href: "#/compras/nova" }, "+ Nova compra"), editar, alternar) },
+    painelFicha(root, { title: f.nome, subtitle: `${f.codigo} · ${rotuloCategoria(f.categoria)}${f.estado === "inativo" ? " · INATIVO" : ""}`, actions: h("div", { class: "row" }, h("a", { class: "btn btn-primary", href: "#/compras/nova" }, "+ Nova compra"), editar, alternar) },
       h("div", { class: "cfo-stats" }, stat("Comprado", brl(comprado), `${d.compras.length} compra(s)`), stat("A pagar (em aberto)", brl(aPagar), `${d.contas.filter((k) => k.estado === "aberta").length} conta(s)`),
         stat("Prazo de pagamento", f.prazo_pagamento_dias != null ? `${f.prazo_pagamento_dias} dias` : "—", f.condicao ?? "condição não informada")),
       h("dl", { class: "zoho-grade" },

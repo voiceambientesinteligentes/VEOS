@@ -3,9 +3,10 @@
 // Tambem exporta os blocos usados na aba Equipe de cada setor.
 import { CATALOGO } from "../../data/catalogo.js";
 import { acumulos, arvoreEmpresa, arvoreSetor, FASE_ROTULO, ferramentaDaAtividade, FREQ_ROTULO, NIVEL_ROTULO, nomeCobertura, resumoEstrutura } from "../../domain/estrutura.js";
+import { revelar } from "../calma.js";
 import { clear, h, panel, stamp, stat } from "../dom.js";
 
-const TOM_NIVEL = { gestao: "live", assessoria: "neutral", execucao: "neutral" };
+const TOM_NIVEL = { gestao: "neutral", assessoria: "neutral", execucao: "neutral" };
 const lista = (titulo, itens) => (itens?.length ? h("div", { class: "eo-bloco" }, h("h4", null, titulo), h("ul", null, itens.map((x) => h("li", null, x)))) : null);
 const nomeIndicador = (setor, id) => setor.indicadores.find((i) => i.id === id)?.nome ?? id;
 
@@ -44,7 +45,7 @@ export function cartaoDiretor(setor) {
   const d = setor.diretor;
   const chefe = d.reporta_a ? CATALOGO.find((s) => s.sigla === d.reporta_a) : null;
   return h("details", { class: "eo-cargo n-diretor", open: true },
-    h("summary", null, h("strong", null, `${d.titulo} · ${d.nome}`), stamp("Diretor", "live"),
+    h("summary", null, h("strong", null, `${d.titulo} · ${d.nome}`), stamp("Diretor", "neutral"),
       h("span", { class: "field-hint" }, chefe ? `Reporta a: ${chefe.diretor.titulo}` : "Topo da empresa (exercido pelo fundador)")),
     h("div", { class: "eo-corpo" }, h("p", { class: "eo-missao" }, setor.missao), atividades(d.atividades), lista("Não decide sozinho", d.limites)));
 }
@@ -53,7 +54,7 @@ export function cartaoDiretor(setor) {
 export function organogramaSetor(setor, aoEscolher) {
   const no = (n) => {
     const p = n.cargo;
-    const rot = p ? p.nome : `${setor.sigla} · ${setor.diretor.titulo}`;
+    const rot = p ? p.nome : setor.diretor.titulo;
     const botao = h("button", { class: `eo-no n-${p ? p.nivel ?? "execucao" : "diretor"}${p?.fase === "crescimento" ? " f-crescimento" : ""}`, type: "button", "data-papel": p?.papel ?? setor.sigla }, rot);
     if (p && aoEscolher) botao.addEventListener("click", () => aoEscolher(p));
     return h("li", null, botao, n.filhos.length ? h("ul", null, n.filhos.map(no)) : null);
@@ -66,7 +67,7 @@ export function painelEquipeSetor(setor) {
   const cartoes = h("div", { class: "eo-cartoes" }, cartaoDiretor(setor), setor.equipe.map((p) => cartaoCargo(setor, p)));
   const abrir = (p) => {
     const el = cartoes.querySelector(`#cargo-${setor.id}-${p.papel}`);
-    if (el) { el.open = true; el.scrollIntoView?.({ block: "start", behavior: "smooth" }); }
+    if (el) { el.open = true; revelar(el).scrollIntoView?.({ block: "start", behavior: "smooth" }); }
   };
   return [
     panel({ title: "Organograma do setor", subtitle: "Proposta de estrutura: clique num cargo para ver o que ele faz. Tracejado = cargo para quando crescer (até lá, outra pessoa acumula)." },
@@ -85,7 +86,7 @@ function abaOrganograma(corpo, ir) {
   const r = resumoEstrutura(CATALOGO);
   const bloco = (s) => h("article", { class: "eo-setor" },
     h("a", { class: "eo-setor-cab", href: `#/estrutura/${s.id}`, onclick: (e) => { e.preventDefault(); ir(s.id); } },
-      h("span", { class: "pj-sigla" }, s.sigla), h("span", null, s.nome)),
+      s.nome),
     organogramaSetor(s, () => ir(s.id)));
   corpo.append(
     h("div", { class: "pj-resumo" },
@@ -93,14 +94,14 @@ function abaOrganograma(corpo, ir) {
       stat("Essenciais agora", String(r.essenciais), "funções que precisam existir já"), stat("Quando crescer", String(r.crescimento), "cargos dedicados no futuro"),
       stat("Atividades definidas", String(r.atividades), "diárias, semanais e mensais")),
     panel({ title: "Organograma da VOICE", subtitle: `${arv.setor.diretor.titulo} no topo; os diretores respondem a ela. Clique num setor para ver cada cargo.` },
-      h("div", { class: "eo-topo" }, h("span", { class: "eo-no n-diretor" }, `${arv.setor.sigla} · ${arv.setor.diretor.titulo}`)),
+      h("div", { class: "eo-topo" }, h("span", { class: "eo-no n-diretor" }, arv.setor.diretor.titulo)),
       h("div", { class: "eo-setores" }, bloco(arv.setor), arv.diretores.flatMap(function plano(d) { return [bloco(d.setor), ...d.diretores.flatMap(plano)]; })),
       legenda()),
   );
 }
 
 function abaSetor(corpo, s) {
-  corpo.append(panel({ title: `${s.sigla} · ${s.nome}`, subtitle: s.missao }, h("p", { class: "field-hint" }, `${s.equipe.length} cargos abaixo do diretor. Tudo é proposta até a direção aprovar.`)), ...painelEquipeSetor(s));
+  corpo.append(h("p", { class: "eo-missao" }, s.missao), ...painelEquipeSetor(s));
 }
 
 function abaAcumulos(corpo) {
@@ -108,16 +109,19 @@ function abaAcumulos(corpo) {
   corpo.append(panel({ title: "Quem acumula o quê enquanto a empresa é pequena",
     subtitle: "Cargos marcados \"quando crescer\" ainda não têm pessoa dedicada: a função continua existindo e fica com quem está abaixo. Use para decidir a ordem das contratações." },
   h("ul", { class: "pj-topicos" }, itens.map(({ quem, cargos }) => {
-    const nome = quem.tipo === "diretor" ? `${quem.setor.sigla} · ${quem.setor.diretor.titulo}` : quem.tipo === "cargo" ? `${quem.cargo.nome} (${quem.setor.sigla})` : quem.id;
+    const nome = quem.tipo === "diretor" ? quem.setor.diretor.titulo : quem.tipo === "cargo" ? `${quem.cargo.nome} (${quem.setor.nome})` : quem.id;
     return h("li", null, h("details", { class: "pj-topico e-pendente" },
       h("summary", null, h("strong", null, nome), stamp(`${cargos.length} cargo(s) acumulado(s)`, cargos.length > 3 ? "warn" : "neutral")),
-      h("div", { class: "pj-corpo" }, h("ul", null, cargos.map(({ setor, cargo }) => h("li", null, `${cargo.nome} — ${setor.sigla}: ${cargo.missao ?? ""}`))))));
+      h("div", { class: "pj-corpo" }, h("ul", null, cargos.map(({ setor, cargo }) => h("li", null, `${cargo.nome} (${setor.nome}): ${cargo.missao ?? ""}`))))));
   }))));
 }
 
+// nas abas, o nome curto; o completo esta no titulo de cada uma
+const CURTO = { direcao: "Direção", tecnologia: "Tecnologia", posvenda: "Pós-venda", pessoas: "Pessoas", secretaria: "Secretaria" };
+
 export function telaEstrutura(root, _signal, aba = "geral") {
   const corpo = h("div", { class: "stack" });
-  const abas = [["geral", "Organograma"], ...CATALOGO.map((s) => [s.id, s.sigla]), ["acumulo", "Quem acumula"]];
+  const abas = [["geral", "Organograma"], ...CATALOGO.map((s) => [s.id, CURTO[s.id] ?? s.nome]), ["acumulo", "Quem acumula"]];
   const botoes = abas.map(([k, r]) => {
     const b = h("button", { class: "tab", type: "button", role: "tab", "aria-selected": String(k === aba), "data-aba": k }, r);
     b.addEventListener("click", () => ir(k));

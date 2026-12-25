@@ -4,6 +4,7 @@ import { api } from "../data/api.js";
 import { CATALOGO } from "../data/catalogo.js";
 import { parseMoneyInput } from "../domain/controls.js";
 import { formatBRL, formatDate } from "../domain/format.js";
+import { legivel } from "../domain/texto.js";
 import { clear, errorNotice, field, h, method, stamp } from "./dom.js";
 import { icone } from "./icones.js";
 
@@ -140,7 +141,7 @@ export function descreverSentinela(setor, s) {
 // ---------------------------------------------------------------- formulario de registro
 function controle(c, valor, id) {
   const v = valor ?? "";
-  if (c.tipo === "opcao") return h("select", { class: "select", id }, h("option", { value: "" }, "—"), c.opcoes.map((o) => h("option", { value: o, selected: o === v }, o)));
+  if (c.tipo === "opcao") return h("select", { class: "select", id }, h("option", { value: "" }, "—"), c.opcoes.map((o) => h("option", { value: o, selected: o === v }, legivel(o))));
   if (c.tipo === "sim_nao") return h("select", { class: "select", id }, h("option", { value: "" }, "—"), h("option", { value: "true", selected: v === true }, "Sim"), h("option", { value: "false", selected: v === false }, "Não"));
   if (c.tipo === "texto_longo") return h("textarea", { class: "input", id, rows: "3" }, String(v));
   if (c.tipo === "data") return h("input", { class: "input", id, type: "date", value: v });
@@ -177,7 +178,7 @@ export function formularioRegistro(setor, tipo, existente, aoSalvar, prefill = n
     { id: "titulo", rotulo: "Título", tipo: "texto", obrigatorio: true, base: true },
     ...tipo.campos,
   ];
-  const estado = h("select", { class: "select", id: `${pre}-estado` }, tipo.estados.map((e) => h("option", { value: e, selected: e === (base?.estado ?? tipo.estado_inicial) }, e)));
+  const estado = h("select", { class: "select", id: `${pre}-estado` }, tipo.estados.map((e) => h("option", { value: e, selected: e === (base?.estado ?? tipo.estado_inicial) }, legivel(e))));
   const papeis = [...setor.equipe.map((p) => [p.papel, p.nome]), [setor.sigla, setor.diretor.titulo]];
   const resp = h("select", { class: "select", id: `${pre}-resp` }, papeis.map(([p, n]) => h("option", { value: p, selected: p === (base?.responsavel ?? tipo.responsavel) }, n)));
   const prazo = h("input", { class: "input", id: `${pre}-prazo`, type: "date", value: base?.prazo ?? "" });
@@ -189,8 +190,8 @@ export function formularioRegistro(setor, tipo, existente, aoSalvar, prefill = n
   // Para os outros papeis o formulario fica so de leitura (aviso no lugar do motivo); libera quando a sessao e da direcao.
   const finalAntes = existente && (tipo.estados_finais ?? []).includes(existente.estado);
   const motivo = h("input", { class: "input", id: `${pre}-motivo`, maxlength: "500", placeholder: "Por que reabre ou altera um registro em estado final?" });
-  const campoMotivo = finalAntes ? h("div", { hidden: true }, field(motivo.id, `Motivo para reabrir ou alterar (estava "${existente.estado}")`, motivo)) : "";
-  const avisoFinal = finalAntes ? h("p", { class: "muted" }, `Estado final ("${existente.estado}"): só a direção reabre ou altera este registro. Você pode completar os campos vazios.`) : "";
+  const campoMotivo = finalAntes ? h("div", { hidden: true }, field(motivo.id, `Motivo para reabrir ou alterar (estava "${legivel(existente.estado)}")`, motivo)) : "";
+  const avisoFinal = finalAntes ? h("p", { class: "muted" }, `Estado final ("${legivel(existente.estado)}"): só a direção reabre ou altera este registro. Você pode completar os campos vazios.`) : "";
   const erro = h("div", { role: "alert" });
   const botao = h("button", { class: "btn btn-primary", type: "submit" }, existente ? "Salvar alterações" : `Criar ${tipo.nome.toLowerCase()}`);
   // ate saber o papel: campos so_direcao travados; em estado final, so os campos VAZIOS ficam abertos (completar o que

@@ -14,6 +14,7 @@ import { formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
 import { AMBIENTES_SUGERIDOS, analise, linhasDosItens, paraSalvar, precoDoProduto, precoHora, proximoPasso, SERVICOS, SITUACOES, totais, totalLinha, errosOrcamento } from "../../domain/orcamento.js";
 import { composicao } from "../../domain/tempos.js";
 import { clear, errorNotice, field, h, method, panel, stamp, stat, table } from "../dom.js";
+import { painelFicha } from "../titulo.js";
 import { nomeCodigo } from "../nome.js";
 import { formularioCliente } from "./clientes.js";
 
@@ -364,7 +365,7 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
   });
 
   root.append(
-    h("p", null, h("a", { href: "#/orcamentos" }, "‹ Orçamentos")), avisos,
+    avisos,
     h("div", { class: "orc-montador" },
       h("div", { class: "stack orc-esq" },
         panel({ title: "1. Cliente" }, caixaCliente, field("orc-negocio", "Negócio do funil (opcional)", negocio, "Ligue ao negócio: quando o cliente aceitar, ele vai para \"ganho\" sozinho.")),
@@ -445,13 +446,13 @@ export async function telaOrcamentoFicha(root, id) {
   }
   const secoes = totais(linhasDosItens(d.itens)).secoes;
   root.append(
-    h("p", null, h("a", { href: "#/orcamentos" }, "‹ Orçamentos")),
-    panel({ title: `${o.numero} · versão ${o.versao}`, subtitle: `${o.cliente_nome} · criado em ${formatDateTime(o.criado_em)}`, actions: situacao(o.estado) },
+    painelFicha(root, { title: o.cliente_nome || o.numero, subtitle: `${o.numero} · versão ${o.versao} · criado em ${formatDateTime(o.criado_em)}`, actions: situacao(o.estado) },
       h("div", { class: "cfo-stats" }, stat("Total ao cliente", brl(o.valor_total), o.desconto ? `desconto ${brl(o.desconto)}` : "sem desconto"),
-        stat("Validade", o.validade ? formatDate(o.validade) : "—", o.prazo_execucao ?? ""), stat("Próximo passo", proximoPasso(o)),
-        a.mc_politica !== undefined && a.mc_politica !== null ? stat("MC (Política V1)", pct(Number(a.mc_politica)), `${a.faixa ?? ""} · alçada ${String(a.alcada ?? "").toLowerCase()}`)
+        stat("Validade", o.validade ? formatDate(o.validade) : "—", o.prazo_execucao ?? ""),
+        a.mc_politica !== undefined && a.mc_politica !== null ? stat("MC (Política V1)", pct(Number(a.mc_politica)), `${FAIXA_TXT[a.faixa] ?? a.faixa ?? ""} · ${ALCADA_TXT[a.alcada] ?? `alçada ${String(a.alcada ?? "").toLowerCase()}`}`)
           : a.alcada ? stat("Alçada (Política V1)", ALCADA_TXT[a.alcada] ?? String(a.alcada).toLowerCase(), a.faixa && a.faixa !== "NAO RESOLVIDO" ? `faixa ${FAIXA_TXT[a.faixa] ?? a.faixa}` : a.pendente ?? "")
           : stat("MC (Política V1)", "—", a.pendente ?? "não calculada")),
+      vigente ? h("p", { class: "proximo-passo" }, h("strong", null, "Próximo passo"), proximoPasso(o)) : null,
       Array.isArray(a.avisos) && a.avisos.length ? h("ul", { class: "list-plain stack-s" }, a.avisos.map((x) => h("li", { class: "field-error" }, `Aviso: ${x}`))) : null,
       blocoAprovacao,
       d.cliente ? h("p", null, "Cliente: ", h("a", { href: `#/clientes/${d.cliente.id}` }, `${d.cliente.nome} (${d.cliente.codigo})`), d.cliente.telefone ? ` · ${formatarTelefone(d.cliente.telefone)}` : "") : null,

@@ -51,8 +51,8 @@ export async function telaCadastros(root, eu) {
   async function desenhar() {
     clear(topo);
     if (!tipos.length) { topo.append(panel({ title: "Cadastros" }, h("p", { class: "result-empty" }, "Nenhum cadastro está liberado para o seu perfil."))); return; }
-    const grade = h("div", { style: celular() ? "display:block" : "display:grid;grid-template-columns:minmax(200px,260px) minmax(0,1fr);gap:16px;align-items:start" });
-    const lateral = h("div", { class: "stack-s" });
+    const grade = h("div", { class: "cad-grade" });
+    const lateral = h("div", { class: "cad-tipos" });
     const principal = h("div", { class: "stack" });
     grade.append(lateral, principal);
     topo.append(grade);
@@ -65,10 +65,9 @@ export async function telaCadastros(root, eu) {
       sel.addEventListener("change", () => escolher(sel.value));
       lateral.append(h("label", { class: "field" }, h("span", { class: "field-label" }, "Cadastro"), sel));
     } else {
-      lateral.append(...grupos.map((g) => h("div", { class: "stack-s" }, h("h3", null, g.rotulo),
+      lateral.append(...grupos.map((g) => h("div", { class: "cad-grupo" }, h("h3", null, g.rotulo.replace(/\s*\([A-Z]{2,4}\)$/, "")),
         ...g.tipos.map((t) => {
-          const b = botao(`${t.rotulo} (${t.total})`, t.id === escolhido ? "primary" : "ghost");
-          b.setAttribute("style", "width:100%;text-align:left");
+          const b = h("button", { class: "cad-tipo", type: "button", "aria-pressed": String(t.id === escolhido) }, h("span", null, t.rotulo), t.total ? h("small", null, String(t.total)) : null);
           b.addEventListener("click", () => escolher(t.id));
           return b;
         }))));
@@ -85,7 +84,6 @@ export async function telaCadastros(root, eu) {
     const recarregar = async () => { await recarregarTipos(); await desenhar(); };
 
     const adicionar = botao("+ Adicionar", "primary");
-    adicionar.setAttribute("style", "font-size:1.1rem;padding:12px 22px;min-height:48px");
     adicionar.addEventListener("click", () => formulario(null));
     const alternar = botao(verArquivados ? "Ver os ativos" : "Ver os arquivados");
     alternar.addEventListener("click", async () => { verArquivados = !verArquivados; await desenhar(); });
@@ -134,7 +132,6 @@ export async function telaCadastros(root, eu) {
       const erros = h("div", { role: "alert" });
       const lerDados = () => Object.fromEntries(controles.map(({ c, el }) => [c.id, el.value]));
       const salvar = botao("Salvar", "primary");
-      salvar.setAttribute("style", "min-height:44px");
       salvar.addEventListener("click", async () => {
         clear(erros);
         const dados = lerDados();

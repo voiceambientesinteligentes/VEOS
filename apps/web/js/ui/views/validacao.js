@@ -42,7 +42,7 @@ export function telaValidacao(root, aviso = null) {
       h("div", { class: "row" }, h("strong", null, `${i + 1}. ${p.titulo}`), h("span", { class: "field-hint" }, p.area), marca),
       h("p", null, h("strong", null, "Faça: "), p.fazer),
       h("p", null, h("strong", null, "Deve acontecer: "), p.esperado),
-      h("div", { class: "row" }, botoes),
+      h("div", { class: "segmented" }, botoes),
       obs);
   });
 

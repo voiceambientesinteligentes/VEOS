@@ -6,6 +6,7 @@ import { api } from "../../data/api.js";
 import { CATALOGO } from "../../data/catalogo.js";
 import { formatDate, formatDateTime } from "../../domain/format.js";
 import { clear, errorNotice, field, h, method, panel, stamp, table } from "../dom.js";
+import { painelFicha } from "../titulo.js";
 import { icone } from "../icones.js";
 import { nomeCodigo } from "../nome.js";
 
@@ -35,7 +36,7 @@ const AREA_TIPOS = { decisoes: ["decisao", "excecao", "preferencia"], aprendizad
 const NATUREZA = { fato_verificado: ["Fato verificado", "ok"], opiniao_fonte: ["Opinião da fonte", "live"], inferencia: ["Inferência do líder", "warn"], hipotese: ["Hipótese a validar", "warn"] };
 const PARTICIPACAO = { informado: "Informado (ciência)", consultado: "Consultado (parecer)", aprovador: "Aprovador (alçada)" };
 const POSICAO = { concorda: "Concorda", concorda_com_ressalvas: "Concorda com ressalvas", discorda: "Discorda", aprova: "Aprova", nao_aprova: "Não aprova", abstem: "Abstém-se" };
-const AUTORIDADES = [["fundador", "Fundador"], ["ceo", "CEO"], ["direcao", "Direção"], ...CATALOGO.filter((s) => s.id !== "direcao").map((s) => [`setor:${s.id}`, `${s.sigla} · ${s.nome}`])];
+const AUTORIDADES = [["fundador", "Fundador"], ["ceo", "CEO"], ["direcao", "Direção"], ...CATALOGO.filter((s) => s.id !== "direcao").map((s) => [`setor:${s.id}`, s.nome])];
 const nomeAut = (a) => AUTORIDADES.find(([v]) => v === a)?.[1] ?? a ?? "—";
 const nomeSetor = (id) => CATALOGO.find((s) => s.id === id)?.nome ?? id;
 const est = (e) => stamp(...(ESTADOS[e] ?? [e, "neutral"]));
@@ -173,7 +174,7 @@ function lerFonte(prefixo) {
     trecho: v(`${prefixo}-ftre`) || null, versao_periodo: v(`${prefixo}-fper`) || null, acessada: document.getElementById(`${prefixo}-facc`).checked }];
 }
 const setoresCheck = (prefixo) => h("fieldset", { class: "zoho-grupo" }, h("legend", null, "Escopo (setores afetados; nenhum = empresa toda)"),
-  h("div", { class: "row bib-setores" }, CATALOGO.map((s) => h("label", null, h("input", { type: "checkbox", name: `${prefixo}-setor`, value: s.id }), ` ${s.sigla}`))));
+  h("div", { class: "row bib-setores" }, CATALOGO.map((s) => h("label", null, h("input", { type: "checkbox", name: `${prefixo}-setor`, value: s.id }), ` ${s.nome}`))));
 const lerSetores = (prefixo) => [...document.querySelectorAll(`input[name="${prefixo}-setor"]:checked`)].map((x) => x.value);
 
 function formularioNovo(tipoInicial, eu) {
@@ -265,8 +266,7 @@ export async function telaRegistroBiblioteca(root, id, eu) {
   const bf = botao("Adicionar fonte"); bf.addEventListener("click", () => abrir("Adicionar fonte ou evidência", formFonte(r))); btns.append(bf);
 
   por(root,
-    h("p", null, h("a", { href: "#/biblioteca/decisoes" }, "‹ Biblioteca")),
-    panel({ title: r.titulo, subtitle: `${r.codigo} · ${TIPOS[r.tipo]}${r.versao > 1 ? ` · versão ${r.versao}` : ""} · registrado por ${r.autor_nome} em ${formatDateTime(r.registrado_em)}`,
+    painelFicha(root, { title: r.titulo, subtitle: `${r.codigo} · ${TIPOS[r.tipo]}${r.versao > 1 ? ` · versão ${r.versao}` : ""} · registrado por ${r.autor_nome} em ${formatDateTime(r.registrado_em)}`,
       actions: h("div", { class: "row" }, est(r.estado), r.restrito ? stamp("Restrito", "neutral") : null, r.dados?.hipotese_a_validar ? stamp("HIPÓTESE A VALIDAR", "warn") : null, r.dados?.importado ? stamp("Importado do histórico", "neutral") : null) },
       r.estado === "substituida" && r.substituido_por ? h("p", { class: "notice notice-warn" }, "Esta versão foi SUBSTITUÍDA e não vale mais. ", h("a", { href: `#/biblioteca/r/${r.substituido_por}` }, "Ver a versão vigente")) : null,
       r.estado === "rejeitada" ? h("p", { class: "notice notice-warn" }, `Rejeitada. Motivo preservado: ${r.dados?.motivo_rejeitada ?? "—"}. Rejeição não é proibição permanente em qualquer contexto futuro.`) : null,

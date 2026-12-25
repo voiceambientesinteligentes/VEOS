@@ -15,3 +15,8 @@ test("painel que a tela pediu aberto nasce aberto, sem gastar a vez do primeiro;
   assert.deepEqual(recolherQuais([p("A"), p("B"), p("Inst", { aberto: true })]), [false, true, false]);
   assert.deepEqual(recolherQuais([p("A"), p("B"), p("Inst", { aberto: true })], { Inst: false }), [false, true, true]);
 });
+test("painel que a tela pediu recolhido (criar algo embaixo da lista) nasce fechado; abrir à mão vale mais", () => {
+  assert.deepEqual(recolherQuais([p("Caixa"), p("Nova", { fechado: true })]), [false, true]);
+  assert.deepEqual(recolherQuais([p("Nova", { fechado: true }), p("A"), p("B")]), [true, false, true]);
+  assert.deepEqual(recolherQuais([p("Caixa"), p("Nova", { fechado: true })], { Nova: true }), [false, false]);
+});

@@ -1,7 +1,7 @@
 // Conselho consultivo: os 9 diretores (personas ficticias com metodos reais),
 // cada um ligado ao seu setor. Base para a IA responder na voz de cada um no futuro.
 import { CATALOGO } from "../../data/catalogo.js";
-import { h, panel, stamp } from "../dom.js";
+import { h, panel } from "../dom.js";
 
 export function telaConselho(root) {
   root.append(
@@ -9,7 +9,7 @@ export function telaConselho(root) {
       h("div", { class: "grade-cartoes conselho" }, CATALOGO.map((s) => {
         const d = s.diretor;
         return h("a", { class: "panel panel-tight conselho-cartao", href: `#/setor/${s.id}/manual` },
-          h("div", { class: "row" }, stamp(s.sigla, "live"), h("span", { class: "field-hint" }, s.nome)),
+          h("span", { class: "field-hint" }, s.nome),
           h("p", { class: "conselho-nome" }, d.nome),
           h("p", { class: "conselho-titulo" }, d.titulo),
           h("p", { class: "conselho-perfil" }, d.perfil),

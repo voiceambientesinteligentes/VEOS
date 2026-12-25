@@ -11,7 +11,7 @@ import { desligarAvisos, ligado, ligarAvisos, pushInscrito, pushSuportado, supor
 
 const SITE = "https://voiceambientesinteligentes.github.io/VEOS/";
 const ACOES = { mcp_acesso: "Acesso do Claude Code criado", convidado: "Convidado", papel: "Papel alterado", desativado: "Desativado", reativado: "Reativado", mfa_exigido: "MFA exigido", cargo: "Cargo definido", mfa_dispensado: "MFA dispensado" };
-export const nomeSetor = (papel) => (setorPorId[papel] ? `${setorPorId[papel].sigla} · ${setorPorId[papel].nome}` : papel);
+export const nomeSetor = (papel) => setorPorId[papel]?.nome ?? papel;
 
 function seletorPapel(id, papeis, atual) {
   return h("select", { class: "select", id }, papeis.map((p) => h("option", { value: p, selected: p === atual }, nomeSetor(p))));

@@ -9,6 +9,7 @@ function apply(el, attrs) {
     if (k === "class") el.setAttribute("class", v);
     else if (k === "text") el.textContent = String(v);
     else if (k === "dataset") Object.assign(el.dataset, v);
+    else if (k === "style") el.style.cssText = v; // a CSP do site bloqueia o atributo style; pelo CSSOM ele vale
     else if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2), v);
     else if (k === "value" && "value" in el) el.value = v;
     else if (k === "checked" || k === "disabled" || k === "selected") el[k] = Boolean(v);

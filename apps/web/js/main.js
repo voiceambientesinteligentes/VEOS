@@ -20,7 +20,7 @@ import { ligarLinhas } from "./ui/linhas.js";
 import { nucleoPronto } from "./ui/nucleo.js";
 import { lembrarTela, montarAbas, montarMenu, telasRecentes } from "./ui/moldura.js";
 
-const el = Object.fromEntries(Object.entries({ view: "view", nav: "nav", status: "sidebar-status", main: "conteudo", titulo: "view-title", sub: "view-sub", volta: "view-voltar", onde: "topbar-onde", nome: "topbar-nome", novo: "novo", subnav: "subnav", abertura: "abertura" })
+const el = Object.fromEntries(Object.entries({ view: "view", nav: "nav", status: "sidebar-status", main: "conteudo", titulo: "view-title", sub: "view-sub", acoes: "view-acoes", volta: "view-voltar", onde: "topbar-onde", nome: "topbar-nome", novo: "novo", subnav: "subnav", abertura: "abertura" })
   .map(([k, id]) => [k, document.getElementById(id)]));
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 let eu = null, menu = [], marcar = () => {};
@@ -56,7 +56,7 @@ const TELAS = {
   "#/funil": { fn: de("funil", (m, root) => m.telaFunil(root, eu)), titulo: ["Funil comercial", "Leads e negócios por etapa, com a agenda de atividades e o lembrete de cada follow-up"] },
   "#/clientes": { fn: de("clientes", (m, root) => m.telaClientes(root)), titulo: ["Clientes", "Cadastro de clientes da VOICE: contato, obra, origem e tudo o que foi orçado"] },
   "#/orcamentos": { fn: de("orcamento", (m, root) => m.telaOrcamentos(root, consulta().get("aba") === "zoho" ? "zoho" : "veos")), titulo: ["Orçamentos", "Do rascunho ao pedido: PDF, envio, aceite e versões"] },
-  "#/orcamentos/novo": { fn: de("orcamento", (m, root) => m.telaNovoOrcamento(root, { clienteId: consulta().get("cliente"), zohoId: consulta().get("zoho"), editarId: consulta().get("editar") })), titulo: ["Novo orçamento", "Cliente, ambientes, produtos do catálogo e mão de obra · margem e alçada ao vivo"] },
+  "#/orcamentos/novo": { calmo: false, fn: de("orcamento", (m, root) => m.telaNovoOrcamento(root, { clienteId: consulta().get("cliente"), zohoId: consulta().get("zoho"), editarId: consulta().get("editar") })), titulo: ["Novo orçamento", "Cliente, ambientes, produtos do catálogo e mão de obra · margem e alçada ao vivo"] },
   "#/contato": { fn: de("captacao", (m, root) => m.telaContatoRapido(root, eu)), titulo: ["Contato rápido", "Quem chegou vira lead em 30 segundos; a cadência cuida do primeiro contato"] },
   "#/prospeccao": { fn: de("captacao", (m, root) => m.telaProspeccao(root)), titulo: ["Prospecção", "Arquitetos, designers, construtoras e lojas: onde achar, como abordar e o registro do alvo"] },
   "#/modelos": { fn: de("captacao", (m, root) => m.telaModelos(root)), titulo: ["Modelos de e-mail", "Chamadas prontas para arquitetos: cada uma responde a uma dúvida e convida para uma reunião"] },
@@ -129,8 +129,8 @@ const DETALHES = [
   [`fornecedores/${UUID}`, ([, id]) => ({ rota: "#/fornecedores", fn: de("fornecedores", (m, root) => m.telaFornecedor(root, id)), titulo: ["Fornecedor", "Dados, compras, contas a pagar e histórico"] })],
   [`clientes/${UUID}`, ([, id]) => ({ rota: "#/clientes", fn: de("clientes", (m, root) => m.telaCliente(root, id)), titulo: ["Cliente", "Dados, orçamentos, pedidos, funil e histórico"] })],
   [`orcamentos/${UUID}`, ([, id]) => ({ rota: "#/orcamentos", fn: de("orcamento", (m, root) => m.telaOrcamentoFicha(root, id)), titulo: ["Orçamento", "Itens, conferência, versões e o próximo passo"] })],
-  ["estrutura/([a-z]+)", ([, aba]) => ({ ...TELAS["#/estrutura"], rota: "#/estrutura", fn: de("estrutura", (m, root, signal) => m.telaEstrutura(root, signal, aba)) })],
-  ["pendencias/([a-z]+)", ([, aba]) => ({ ...TELAS["#/pendencias"], rota: "#/pendencias", fn: de("pendencias", (m, root, signal) => m.telaPendencias(root, signal, aba)) })],
+  ["estrutura/([a-z]+)", ([, aba]) => ({ ...TELAS["#/estrutura"], rota: "#/estrutura", volta: false, fn: de("estrutura", (m, root, signal) => m.telaEstrutura(root, signal, aba)) })],
+  ["pendencias/([a-z]+)", ([, aba]) => ({ ...TELAS["#/pendencias"], rota: "#/pendencias", volta: false, fn: de("pendencias", (m, root, signal) => m.telaPendencias(root, signal, aba)) })],
   [`produtos/${UUID}`, ([, id]) => ({ rota: "#/produtos", fn: de("produtos", (m, root) => m.telaProduto(root, id)), titulo: ["Produto", "Nomes, variantes de origem, ficha técnica, compras e preços"] })],
   [`propostas/(?:orcamento/${UUID}|([0-9]{5,25}))`, ([, orc, zoho]) => ({ rota: "#/propostas", calmo: false, fn: de("proposta", (m, root) => m.telaProposta(root, orc ?? zoho)), titulo: ["Proposta comercial", "Identidade VOICE · imprimir ou salvar em PDF · envio por rascunho"], volta: orc && [`#/orcamentos/${orc}`, "Orçamento"] })],
   [`pedidos/${UUID}/aceite`, ([, id]) => ({ rota: "#/pedidos", calmo: false, fn: de("obra", (m, root) => m.telaTermoAceite(root, id)), titulo: ["Termo de aceite", "Gerado do pedido · imprimir ou salvar em PDF"], volta: [`#/pedidos/${id}`, "Pedido"] })],
@@ -143,7 +143,7 @@ const DETALHES = [
   [`biblioteca/r/${UUID}`, ([, id]) => ({ rota: "#/biblioteca/decisoes", fn: de("biblioteca", (m, root) => m.telaRegistroBiblioteca(root, id, eu)), titulo: ["Registro da Biblioteca", "Versões, fontes, pareceres e histórico"] })],
   ["zoho/(books|crm|projects)(?:/([A-Za-z0-9_]+)(?:/([0-9A-Za-z_-]+))?)?", ([, produto, modulo, id]) => ({ rota: `#/zoho/${produto}`, fn: de("zoho", (m, root) => m.telaZoho(root, ["zoho", produto, modulo, id && decodeURIComponent(id)], eu)), titulo: [`Zoho ${{ books: "Books", crm: "CRM", projects: "Projects" }[produto]}`, "Cópia completa do Zoho dentro do VEOS · sincronização automática"], volta: ["#/integracoes", "Integrações"] })],
   // ?registro=<id> abre o registro direto (ex.: item de pos-venda na ficha do cliente)
-  ["setor/([a-z]+)(?:/([a-z]+))?", ([, id, aba]) => { const s = CATALOGO.find((x) => x.id === id); return s && { rota: `#/setor/${id}`, fn: de("setor", (m, root, signal) => m.telaSetor(root, id, signal, aba)), titulo: [s.nome, s.diretor.titulo], volta: aba && [`#/setor/${id}`, s.nome] }; }],
+  ["setor/([a-z]+)(?:/([a-z]+))?", ([, id, aba]) => { const s = CATALOGO.find((x) => x.id === id); return s && { rota: `#/setor/${id}`, fn: de("setor", (m, root, signal) => m.telaSetor(root, id, signal, aba)), titulo: [s.nome, s.missao], volta: false }; }],
 ].map(([endereco, montar]) => [new RegExp(`^#/${endereco}$`), montar]);
 const abaDoMenu = (href) => menu.flatMap((s) => s.itens).find((i) => i.href === href)?.rotulo;
 
@@ -179,19 +179,33 @@ let abrirNovo = () => {};
 document.addEventListener("click", (e) => { if (!el.novo.contains(e.target)) abrirNovo(false); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && el.novo.querySelector("[aria-expanded='true']")) { abrirNovo(false); el.novo.querySelector("button").focus(); } });
 
-/** Titulo, volta, abas e menu da tela que esta entrando. */
-function vestir(tela, signal) {
-  const area = secaoDaRota(tela.rota, menu), aba = abaDaRota(tela.rota, area), [nome, explica] = tela.titulo, corpo = document.body.classList;
+/** O nome da tela, no topo da pagina, na barra e na janela. */
+function intitular(nome, explica) {
   el.titulo.textContent = nome; el.titulo.title = explica; el.sub.textContent = explica;
-  // area com o mesmo nome da primeira aba (Hoje): a aba ja diz
-  el.onde.textContent = area?.itens.length > 1 && area.itens[0].rotulo === area.rotulo ? "" : area?.rotulo ?? "VEOS"; el.nome.textContent = nome === area?.rotulo ? "" : nome;
+  el.nome.textContent = nome === el.onde.textContent ? "" : nome;
   document.title = `${nome} · VEOS`;
+}
+// a ficha terminou de carregar: diz o nome do que abriu e entrega os botoes dela (js/ui/titulo.js)
+el.view.addEventListener("veos:titulo", (e) => {
+  const { nome, explica, acoes } = e.detail;
+  intitular(nome, explica); el.sub.className = explica ? "tela-sub" : "sr-only";
+  el.acoes.replaceChildren(...[acoes].filter(Boolean));
+  e.preventDefault();
+});
+
+/** Titulo, volta, abas e menu da tela que esta entrando. */
+function vestir(tela, signal, nome = tela.titulo[0]) {
+  const area = secaoDaRota(tela.rota, menu), aba = abaDaRota(tela.rota, area), corpo = document.body.classList;
+  // area com o mesmo nome da primeira aba (Hoje): a aba ja diz
+  el.onde.textContent = area?.itens.length > 1 && area.itens[0].rotulo === area.rotulo ? "" : area?.rotulo ?? "VEOS";
+  el.sub.className = "sr-only"; el.acoes.replaceChildren();
+  intitular(nome, tela.titulo[1]);
   corpo.remove("tela-entrar");
   corpo.toggle("tela-inicio", tela.rota === "#/ia");
   corpo.toggle("sem-cabeca", tela.cabeca === false);
   document.body.dataset.rota = tela.rota.slice(2).replaceAll("/", "-");
   // ficha ou subtela: um toque para voltar para a lista de onde ela vem
-  const [href, rotulo] = tela.volta || (aba && rotaBase() !== aba ? [aba, abaDoMenu(aba)] : []);
+  const [href, rotulo] = tela.volta === false ? [] : tela.volta || (aba && rotaBase() !== aba ? [aba, abaDoMenu(aba)] : []); // false: as abas da propria tela ja voltam
   el.volta.hidden = !href;
   if (href) { el.volta.href = href; el.volta.replaceChildren(icone("voltar"), rotulo); }
   montarAbas(el.subnav, area, aba, signal);
@@ -208,6 +222,9 @@ el.volta.addEventListener("click", (e) => {
 
 // ---------------------------------------------------------------- troca de tela
 let naTela = null, pedida = null; // AbortController da tela aberta e da que esta entrando
+// tocou no nome de um registro: a ficha ja abre com esse nome no titulo, e ele voa da linha para o topo
+let tocado = null;
+addEventListener("click", (e) => { const a = e.target instanceof Element && e.target.closest(".nome-codigo a[href^='#/']"); tocado = a ? { a, href: a.getAttribute("href"), nome: a.textContent.trim() } : null; }, { capture: true });
 const pontos = new Map(); // ponto da rolagem em cada passo da historia
 const passo = () => window.navigation?.currentEntry?.key ?? null;
 let aqui = null;
@@ -227,7 +244,8 @@ function voltarAoPonto(root, y, signal) {
 
 async function navegar() {
   if (!eu) return;
-  const tela = resolver(location.hash), y = pontos.get(passo()) ?? 0;
+  const tela = resolver(location.hash), y = pontos.get(passo()) ?? 0, veio = tocado?.href === location.hash && tela.cabeca !== false ? tocado : null;
+  tocado = null;
   pedida?.abort();
   const controle = pedida = new AbortController(), { signal } = controle;
   // o codigo da tela quase sempre ja esta aqui; se demorar, a moldura troca agora e o esqueleto avisa
@@ -236,15 +254,18 @@ async function navegar() {
   if (signal.aborted) return;
   const root = h("div", { class: "stack view-enter entrando" }), espera = esqueleto(5, "Abrindo…");
   let abrindo, mostrar;
+  el.titulo.style.viewTransitionName = "";
+  if (veio) veio.a.style.viewTransitionName = "ficha";
   await transicao(() => {
     if (signal.aborted) return; // outra tela foi pedida enquanto esta esperava a vez
+    if (veio) el.titulo.style.viewTransitionName = "ficha";
     naTela?.abort(); // so agora: a tela que sai fica inteira ate a troca
     naTela = controle;
     aqui = passo();
-    vestir(tela, signal);
+    vestir(tela, signal, veio?.nome);
     el.view.replaceChildren(root);
     scrollTo({ top: 0, behavior: "instant" });
-    if (tela.calmo !== false) acalmar(root, { rota: `${tela.rota} ${tela.titulo[0]}`, titulo: tela.repete ?? tela.titulo[0], signal });
+    if (tela.calmo !== false) acalmar(root, { rota: `${tela.rota} ${tela.titulo[0]}`, titulo: () => [tela.repete, el.titulo.textContent], toque: el.main, signal });
     if (!el.abertura.isConnected) el.main.focus({ preventScroll: true });
     abrindo = (async () => tela.fn(root, signal))(); // o que a tela desenha na hora ja entra na passagem
     abrindo.catch(() => {}); // o erro e tratado logo abaixo

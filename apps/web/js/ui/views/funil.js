@@ -5,6 +5,7 @@
 // ficha abre ao lado, sem tirar o quadro da frente.
 //   #/funil            quadro de negocios      #/funil?aba=leads   quadro de leads      #/funil?aba=agenda   agenda
 import { api } from "../../data/api.js";
+import { legivel } from "../../domain/texto.js";
 import { CATALOGO } from "../../data/catalogo.js";
 import {
   agendaPorDia, diaSP, ETAPAS, FINAIS, horaSP, LEMBRETE_PADRAO, LEMBRETES, montarQuadro, normalizarAtividade, resumoFunil, rotuloEtapa,
@@ -27,7 +28,6 @@ const numeroBR = (v) => String(v ?? "").trim().replace(/\s|R\$/g, "").replace(/\
 const quando = (iso) => { const dia = diaSP(iso), so = dia.split("-"); return `${dia === hojeSP() ? "hoje" : dia === diaSP(new Date(Date.now() + 86_400_000).toISOString()) ? "amanhã" : `${so[2]}/${so[1]}`} às ${horaSP(iso)}`; };
 const consulta = () => new URLSearchParams(location.hash.split("?")[1] ?? "");
 const OPCOES = (tipo, campo) => TIPO(tipo).campos.find((c) => c.id === campo)?.opcoes ?? [];
-const legivel = (v) => String(v ?? "").replace(/_/g, " ");
 const sel = (id, opcoes, vazio = null) => h("select", { class: "select", id }, vazio ? h("option", { value: "" }, vazio) : null, opcoes.map(([v, t]) => h("option", { value: v ?? "sem" }, t)));
 const inp = (id, attrs = {}) => h("input", { class: "input", id, type: "text", autocomplete: "off", ...attrs });
 const erroLista = (alvo, erros) => alvo.append(h("ul", { class: "list-plain" }, erros.map((x) => h("li", { class: "field-error" }, x))));

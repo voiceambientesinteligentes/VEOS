@@ -3,6 +3,8 @@
 // valor) e QUANDO. `mudancas` e o que foi enviado na gravacao (titulo, estado, responsavel, prazo, valor e campos de `dados`).
 // Os cadastros internos guardam o antes e o depois (dados_antes/dados_depois): ali aparece "de → para".
 
+import { legivel } from "./texto.js";
+
 const ROTULOS = { titulo: "título", estado: "estado", responsavel: "responsável", prazo: "prazo", valor: "valor" };
 const MAX_VALOR = 40;
 
@@ -30,7 +32,7 @@ export function valorLegivel(campo, v) {
   if (/^-?\d{1,13}(\.\d{1,2})?$/.test(s) && /valor|preco|custo|investimento|receita/.test(String(campo))) {
     return `R$ ${Number(s).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   }
-  if (/^[a-z0-9]+(_[a-z0-9]+)+$/.test(s)) s = s.replace(/_/g, " ");
+  if (/^[a-z0-9]+(_[a-z0-9]+)+$/.test(s)) s = legivel(s);
   return s.length > MAX_VALOR ? `${s.slice(0, MAX_VALOR - 1)}…` : s;
 }
 
@@ -44,7 +46,7 @@ export function mudancasLegiveis(mudancas = {}, rotulos = {}) {
 
 export function linhaHistorico(x, rotulos = {}) {
   const quem = x.usuario ?? "sistema";
-  const estado = x.acao === "criado" ? `criado como "${x.para_estado}"` : x.de_estado && x.para_estado && x.de_estado !== x.para_estado ? `estado: ${x.de_estado} → ${x.para_estado}` : "alterado";
+  const estado = x.acao === "criado" ? `criado como "${legivel(x.para_estado)}"` : x.de_estado && x.para_estado && x.de_estado !== x.para_estado ? `estado: ${legivel(x.de_estado)} → ${legivel(x.para_estado)}` : "alterado";
   const campos = mudancasLegiveis(x.mudancas, rotulos);
   return `${dataHora(x.em)} · ${quem} · ${estado}${campos.length && x.acao !== "criado" ? ` · campos: ${campos.slice(0, 6).join("; ")}${campos.length > 6 ? `; +${campos.length - 6}` : ""}` : ""}`;
 }

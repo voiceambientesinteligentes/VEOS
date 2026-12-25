@@ -21,7 +21,7 @@ rodar(async (v) => {
     await telaSetor(v, "vendas", new AbortController().signal, "registros");
     [...v.querySelectorAll("button")].find((b) => b.textContent === "Abrir").click();
     await new Promise((r) => setTimeout(r, 60));
-    for (const x of ["Histórico do registro", "Ana TESTE · estado: novo → em_contato", "criado como \"novo\""]) if (!v.textContent.includes(x)) throw new Error(`faltou: ${x}`);
+    for (const x of ["Histórico do registro", "Ana TESTE · estado: Novo → Em contato", "criado como \"Novo\""]) if (!v.textContent.includes(x)) throw new Error(`faltou: ${x}`);
     return;
   }
   await telaSetor(v, caso, new AbortController().signal, "painel");

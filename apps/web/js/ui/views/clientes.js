@@ -10,9 +10,11 @@ import { formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
 import { formularioRegistro } from "../componentes.js";
 import { formularioAtividade } from "./funil.js";
 import { diaSP, horaSP, rotuloEtapa, rotuloTipoAtividade, SITUACAO_ATIVIDADE, situacaoAtividade } from "../../domain/funil.js";
+import { legivel } from "../../domain/texto.js";
 import { painelCadastro } from "./cadastro_cliente.js";
 import { painelInstalacoes } from "./instalacoes.js";
 import { clear, errorNotice, field, h, panel, stamp, stat, table } from "../dom.js";
+import { painelFicha } from "../titulo.js";
 import { nomeCodigo } from "../nome.js";
 
 const brl = (v) => formatBRL(String(Number(v ?? 0).toFixed(2)));
@@ -129,8 +131,7 @@ export async function telaCliente(root, id) {
   const totalAceito = d.orcamentos.filter((o) => o.estado === "aceito").reduce((a, o) => a + Number(o.valor_total), 0);
   const emAberto = d.orcamentos.filter((o) => ["rascunho", "enviado"].includes(o.estado));
   root.append(...[
-    h("p", null, h("a", { href: "#/clientes" }, "‹ Clientes")),
-    panel({ title: `${c.nome}`, subtitle: `${c.codigo} · ${c.tipo === "pj" ? "Empresa" : "Pessoa física"}${c.estado === "inativo" ? " · INATIVO" : ""}`,
+    painelFicha(root, { title: c.nome, subtitle: `${c.codigo} · ${c.tipo === "pj" ? "Empresa" : "Pessoa física"}${c.estado === "inativo" ? " · INATIVO" : ""}`,
       actions: h("div", { class: "row" }, h("a", { class: "btn btn-primary", href: `#/orcamentos/novo?cliente=${c.id}` }, "+ Novo orçamento"), oport, editar) },
       h("div", { class: "cfo-stats" }, stat("Orçamentos em aberto", String(emAberto.length), emAberto.length ? brl(emAberto.reduce((a, o) => a + Number(o.valor_total), 0)) : "nenhum"),
         stat("Fechado (aceito)", brl(totalAceito), `${d.pedidos.length} pedido(s)`), stat("Oportunidades", String(d.oportunidades.length), "no funil do Comercial")),
@@ -163,10 +164,10 @@ export async function telaCliente(root, id) {
           x.estado === "recebida" ? stamp(`recebida em ${formatDate(x.recebido_em)}`, "ok") : x.vencimento < diaSP(new Date().toISOString()) ? stamp("atrasada", "risk") : stamp("a receber", "warn")]) })
       : h("p", { class: "result-empty" }, "Nenhuma parcela: as contas a receber nascem quando um pedido deste cliente é criado.")) : null,
     d.contratos ? panel({ title: "Contratos de suporte", actions: h("a", { class: "btn btn-ghost", href: "#/contratos?novo=1" }, "+ Contrato") }, d.contratos.length
-      ? table({ head: ["Contrato", "Valor mensal", "Situação"], align: ["", "r", ""], rows: d.contratos.map((x) => [nomeCodigo(x.descricao, x.codigo, `#/contratos/${x.id}`), brl(x.valor_mensal), x.estado]) })
+      ? table({ head: ["Contrato", "Valor mensal", "Situação"], align: ["", "r", ""], rows: d.contratos.map((x) => [nomeCodigo(x.descricao, x.codigo, `#/contratos/${x.id}`), brl(x.valor_mensal), legivel(x.estado)]) })
       : h("p", { class: "result-empty" }, "Nenhum contrato de suporte com este cliente.")) : null,
     d.posvenda?.length ? panel({ title: "Pós-venda", subtitle: "Chamados, garantias, visitas e pesquisas registrados com o código deste cliente." },
-      table({ head: ["Registro", "Tipo", "Estado", "Atualizado"], rows: d.posvenda.map((r) => [h("a", { href: `#/setor/posvenda/registros?registro=${encodeURIComponent(r.id)}` }, r.titulo), r.tipo.replace(/_/g, " "), r.estado, formatDate(r.atualizado_em)]) })) : null,
+      table({ head: ["Registro", "Tipo", "Estado", "Atualizado"], rows: d.posvenda.map((r) => [h("a", { href: `#/setor/posvenda/registros?registro=${encodeURIComponent(r.id)}` }, r.titulo), legivel(r.tipo), legivel(r.estado), formatDate(r.atualizado_em)]) })) : null,
     panel({ title: "Histórico do cadastro" }, h("ul", { class: "list-plain stack-s" }, d.historico.map((x) => h("li", { class: "field-hint" }, `${formatDateTime(x.em)}${x.quem ? ` · ${x.quem}` : ""} · ${x.acao}${x.detalhe?.campos ? `: ${x.detalhe.campos.join(", ")}` : ""}`)))),
   ].filter(Boolean));
 }

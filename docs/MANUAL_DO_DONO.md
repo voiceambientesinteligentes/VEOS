@@ -17,7 +17,7 @@
 *Onde:* tela inicial do VEOS
 
 - **Para que serve:** Dar ordens em português, falando ou digitando; o diretor do setor certo executa.
-- **Como pedir:** Abra o VEOS: a tela é só a conversa. Toque no microfone e fale, ou escreva. Logo abaixo aparece, em uma linha, o que espera por você. Pedido que abre tela (“abrir os pedidos”) abre na hora. Pedido de ação vai ao diretor do setor, que usa as ferramentas do VEOS e mostra o que fez. No botão “…” ficam a voz, “Nova conversa” e “O que posso pedir” (exemplos por setor). As outras telas estão no menu, no canto de cima.
+- **Como pedir:** Abra o VEOS: a tela é só a conversa. Toque na esfera (ou aperte Ctrl + Espaço) e fale: a tela inteira vira a conversa por voz e o VEOS responde falando. Ligue “Conversa contínua” para ele voltar a ouvir sozinho. Se preferir, escreva no campo. Logo abaixo aparece, em uma linha, o que espera por você. Pedido que abre tela (“abrir os pedidos”) abre na hora. Pedido de ação vai ao diretor do setor, que usa as ferramentas do VEOS e mostra o que fez. No botão “…” ficam a escolha da voz, “Nova conversa” e “O que posso pedir” (exemplos por setor). As outras telas estão no menu, no canto de cima.
 - **Frases de exemplo:**
   - “Onde está instalado o lustre da casa da Ana?”
   - “Prepare a instalação da casa da praia da Ana, Zigbee, com dez luzes.”
@@ -35,7 +35,7 @@
 *Onde:* #/hoje (menu Hoje)
 
 - **Para que serve:** A lista do dia: o que precisa de você agora.
-- **Como pedir:** Abra pelo menu ou diga “meu dia”. No alto aparecem só os números que pedem ação (orçamentos a aprovar, mensagens a enviar, clientes a responder); embaixo, a lista “Para fazer hoje”: toque em Feito ou Abrir
+- **Como pedir:** Toque em Hoje na barra de baixo ou diga “meu dia”. A primeira coisa a fazer vem em destaque; as outras, em lista: toque em Feito, em Abrir ou em “Resolver com o VEOS”. Do lado ficam só os números que pedem ação (orçamentos a aprovar, mensagens a enviar, clientes a responder).
 - **O VEOS faz sozinho:** Ordena as prioridades e fecha a tarefa que você marca como Feita.
 - **Volta para você:** Tudo o que decide ou envia: abre a tela certa para você.
 
@@ -71,12 +71,23 @@
 - **O VEOS faz sozinho:** Responde com os dados do VEOS e as contas feitas pelo sistema, rotulando fato, opinião e hipótese.
 - **Volta para você:** A decisão: a resposta é opinião, nunca ordem.
 
-## Chat flutuante
+## Órbita
 
-*Onde:* botão em todas as telas
+*Onde:* #/orbita (menu Órbita)
+
+- **Para que serve:** Ver a empresa inteira de uma vez: os nove setores em volta do VEOS, cada um com o número do que está pendente.
+- **Como pedir:** Toque num setor: ele vem para a frente e mostra o que espera por você. “O que fazer primeiro?” leva a pergunta para a IA; “Abrir” entra no setor.
+- **Frases de exemplo:**
+  - “abrir a órbita”
+- **O VEOS faz sozinho:** Atualiza os números com os alertas e as tarefas de cada setor.
+- **Volta para você:** Nada: é só leitura.
+
+## Barra de baixo (falar e conversar)
+
+*Onde:* em todas as telas
 
 - **Para que serve:** O mesmo cérebro da IA VEOS sem sair da tela em que você está.
-- **Como pedir:** Toque no botão, escreva ou fale. O selo mostra avisos novos e respostas dos diretores.
+- **Como pedir:** Toque na esfera do meio para falar, ou em Conversa para escrever. O selo vermelho mostra avisos novos e respostas. Início, Hoje e Menu ficam na mesma barra. Rolando a página, ela encolhe e fica só a esfera.
 - **Frases de exemplo:**
   - “abrir o funil”
   - “Prepare uma mensagem para o cliente Silva sobre a visita de quinta.”
@@ -167,7 +178,7 @@
   - “emial”
   - “código amazon”
   - “aprovar orçamento”
-- **O VEOS faz sozinho:** Mostra só o que o seu perfil acessa.
+- **O VEOS faz sozinho:** Mostra só o que o seu perfil acessa. O que não for uma tela, a última linha manda para a IA.
 - **Volta para você:** Nada: só abre a tela.
 
 ## Cadastro completo do cliente
@@ -214,6 +225,6 @@
 *Onde:* Empresa → Painel do dono
 
 - **Para que serve:** Quanto vender por mês para fechar as contas, como estão vendas e funil, e o que falta preencher.
-- **Como pedir:** Abra e siga os botões “Preencher” e “Perguntar ao CFO/CSO”. As metas só valem depois que você as salva no Formulário do CFO.
+- **Como pedir:** Abra e siga os botões “Preencher” e as perguntas prontas. As metas só valem depois que você as salva no Formulário do CFO.
 - **O VEOS faz sozinho:** Calcula ponto de equilíbrio, funil necessário e o que falta, com a fonte de cada número.
 - **Volta para você:** Metas, alíquotas, custo-hora e demais valores do Formulário do CFO.

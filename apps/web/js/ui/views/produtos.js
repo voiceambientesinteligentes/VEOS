@@ -6,6 +6,7 @@ import { parseMoneyInput } from "../../domain/controls.js";
 import { formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
 import { custoAquisicao, precoSugerido } from "../../domain/preco.js";
 import { clear, errorNotice, field, h, method, panel, stamp, stat, table } from "../dom.js";
+import { painelFicha } from "../titulo.js";
 import { nomeCodigo } from "../nome.js";
 
 const brl = (v) => (v === null || v === undefined || v === "" ? "—" : formatBRL(String(Number(v).toFixed(2))));
@@ -258,9 +259,8 @@ export async function telaProduto(root, id) {
     const vistos = new Set();
     for (const f of d.fontes) for (const a of f.ficha ?? []) { const k = `${a.atributo}=${a.valor}`; if (!vistos.has(k)) { vistos.add(k); fichaUnica.push(a); } }
     clear(root).append(...[
-      h("p", null, h("a", { href: "#/produtos" }, "‹ Catálogo")),
       msg ? h("p", { class: "notice notice-ok", role: "status" }, msg) : null,
-      panel({ title: p.nome, subtitle: [p.codigo, p.marca, p.modelo, p.unidade].filter(Boolean).join(" · "), actions: stamp(...SIT[p.situacao]) },
+      painelFicha(root, { title: p.nome, subtitle: [p.codigo, p.marca, p.modelo, p.unidade].filter(Boolean).join(" · "), actions: stamp(...SIT[p.situacao]) },
         h("div", { class: "produto-topo" }, foto(p.foto, p.nome, "produto-foto produto-foto-grande"),
           h("div", { class: "stack-s produto-dados" },
             d.pode.editar ? h("div", { class: "form-grid" }, field(nomeEd.id, "Nome interno", nomeEd), field(marcaEd.id, "Marca", marcaEd), field(modeloEd.id, "Modelo", modeloEd),
@@ -302,7 +302,6 @@ export async function telaRevisaoProdutos(root) {
     for (const v of d.vinculos) { const k = v.produto.id; if (!porProduto.has(k)) porProduto.set(k, { produto: v.produto, foto: v.foto, vinculos: [] }); porProduto.get(k).vinculos.push(v); }
     const saida = h("div", { role: "status" });
     clear(root).append(...[
-      h("p", null, h("a", { href: "#/produtos" }, "‹ Catálogo")),
       msg ? h("p", { class: "notice notice-ok", role: "status" }, msg) : null,
       panel({ title: `Possíveis duplicados (${porProduto.size} produto(s))`, subtitle: "Os dois cadastros ficam até você decidir. Abra o item do Zoho para comparar." },
         porProduto.size ? h("ul", { class: "list-plain stack-s" }, [...porProduto.values()].map((g) => h("li", { class: "panel panel-tight produto-fonte" },
@@ -397,6 +396,6 @@ export async function telaPendentesProdutos(root) {
       !d.pode_resolver && situacao === "pendente" && d.itens.length ? h("p", { class: "field-hint" }, "Quem resolve: direção ou operações.") : null].filter(Boolean));
   }
   root.append(panel({ title: "Cadastro pendente", subtitle: "Produtos que entraram em orçamentos sem cadastro no catálogo do VEOS, contando a partir de 06/10/2026 (os itens antigos do Zoho ficam para a mesclagem do fim do projeto, BIB-0077). Serviços ficam fora: conferem-se pelas horas.",
-    actions: h("div", { class: "row" }, h("a", { class: "btn btn-ghost", href: "#/produtos" }, "‹ Catálogo"), filtro) }, conteudo));
+    actions: filtro }, conteudo));
   await desenhar();
 }

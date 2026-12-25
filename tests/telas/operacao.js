@@ -120,7 +120,7 @@ rodar(async (v) => {
     v.querySelector("#ct-nome").value = "Outro TESTE"; v.querySelector("#ct-tel").value = "5547988881234";
     v.querySelector("form").dispatchEvent(new Event("submit", { cancelable: true }));
     await new Promise((r) => setTimeout(r, 30));
-    exigir("Lead Lead antigo TESTE (novo)");
+    exigir("Lead Lead antigo TESTE (Novo)");
   } else if (caso === "contato-recepcao") {
     // F19 e L4: a recepcao ve so "avise o Comercial"; WhatsApp, telefone e Google sao origens do lead
     await telaContatoRapido(v, { papel: "secretaria", nome: "Recepção TESTE" });
