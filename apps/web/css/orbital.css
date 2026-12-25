@@ -169,6 +169,15 @@ body { background: var(--bg-0); }
 .as-mini { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--text-2); }
 .as-mini:hover { background: var(--marca); color: var(--text-0); }
 .as-mini .ico { width: 17px; height: 17px; }
+/* o que da para pedir na tela aberta (conversa vazia ou parada) */
+.as-sugestoes { display: grid; justify-items: start; gap: 8px; margin-top: 6px; padding-top: 16px; border-top: 1px solid var(--line); }
+.as-sugestoes p { margin: 0 0 2px; color: var(--text-2); font-size: 0.86rem; }
+.as-sugestoes.so { justify-items: center; margin-block: auto; padding: 0; border: 0; text-align: center; }
+.as-sugestoes .nucleo-mini { width: 54px; height: 54px; margin: 0 0 8px; }
+.as-sugestao { min-height: 42px; padding: 8px 16px; border: 1px solid var(--line-2); border-radius: 21px; background: none; color: var(--text-1); font: inherit; font-size: 0.92rem; line-height: 1.35; text-align: inherit; animation: surge var(--dur-3) var(--ease) backwards; }
+.as-sugestao:nth-of-type(2) { animation-delay: 60ms; }
+.as-sugestao:nth-of-type(3) { animation-delay: 120ms; }
+.as-sugestao:hover { background: var(--marca); color: var(--text-0); }
 /* brilho que atravessa o texto enquanto o VEOS trabalha */
 .brilha { background: linear-gradient(100deg, var(--text-2) 38%, #d9f6fb 50%, var(--text-2) 62%) 100% 0 / 260% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: brilha 2s linear infinite; }
 @keyframes brilha { to { background-position: -60% 0; } }

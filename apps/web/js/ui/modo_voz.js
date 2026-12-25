@@ -2,7 +2,7 @@
 // Ctrl + Espaco). O Fernando comanda por audio: aqui ele ve, em letra grande, o que foi entendido e o que o VEOS esta
 // fazendo, e a resposta continua a mesma conversa (ui/assistente.js). Fechar nao cancela o pedido: a resposta vira aviso.
 //   ouvindo -> pensando -> falando -> pronto (tocar no nucleo ou Espaco fala de novo)
-import { assinar, assinarFala, desenharMensagens, enviar, escrever, estado, estouVendo, pararFala, textoPensando, vozLigada } from "./assistente.js";
+import { assinar, assinarFala, botoesDeSugestao, desenharMensagens, enviar, escrever, estado, estouVendo, pararFala, textoPensando, vozLigada } from "./assistente.js";
 import { h } from "./dom.js";
 import { icone } from "./icones.js";
 import { motivoDoErro, ouvir, sinal, temVoz } from "./microfone.js";
@@ -11,7 +11,6 @@ import { montarNucleo } from "./nucleo.js";
 
 const CONTINUA = "veos.voz.continua";
 const continua = () => localStorage.getItem(CONTINUA) === "1";
-const EXEMPLOS = ["O que eu tenho para hoje?", "Abrir os orçamentos", "Marcar uma visita amanhã às 10"];
 const FASES = { ouvindo: "Ouvindo", pensando: "Pensando", falando: "Respondendo", pronto: "Toque no núcleo para falar de novo", erro: "Toque no núcleo para tentar de novo" };
 const DO_NUCLEO = { ouvindo: "ouvindo", pensando: "pensando", falando: "falando", pronto: "repouso", erro: "repouso" };
 const BOTAO = { ouvindo: "Terminei de falar: enviar", pensando: "O VEOS está pensando", falando: "Interromper e falar", pronto: "Falar de novo", erro: "Tentar de novo" };
@@ -24,11 +23,12 @@ export function abrirModoVoz() {
   if (aberto) return aberto.tocar();
   const vida = new AbortController(), { signal } = vida;
   let fase = "", texto = "", escuta = null, desde = "", relogio = 0;
+  let viva = true; // fechou: a resposta que ainda chegar nao fala nem abre o microfone por esta tela
 
   const nucleoBtn = h("button", { class: "mv-nucleo", type: "button" });
   const rotulo = h("p", { class: "mv-fase", role: "status" });
   const fala = h("p", { class: "mv-fala" });
-  const exemplos = h("div", { class: "mv-exemplos" }, EXEMPLOS.map((t) => { const b = h("button", { type: "button", class: "mv-exemplo" }, t); b.addEventListener("click", () => { escuta?.cancelar(); mandar(t); }); return b; }));
+  const exemplos = h("div", { class: "mv-exemplos" }, botoesDeSugestao("mv-exemplo", (t) => { escuta?.cancelar(); mandar(t); }));
   const conversa = h("div", { class: "mv-conversa", "aria-live": "polite", hidden: true });
   const fecharBtn = h("button", { class: "as-botao mv-fechar", type: "button", "aria-label": "Fechar", title: "Fechar (Esc)" }, icone("fechar"));
   const escreverBtn = h("button", { class: "btn mv-escrever", type: "button" }, icone("teclado"), "Escrever");
@@ -64,7 +64,7 @@ export function abrirModoVoz() {
       aoNivel: (n) => { if (fase === "ouvindo") nucleo?.nivel(n); },
       aoFim({ texto: dito, erro, cancelado }) {
         escuta = null;
-        if (cancelado || !aberto || fase !== "ouvindo") return;
+        if (cancelado || !viva || fase !== "ouvindo") return;
         if (dito) { sinal("fechar"); mandar(dito); return; }
         fala.textContent = motivoDoErro(erro ?? "no-speech");
         mudar("erro");
@@ -82,17 +82,25 @@ export function abrirModoVoz() {
   }
   // com a voz ligada a fala comeca em instantes; se nao comecar (navegador sem voz), a tela fica pronta para outra
   function respondeu() {
-    if (!aberto || fase !== "pensando") return;
+    if (!viva || fase !== "pensando") return;
     if (!vozLigada()) return terminou();
     mudar("falando");
-    relogio = setTimeout(() => { if (fase === "falando" && !falou) terminou(); }, 2500);
+    esperarVoz(Date.now(), 2500);
+  }
+  // voz online demora a comecar: enquanto o navegador tem fala na fila, espera (ate 12 s) antes de reabrir o microfone
+  function esperarVoz(inicio, ms) {
+    relogio = setTimeout(() => {
+      if (!viva || falou || fase !== "falando") return;
+      const naFila = "speechSynthesis" in window && (speechSynthesis.pending || speechSynthesis.speaking);
+      if (naFila && Date.now() - inicio < 12_000) esperarVoz(inicio, 500); else terminou();
+    }, ms);
   }
   let falou = false;
   function terminou() {
     falou = false;
-    if (fase === "ouvindo") return;
+    if (!viva || fase === "ouvindo") return;
     mudar("pronto");
-    if (continua()) setTimeout(() => { if (aberto && fase === "pronto") escutar(); }, 450);
+    if (continua()) setTimeout(() => { if (viva && fase === "pronto") escutar(); }, 450);
   }
 
   // a fala do VEOS move o nucleo: cada palavra (quando a voz avisa) empurra a onda
@@ -101,7 +109,7 @@ export function abrirModoVoz() {
     estouVendo(),
     assinar(() => { if (!conversa.hidden) desenharMensagens(conversa, { desde, pensando: false }); }),
     assinarFala(({ falando, palavra }) => {
-      if (!aberto) return;
+      if (!viva) return;
       if (falando) {
         falou = true;
         if (palavra) forca = 0.9;
@@ -115,7 +123,8 @@ export function abrirModoVoz() {
   ];
 
   async function fechar({ calar = true } = {}) {
-    if (!aberto) return;
+    if (!viva) return;
+    viva = false;
     aberto = null;
     escuta?.cancelar();
     if (calar) pararFala();

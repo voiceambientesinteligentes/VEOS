@@ -14,7 +14,7 @@ const SEV = { CRITICO: 0, ALTO: 1, MEDIO: 2, INFO: 3 };
 const SEV_TXT = { CRITICO: "Crítico", ALTO: "Alto", MEDIO: "Atenção", INFO: "Info" };
 const nomeSetor = (id) => CATALOGO.find((s) => s.id === id)?.nome ?? id;
 const hojeISO = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-const tentar = async (fn) => { try { return await fn(); } catch { return null; } };
+const tentar = async (fn) => { try { return await fn(); } catch (e) { if (e.status === 401) throw e; return null; } }; // sessao vencida: o main.js leva ao login
 
 /**
  * Prioridades do dia: alertas (mais graves primeiro) e tarefas vencidas ou de hoje. Sem DOM.

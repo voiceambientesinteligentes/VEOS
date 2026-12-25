@@ -179,16 +179,16 @@ let abrirNovo = () => {};
 document.addEventListener("click", (e) => { if (!el.novo.contains(e.target)) abrirNovo(false); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && el.novo.querySelector("[aria-expanded='true']")) { abrirNovo(false); el.novo.querySelector("button").focus(); } });
 
-/** O nome da tela, no topo da pagina, na barra e na janela. */
-function intitular(nome, explica) {
-  el.titulo.textContent = nome; el.titulo.title = explica; el.sub.textContent = explica;
+/** O nome da tela, no topo da pagina, na barra e na janela. `ficha` = o nome do registro aberto (o VEOS sugere pedidos com ele). */
+function intitular(nome, explica, ficha = "") {
+  el.titulo.textContent = nome; el.titulo.title = explica; el.sub.textContent = explica; el.titulo.dataset.ficha = ficha;
   el.nome.textContent = nome === el.onde.textContent ? "" : nome;
   document.title = `${nome} · VEOS`;
 }
 // a ficha terminou de carregar: diz o nome do que abriu e entrega os botoes dela (js/ui/titulo.js)
 el.view.addEventListener("veos:titulo", (e) => {
   const { nome, explica, acoes } = e.detail;
-  intitular(nome, explica); el.sub.className = explica ? "tela-sub" : "sr-only";
+  intitular(nome, explica, nome); el.sub.className = explica ? "tela-sub" : "sr-only";
   el.acoes.replaceChildren(...[acoes].filter(Boolean));
   e.preventDefault();
 });
@@ -199,7 +199,7 @@ function vestir(tela, signal, nome = tela.titulo[0]) {
   // area com o mesmo nome da primeira aba (Hoje): a aba ja diz
   el.onde.textContent = area?.itens.length > 1 && area.itens[0].rotulo === area.rotulo ? "" : area?.rotulo ?? "VEOS";
   el.sub.className = "sr-only"; el.acoes.replaceChildren();
-  intitular(nome, tela.titulo[1]);
+  intitular(nome, tela.titulo[1], nome === tela.titulo[0] ? "" : nome);
   corpo.remove("tela-entrar");
   corpo.toggle("tela-inicio", tela.rota === "#/ia");
   corpo.toggle("sem-cabeca", tela.cabeca === false);
@@ -383,7 +383,7 @@ async function conferirTour() {
 addEventListener("hashchange", navegar);
 // passou o mouse ou encostou o dedo num link: o codigo da tela ja vem vindo
 addEventListener("pointerover", (e) => { const a = eu && e.target instanceof Element && e.target.closest("a[href^='#/']"); if (a) adiantar(a.getAttribute("href")); }, { passive: true });
-addEventListener("keydown", (e) => { if (eu && e.ctrlKey && e.code === "Space") { e.preventDefault(); abrirVoz(); } });
+addEventListener("keydown", (e) => { if (eu && e.ctrlKey && e.code === "Space") { e.preventDefault(); if (!e.repeat) abrirVoz(); } });
 // busca global: todas as telas do perfil (mapa de navegacao), atalhos de criacao e os setores
 // (V9 de 23/12/2026) so o que o perfil abre: "Novo:" pelos papeis do atalho e os setores que a API libera para o papel
 const SETOR_RESTRITO = { financas: ["direcao", "financas"], pessoas: ["direcao", "pessoas"] };

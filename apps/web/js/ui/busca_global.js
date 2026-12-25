@@ -51,9 +51,10 @@ export function abrirBusca(nav, { recentes = [], pedir = null } = {}) {
   const permitido = (href) => { const base = href.split("?")[0]; return telas.some((m) => { const mb = String(m.href).split("?")[0]; return base === mb || base.startsWith(`${mb}/`); }); };
   const acoes = itensDeIntencao(permitido), menu = [...acoes, ...telas], fontes = {};
   const inicio = [...recentes.filter((r) => r.href !== location.hash).map((r) => ({ titulo: r.rotulo, href: r.href, tipo: "Recente", icone: r.icone })), ...acoes.slice(0, 6)];
-  let atuais = [], linhas = [], sel = 0, versao = 0, t;
+  let atuais = [], linhas = [], sel = 0, versao = 0, t = 0, buscando = null, esperando = false;
 
   const ir = (i) => { if (!i) return; dialogo.close(); if (i.pedir) pedir(i.pedir); else location.hash = i.href; };
+  const ehFrase = (q) => /\?$/.test(q) || q.split(/\s+/).length > 4; // pergunta ou frase comprida: provavelmente e um pedido, nao o nome de alguma coisa
   const escolher = (k, rolar = true) => {
     sel = Math.max(0, Math.min(k, linhas.length - 1));
     linhas.forEach((li, n) => { li.classList.toggle("is-sel", n === sel); li.setAttribute("aria-selected", String(n === sel)); });
@@ -63,8 +64,7 @@ export function abrirBusca(nav, { recentes = [], pedir = null } = {}) {
   const pintar = (itens) => {
     const q = entrada.value.trim(), grupos = Map.groupBy ? Map.groupBy(itens, (i) => i.tipo) : itens.reduce((m, i) => m.set(i.tipo, [...(m.get(i.tipo) ?? []), i]), new Map());
     const conversa = pedir && q ? [{ tipo: "Pedir", titulo: q, pedir: q }] : [];
-    // pergunta ou frase comprida: provavelmente e um pedido, nao o nome de alguma coisa
-    const frase = /\?$/.test(q) || q.split(/\s+/).length > 4;
+    const frase = ehFrase(q);
     const ordem = [...(frase ? [["Pedir", conversa]] : []), ...grupos, ...(frase ? [] : [["Pedir", conversa]])].filter(([, l]) => l.length);
     atuais = ordem.flatMap(([, l]) => l);
     linhas = atuais.map((i, k) => {
@@ -93,11 +93,25 @@ export function abrirBusca(nav, { recentes = [], pedir = null } = {}) {
     if (sel === 0 && escolhido) { const k = atuais.findIndex((i) => i.href === escolhido); if (mexeu && k > 0) escolher(k); }
   };
   let mexeu = false; // ja andou com as setas: a chegada dos resultados nao muda a escolha
-  entrada.addEventListener("input", () => { clearTimeout(t); mexeu = false; t = setTimeout(atualizar, 140); });
+  const buscarJa = () => { clearTimeout(t); t = 0; buscando = atualizar(); };
+  entrada.addEventListener("input", () => { clearTimeout(t); mexeu = false; t = setTimeout(buscarJa, 140); });
+  async function confirmar() {
+    if (esperando) return;
+    if (t) buscarJa(); // digitou (ou colou) e deu Enter na hora: vale o texto inteiro, nao o da ultima pausa
+    const v = versao, a = atuais[sel];
+    // um nome que ainda esta sendo procurado nao vira pedido antes de a resposta chegar
+    if (a?.pedir && !mexeu && !ehFrase(a.pedir) && dialogo?.classList.contains("procurando")) {
+      esperando = true;
+      await buscando;
+      esperando = false;
+      if (v !== versao || t || !dialogo) return;
+    }
+    ir(atuais[sel]);
+  }
   entrada.addEventListener("keydown", (e) => {
     const passo = { ArrowDown: 1, ArrowUp: -1 }[e.key];
     if (passo) { e.preventDefault(); mexeu = true; escolher((sel + passo + linhas.length) % Math.max(1, linhas.length)); }
-    else if (e.key === "Enter") { e.preventDefault(); ir(atuais[sel]); }
+    else if (e.key === "Enter") { e.preventDefault(); confirmar(); }
   });
   dialogo.addEventListener("close", (e) => { clearTimeout(t); versao += 1; e.target.remove(); if (dialogo === e.target) dialogo = null; });
   dialogo.addEventListener("click", (e) => { if (e.target === dialogo) dialogo.close(); });

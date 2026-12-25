@@ -66,7 +66,7 @@ export async function telaOrbita(root, signal) {
     embalo = -(e.clientX - arrasto.antes) / aqui.rx / Math.max(1, e.timeStamp - arrasto.em);
     arrasto.antes = e.clientX; arrasto.em = e.timeStamp;
   }, { signal, passive: true });
-  for (const ev of ["pointerup", "pointercancel"]) addEventListener(ev, () => { arrasto = null; palco.classList.remove("girando"); }, { signal });
+  for (const ev of ["pointerup", "pointercancel"]) addEventListener(ev, () => { arrasto = null; palco.classList.remove("girando"); setTimeout(() => { arrastou = false; }, 60); }, { signal }); // depois do clique que fecha o arrasto
   palco.addEventListener("click", (e) => { if (!arrastou && !e.target.closest("button, .orb-cartao")) ativar(null); });
 
   // ---------------------------------------------------------------- setores

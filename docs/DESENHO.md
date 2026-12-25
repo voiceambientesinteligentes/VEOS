@@ -29,6 +29,7 @@ redesenho com liberdade total, com as animações de que ele gosta).
 | Núcleo | `nucleo.js` | A esfera viva. É uma só: vai da tela inicial para a barra de baixo, o modo voz e o centro da Órbita. |
 | Modo voz | `modo_voz.js`, `microfone.js` | Tela cheia ao falar (tocar no núcleo ou Ctrl + Espaço). Mostra o que entendeu e o que está fazendo. |
 | Barra de baixo ("doca") e conversa | `assistente.js` | Início, Hoje, falar, Conversa e Menu, em todas as telas. Encolhe ao rolar. |
+| Pedidos prontos da tela | `data/sugestoes.js` | Três exemplos que mudam com a tela aberta, no modo voz e na conversa; numa ficha, o primeiro é "Tudo sobre <nome>". Tocar pede na hora: ali só entram perguntas e "abrir tela" (um teste confere). |
 | Menu e abas | `moldura.js` | O menu mostra as áreas e as telas de cada uma. As abas do topo são as telas da área atual. |
 | Troca de tela | `movimento.js` | `transicao()`; também a contagem de números e o aviso de negócio ganho. |
 | Título da ficha | `titulo.js` | `painelFicha()` e `noTopo()` levam o nome e os botões para o topo. |
@@ -61,5 +62,6 @@ JavaScript e CSS puros. O React Bits ficou de fora porque a licença não é cla
 ## Desempenho
 
 Medido em 1920 × 879 na placa de vídeo do computador dele (Intel HD 630): Órbita a 60 quadros por segundo, sem engasgo.
-O núcleo desenha a 30 quadros em repouso e para quando sai da tela. Na montagem do site, os arquivos da primeira tela são pedidos
+O núcleo desenha a 30 quadros em repouso e para quando sai da tela. Em aparelho lento ele se vigia: desenha menor e,
+se nem assim resolver, fica parado; sem placa de vídeo, entra o desenho em CSS. Na montagem do site, os arquivos da primeira tela são pedidos
 todos de uma vez (`scripts/lib/pre-carga.mjs`): cerca de meio segundo a menos na abertura com internet simulada de 120 ms.

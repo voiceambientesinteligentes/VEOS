@@ -115,12 +115,14 @@ export async function telaFunil(root, eu = null) {
   let aba = abaInicial, etapaMovel = {}, arrastando = null, chegou = "", voltarPara = null;
 
   const recarregar = async () => { d = await api.funil(); desenhar(); };
-  const fecharGaveta = () => { if (gaveta.hidden) return; clear(gaveta); gaveta.hidden = true; voltarPara?.isConnected && voltarPara.focus?.(); };
+  const fecharGaveta = () => { if (gaveta.hidden) return; clear(gaveta); gaveta.hidden = true; gaveta.dataset.ficha = ""; voltarPara?.isConnected && voltarPara.focus?.(); };
   const abrirGaveta = (titulo, sub, ...conteudo) => {
     if (gaveta.hidden) voltarPara = document.activeElement;
     clear(gaveta).append(panel({ title: titulo, subtitle: sub, actions: h("button", { class: "as-botao funil-fechar", type: "button", "aria-label": "Fechar", title: "Fechar (Esc)", onclick: fecharGaveta }, icone("fechar")) }, ...conteudo));
     gaveta.hidden = false;
     gaveta.scrollTop = 0;
+    gaveta.dataset.ficha = "";
+    gaveta.querySelector(".funil-fechar").focus({ preventScroll: true }); // Esc fecha sem precisar clicar nela antes
   };
   gaveta.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); fecharGaveta(); } });
 
@@ -208,7 +210,7 @@ export async function telaFunil(root, eu = null) {
   }
 
   // ------------------------------------------------ mover de etapa (pede o que a etapa final exige)
-  async function mover(r, estado, area) {
+  async function mover(r, estado, area, desfazer = () => {}) {
     clear(area);
     const extra = {};
     if (r.tipo === "oportunidade" && estado === "ganha") extra.data_ganho = hojeSP();
@@ -218,15 +220,23 @@ export async function telaFunil(root, eu = null) {
     let porque = null;
     const salvar = async () => {
       // o cartao ja muda de coluna; se o servidor recusar, ele volta e a tela diz por que
-      const antes = r.estado;
+      const antes = r.estado, daFicha = gaveta.contains(area);
       r.estado = estado; chegou = r.id;
       clear(recado); desenhar();
       try {
         await api.alterarRegistro(r.id, { setor: "vendas", estado, ...(Object.keys(extra).length ? { dados: extra } : {}), ...(reabrindo ? { motivo: porque } : {}) });
-        if (r.tipo === "oportunidade" && estado === "ganha") comemorar("Negócio ganho", Number(r.valor ?? r.dados?.valor_estimado), brl);
-        if (r.tipo === "lead" && estado === "convertido") { await recarregar(); return novoNegocio({ cliente: r.dados?.nome_contato, tipo_imovel: r.dados?.tipo_imovel, parceiro: r.dados?.parceiro_indicador }); }
-        fecharGaveta(); await recarregar();
-      } catch (e) { r.estado = antes; desenhar(); recado.append(errorNotice(`${r.titulo} continua em ${rotuloEtapa(r.tipo, antes)}: ${e.message}`)); }
+      } catch (e) {
+        r.estado = antes; desenhar(); desfazer();
+        const onde = gaveta.contains(area) ? clear(area) : recado; // no celular a ficha cobre o quadro: o erro aparece nela
+        onde.append(errorNotice(`${r.titulo} continua em ${rotuloEtapa(r.tipo, antes)}: ${e.message}`));
+        return onde.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+      }
+      // gravado. Daqui em diante, internet que cair na recarga do quadro nao desmente a mudanca
+      if (r.tipo === "oportunidade" && estado === "ganha") comemorar("Negócio ganho", Number(r.valor ?? r.dados?.valor_estimado), brl);
+      if (daFicha) fecharGaveta(); // quem arrastou pode estar escrevendo ao lado: o que esta aberto fica
+      await recarregar().catch(() => {});
+      if (gaveta.dataset.ficha === r.id) return void abrirFicha(d.registros.find((x) => x.id === r.id) ?? r);
+      if (r.tipo === "lead" && estado === "convertido" && gaveta.hidden) return novoNegocio({ cliente: r.dados?.nome_contato, tipo_imovel: r.dados?.tipo_imovel, parceiro: r.dados?.parceiro_indicador });
     };
     if (reabrindo) {
       const m2 = motivo ? sel(`mv2-${r.id}`, OPCOES(r.tipo, motivo).map((o) => [o, legivel(o)]), "Qual o motivo?") : null;
@@ -252,7 +262,7 @@ export async function telaFunil(root, eu = null) {
     if ((FINAIS[r.tipo] ?? []).includes(r.estado) && eu?.papel !== "direcao") return h("span", { class: "field-hint" }, "Etapa final: só a direção reabre.");
     const s = h("select", { class: "select select-mini", "aria-label": `Mover ${r.titulo} de etapa` }, h("option", { value: "" }, "Mover para…"),
       (ETAPAS[r.tipo] ?? []).filter(([k]) => k !== r.estado).map(([k, t]) => h("option", { value: k }, t)));
-    s.addEventListener("change", () => { if (s.value) mover(r, s.value, area); });
+    s.addEventListener("change", () => { if (s.value) mover(r, s.value, area, () => { s.value = ""; }); });
     return s;
   };
 
@@ -278,6 +288,7 @@ export async function telaFunil(root, eu = null) {
       novaArea,
       h("h3", { class: "h3-like" }, "Atividades"), lista,
       h("h3", { class: "h3-like" }, "Histórico"), hist);
+    gaveta.dataset.ficha = r.id;
     try {
       const { atividades, pessoas } = await api.funilAtividades({ registro: r.id });
       clear(lista).append(...(atividades.length ? atividades.map((a) => linhaAtividade(a, { pessoas, aoMudar: async () => { await recarregar(); abrirFicha(r); } }))

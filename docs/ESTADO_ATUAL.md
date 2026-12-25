@@ -7,6 +7,7 @@
 - **Núcleo**: uma esfera viva em WebGL, a mesma em todo lugar. Fica dourada em repouso e ciano quando o VEOS ouve ou pensa, e viaja da tela inicial para a barra de baixo, para o modo voz e para o centro da Órbita.
 - **Modo voz em tela cheia**: tocar no núcleo ou Ctrl + Espaço, de qualquer tela. Mostra em letra grande o que entendeu e o que está fazendo. Fechar não cancela o pedido: a resposta vira aviso na Conversa.
 - **Barra de baixo** em todas as telas (Início, Hoje, falar, Conversa, Menu). A conversa abre ao lado, sem sair da tela.
+- **Pedidos prontos da tela**: no modo voz e na conversa aparecem três pedidos que combinam com onde ele está (na ficha de um cliente, o primeiro é "Tudo sobre <nome>"). Tocar só pergunta: nunca cadastra, marca ou envia.
 - **Navegação**: um toque no menu mostra as telas de cada área; abas no topo; busca (Ctrl + K) por nome de cliente, tela ou ação, e o que não achar vai para o VEOS; "Novo" cria direto; telas recentes.
 - **Órbita**: cada setor mostra quantas coisas tem para você e abre um cartão com elas.
 - **Funil**: arrastar o cartão entre as colunas, ficha ao lado sem sair do quadro, aviso de negócio ganho.
@@ -16,7 +17,8 @@
 - **Defeito antigo corrigido**: no site publicado a segurança bloqueava estilos escritos no JavaScript, e as barras de Pendências, do fluxo de caixa e o recuo da DRE não apareciam.
 - **Proposta, contrato e termo de aceite**: saem em PDF com o logotipo oficial, o total alinhado e a assinatura inteira na mesma página. Corrigido junto: no PDF da proposta o cabeçalho (logotipo, dados da empresa e número) não aparecia, porque a regra de impressão escondia todo `header`.
 - **Servidor e banco**: nada mudou.
-- **Testes**: SITUACAO_TESTES
+- **Revisão independente** antes de publicar: 10 defeitos achados no código novo e corrigidos, cada um provado nas duas versões (Enter rápido na busca cortava a frase; arrastar no funil apagava o que se escrevia ao lado; erro do funil escondido no celular; o microfone reabria sobre a resposta...).
+- **Testado**: as 310 telas simuladas (computador e celular), 409 testes do painel, regras, portal e bancada, fotos das telas principais em 1920, 1366 e 390, e os PDFs da proposta, do contrato e do termo de aceite. **Não testado**: a voz e o microfone do Fernando (a fala foi simulada) e um celular de verdade.
 
 
 ## 25/12/2026 (fim da tarde) — Cadastro completo do cliente e backup da casa (Alexa × central)

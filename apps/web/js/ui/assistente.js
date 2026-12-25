@@ -13,6 +13,7 @@
 // Estado guardado no aparelho (localStorage): mensagens recentes, conversas por diretor e preferencias.
 import { api } from "../data/api.js";
 import { CATALOGO } from "../data/catalogo.js";
+import { sugestoesDaTela } from "../data/sugestoes.js";
 import { confirmacaoDeEnvio, interpretar } from "../domain/comandos.js";
 import { blocosDaResposta } from "../domain/conversa.js";
 import { avisosNovos } from "../domain/avisos.js";
@@ -341,8 +342,11 @@ export function desenharMensagens(alvo, { desde = "", pensando: comLinha = true 
 export const abrirVoz = () => import("./modo_voz.js").then((m) => m.abrirModoVoz()).catch(() => escrever());
 /** Poe o cursor na caixa de texto que estiver na tela (inicio ou conversa da doca), com o texto pronto para ajustar. */
 export function escrever(texto = "") { dispatchEvent(new CustomEvent("veos:escrever", { detail: texto })); }
-/** Entrega um pedido ao VEOS e mostra a conversa (busca global). */
-export function pedir(texto) { escrever(); enviar(texto); }
+/** Entrega um pedido ao VEOS e mostra a conversa (busca global). Com uma resposta a caminho, o texto espera na caixa. */
+export function pedir(texto) { if (pensando) return escrever(texto); escrever(); enviar(texto); }
+/** Tres pedidos prontos que combinam com a tela aberta (data/sugestoes.js). Tocar ja pede. */
+export const botoesDeSugestao = (classe, fazer = enviar) => sugestoesDaTela(location.hash, document.getElementById("view-title")?.dataset.ficha)
+  .map((t) => h("button", { class: classe, type: "button", onclick: () => fazer(t) }, t));
 
 export function caixaDeEntrada({ grande = false, placeholder = "Fale ou escreva para o VEOS…" } = {}) {
   const campo = h("textarea", { class: `as-campo${grande ? " as-campo-g" : ""}`, rows: 1, placeholder, "aria-label": "Mensagem para o VEOS" });
@@ -361,6 +365,7 @@ export function caixaDeEntrada({ grande = false, placeholder = "Fale ou escreva 
 }
 
 // ---------------------------------------------------------------- doca: a barra que acompanha todas as telas, menos a inicial
+const PARADA = 30 * 60_000; // conversa vazia ou parada ha mais tempo: mostra o que da para pedir nesta tela
 let raizFlutuante = null;
 export function iniciarAssistente(usuario) {
   eu = usuario;
@@ -400,13 +405,20 @@ function montarFlutuante() {
   document.body.append(raizFlutuante);
   const nucleo = montarNucleo(falarBtn, null, { raio: 0.7, orbitas: false, brilho: 0.75 });
 
+  const desenharLista = () => {
+    desenharMensagens(lista);
+    const st = estado(), ultima = st.msgs.filter((m) => m.de !== "aviso").at(-1), vazia = !st.msgs.length;
+    if (st.pensando || (ultima && Date.now() - Date.parse(ultima.em) < PARADA)) return;
+    lista.append(h("div", { class: `as-sugestoes${vazia ? " so" : ""}` }, vazia ? orbe() : null, h("p", null, "Nesta tela você pode pedir"), botoesDeSugestao("as-sugestao")));
+    lista.scrollTop = lista.scrollHeight;
+  };
   let parar = null; // enquanto a conversa esta aberta, resposta nova nao conta como nao lida
   const abrir = (v, texto = null) => {
     raizFlutuante.classList.toggle("aberto", v);
     botao.setAttribute("aria-expanded", String(v));
     parar?.(); parar = v ? estouVendo() : null;
     if (!v) return;
-    marcarLidas(); desenharMensagens(lista);
+    marcarLidas(); desenharLista();
     if (texto) { campo.value = texto; campo.dispatchEvent(new Event("input")); }
     setTimeout(() => campo.focus(), 50);
   };
@@ -432,7 +444,7 @@ function montarFlutuante() {
     selo.hidden = !st.naoLidas; selo.textContent = String(Math.min(st.naoLidas, 99));
     botao.setAttribute("aria-label", st.naoLidas ? `Conversa com o VEOS, ${st.naoLidas} sem ler` : "Conversa com o VEOS");
     vozBtn.classList.toggle("desligado", !st.voz); vozBtn.title = st.voz ? "Voz ligada (toque para desligar)" : "Voz desligada (toque para ligar)";
-    if (raizFlutuante.classList.contains("aberto")) { marcarLidas(); desenharMensagens(lista); }
+    if (raizFlutuante.classList.contains("aberto")) { marcarLidas(); desenharLista(); }
     desenharNucleo();
   });
   avisar();

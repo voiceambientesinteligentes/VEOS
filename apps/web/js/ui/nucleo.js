@@ -4,8 +4,9 @@
 //   repouso   respira devagar            ouvindo  a onda segue a sua voz
 //   pensando  as luzes aceleram no anel  falando  a onda segue a fala do VEOS
 // Leve de proposito (placa de video simples): um desenho so, resolucao limitada, 30 quadros por segundo em repouso e
-// parado quando a aba ou o desenho saem da tela. Com "movimento reduzido", so um quadro parado por estado. Sem WebGL, ou
-// enquanto outra parte da tela esta com ele, a casa vazia mostra o nucleo do CSS (.nucleo-casa em css/orbital.css).
+// parado quando a aba ou o desenho saem da tela. Com "movimento reduzido", so um quadro parado por estado. Sem placa de video
+// (o processador faria o desenho e a tela travaria), ou enquanto outra parte da tela esta com ele, a casa vazia mostra o nucleo do
+// CSS (.nucleo-casa em css/orbital.css).
 const VERT = "attribute vec2 a; void main(){ gl_Position = vec4(a, 0.0, 1.0); }";
 
 const FRAG = `precision highp float;
@@ -139,12 +140,12 @@ const ALVOS = {
 };
 const TAU = Math.PI * 2, U = {};
 export const ESTADOS = Object.keys(ALVOS);
-const parado = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let parado = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // ---------------------------------------------------------------- o motor (um por pagina)
 const canvas = document.createElement("canvas");
 canvas.setAttribute("aria-hidden", "true");
-const gl = canvas.getContext("webgl", { alpha: true, antialias: false, premultipliedAlpha: true, powerPreference: "low-power" });
+const gl = canvas.getContext("webgl", { alpha: true, antialias: false, premultipliedAlpha: true, powerPreference: "low-power", failIfMajorPerformanceCaveat: true });
 let ligado = false;
 
 /** Compila sem travar a tela: o navegador trabalha em paralelo e avisa quando acabou (a primeira vez leva uns 300 ms). */
@@ -176,7 +177,7 @@ let t = 7, ang = 0.6, antes = 0, quadro = 0, naTela = true, larg = 0, alt = 0;
 
 function medir() {
   // esfera grande nao precisa de mais que 1,25x (poupa a placa de video); a da doca e desenhada em dobro, senao os fios serrilham
-  const cw = canvas.clientWidth, ch = canvas.clientHeight, k = ch < 160 ? 2 : Math.min(1.25, devicePixelRatio || 1) * (cw * ch > 420_000 ? 0.8 : 1);
+  const cw = canvas.clientWidth, ch = canvas.clientHeight, k = (ch < 160 ? 2 : Math.min(1.25, devicePixelRatio || 1) * (cw * ch > 420_000 ? 0.8 : 1)) * (economia ? 0.55 : 1);
   larg = Math.max(2, Math.round(cw * k));
   alt = Math.max(2, Math.round(ch * k));
   if (canvas.width !== larg || canvas.height !== alt) { canvas.width = larg; canvas.height = alt; gl.viewport(0, 0, larg, alt); }
@@ -211,7 +212,20 @@ function pintar(dt) {
   gl.uniform2f(U.uOlhar, olhar.x, olhar.y); gl.uniform4fv(U.uPts, pts);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
+// aparelho lento (menos de 24 quadros por segundo por uns 2 s): o desenho fica menor; se nem assim resolver, fica parado
+let economia = 0, vistos = 0, lentos = 0, ultimo = 0;
+function engasgou(agora) {
+  const dt = agora - ultimo;
+  ultimo = agora;
+  if (dt > 500) return false; // voltou de outra aba
+  vistos += 1; lentos += dt > 42 ? 1 : 0;
+  if (vistos < 40) return false;
+  const sim = lentos > 26;
+  vistos = lentos = 0;
+  return sim && ++economia > 1;
+}
 function rodar(agora) {
+  if (engasgou(agora)) { parado = true; return seguir(); }
   quadro = requestAnimationFrame(rodar);
   const dt = agora - antes;
   if (casas.at(-1)?.nome === "repouso" && dt < 31) return; // repouso: 30 quadros por segundo

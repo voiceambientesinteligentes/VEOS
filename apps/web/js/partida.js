@@ -22,6 +22,9 @@
   addEventListener("online", () => { if (!pronto) location.reload(); });
   // erro de codigo (arquivo novo misturado com arquivo velho) ou folha de estilo que nao veio: a recarga busca tudo de novo
   addEventListener("error", (e) => { if (/\/js\//.test(e.filename || "") || e.target?.rel === "stylesheet") falhou(); }, true);
+  // folha que falhou antes de esta vigia comecar: fica sem regras (ou nem deixa ler)
+  const semEstilo = (l) => { try { return !l.sheet?.cssRules.length; } catch { return true; } };
+  addEventListener("load", () => { if ([...document.querySelectorAll("link[rel='stylesheet']")].some(semEstilo)) falhou(); });
   botao.addEventListener("click", (e) => { e.preventDefault(); sessionStorage.removeItem(CHAVE); location.reload(); });
 
   const veos = document.createElement("script");
