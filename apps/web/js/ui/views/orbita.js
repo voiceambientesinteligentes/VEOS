@@ -168,12 +168,12 @@ export async function telaOrbita(root, signal) {
     ctx.globalCompositeOperation = "source-over"; ctx.lineCap = "round";
     for (const [i, n] of nos.entries()) {
       const { a, m, b } = n.fio = fio(n, dt), on = n.id === ativo, cheio = n.pendencias.length > 0, pulso = movimento ? 0.5 + 0.5 * Math.sin(agora * 0.0024 + i * 1.7) : 0.6;
-      const some = ativo && !on && !ligados(ativo).includes(n.id) ? 0.3 : 1, cor = cheio || on ? FIO_CHEIO : FIO, forca = n.vindo * some * (0.78 + 0.22 * n.perto) * (cheio || on ? 0.64 + 0.32 * pulso : 0.54);
+      const some = ativo && !on && !ligados(ativo).includes(n.id) ? 0.3 : 1, cor = cheio || on ? FIO_CHEIO : FIO, forca = n.vindo * some * (0.78 + 0.22 * n.perto) * (cheio || on ? 0.5 + 0.28 * pulso : 0.41);
       ctx.beginPath(); ctx.moveTo(...a); ctx.quadraticCurveTo(...m, ...b);
-      if (cheio || on) for (const l of [11, 7, 4]) { ctx.strokeStyle = `rgba(${cor}, ${forca * 0.055})`; ctx.lineWidth = l; ctx.stroke(); }
-      ctx.strokeStyle = `rgba(${cor}, ${forca})`; ctx.lineWidth = cheio || on ? 2 : 1.5; ctx.stroke();
+      if (cheio || on) for (const l of [11, 7, 4]) { ctx.strokeStyle = `rgba(${cor}, ${forca * 0.05})`; ctx.lineWidth = l; ctx.stroke(); }
+      ctx.strokeStyle = `rgba(${cor}, ${forca})`; ctx.lineWidth = cheio || on ? 1.6 : 1.25; ctx.stroke();
       ctx.fillStyle = `rgba(${cor}, ${Math.min(1, forca * 1.35)})`;
-      for (const p of [a, b]) { ctx.beginPath(); ctx.arc(...p, cheio || on ? 4 : 3.2, 0, TAU); ctx.fill(); }
+      for (const p of [a, b]) { ctx.beginPath(); ctx.arc(...p, cheio || on ? 3.4 : 2.7, 0, TAU); ctx.fill(); }
     }
     // o medalhao de tras e um pouco transparente: nada passa por baixo dele
     ctx.fillStyle = "#0c0d0f";

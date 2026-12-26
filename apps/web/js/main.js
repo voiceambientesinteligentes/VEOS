@@ -316,8 +316,11 @@ function recarregar() {
 }
 
 // ---------------------------------------------------------------- entrada
+// o logo e o nome terminam de se escrever antes de a abertura sair (css/abertura.css). Nunca prende: sem animacao nao ha o que
+// esperar, e com a aba escondida (o navegador para o desenho) o tempo tem limite
+const escrita = () => Promise.race([document.getElementById("ab-fim")?.getAnimations()[0]?.finished.then(() => pausa(150)), pausa(1800)]).catch(() => {});
 // os estilos e o desenho do nucleo chegam em paralelo com o codigo: a primeira tela espera por eles para nao piscar
-const cenario = Promise.all([Promise.race([nucleoPronto, pausa(700)]), ...[...document.querySelectorAll("link[rel='stylesheet']")].map((l) => l.sheet || new Promise((r) => { l.addEventListener("load", r); l.addEventListener("error", r); }))]);
+const cenario = Promise.all([Promise.race([nucleoPronto, pausa(700)]), ...[...document.querySelectorAll("link[rel='stylesheet']")].map((l) => l.sheet || new Promise((r) => { l.addEventListener("load", r); l.addEventListener("error", r); }))]).then(escrita);
 /** A abertura (index.html) sai de cena quando ha o que mostrar; js/partida.js para de vigiar. */
 function pronto() {
   if (!el.abertura.isConnected) return;
