@@ -45,7 +45,9 @@ redesenho com liberdade total, com as animações de que ele gosta).
 
 | Peça | Arquivo (`apps/web/js/ui/`) | O que faz |
 |---|---|---|
-| Núcleo | `nucleo.js` | A esfera viva. É uma só: vai da tela inicial para a barra de baixo, o modo voz e o centro da Órbita. |
+| Núcleo | `nucleo.js` | A esfera viva dentro do "O" da marca VOICE (o botão de ligar: contorno aberto no alto e a barra mais clara). É uma só: vai da tela inicial para a barra de baixo, o modo voz e o centro da Órbita. As proporções estão em `MARCA`; a forma nunca muda, só a luz. |
+| Abertura | `index.html` + `css/abertura.css` | O logo e o nome VEOS se escrevem (contorno, barra, a esfera acende, V-E-O-S) e o logo vira o núcleo da primeira tela. Dura 1,9 s; a primeira tela espera a escrita acabar (`escrita()` em `main.js`), com limite de tempo. |
+| Símbolos dos setores | `simbolos.js` | Um desenho por setor, em dois tons, para o medalhão da Órbita (Phosphor, licença MIT em `icons/LICENSE-Phosphor.txt`). |
 | Modo voz | `modo_voz.js`, `microfone.js` | Tela cheia ao falar (tocar no núcleo ou Ctrl + Espaço). Mostra o que entendeu e o que está fazendo. |
 | Barra de baixo ("doca") e conversa | `assistente.js` | Início, Hoje, falar, Conversa e Menu, em todas as telas. Encolhe ao rolar. |
 | Pedidos prontos da tela | `data/sugestoes.js` | Três exemplos que mudam com a tela aberta, no modo voz e na conversa; numa ficha, o primeiro é "Tudo sobre <nome>". Tocar pede na hora: ali só entram perguntas e "abrir tela" (um teste confere). |
@@ -82,6 +84,13 @@ Ao mexer ali, gere o PDF e olhe: na impressão, o que é do app some por `@media
 
 Estilo: `css/orbital.css` é o último da fila e vence os outros; `css/orbita.css` é só da tela Órbita; `css/abertura.css` é a
 abertura, antes de tudo. As medidas e cores comuns estão no começo do `orbital.css`.
+
+O logo está desenhado em quatro lugares que precisam combinar: `nucleo.js` (o de verdade), o núcleo em CSS do `orbital.css` (aparelho sem placa de
+vídeo), a abertura no `index.html` e a marca do menu. A esfera da abertura é uma foto do núcleo (`icons/nucleo.webp`): se a esfera mudar, tire outra
+com `node scripts/foto-nucleo.mjs`, senão o logo dá um salto ao virar o núcleo.
+
+Órbita: um fio de ouro fosco liga cada setor ao centro, sempre à vista e suave. Em quem tem pendência o fio é mais forte, respira e manda a luz até o
+contorno, que acende. Nenhum fio passa por cima de um nome (o nome sobe quando precisa).
 
 ## Para criar uma tela nova
 

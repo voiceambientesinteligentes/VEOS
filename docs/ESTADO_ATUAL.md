@@ -1,5 +1,26 @@
 # Estado atual — 26/12/2026 (as seções do topo são as mais recentes)
 
+## 26/12/2026 — Conversas: WhatsApp e Instagram na mesma tela
+
+**Pedido do Fernando**: ligar o webhook da Meta e ter, no Comercial, uma tela só para os dois canais, com o desenho do WhatsApp do computador. Fica em Vender → Conversas (`#/conversas`), só para a direção.
+
+- **Tela** (`js/ui/views/conversas.js`, `ui/conversa_entrada.js`, `ui/conversa_pecas.js`, `ui/gravador.js`, `css/conversas.css`): lista com filtros, etiquetas, fixar, silenciar e arquivar; texto, voz, foto, vídeo, documento, figurinha, contato e localização; responder, reagir, encaminhar, favoritar, pesquisar; respostas rápidas com "/", modelos aprovados e ficha do contato ligada ao cliente.
+- **Servidor** (`_shared/conversas.ts`, `api/conversas.ts`, migração `20261226150000`): o webhook grava em `conversas` e `conversa_mensagens`; os arquivos vão para o balde privado `conversas`. A chave de cada envio impede mandar duas vezes.
+- **Voz**: o Chrome grava webm, que o WhatsApp recusa; `domain/voz_ogg.js` troca para ogg no aparelho. No Instagram vai em wav.
+- **Limites da Meta**: texto livre só até 24 h depois da última mensagem da pessoa (depois, modelo aprovado no WhatsApp; nada no Instagram); a API não faz ligação nem apaga a mensagem no celular da pessoa; no Instagram, só a reação de coração.
+- **Falta**: enviar e receber de verdade; publicar a política de privacidade e o app na Meta (depende do sim do Fernando); trocar o número de teste pelo número da VOICE; trocar as chaves pelas definitivas.
+
+## 26/12/2026 — Órbita nova e abertura escrita
+
+**Pedido do Fernando**, sobre a tela Órbita: ouro fosco nas linhas, mais forte em quem tem pendência; símbolos mais bonitos; o contorno do centro como o botão de ligar do logo da VOICE. Ele viu o mockup, aprovou e pediu as linhas um pouco mais suaves. Pediu também a tela de carregamento com esse mesmo logo e VEOS embaixo, surgindo como se fosse escrito.
+
+- **Linhas**: um fio liga cada setor ao centro, sempre à vista e suave. Quem tem pendência tem o fio mais forte, que respira e manda a luz até o contorno. Nenhum fio passa por cima de um nome.
+- **Símbolos**: nove desenhos novos em dois tons, dentro de um medalhão (`js/ui/simbolos.js`; Phosphor, licença MIT).
+- **Centro**: o contorno é o "O" da marca VOICE, aberto no alto, com a barra mais clara. A forma não muda; só a luz (ouvindo, pensando, falando). Vale em todas as telas onde o núcleo aparece e na marca do menu.
+- **Abertura**: a luz escreve o contorno e a barra, a esfera acende e o nome sai letra por letra, no traço das letras da VOICE. No fim, o logo vira o centro vivo da primeira tela. Fica 1,9 s na tela, mesmo que o sistema carregue antes; se demorar mais, a luz continua dando a volta no contorno. O aviso de falha e o "Tentar de novo" continuam.
+- **Banco e servidor**: nada mudou.
+- **Não testado** (combinado: só quando ele pedir): as telas simuladas e os testes não foram rodados neste computador. Só olhei o desenho, em 1536 × 703 e 390 × 844, com dados simulados. Falta celular de verdade, Safari e Firefox.
+
 ## 25/12/2026 (noite) — Desenho novo do painel ("orbital")
 
 **Pedido do Fernando**: ser especialista em design, rever painel, navegação, facilidade e funções, com liberdade total, buscando no GitHub, Magic UI, 21st.dev e concorrentes, e com animações que chamem atenção. Regras e peças em `docs/DESENHO.md`.
