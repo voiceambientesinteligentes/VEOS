@@ -64,7 +64,9 @@ export async function rodar(fn, { esperar = 0 } = {}) {
     erros.push(String(e?.stack || e));
   }
   await document.fonts.ready; // mede com a letra do site, nao com a do navegador
-  await new Promise((r) => setTimeout(r, 60)); // e com a faixa de abas ja no lugar
+  const parar = (ms) => new Promise((r) => setTimeout(r, ms));
+  await parar(60); // e com a faixa de abas ja no lugar: ela se arruma no quadro seguinte, que demora em computador ocupado
+  for (let i = 0; i < 20 && abaEscondida(document.getElementById("view")).length; i++) await parar(50);
   const texto = document.getElementById("view").innerText;
   const ruins = (texto.match(/\b(?:null|undefined|NaN)+\b/g) || []);
   b.dataset.largura = String(window.innerWidth);

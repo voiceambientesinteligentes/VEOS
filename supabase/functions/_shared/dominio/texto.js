@@ -15,7 +15,7 @@ const FRASES = {
   cafe_tecnico_arquitetos: "Café técnico com arquitetos", guia_tecnico_arquitetos: "Guia técnico para arquitetos", mostra_decoracao: "Mostra de decoração", evento_clientes: "Evento para clientes",
   evento_showroom: "Evento no showroom", visita_guiada_showroom: "Visita guiada ao showroom", artigo_blog: "Artigo do blog", site_blog: "Blog do site", reel_video: "Reel (vídeo)", whatsapp_lista: "Lista do WhatsApp",
   lancamento_solucao: "Lançamento de solução", reconhecimento_marca: "Reconhecimento da marca", revisao_marca: "Revisão da marca", revisao_pares: "Revisão por pares",
-  contrato_suporte: "Contrato de suporte", garantia_entrega: "Garantia da entrega", garantia_fabricante: "Garantia do fabricante", garantia_instalacao: "Garantia da instalação",
+  contrato_suporte: "Contrato de suporte", tecnico_campo: "Técnico de campo", garantia_entrega: "Garantia da entrega", garantia_fabricante: "Garantia do fabricante", garantia_instalacao: "Garantia da instalação",
   defeito_equipamento: "Defeito no equipamento", falha_instalacao: "Falha na instalação", expansao_ambientes: "Mais ambientes", intervencao_terceiros: "Intervenção de terceiros",
   atualizacao_equipamento: "Atualização do equipamento", atualizacao_fabricante: "Atualização do fabricante", aprovacao_cliente: "Aprovação do cliente", analise_margem: "Análise da margem",
   liberado_obra: "Liberado para a obra", treinamento_cliente: "Treinamento do cliente", teste_bancada: "Teste de bancada", provedor_internet: "Provedor de internet", reativar_base: "Reativar a base",

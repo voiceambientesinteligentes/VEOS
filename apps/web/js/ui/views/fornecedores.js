@@ -8,6 +8,7 @@ import { abreForm } from "../abre_form.js";
 import { clear, errorNotice, field, h, panel, stat, table } from "../dom.js";
 import { painelFicha } from "../titulo.js";
 import { nomeCodigo } from "../nome.js";
+import { seloCompra, seloConta } from "./compras.js";
 
 const brl = (v) => formatBRL(String(Number(v ?? 0).toFixed(2)));
 
@@ -91,7 +92,7 @@ export async function telaFornecedor(root, id) {
   const comprado = d.compras.filter((c) => c.estado !== "cancelada").reduce((s, c) => s + Number(c.valor_total), 0);
   const aPagar = d.contas.filter((k) => k.estado === "aberta").reduce((s, k) => s + Number(k.valor), 0);
   root.append(
-    painelFicha(root, { title: f.nome, subtitle: `${f.codigo} · ${rotuloCategoria(f.categoria)}${f.estado === "inativo" ? " · INATIVO" : ""}`, actions: h("div", { class: "row" }, h("a", { class: "btn btn-primary", href: "#/compras/nova" }, "+ Nova compra"), editar, alternar) },
+    painelFicha(root, { title: f.nome, subtitle: `${f.codigo} · ${rotuloCategoria(f.categoria)}${f.estado === "inativo" ? " · Inativo" : ""}`, actions: h("div", { class: "row" }, h("a", { class: "btn btn-primary", href: "#/compras/nova" }, "+ Nova compra"), editar, alternar) },
       h("div", { class: "cfo-stats" }, stat("Comprado", brl(comprado), `${d.compras.length} compra(s)`), stat("A pagar (em aberto)", brl(aPagar), `${d.contas.filter((k) => k.estado === "aberta").length} conta(s)`),
         stat("Prazo de pagamento", f.prazo_pagamento_dias != null ? `${f.prazo_pagamento_dias} dias` : "—", f.condicao ?? "condição não informada")),
       h("dl", { class: "zoho-grade" },
@@ -101,9 +102,9 @@ export async function telaFornecedor(root, id) {
       f.observacao ? h("p", { class: "zoho-texto" }, f.observacao) : null),
     area,
     panel({ title: "Compras" }, d.compras.length ? table({ head: ["Número", "Situação", "Total", "Previsão", "Registrada"], align: ["", "", "r", "", ""],
-      rows: d.compras.map((c) => [h("a", { href: `#/compras/${c.id}` }, c.numero), c.estado, brl(c.valor_total), c.previsao_entrega ? formatDate(c.previsao_entrega) : "—", formatDate(c.criado_em)]) })
+      rows: d.compras.map((c) => [h("a", { href: `#/compras/${c.id}` }, c.numero), seloCompra(c.estado), brl(c.valor_total), c.previsao_entrega ? formatDate(c.previsao_entrega) : "—", formatDate(c.criado_em)]) })
       : h("p", { class: "result-empty" }, "Nenhuma compra com este fornecedor.")),
     panel({ title: "Contas a pagar" }, d.contas.length ? table({ head: ["Descrição", "Vencimento", "Valor", "Situação"], align: ["", "", "r", ""],
-      rows: d.contas.map((k) => [k.descricao, formatDate(k.vencimento), brl(k.valor), k.estado]) }) : h("p", { class: "result-empty" }, "Nenhuma conta a pagar.")),
+      rows: d.contas.map((k) => [k.descricao, formatDate(k.vencimento), brl(k.valor), seloConta(k.estado)]) }) : h("p", { class: "result-empty" }, "Nenhuma conta a pagar.")),
     panel({ title: "Histórico do cadastro" }, h("ul", { class: "list-plain stack-s" }, d.historico.map((x) => h("li", { class: "field-hint" }, `${formatDateTime(x.em)}${x.quem ? ` · ${x.quem}` : ""} · ${x.acao}${x.detalhe?.campos ? `: ${x.detalhe.campos.join(", ")}` : ""}`)))));
 }

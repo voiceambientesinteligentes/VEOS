@@ -46,6 +46,7 @@ test("voz: texto sem marcação, símbolos nem emojis, com abreviações por ext
   assert.equal(textoParaFala("**Atenção** 🚀: estado novo → ganha · ver [o funil](https://x.y/#/funil), ex.: 30% p/ o cliente"),
     "Atenção: estado novo para ganha, ver o funil, por exemplo, 30 por cento para o cliente");
   assert.equal(textoParaFala("- item um\n- item dois"), "item um item dois");
+  assert.equal(textoParaFala("Bem-vindo(a)! Pessoa(s) de contato (Ana)"), "Bem-vindo! Pessoa de contato (Ana)");
   assert.equal(textoParaFala(null), "");
 });
 test("voz: divide em frases curtas sem perder texto", () => {

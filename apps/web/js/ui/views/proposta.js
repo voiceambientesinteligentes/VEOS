@@ -7,7 +7,7 @@ import { parametros } from "../../domain/formulario_cfo.js";
 import { api } from "../../data/api.js";
 import { formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
 import { agruparItens, linhasDoOrcamentoVeos, rascunhosEnvio, telefoneWhatsApp, totaisDoOrcamentoVeos, totaisProposta } from "../../domain/proposta.js";
-import { clear, errorNotice, field, h, panel, stamp, table } from "../dom.js";
+import { aoPeDaLetra, clear, errorNotice, field, h, panel, stamp, table } from "../dom.js";
 import { nomeCodigo } from "../nome.js";
 import { botaoCaixaSaida } from "./mensagens.js";
 
@@ -92,7 +92,8 @@ export async function telaProposta(root, id) {
   const comDesconto = secoes.some((sec) => sec.itens.some((i) => i.desconto > 0));
   const celItem = (i) => h("td", null, h("strong", null, i.nome), i.descricao ? h("div", { class: "proposta-desc" }, i.descricao) : null);
   const celQtd = (i) => h("td", { class: "r" }, `${qtd(i.quantidade)}${i.unidade ? ` ${i.unidade}` : ""}`);
-  function montar() {
+  const montar = () => aoPeDaLetra(escrever); // o que foi colado ou digitado sai palavra por palavra
+  function escrever() {
     const cab = ["Nº", "Item e descrição", "Qtd", "Valor unit.", ...(comDesconto ? ["Desconto"] : []), "Total"];
     const linhasSecao = (sec) => [
       secoes.length > 1 || sec.secao !== "Itens" ? h("h3", { class: "proposta-secao" }, sec.secao) : null,

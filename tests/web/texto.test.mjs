@@ -21,7 +21,8 @@ test("contagem concorda com o número, em vez de \"pedido(s)\"", () => {
   const casos = { "3 pedido(s) atrasado(s)": "3 pedidos atrasados", "1 pedido(s) atrasado(s)": "1 pedido atrasado", "0 cliente(s)": "0 clientes", "1.000 cliente(s)": "1.000 clientes", "2 sinal(is)": "2 sinais", "473 item(ns) para trazer": "473 itens para trazer",
     "2 versão(ões)": "2 versões", "3 mês(es)": "3 meses", "2 vez(es) em 1 orçamento(s): EST-1": "2 vezes em 1 orçamento: EST-1", "NPS 0 (1 promotor(es), 2 resposta(s))": "NPS 0 (1 promotor, 2 respostas)", "R$ 1.200,00 em 3 parcela(s)": "R$ 1.200,00 em 3 parcelas" };
   for (const [de, para] of Object.entries(casos)) assert.equal(comNumero(de), para);
-  for (const igual of ["Pessoa(s) de contato", "Casa 2 (reforma)", "f(s)", ""]) assert.equal(comNumero(igual), igual);
+  // o traco separa: "CLÁUSULA 1 - DO(S) OBJETO(S)" nao e contagem
+  for (const igual of ["Pessoa(s) de contato", "Casa 2 (reforma)", "CLÁUSULA 1 - DO(S) OBJETO(S)", "f(s)", ""]) assert.equal(comNumero(igual), igual);
 });
 test("nome no meio da frase começa em minúscula; sigla e marca ficam como são", () => {
   assert.equal(noMeio("Telefone / WhatsApp"), "telefone / WhatsApp");

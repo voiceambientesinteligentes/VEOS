@@ -337,7 +337,7 @@ body { background: var(--bg-0); }
 .btn-mini { min-height: 34px; padding: 0 12px; font-size: 0.86rem; }
 .content .btn-ghost:not([aria-pressed]) { background: rgba(232, 230, 228, 0.055); }
 .content .btn-ghost:not([aria-pressed]):hover:not(:disabled) { border-color: transparent; background: rgba(232, 230, 228, 0.11); }
-.content :is(.stack, .stack-s) > .btn { align-self: flex-start; }
+.content :is(.stack, .stack-s) > :is(.btn, .segmented) { align-self: flex-start; }
 /* UM BOTAO DE OURO POR VEZ (docs/DESENHO.md, regra 2; o teste de telas confere). "btn-linha" e a acao de cada item de uma lista.
    "da-vez" e o lugar onde abre um formulario, um editor ou a ficha ao lado: com ouro la dentro, o de fora fica cinza ate fechar. */
 .btn-linha { border-color: var(--line-2); background: none; color: var(--text-0); }
@@ -448,7 +448,7 @@ summary > .stamp { margin-left: 8px; }
 /* o que fica ao lado do titulo nao encolhe: quem quebra a linha e a explicacao */
 @media (min-width: 641px) {
   .panel-head > :is(.btn, label, .field) { flex: none; }
-  .panel-head > .row > .btn { white-space: nowrap; }
+  .panel-head > .row:not(:has(> .input, > .select)) { flex: none; max-width: 70%; justify-content: flex-end; }
 }
 .produto-sem-foto.produto-sem-foto { background: rgba(232, 230, 228, 0.035); color: var(--text-2); }
 .barra-lista { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
@@ -744,6 +744,13 @@ a.in-cartao:hover .in-abrir { color: var(--text-0); }
   .proposta-topo { flex-wrap: nowrap; padding-right: 14px; }
   .proposta-logo { flex: 0 1 auto; width: 160px; height: 60px; }
   .proposta-num strong { font-size: 0.95rem; }
+}
+/* documento no celular: a tabela ocupa a folha inteira e a palavra nao parte; o que nao couber rola dentro da folha */
+@media screen and (max-width: 600px) {
+  .contrato-doc { overflow-x: auto; }
+  .contrato-tabela { display: table; font-size: 0.8rem; overflow-wrap: normal; }
+  .contrato-tabela.proposta-totais { width: 100%; max-width: none; }
+  .contrato-tabela :is(th, td):not(:last-child) { padding-right: 8px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

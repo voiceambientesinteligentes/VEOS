@@ -21,6 +21,22 @@
 - **Revisão independente** antes de publicar: 10 defeitos achados no código novo e corrigidos, cada um provado nas duas versões (Enter rápido na busca cortava a frase; arrastar no funil apagava o que se escrevia ao lado; erro do funil escondido no celular; o microfone reabria sobre a resposta...).
 - **Testado**: as 310 telas simuladas (computador e celular), 416 testes do painel, regras, portal e bancada, fotos das telas principais em 1920, 1366 e 390, e os PDFs da proposta, do contrato e do termo de aceite. **Não testado**: a voz e o microfone do Fernando (a fala foi simulada) e um celular de verdade.
 
+### Segunda rodada, com o desenho já no ar
+
+Todas as telas foram olhadas de novo no site publicado e nas páginas de teste. Elas carregavam só parte do visual e escondiam defeitos; agora usam o visual inteiro (`tests/telas/_site.css`).
+
+- **"null" na tela** (Registros e outras dez partes): o `append` do navegador escreve a palavra quando a peça falta. Use `h()` ou `por()`; `tests/web/nulos.test.mjs` lê o código e acusa.
+- **Um botão de ouro por vez**: o formulário abre logo abaixo do botão que o chamou, com o cursor no primeiro campo, e o ouro passa para ele (`abre_form.js`, classe `da-vez`).
+- **Dia do Brasil**: depois das 21h os formulários já mostravam a data de amanhã (relógio de Londres). Agora é sempre `hojeSP()` (`domain/dia.js`), no painel e nas ferramentas do servidor que calculavam o dia ou o mês.
+- **Celular**: a aba escolhida fica sempre à vista; itens da compra, parcelas e custos da negociação viram cartões; em Escritórios pelo CNPJ a barra "Adicionar à campanha" acompanha a rolagem; na barra das listas, busca, filtro e o botão principal vêm primeiro.
+- **Textos**: "3 pedido(s)" vira "3 pedidos" em todas as telas (`comNumero()`); a voz diz igual à tela; Acessos e Saúde mostram nomes, não códigos; situação de compras e contas com o mesmo selo na ficha do fornecedor.
+- **Agenda da semana** em linhas, uma por dia, no lugar das sete colunas estreitas.
+- **Contrato, termo e proposta**: o texto colado sai palavra por palavra (`aoPeDaLetra()`), valores à direita, e o que falta preencher vira uma linha em branco; no celular a folha não parte mais as palavras.
+- **O teste de telas também acusa**: botão ou campo fora do quadro, mais de um botão de ouro à vista e aba escolhida escondida.
+- **Revisão independente**: 2 defeitos no código novo, corrigidos e com teste (a troca de "(s)" mudava o texto colado no contrato; o histórico de acessos mostrava o cargo de outro setor).
+- **Testado**: as 336 telas simuladas (computador e celular), outra vez em 360 px e com o relógio do GitHub; 501 testes do painel e 175 do portal; um robô tocou em cada botão das telas (824 toques: nunca dois de ouro, nenhum erro); os PDFs da proposta, do contrato e do termo. **Não testado**: a voz e o microfone do Fernando e um celular de verdade.
+- **Banco**: nada mudou.
+
 
 ## 25/12/2026 (fim da tarde) — Cadastro completo do cliente e backup da casa (Alexa × central)
 

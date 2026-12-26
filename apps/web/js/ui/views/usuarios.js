@@ -13,7 +13,11 @@ import { desligarAvisos, ligado, ligarAvisos, pushInscrito, pushSuportado, supor
 const SITE = "https://voiceambientesinteligentes.github.io/VEOS/";
 const ACOES = { mcp_acesso: "Acesso do Claude Code criado", convidado: "Convidado", papel: "Papel alterado", desativado: "Desativado", reativado: "Reativado", mfa_exigido: "MFA exigido", cargo: "Cargo definido", mfa_dispensado: "MFA dispensado", mcp_remoto_link: "Link do Claude e do ChatGPT criado", mcp_remoto_revogado: "Link do Claude e do ChatGPT desligado" };
 export const nomeSetor = (papel) => setorPorId[papel]?.nome ?? papel;
-const nomeCargo = (id) => Object.values(setorPorId).flatMap(cargosDoSetor).find((c) => c.id === id)?.nome ?? legivel(id);
+// o codigo do cargo pode vir com o setor ("vendas:diretor"); sem ele, "diretor" e "tecnico_campo" existem em mais de um setor: vale o nome geral
+const nomeCargo = (cargo) => {
+  const [id, setor] = String(cargo).split(":").reverse(), c = Object.values(setorPorId).filter((s) => !setor || s.id === setor).flatMap(cargosDoSetor).filter((x) => x.id === id);
+  return c.length === 1 ? c[0].nome : legivel(id);
+};
 
 function seletorPapel(id, papeis, atual) {
   return h("select", { class: "select", id }, papeis.map((p) => h("option", { value: p, selected: p === atual }, nomeSetor(p))));
@@ -100,7 +104,8 @@ export async function telaUsuarios(root) {
           m.mfa ? stamp(m.exige_mfa ? "MFA exigido" : "MFA cadastrado", "ok") : stamp(m.exige_mfa ? "MFA exigido sem cadastro" : "Sem MFA", m.papel === "direcao" ? "warn" : "neutral")),
         h("p", { class: "field-hint" }, `${m.email ?? "—"} · último acesso: ${m.ultimo_acesso ? formatDateTime(m.ultimo_acesso) : "nunca entrou"}`),
         gere ? h("div", { class: "row" }, field(sel.id, "Setor (papel)", sel), salvar, ativo, mfa) : h("p", { class: "field-hint" }, `Setor: ${nomeSetor(m.papel)}${m.cargo ? ` · cargo: ${cargos.find((c) => c.id === m.cargo)?.nome ?? m.cargo}` : ""}`),
-        gere ? h("div", { class: "row" }, field(selCargo.id, "Cargo na Estrutura (gera a agenda da pessoa)", selCargo, "As atividades diárias, semanais e mensais do cargo viram tarefas dela no Hoje. Proposta até a estrutura ser aprovada."), salvarCargo) : null,
+        gere ? h("div", { class: "row" }, field(selCargo.id, "Cargo na Estrutura (gera a agenda da pessoa)", selCargo), salvarCargo) : null,
+        gere ? h("p", { class: "field-hint" }, "As atividades diárias, semanais e mensais do cargo viram tarefas dela no Hoje. Proposta até a estrutura ser aprovada.") : null,
         saidaM);
     });
     const alternar = h("label", { class: "row" }, h("input", { type: "checkbox", checked: mostrarTeste }), " Mostrar usuários TESTE");

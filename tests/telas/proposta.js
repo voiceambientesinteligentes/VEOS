@@ -8,7 +8,7 @@ const EST = { estimate_number: "EST-000123", customer_name: "Cliente TESTE Ltda"
   shipping_address: { address: "Rua da Obra TESTE, 10", city: "Balneário Camboriú", state: "SC" },
   line_items: [
     { item_order: 1, header_name: "Sala de estar", name: "Central de automação TESTE", description: "Controle de iluminação e cenas\ncom app", quantity: 1, unit: "un", rate: 12000, item_total: 12000 },
-    { item_order: 2, header_name: "Sala de estar", name: "Teclado TESTE", quantity: 4, unit: "un", rate: 1500, item_total: 6000 },
+    { item_order: 2, header_name: "Sala de estar", name: "Teclado TESTE de 4 tecla(s)", quantity: 4, unit: "un", rate: 1500, item_total: 6000 },
     { item_order: 3, header_name: "Serviços", name: "Programação TESTE", quantity: 1, rate: 3000, item_total: 3000 },
   ] };
 Object.assign(api, {
@@ -26,6 +26,14 @@ rodar(async (v) => {
   // formato detalhado (padrao, mesmas colunas do Zoho Books)
   const doc = v.querySelector(".proposta-doc").textContent;
   for (const t of ["EST-000123", "Nº", "Item e descrição", "Valor unit.", "Sala de estar", "Subtotal Sala de estar", "R$ 18.000,00", "R$ 1.500,00", "Investimento total", "R$ 20.000,00", "− R$ 1.000,00", "31/10/2026", "Garantia conforme fabricante"]) if (!doc.includes(t)) throw new Error(`faltou no documento: ${t}`);
+  // o que a pessoa escreveu (nome do item, condicoes, termos) vai ao cliente palavra por palavra
+  if (!doc.includes("Teclado TESTE de 4 tecla(s)")) throw new Error("a proposta mudou o nome do item");
+  for (const c of ["#pp-pag", "#pp-prazo", "#pp-termos", "#pp-intro"]) {
+    const e = v.querySelector(c), antes = e.value;
+    e.value = "Em 3 parcela(s), 30 dia(s)"; e.dispatchEvent(new Event("input", { bubbles: true }));
+    if (!v.querySelector(".proposta-doc").textContent.includes(e.value)) throw new Error(`a proposta mudou o texto de ${c}`);
+    e.value = antes; e.dispatchEvent(new Event("input", { bubbles: true }));
+  }
   const numeros = [...v.querySelectorAll(".proposta-doc tbody tr td:first-child")].map((td) => td.textContent).filter((x) => /^\d+$/.test(x));
   if (numeros.join(",") !== "1,2,3") throw new Error(`numeração errada: ${numeros}`);
   // formato global: itens com quantidade, sem preco por item, total do projeto

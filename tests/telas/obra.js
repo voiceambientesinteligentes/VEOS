@@ -1,5 +1,5 @@
 import { api } from "../js/data/api.js";
-import { telaPedido } from "../js/ui/views/fluxo.js";
+import { telaContrato, telaPedido } from "../js/ui/views/fluxo.js";
 import { telaTermoAceite } from "../js/ui/views/obra.js";
 import { rodar } from "./_kit.js";
 
@@ -22,11 +22,27 @@ Object.assign(api, {
   fluxoAcao: async (id, acao, d) => { enviados.push([acao, d]); return acao === "aprendizado" ? { codigo: "BIB-0099" } : { ok: true }; },
 });
 const espera = (ms = 120) => new Promise((r) => setTimeout(r, ms));
+// o que foi aprovado e colado sai no papel palavra por palavra, sem virar "OS CONTRATANTES" nem "5 dias"
+const APROVADO = "CLÁUSULA 1 - DO(S) OBJETO(S)\n2.1 O(S) CONTRATANTE(S) responde(m) em 5 dia(s) útil(eis).";
+function colar(v, campo) {
+  const e = v.querySelector(campo);
+  e.value = e.tagName === "TEXTAREA" ? APROVADO : "2 tomada(s)";
+  e.dispatchEvent(new Event("input", { bubbles: true }));
+  if (!v.querySelector(".contrato-doc").textContent.includes(e.value)) throw new Error(`o documento mudou o texto de ${campo}: ${v.querySelector(".contrato-doc").textContent.slice(-900)}`);
+}
 
 rodar(async (v) => {
   if (caso === "termo") {
     await telaTermoAceite(v, PED);
     if (!v.textContent.includes("Termo de aceite da obra") || !v.textContent.includes("[Texto do termo aprovado ainda não incluído]")) throw new Error("termo incompleto");
+    ["#ta-texto", "#ta-pend"].forEach((c) => colar(v, c));
+    return;
+  }
+  if (caso === "contrato") {
+    await telaContrato(v, PED);
+    const t = v.querySelector(".contrato-doc").textContent;
+    for (const x of ["Contrato de fornecimento", "Cliente TESTE", "Central TESTE", "R$ 5.000,00", "[Cláusulas aprovadas pelo jurídico ainda não incluídas]", "Pedido PED-00001"]) if (!t.includes(x)) throw new Error(`faltou no contrato: ${x}`);
+    ["#ct-clausulas", "#ct-obra"].forEach((c) => colar(v, c));
     return;
   }
   await telaPedido(v, PED, { papel: "direcao" });

@@ -18,6 +18,7 @@ import { hojeSP } from "../domain/dia.js";
 import { confirmacaoDeEnvio, interpretar } from "../domain/comandos.js";
 import { blocosDaResposta } from "../domain/conversa.js";
 import { avisosNovos } from "../domain/avisos.js";
+import { comNumero } from "../domain/format.js";
 import { ajusteDaVoz, dividirEmFrases, melhorVoz, ordenarVozes, textoParaFala } from "../domain/voz.js";
 import { clear, h } from "./dom.js";
 import { icone } from "./icones.js";
@@ -83,7 +84,7 @@ export function falar(texto, { forcar = false, voz: nomeVoz = null } = {}) {
   const lista = vozesDisponiveis();
   const voz = nomeVoz ? melhorVoz(lista, nomeVoz) : escolherVoz(lista);
   const { rate, pitch } = ajusteDaVoz(voz);
-  const frases = dividirEmFrases(textoParaFala(texto));
+  const frases = dividirEmFrases(textoParaFala(comNumero(String(texto)))); // a voz diz o mesmo que a tela: "3 pedidos"
   frases.forEach((f, i) => {
     const u = new SpeechSynthesisUtterance(f);
     if (voz) u.voice = voz;

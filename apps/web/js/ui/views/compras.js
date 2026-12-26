@@ -13,6 +13,8 @@ import { perguntarBaixa, perguntarEstorno } from "../baixa.js";
 
 const ESTADOS = { aberta: ["Aberta", "live"], parcial: ["Recebida em parte", "warn"], recebida: ["Recebida", "ok"], cancelada: ["Cancelada", "risk"] };
 const CONTA = { aberta: ["Aberta", "live"], paga: ["Paga", "ok"], cancelada: ["Cancelada", "neutral"] };
+/** O selo da situacao, igual em todas as telas que mostram compras e contas a pagar. */
+export const seloCompra = (estado) => stamp(...(ESTADOS[estado] ?? [estado, "neutral"])), seloConta = (estado) => stamp(...(CONTA[estado] ?? [estado, "neutral"]));
 const CATEGORIAS = { servico_terceiro: "Serviço de terceiro", frete: "Frete", imposto: "Imposto", despesa_fixa: "Despesa fixa", outro: "Outro", compra: "Compra" };
 const brl = (v) => (v === null || v === undefined ? "—" : formatBRL(String(Number(v).toFixed(2))));
 const qtd = (v) => Number(v ?? 0).toLocaleString("pt-BR", { maximumFractionDigits: 3 });
@@ -45,7 +47,7 @@ export async function telaCompras(root) {
         ? table({ caption: "Compras", head: ["Fornecedor", "Para o pedido", "Previsão", "Total", "Situação"], align: ["", "", "", "r", ""],
           rows: compras.map((c) => [nomeCodigo(c.fornecedor_nome, c.numero, `#/compras/${c.id}`), c.pedido ? nomeCodigo(c.pedido.cliente_nome, c.pedido.numero, `#/pedidos/${c.pedido.id}`) : "—",
             c.previsao_entrega ? h("span", null, formatDate(c.previsao_entrega), ["aberta", "parcial"].includes(c.estado) && c.previsao_entrega < hoje() ? h("span", null, " ", stamp("Atrasada", "risk")) : null) : "—",
-            brl(c.valor_total), stamp(...(ESTADOS[c.estado] ?? [c.estado, "neutral"]))]) })
+            brl(c.valor_total), seloCompra(c.estado)]) })
         : h("p", { class: "result-empty" }, "Nenhuma compra registrada.")),
   );
 }
@@ -212,7 +214,7 @@ export async function telaCompra(root, id) {
     const algoRecebido = d.itens.some((i) => Number(i.recebido) > 0);
     clear(root).append(...[
       msg ? h("p", { class: "notice notice-ok", role: "status" }, msg) : null,
-      painelFicha(root, { title: c.fornecedor_nome || c.numero, subtitle: `${c.numero} · registrada em ${formatDateTime(c.criado_em)}${c.pedido ? ` · para o pedido ${c.pedido.numero} (${c.pedido.cliente_nome})` : ""}`, actions: stamp(...(ESTADOS[c.estado] ?? [c.estado, "neutral"])) },
+      painelFicha(root, { title: c.fornecedor_nome || c.numero, subtitle: `${c.numero} · registrada em ${formatDateTime(c.criado_em)}${c.pedido ? ` · para o pedido ${c.pedido.numero} (${c.pedido.cliente_nome})` : ""}`, actions: seloCompra(c.estado) },
         h("div", { class: "grid-4" }, stat("Total", brl(c.valor_total)), stat("Previsão de entrega", c.previsao_entrega ? formatDate(c.previsao_entrega) : "—"),
           stat("Itens", String(d.itens.length), `${pendentes.length} com recebimento pendente`), stat("A pagar em aberto", brl(d.contas.filter((k) => k.estado === "aberta").reduce((s, k) => s + Number(k.valor), 0)))),
         c.observacao ? h("p", null, c.observacao) : null,
@@ -225,7 +227,7 @@ export async function telaCompra(root, id) {
         pendentes.length && emAndamento ? h("div", { class: "row" }, receber) : null),
       panel({ title: "Parcelas a pagar", subtitle: "Pagamento registrado em Contas a pagar." },
         table({ caption: "Parcelas", head: ["#", "Vencimento", "Valor", "Situação"], align: ["", "", "r", ""],
-          rows: d.contas.map((k) => [String(k.numero), formatDate(k.vencimento), brl(k.valor), stamp(...(CONTA[k.estado] ?? [k.estado, "neutral"]))]) })),
+          rows: d.contas.map((k) => [String(k.numero), formatDate(k.vencimento), brl(k.valor), seloConta(k.estado)]) })),
       panel({ title: "Histórico", subtitle: "Não pode ser alterado." },
         h("ul", { class: "list-plain stack-s" }, d.historico.map((x) => h("li", null, h("strong", null, x.acao), ` · ${formatDateTime(x.em)}${x.quem ? ` · ${x.quem}` : ""}`)))),
     ].filter(Boolean));

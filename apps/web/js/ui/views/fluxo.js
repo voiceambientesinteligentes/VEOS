@@ -6,7 +6,7 @@ import { api } from "../../data/api.js";
 import { hojeSP as hoje } from "../../domain/dia.js";
 import { parseMoneyInput } from "../../domain/controls.js";
 import { comNumero, formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
-import { clear, errorNotice, field, h, method, panel, stamp, stat, tabelaAberta, table } from "../dom.js";
+import { aoPeDaLetra, clear, errorNotice, field, h, method, panel, stamp, stat, tabelaAberta, table } from "../dom.js";
 import { nomeCodigo } from "../nome.js";
 import { painelFicha } from "../titulo.js";
 import { barrasMensais } from "../grafico.js";
@@ -470,23 +470,24 @@ export async function telaContrato(root, id) {
   const doc = h("article", { class: "contrato-doc" });
   const v = (x) => document.getElementById(x)?.value?.trim() ?? "";
   const temProduto = d.itens.some((i) => i.tipo === "produto"), temServico = d.itens.some((i) => i.tipo === "servico");
-  function montar() {
-    const linha = (rot, val) => h("p", null, h("strong", null, `${rot}: `), val || "________________________");
+  const montar = () => aoPeDaLetra(escrever); // o que foi colado ou digitado sai palavra por palavra
+  function escrever() {
+    const linha = (rot, val) => h("p", null, h("strong", null, `${rot}: `), val), ou = (x) => v(x) || "________________________"; // vazio: linha para preencher a mao
     clear(doc).append(
       h("h1", null, "Contrato de fornecimento de equipamentos e prestação de serviços"),
       h("p", { class: "contrato-modelo" }, "Modelo gerado pelo VEOS a partir do pedido. Validar o texto com o jurídico antes de assinar."),
       h("h2", null, "1. Partes"),
-      linha("CONTRATADA", `${v("ct-emp")}, CNPJ ${v("ct-cnpj-emp")}, com sede em ${v("ct-end-emp")}`),
-      linha("CONTRATANTE", `${v("ct-cli")}, CPF/CNPJ ${v("ct-doc")}, residente/sediado em ${v("ct-end-cli")}`),
+      linha("CONTRATADA", `${ou("ct-emp")}, CNPJ ${ou("ct-cnpj-emp")}, com sede em ${ou("ct-end-emp")}`),
+      linha("CONTRATANTE", `${ou("ct-cli")}, CPF/CNPJ ${ou("ct-doc")}, residente/sediado em ${ou("ct-end-cli")}`),
       h("h2", null, "2. Objeto"),
-      h("p", null, `Fornecimento e/ou instalação dos itens abaixo no endereço da obra: ${v("ct-obra") || "________________________"}.`),
-      h("table", { class: "contrato-tabela" }, h("thead", null, h("tr", null, ["Item", "Tipo", "Qtd", "Valor unit.", "Total"].map((t) => h("th", null, t)))),
-        h("tbody", null, d.itens.map((i) => h("tr", null, h("td", null, i.nome), h("td", null, i.tipo === "produto" ? "Produto" : "Serviço"), h("td", null, qtd(i.quantidade)), h("td", null, brl(i.preco_unit)), h("td", null, brl((Number(i.quantidade) * Number(i.preco_unit)).toFixed(2))))))),
+      h("p", null, `Fornecimento e/ou instalação dos itens abaixo no endereço da obra: ${ou("ct-obra")}.`),
+      h("table", { class: "contrato-tabela" }, h("thead", null, h("tr", null, ["Item", "Tipo", "Qtd", "Valor unit.", "Total"].map((t, i) => h("th", { class: i > 1 ? "r" : null }, t)))),
+        h("tbody", null, d.itens.map((i) => h("tr", null, h("td", null, i.nome), h("td", null, i.tipo === "produto" ? "Produto" : "Serviço"), h("td", { class: "r" }, qtd(i.quantidade)), h("td", { class: "r" }, brl(i.preco_unit)), h("td", { class: "r" }, brl((Number(i.quantidade) * Number(i.preco_unit)).toFixed(2))))))),
       h("h2", null, "3. Preço e pagamento"),
       h("p", null, `Valor total do contrato: ${brl(p.valor_total)}${p.condicao ? ` (${p.condicao})` : ""}. Documentos fiscais: ${[temProduto ? "NF-e (produtos)" : null, temServico ? "NFS-e (serviços)" : null].filter(Boolean).join(" e ")}.`),
       d.parcelas.filter((x) => x.estado !== "cancelada").length
-        ? h("table", { class: "contrato-tabela" }, h("thead", null, h("tr", null, ["Parcela", "Vencimento", "Valor"].map((t) => h("th", null, t)))),
-            h("tbody", null, d.parcelas.filter((x) => x.estado !== "cancelada").map((x) => h("tr", null, h("td", null, `${x.numero}${x.descricao ? ` · ${x.descricao}` : ""}`), h("td", null, formatDate(x.vencimento)), h("td", null, brl(x.valor))))))
+        ? h("table", { class: "contrato-tabela" }, h("thead", null, h("tr", null, ["Parcela", "Vencimento", "Valor"].map((t, i) => h("th", { class: i > 1 ? "r" : null }, t)))),
+            h("tbody", null, d.parcelas.filter((x) => x.estado !== "cancelada").map((x) => h("tr", null, h("td", null, `${x.numero}${x.descricao ? ` · ${x.descricao}` : ""}`), h("td", null, formatDate(x.vencimento)), h("td", { class: "r" }, brl(x.valor))))))
         : h("p", null, "Parcelas: a definir no pedido."),
       h("h2", null, "4. Prazo"),
       h("p", null, `Início previsto: ${v("ct-ini") ? formatDate(v("ct-ini")) : "____/____/______"}. Conclusão prevista: ${v("ct-fim") ? formatDate(v("ct-fim")) : "____/____/______"}.`),

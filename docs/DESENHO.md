@@ -52,12 +52,14 @@ redesenho com liberdade total, com as animações de que ele gosta).
 | Tabela de preencher | `tabelaAberta()` em `dom.js` | Linhas com campos que entram e saem; no celular cada linha vira cartão. A tabela só de leitura é `table()`. |
 | Itens marcados | classe `barra-marcados` | A ação para vários itens acompanha a rolagem, logo acima da barra de baixo. |
 | Peça que pode faltar | `h()` e `por()` em `dom.js` | Pulam o vazio. O `append` do navegador escreveria "null" na tela (um teste confere). |
-| Plural | `comNumero()` em `domain/format.js` | "3 pedido(s)" vira "3 pedidos". O `h()` já faz isso com todo texto. |
+| Plural | `comNumero()` em `domain/format.js` | "3 pedido(s)" vira "3 pedidos". O `h()` já faz isso com os textos do sistema. |
+| Texto da pessoa | `aoPeDaLetra()` em `dom.js` | O que alguém escreveu ou colou sai palavra por palavra: contrato, termo e proposta montam dentro dele; `pre`, `textarea` e `.zoho-texto` já são assim. |
 
 O `dom.js` e o `format.js` ficam em `apps/portal/web/js/`: valem para o painel e para o portal do cliente.
 
 Documentos que vão para o cliente (proposta, contrato, termo de aceite): bloco "documentos" do `orbital.css`, com folha branca e o logotipo
-oficial (`email/voice-cabecalho.png`). Ao mexer ali, gere o PDF e olhe: na impressão, o que é do app some por `@media print`.
+oficial (`email/voice-cabecalho.png`). O texto aprovado que foi colado não pode mudar nem uma letra (`aoPeDaLetra()`; o teste de telas confere).
+Ao mexer ali, gere o PDF e olhe: na impressão, o que é do app some por `@media print`.
 
 Estilo: `css/orbital.css` é o último da fila e vence os outros; `css/orbita.css` é só da tela Órbita; `css/abertura.css` é a
 abertura, antes de tudo. As medidas e cores comuns estão no começo do `orbital.css`.
@@ -72,6 +74,7 @@ abertura, antes de tudo. As medidas e cores comuns estão no começo do `orbital
 4. Crie a página de teste em `tests/telas/` com dados TESTE, copiando o começo de outra: ela usa `_site.css`, o visual do site inteiro.
    O teste acusa erro de JavaScript, rolagem para o lado, "null" na tela, palavra partida, botão ou campo fora do quadro, mais de um
    botão de ouro à vista e aba escolhida escondida.
+5. Ao publicar, suba o número do `CACHE` em `apps/web/sw.js`: sem isso, com internet lenta, a tela pode misturar arquivo novo com velho.
 
 ## De onde vieram as ideias
 

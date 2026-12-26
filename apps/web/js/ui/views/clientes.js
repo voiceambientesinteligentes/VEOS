@@ -128,7 +128,7 @@ export async function telaCliente(root, id) {
   const totalAceito = d.orcamentos.filter((o) => o.estado === "aceito").reduce((a, o) => a + Number(o.valor_total), 0);
   const emAberto = d.orcamentos.filter((o) => ["rascunho", "enviado"].includes(o.estado));
   root.append(...[
-    painelFicha(root, { title: c.nome, subtitle: `${c.codigo} · ${c.tipo === "pj" ? "Empresa" : "Pessoa física"}${c.estado === "inativo" ? " · INATIVO" : ""}`,
+    painelFicha(root, { title: c.nome, subtitle: `${c.codigo} · ${c.tipo === "pj" ? "Empresa" : "Pessoa física"}${c.estado === "inativo" ? " · Inativo" : ""}`,
       actions: h("div", { class: "row" }, h("a", { class: "btn btn-primary", href: `#/orcamentos/novo?cliente=${c.id}` }, "+ Novo orçamento"), oport, editar) },
       h("div", { class: "cfo-stats" }, stat("Orçamentos em aberto", String(emAberto.length), emAberto.length ? brl(emAberto.reduce((a, o) => a + Number(o.valor_total), 0)) : "nenhum"),
         stat("Fechado (aceito)", brl(totalAceito), `${d.pedidos.length} pedido(s)`), stat("Oportunidades", String(d.oportunidades.length), "no funil do Comercial")),

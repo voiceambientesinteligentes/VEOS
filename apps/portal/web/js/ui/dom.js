@@ -5,11 +5,20 @@ import { comNumero } from "../domain/format.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
+// "3 pedido(s)" aparece como "3 pedidos". O que uma pessoa escreveu sai ao pe da letra: campo, opcao, mensagem pronta (pre),
+// texto corrido (.zoho-texto) e o documento que alguem assina (contrato, termo e proposta montam dentro de aoPeDaLetra).
+let literal = false;
+export function aoPeDaLetra(montar) {
+  literal = true;
+  try { return montar(); } finally { literal = false; }
+}
+const escrito = (el, t) => (literal || /^(textarea|option|pre)$/.test(el.localName) || el.classList.contains("zoho-texto") ? String(t) : comNumero(String(t)));
+
 function apply(el, attrs) {
   for (const [k, v] of Object.entries(attrs || {})) {
     if (v === undefined || v === null || v === false) continue;
     if (k === "class") el.setAttribute("class", v);
-    else if (k === "text") el.textContent = comNumero(String(v));
+    else if (k === "text") el.textContent = escrito(el, v);
     else if (k === "dataset") Object.assign(el.dataset, v);
     else if (k === "style") el.style.cssText = v; // a CSP do site bloqueia o atributo style; pelo CSSOM ele vale
     else if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2), v);
@@ -22,8 +31,7 @@ function apply(el, attrs) {
 function append(el, children) {
   for (const c of children.flat(Infinity)) {
     if (c === null || c === undefined || c === false) continue;
-    // "3 pedido(s)" aparece como "3 pedidos"; no campo de texto e na opcao vai o que a pessoa escreveu, sem mexer
-    el.append(c instanceof Node ? c : document.createTextNode(/^(textarea|option)$/.test(el.localName) ? String(c) : comNumero(String(c))));
+    el.append(c instanceof Node ? c : document.createTextNode(escrito(el, c)));
   }
 }
 

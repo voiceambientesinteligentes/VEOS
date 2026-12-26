@@ -7,7 +7,7 @@ import { parseMoneyInput } from "../../domain/controls.js";
 import { formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
 import { custoHoras, somaHoras } from "../../domain/obra.js";
 import { legivel } from "../../domain/texto.js";
-import { clear, errorNotice, field, h, panel, stamp, table } from "../dom.js";
+import { aoPeDaLetra, clear, errorNotice, field, h, panel, stamp, table } from "../dom.js";
 
 const brl = (v) => (v === null || v === undefined ? "—" : formatBRL(String(v)));
 const qtd = (v) => Number(v ?? 0).toLocaleString("pt-BR", { maximumFractionDigits: 3 });
@@ -93,15 +93,16 @@ export async function telaTermoAceite(root, id) {
   const texto = h("textarea", { class: "input", id: "ta-texto", rows: 6, placeholder: "Cole aqui o texto do termo aprovado (declaração de recebimento, condições de garantia...)." });
   const doc = h("article", { class: "contrato-doc" });
   const v = (x) => document.getElementById(x)?.value?.trim() ?? "";
-  function montar() {
+  const montar = () => aoPeDaLetra(escrever); // o que foi colado ou digitado sai palavra por palavra
+  function escrever() {
     clear(doc).append(
       h("h1", null, "Termo de aceite da obra"),
       h("p", { class: "contrato-modelo" }, "Modelo gerado pelo VEOS a partir do pedido. Validar o texto com o jurídico antes de usar."),
       h("p", null, h("strong", null, "Cliente: "), v("ta-cli") || "________________________"),
       h("p", null, h("strong", null, "Endereço da obra: "), v("ta-obra") || "________________________"),
       h("p", null, h("strong", null, "Pedido: "), `${p.numero}${p.orcamento_numero ? ` (orçamento ${p.orcamento_numero})` : ""} · entregue em ${p.entregue_em ? formatDate(String(p.entregue_em).slice(0, 10)) : "____/____/______"}`),
-      h("table", { class: "contrato-tabela" }, h("thead", null, h("tr", null, ["Item", "Tipo", "Qtd"].map((t) => h("th", null, t)))),
-        h("tbody", null, d.itens.map((i) => h("tr", null, h("td", null, i.nome), h("td", null, i.tipo === "produto" ? "Produto" : "Serviço"), h("td", null, qtd(i.quantidade)))))),
+      h("table", { class: "contrato-tabela" }, h("thead", null, h("tr", null, ["Item", "Tipo", "Qtd"].map((t, i) => h("th", { class: i > 1 ? "r" : null }, t)))),
+        h("tbody", null, d.itens.map((i) => h("tr", null, h("td", null, i.nome), h("td", null, i.tipo === "produto" ? "Produto" : "Serviço"), h("td", { class: "r" }, qtd(i.quantidade)))))),
       texto.value.trim() ? h("div", { class: "zoho-texto" }, texto.value.trim()) : h("p", { class: "contrato-modelo" }, "[Texto do termo aprovado ainda não incluído]"),
       h("p", null, h("strong", null, "Pendências registradas: "), v("ta-pend") || "nenhuma"),
       h("p", null, h("strong", null, "Garantia até: "), v("ta-gar") ? formatDate(v("ta-gar")) : "____/____/______"),

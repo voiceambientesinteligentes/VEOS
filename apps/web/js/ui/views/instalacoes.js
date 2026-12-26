@@ -364,7 +364,7 @@ export async function telaInstalacao(root, id, signal) {
     const vivos = d.arquivos.filter((a) => !a.detalhe.arquivado), melhor = backupRecomendado(vivos), velhos = d.arquivos.length - vivos.length;
     return [editar ? h("details", { class: "in-fase", open: !vivos.length }, h("summary", null, h("strong", null, "Anexar arquivo")), campoArquivo()) : null,
       ...["Backup", ...TIPOS_ARQUIVO.filter((t) => t !== "Backup")].map((t) => [t, vivos.filter((a) => a.tipo === t)]).filter(([, l]) => l.length).map(([t, l]) => h("section", null, h("h3", null, t === "Backup" ? "Backups" : t), h("ul", { class: "in-arquivos" }, l.map((a) => linhaArquivo(a, melhor))))),
-      daFichaDoCliente(), vivos.length ? null : h("p", { class: "result-empty" }, "Nenhum arquivo ainda."), velhos ? h("p", { class: "field-hint" }, `${velhos} arquivado(s), guardado(s) no histórico.`) : null].filter(Boolean);
+      daFichaDoCliente(), vivos.length ? null : h("p", { class: "result-empty" }, "Nenhum arquivo ainda."), velhos ? h("p", { class: "field-hint" }, `${velhos} arquivado(s) no histórico.`) : null].filter(Boolean);
   }
 
   // ---- levar para a casa: bancada + kit

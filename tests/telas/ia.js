@@ -6,8 +6,8 @@ import { rodar } from "./_kit.js";
 const caso = location.hash.slice(1) || "pergunta";
 localStorage.clear();
 if (caso === "antiga") { localStorage.setItem("veos.assistente.msgs", JSON.stringify([{ id: "x", em: new Date(Date.now() - 86_400_000).toISOString(), de: "eu", texto: "pergunta de ontem" }])); }
-const { renderIA } = await import("../js/ui/views/ia.js"), { enviar, estado, iniciarAssistente, limparConversa } = await import("../js/ui/assistente.js");
-if (window.speechSynthesis) window.speechSynthesis.speak = () => {};
+const { renderIA } = await import("../js/ui/views/ia.js"), { enviar, estado, falar, iniciarAssistente, limparConversa } = await import("../js/ui/assistente.js"), ditas = [];
+if (window.speechSynthesis) window.speechSynthesis.speak = (u) => ditas.push(u.text);
 const enviados = [];
 let respondida = false;
 api.perguntarDiretor = async (d) => { enviados.push(d); return { id: `p${enviados.length}`, conversa_id: d.conversa_id ?? "c1", estado: "pendente", ia: "analisando" }; };
@@ -50,6 +50,10 @@ rodar(async (v) => {
     return;
   }
   if (caso === "tela") {
+    if (window.speechSynthesis) {
+      falar("Você tem 3 pedido(s) atrasado(s) e 1 conta(s) a pagar.", { forcar: true });
+      if (ditas.join(" ") !== "Você tem 3 pedidos atrasados e 1 conta a pagar.") throw new Error(`a voz disse: ${ditas.join(" ")}`);
+    }
     await enviar("abrir o radar");
     if (!v.textContent.includes("Abrindo o radar")) throw new Error("pedido de tela");
     if (enviados.length) throw new Error("pedido de tela não vai ao motor");

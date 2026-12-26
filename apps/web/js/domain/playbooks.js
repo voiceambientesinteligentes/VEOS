@@ -696,7 +696,7 @@ export function destaquesDoFechamento({ periodo = "dia", hoje, resumos, funil, c
   const abertos = (funil?.registros ?? []).filter((r) => !ESTADOS_FINAIS.has(r.estado));
   const comAtividade = new Set(agendadas.map((a) => a.registro_id).filter(Boolean));
   const parados = abertos.filter((r) => dias(r.atualizado_em ?? r.criado_em ?? dia, `${dia}T12:00:00Z`) >= limite && !comAtividade.has(r.id));
-  if (parados.length) itens.push({ prioridade: 2, tipo: "parados_sem_proximo_passo", resumo: `${parados.length} lead(s)/negócio(s) parado(s) há ${limite}+ dias e sem atividade agendada`, itens: parados.slice(0, 10).map((r) => ({ id: r.id, tipo: r.tipo, titulo: r.titulo, estado: r.estado, valor: r.valor ?? null })), sugestao: "Agendar um follow-up (veos_criar_atividade) ou preparar um e-mail (veos_playbook follow_up_orcamento)." });
+  if (parados.length) itens.push({ prioridade: 2, tipo: "parados_sem_proximo_passo", resumo: `${parados.length} lead(s) ou negócio(s) parado(s) há ${limite}+ dias e sem atividade agendada`, itens: parados.slice(0, 10).map((r) => ({ id: r.id, tipo: r.tipo, titulo: r.titulo, estado: r.estado, valor: r.valor ?? null })), sugestao: "Agendar um follow-up (veos_criar_atividade) ou preparar um e-mail (veos_playbook follow_up_orcamento)." });
   const novos = abertos.filter((r) => r.tipo === "lead" && r.estado === "novo");
   if (novos.length) itens.push({ prioridade: 1, tipo: "leads_novos", resumo: `${novos.length} lead(s) novo(s) sem qualificar (a meta é responder em 1 hora)`, itens: novos.slice(0, 10).map((r) => ({ id: r.id, titulo: r.titulo })) });
   const abertas = (contas?.contas ?? []).filter((c) => c.estado === "aberta" || c.estado === "pendente");

@@ -69,6 +69,7 @@ export function textoParaFala(texto) {
   t = t.replace(/```[\s\S]*?```/g, " ").replace(/`([^`]*)`/g, "$1")
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/https?:\/\/\S+/g, "o link na tela")
     .replace(/^\s{0,3}#{1,6}\s*/gm, "").replace(/^\s*[-*•]\s+/gm, "").replace(/[*_~]{1,3}([^*_~\n]+)[*_~]{1,3}/g, "$1");
+  t = t.replace(/(\p{L})\((?:s|es|is|ns|ões|as?|os?)\)/giu, "$1"); // "bem-vindo(a)" se fala "bem-vindo"; "3 pedido(s)" ja chega "3 pedidos" (falar)
   t = t.replace(/\p{Extended_Pictographic}|️|‍/gu, "");
   t = t.replace(/\s*(→|->|=>)\s*/g, " para ").replace(/\s*[·|•]\s*/g, ", ").replace(/\s+—\s+|\s+–\s+/g, ", ");
   for (const [re, por] of ABREVIACOES) t = t.replace(re, por);
