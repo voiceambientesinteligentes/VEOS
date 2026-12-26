@@ -15,6 +15,6 @@ rodar(async (v) => {
     const busca = v.querySelector('input[type="search"]');
     busca.value = caso === "marketing" ? "campanha arquitetos" : "proposta negociação";
     busca.dispatchEvent(new Event("input"));
-    if (!v.textContent.includes("Procedimento(s) mais próximo(s)")) throw new Error("busca no manual nao achou procedimento");
+    if (!v.textContent.includes("Procedimentos mais próximos de")) throw new Error("busca no manual nao achou procedimento");
   }
 });

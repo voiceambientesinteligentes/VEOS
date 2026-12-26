@@ -6,6 +6,7 @@
 // responderem) e o executor deve pergunta-las em vez de preencher. Cadencias de follow-up ja existentes ficam em
 // domain/comercial.js (CADENCIAS): aqui so se apoia nelas, nunca duplica o calendario.
 import { roteiroAlexa, TIPOS_DISPOSITIVO } from "./alexa_padrao.js";
+import { hojeSP } from "./dia.js";
 
 const semAcento = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
@@ -677,7 +678,7 @@ export function projetoAutomacao(entrada = {}) {
 }
 
 // ---------------------------------------------------------------- fechamento (dia/semana)
-const hojeISO = (hoje) => String(hoje ?? new Date().toISOString()).slice(0, 10);
+const hojeISO = (hoje) => String(hoje ?? hojeSP()).slice(0, 10);
 const ESTADOS_FINAIS = new Set(["ganha", "perdida", "concluida", "encerrado", "descartado", "arquivado", "cancelada"]);
 
 /** Destaques deterministicos do dia/semana a partir dos dados ja lidos (sem E/S). Cada fonte pode faltar. */

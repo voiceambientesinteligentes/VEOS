@@ -4,6 +4,7 @@
 // (precificacao.js: Politica V1, MC com provisao de 2%, alcada de desconto da sec.9); o preco
 // sugerido e o da Politica (formacao_preco.js: MC meta de 35%). Preco sugerido e sugestao: quem tem
 // alcada confirma (o vendedor pode mudar o preco da linha; a margem mostra o efeito na hora).
+import { hojeSP } from "./dia.js";
 import { custoNoBrasil, FATOR_MEDIO, fatorProduto, precoPolitica, variacaoDolar } from "./formacao_preco.js";
 import { negociacao } from "./precificacao.js";
 
@@ -276,7 +277,7 @@ export const SITUACOES = {
 };
 
 /** Proximo passo do orcamento (para a lista e a ficha). */
-export function proximoPasso(o, hoje = new Date().toISOString().slice(0, 10)) {
+export function proximoPasso(o, hoje = hojeSP()) {
   if (o.estado === "rascunho" && o.devolvido_em && !o.aprovado_em) return `Devolvido pela direção${o.motivo_devolucao ? ` (${o.motivo_devolucao})` : ""}: ajustar e salvar nova versão`;
   if (o.estado === "rascunho" && String(o.precisa_direcao) === "true" && !o.aprovado_em) return "Aguardando a aprovação da direção";
   if (o.estado === "rascunho") return "Gerar o PDF e enviar ao cliente";

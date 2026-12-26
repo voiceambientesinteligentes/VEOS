@@ -349,7 +349,7 @@ async function rotear(req: Request, partes: string[], eu: Membro, corpo: Record<
   }
   if (a === "caixa" && !post) {
     exigir(eu, FINANCEIRO);
-    const hoje = new Date();
+    const hoje = new Date(Date.now() - 3 * 3600_000); // mes do Brasil: na noite do dia 31 ainda e o mes que esta acabando
     const de = new Date(Date.UTC(hoje.getUTCFullYear(), hoje.getUTCMonth() - 2, 1)).toISOString().slice(0, 10);
     const ate = new Date(Date.UTC(hoje.getUTCFullYear(), hoje.getUTCMonth() + 6, 1)).toISOString().slice(0, 10);
     // real ve so os numeros reais; o robo de teste so os dele (migracao 20261223000100)

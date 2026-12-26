@@ -3,7 +3,7 @@
 // Dado ausente aparece como lacuna explicada, nunca como zero.
 import { api } from "../../data/api.js";
 import { formatBRL } from "../../domain/format.js";
-import { h, method, panel, stamp, stat, table } from "../dom.js";
+import { h, method, panel, por, stamp, stat, table } from "../dom.js";
 import { barrasMensais } from "../grafico.js";
 import { margemEstimada, resumoPainel, rotuloMes, soma } from "../../domain/painel.js";
 import { montarQuadro } from "../../domain/funil.js";
@@ -65,7 +65,7 @@ export async function telaPainel(root, periodo = {}) {
     return acc;
   }, {}));
 
-  root.append(
+  por(root,
     seletorDePeriodo(Number((p.periodo?.hoje ?? p.ate).slice(0, 4)), null),
     h("div", { class: "grid-4" },
       stat("Vendas aceitas (12 meses)", brl(r.vendas12), `orçamentos aceitos (Zoho Books e VEOS) · últimos 3 meses: ${brl(r.vendas3)}`),

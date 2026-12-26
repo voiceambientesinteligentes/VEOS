@@ -4,9 +4,11 @@ import { api } from "../../data/api.js";
 import { formatDateTime } from "../../domain/format.js";
 import { formatBytes, haQuanto, ultimaSincronizacao, usoLimite } from "../../domain/sistema.js";
 import { nomeArquivo, paraCSV } from "../../domain/exportar.js";
+import { legivel } from "../../domain/texto.js";
 import { clear, errorNotice, field, h, method, panel, stamp, stat, table } from "../dom.js";
 import { CATALOGO } from "../../data/catalogo.js";
 import { SEV_ROTULO, SEV_TOM } from "../componentes.js";
+import { nomeModulo, PRODUTOS } from "./zoho.js";
 
 const ESTADO_SYNC = { desligado: ["Desligado (histórico)", "neutral"], ok: ["Em dia", "ok"], pendente: ["Pendente", "neutral"], listando: ["Lendo lista", "live"], detalhando: ["Lendo detalhes", "live"], erro: ["Erro", "risk"] };
 const STATUS_CRON = { succeeded: ["Ok", "ok"], failed: ["Falhou", "risk"], running: ["Rodando", "live"], starting: ["Iniciando", "live"] };
@@ -52,8 +54,8 @@ function painelAgentes(ag, recarregar) {
     if (!gerir) return p.retornos?.[0] ? h("p", { class: "field-hint" }, `Retorno da direção: ${rot[p.retornos[0].avaliacao]}${p.retornos[0].motivo ? ` · ${p.retornos[0].motivo}` : ""}`) : null;
     const r = p.retornos?.[0];
     const motivo = h("input", { class: "input", type: "text", maxlength: "600", autocomplete: "off", placeholder: "Por que? (obrigatório para Errado e Alarme falso; vira proposta de lição)", value: r?.motivo ?? "" });
-    const mk = (av, tom) => { const b = botao(rot[av], r?.avaliacao === av ? "primary" : tom); agir(b, async () => { if (av !== "util" && String(motivo.value).trim().length < 10) throw new Error("explique em pelo menos 10 letras para o diretor aprender"); await api.sistemaAgenteRetorno(p.id, { avaliacao: av, motivo: motivo.value }); }); return b; };
-    return h("div", { class: "stack-s" }, h("div", { class: "row" }, mk("util", "ghost"), mk("errado", "ghost"), mk("alarme_falso", "ghost")), motivo,
+    const mk = (av) => { const b = botao(rot[av]); b.setAttribute("aria-pressed", String(r?.avaliacao === av)); agir(b, async () => { if (av !== "util" && String(motivo.value).trim().length < 10) throw new Error("explique em pelo menos 10 letras para o diretor aprender"); await api.sistemaAgenteRetorno(p.id, { avaliacao: av, motivo: motivo.value }); }); return b; };
+    return h("div", { class: "stack-s" }, h("div", { class: "row" }, mk("util"), mk("errado"), mk("alarme_falso")), motivo,
       r ? h("p", { class: "field-hint" }, `Seu retorno: ${rot[r.avaliacao]}${r.motivo ? ` · ${r.motivo}` : ""}`) : null);
   };
   const propostas = ag.licoes.filter((l) => l.estado === "proposta");
@@ -97,7 +99,7 @@ function painelAgentes(ag, recarregar) {
       propostas.length
         ? h("ul", { class: "list-plain stack-s" }, propostas.map((l) => {
           if (!gerir) return h("li", null, h("strong", null, `${DIRETOR[l.setor_id] ?? l.setor_id}: `), l.texto, " ", stamp("aguardando a direção", "warn"));
-          const ok = botao("Aprovar", "primary"), no = botao("Rejeitar");
+          const ok = botao("Aprovar", "linha"), no = botao("Rejeitar");
           agir(ok, () => api.sistemaLicaoDecidir(l.id, "aprovar"));
           agir(no, () => api.sistemaLicaoDecidir(l.id, "rejeitar"));
           return h("li", null, h("strong", null, `${DIRETOR[l.setor_id] ?? l.setor_id}: `), l.texto, " ", ok, no);
@@ -150,7 +152,7 @@ export async function telaSaude(root) {
           head: ["Produto", "Módulo", "Estado", "Registros", "Última execução", "Erro"],
           rows: [...s.zoho_modulos].sort((x, y) => Number(y.ativo !== false) - Number(x.ativo !== false)).map((m) => {
             const [rot, tom] = ESTADO_SYNC[m.ativo === false ? "desligado" : m.estado] ?? [m.estado, "neutral"];
-            return [m.produto, m.modulo, stamp(rot, tom), m.total === null || m.total === undefined ? "—" : String(m.total), m.ultima_execucao_em ? haQuanto(m.ultima_execucao_em, agora) : "nunca", m.erro || "—"];
+            return [PRODUTOS[m.produto]?.nome ?? m.produto, nomeModulo(m.produto, m.modulo), stamp(rot, tom), m.total === null || m.total === undefined ? "—" : String(m.total), m.ultima_execucao_em ? haQuanto(m.ultima_execucao_em, agora) : "nunca", m.erro || "—"];
           }),
         }),
         s.zoho_erros.length
@@ -240,11 +242,23 @@ function baixarArquivo(nome, conteudo) {
 }
 
 // ---------------------------------------------------------------- LGPD: acessos a dados pessoais (direcao; leitura tambem para tecnologia e pessoas)
+const ACAO = { leitura: "Leitura", exportacao: "Exportação", edicao: "Edição" };
+const FICHA = { pedido: ["Pedido", "pedidos"], cliente: ["Cliente", "clientes"], orcamento: ["Orçamento", "orcamentos"] };
+const LISTA = {
+  "cfo:diagnostico:orcamentos": "Diagnóstico de orçamentos", "comercial:base": "Base de clientes", "comercial:clientes": "Lista de clientes", meta_eventos: "Mensagens do Instagram e do WhatsApp",
+  "produtos:mesclagem": "Itens do Zoho trazidos para o catálogo", "setor:pessoas": "Registros do setor Pessoas", "sistema:membros": "Lista de usuários",
+};
+/** O recurso gravado no banco ("zoho:books.contacts:48", "exportar:pedidos") como a pessoa le, com o link da ficha. */
 const RECURSO = (r) => {
-  const [tipo, resto] = [r.split(":")[0], r.split(":").slice(1).join(":")];
-  if (tipo === "zoho") { const [mod, id] = [resto.split(":")[0], resto.split(":")[1]]; return h("a", { href: `#/zoho/${mod.split(".")[0]}/${mod.split(".")[1]}/${id}` }, `Ficha ${mod} ${id}`); }
-  if (tipo === "pedido") return h("a", { href: `#/pedidos/${resto}` }, "Pedido");
-  if (tipo === "exportar") return `Exportação: ${resto}`;
+  const [tipo, ...partes] = String(r).split(":"), resto = partes.join(":");
+  if (LISTA[r]) return LISTA[r];
+  if (FICHA[tipo]) return h("a", { href: `#/${FICHA[tipo][1]}/${resto}` }, FICHA[tipo][0]);
+  if (tipo === "zoho") { const [produto, modulo] = partes[0] === "estimate" ? ["books", "estimates"] : partes[0].split("."); return h("a", { href: `#/zoho/${produto}/${modulo}/${partes[1]}` }, `Ficha do Zoho: ${nomeModulo(produto, modulo)}`); }
+  if (tipo === "exportar") return `Exportação: ${legivel(resto).toLowerCase()}`;
+  if (tipo === "cliente-arquivo") return "Arquivo de cliente";
+  if (tipo === "instalacao") return `Instalação ${resto}`;
+  if (tipo === "caixa") return `Caixa: ${resto}`;
+  if (tipo === "produtos") return `Produto novo ${partes[1] ?? ""}`.trim();
   return r;
 };
 export async function telaAcessos(root) {
@@ -256,7 +270,7 @@ export async function telaAcessos(root) {
     const d = await api.sistemaAcessos(pessoa.value);
     if (primeira) { pessoa.append(...d.membros.map((m) => h("option", { value: m.user_id }, m.nome))); primeira = false; }
     clear(conteudo).append(d.acessos.length
-      ? table({ caption: "Últimos acessos", head: ["Quando", "Pessoa", "Ação", "O quê"], rows: d.acessos.map((x) => [formatDateTime(x.em), x.nome, x.acao, RECURSO(x.recurso)]) })
+      ? table({ caption: "Últimos acessos", head: ["Quando", "Pessoa", "Ação", "O quê"], rows: d.acessos.map((x) => [formatDateTime(x.em), x.nome, ACAO[x.acao] ?? x.acao, RECURSO(x.recurso)]) })
       : h("p", { class: "result-empty" }, "Nenhum acesso registrado."),
       method("Sobre o registro", "Leitura de ficha de cliente/contato/lead/conta do Zoho, abertura de pedido e exportação de dados ficam registradas com pessoa e horário; o registro não pode ser alterado nem apagado.",
         "Edições no Zoho pelo VEOS ficam na trilha própria das escritas. Política de retenção e termo de uso interno: propostas na Biblioteca, aguardando decisão."));

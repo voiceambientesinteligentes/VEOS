@@ -51,6 +51,7 @@ void main(){
   float fora = max(d - R, 0.0) / R;
   vec2 beira = abs(p) / vec2(uRes.x / uRes.y, 1.0);
   float moldura = smoothstep(1.0, 0.5, length(beira));
+  float margem = smoothstep(1.0, 0.90, max(beira.x, beira.y));
   cor += tinta * ((0.24 + 0.36 * uE) * exp(-fora * 3.2) + 0.07 * exp(-fora * 1.15)) * uB * moldura * step(R, d);
 
   // orbitas dos setores (o fundo passa por tras da esfera)
@@ -67,7 +68,7 @@ void main(){
       float dist = length(p - k.xy);
       float fundo = 0.45 + 0.55 * smoothstep(-1.0, 1.0, k.w);
       vec3 luz = mix(mix(CIANO, CIANO2, 0.35), OURO2, k.z);
-      cor += luz * atras * uO * fundo * (smoothstep(uR * 0.052, uR * 0.018, dist) + 0.30 * (0.5 + k.z) * exp(-dist / (uR * 0.085)));
+      cor += luz * atras * uO * fundo * (smoothstep(uR * 0.052, uR * 0.018, dist) + 0.30 * margem * (0.5 + k.z) * exp(-dist / (uR * 0.085)));
     }
   }
 

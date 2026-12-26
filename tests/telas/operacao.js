@@ -92,6 +92,11 @@ rodar(async (v) => {
     exigir("Cadastrar cliente", "LGPD");
     v.querySelector("form.form-cliente").dispatchEvent(new Event("submit", { cancelable: true }));
     exigir("Informe o nome do cliente.");
+    const novo = [...v.querySelectorAll("button")].find((b) => b.textContent === "+ Novo cliente");
+    if (novo.getAttribute("aria-expanded") !== "true" || document.activeElement?.id !== "cl-nome") throw new Error("o formulário não abriu com o cursor no nome");
+    novo.click();
+    if (v.querySelector("form.form-cliente") || novo.getAttribute("aria-expanded") !== "false") throw new Error("tocar de novo não fecha o formulário");
+    novo.click(); // termina aberto: o teste geral confere a tela com o formulario
   } else if (caso === "cliente") {
     await telaCliente(v, CLI.id);
     exigir("Cliente TESTE Silva", "CLI-00001", "+ Novo orçamento", "+ Oportunidade no funil", "ORV-00007", "Abrir WhatsApp", "(47) 99999-8888",

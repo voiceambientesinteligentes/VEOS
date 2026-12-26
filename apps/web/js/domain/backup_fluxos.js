@@ -1,12 +1,13 @@
 // BACKUP DA CASA pela conversa (IA do VEOS, Muse e a skill do Claude): ler o que falta, guardar os dois lados aos poucos e
 // refazer a casa em outra conta da Alexa. Mesmas rotas da tela; nunca apaga: mesmo nome atualiza, nome novo entra.
 import { ajustarPar, concluirMigracao, CAMPOS_BACKUP, juntarParte, normalizarBackup, parResolvido, PARTES, roteiroDeMigracao, situacaoDoBackup } from "./casa_backup.js";
+import { hojeSP } from "./dia.js";
 import { achar } from "./instalacao_fluxos.js";
 import { itemVazio } from "./instalacao.js";
+import { noMeio } from "./texto.js";
 
 const sem = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 const t = (v) => String(v ?? "").trim();
-const hojeSP = () => new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
 const CONTA = { conta: "conta_alexa", titular: "titular", senha_onde: "senha_guardada_em", central: "central", central_endereco: "endereco_da_central", central_backup_em: "backup_da_central_em", feito_em: "lida_em", por: "lida_por", total_alexa: "total_de_aparelhos_na_alexa", faltou: "ficou_de_fora" };
 const NOME_PAR = { confirmado: "confirmado", provavel: "provável, falta testar", sem_par: "sem par", fora: "só no aplicativo de origem" };
 const cab = (d, k) => ({ id: k.id, codigo: k.codigo, cliente: k.cliente?.nome, imovel: k.imovel?.nome, link: `#/instalacoes/${k.id}?aba=backup` });
@@ -46,7 +47,7 @@ export async function guardarBackup(a, chamar) {
     const { linhas, mudou } = juntarParte(b.partes[p.id], a[p.id], p.id);
     if (linhas.length > p.max) throw new Error(`${p.nome}: são no máximo ${p.max}`);
     b.partes[p.id] = linhas;
-    if (mudou) feito.push(`${p.nome.toLowerCase()}: ${linhas.length} no total`);
+    if (mudou) feito.push(`${noMeio(p.nome)}: ${linhas.length} no total`);
   }
   let novos = 0, mudados = 0;
   for (const e of a.aparelhos ?? []) {

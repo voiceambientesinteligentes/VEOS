@@ -5,6 +5,8 @@
 // Fica dentro da ficha da instalacao (ficha.backup e ficha.migracao): cada mudanca vira revisao e nada se perde.
 // Sem E/S: usado pela tela, pela API (copia em _shared/dominio), pela IA e pelo MCP.
 
+import { noMeio } from "./texto.js";
+
 const NATIVA = "Alexa nativa";
 const L = 2000; // texto longo (acoes, frases, membros)
 
@@ -84,7 +86,7 @@ export function situacaoDoBackup(ficha, arquivos = []) {
   if (alexa && !b.conta) faltas.push("anotar o e-mail da conta da Alexa");
   if (alexa && b.conta && !b.senha_onde) faltas.push("anotar onde a senha está guardada");
   const naoLidas = partes.filter((p) => !p.lida);
-  if (naoLidas.length) faltas.push(`conferir até o fim: ${naoLidas.map((p) => p.nome.toLowerCase()).join(", ")}`);
+  if (naoLidas.length) faltas.push(`conferir até o fim: ${naoLidas.map((p) => noMeio(p.nome)).join(", ")}`);
   if (alexa && !total) faltas.push("contar quantos aparelhos aparecem na Alexa");
   if (alexa && total > daAlexa.length) faltas.push(`cadastrar ${plural(total - daAlexa.length, "aparelho que está na Alexa e não está aqui", "aparelhos que estão na Alexa e não estão aqui")}`);
   if (abertos.length) faltas.push(`achar o par de ${plural(abertos.length, "aparelho", "aparelhos")} (nome na Alexa × central)`);

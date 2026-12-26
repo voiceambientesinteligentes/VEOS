@@ -48,6 +48,9 @@ async function testar([p, hs, w, hgt]) {
   if (w < 500 && Number(attr("largura")) !== w) prob.push(`largura real ${attr("largura")}px`);
   if (attr("ruins")) prob.push(`texto ruim: ${attr("ruins")}`);
   if (attr("partidas")) prob.push(`palavra partida em botão ou etiqueta: ${attr("partidas")}`);
+  if (attr("fora")) prob.push(`botão ou campo fora do quadro: ${attr("fora")}`);
+  if (attr("ouro")) prob.push(`mais de um botão de ouro à vista: ${attr("ouro")}`);
+  if (attr("aba")) prob.push(`aba escolhida fora da vista: ${attr("aba")}`);
   if (prob.length) falhas++;
   linhas.push(`${prob.length ? "FALHA" : "ok   "} ${p}${hs ? `#${hs}` : ""} @${w}px${prob.length ? ` -> ${prob.join("; ")}` : ""}`);
   // no GitHub Actions a falha vira anotacao (legivel pela API publica de check-runs, sem login)

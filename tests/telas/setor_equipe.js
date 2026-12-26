@@ -1,4 +1,4 @@
-// Aba Equipe da pagina do setor: organograma + cartoes de cargo com a agenda.
+// Aba Equipe da pagina do setor (organograma + cartoes de cargo com a agenda) e aba Registros ainda sem nenhum registro.
 import { api } from "../js/data/api.js";
 import { CATALOGO } from "../js/data/catalogo.js";
 import { telaSetor } from "../js/ui/views/setor.js";
@@ -8,6 +8,12 @@ const caso = location.hash.slice(1);
 api.setor = async () => ({ registros: [], alertas: [], tarefas: [], historico: [] });
 
 rodar(async (v) => {
+  if (caso === "registros") {
+    await telaSetor(v, "vendas", new AbortController().signal, "registros");
+    const tipo = CATALOGO.find((x) => x.id === "vendas").registros[0].nome;
+    if (!v.textContent.includes(`Novo registro: ${tipo}`)) throw new Error("sem o formulário do primeiro tipo de registro");
+    return;
+  }
   await telaSetor(v, caso, new AbortController().signal, "equipe");
   const s = CATALOGO.find((x) => x.id === caso);
   const t = v.textContent;

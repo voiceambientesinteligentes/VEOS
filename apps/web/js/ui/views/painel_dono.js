@@ -4,12 +4,13 @@
 // showroom. Metas so valem "aprovadas" quando o fundador salva a secao 10 do formulario.
 import { api } from "../../data/api.js";
 import { CATALOGO } from "../../data/catalogo.js";
+import { hojeSP } from "../../domain/dia.js";
 import { funilNecessario, itensReferencia, margemPorReal, MODELOS_OBRA, mixPraticado, oQueFalta, pontoEquilibrio, saidasMensais, showroom, simularObra } from "../../domain/equilibrio.js";
 import { projetos } from "../../domain/estoque_sugerido.js";
 import { impostosSimulados } from "../../domain/cfo_cenarios.js";
 import { comCompatibilidade, numeroBR, parametros } from "../../domain/formulario_cfo.js";
 import { formatBRL } from "../../domain/format.js";
-import { clear, field, h, method, panel, stamp, stat, table } from "../dom.js";
+import { clear, field, h, method, panel, por, stamp, stat, table } from "../dom.js";
 import { nomeCodigo } from "../nome.js";
 import { barrasMensais } from "../grafico.js";
 
@@ -30,8 +31,8 @@ function barraProgresso(pctValor, rotulo) {
 
 /** Ultimos 12 meses (AAAA-MM), do mais antigo ao atual. */
 function ultimosMeses(n = 12) {
-  const d = new Date();
-  return Array.from({ length: n }, (_, i) => { const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - (n - 1 - i), 1)); return x.toISOString().slice(0, 7); });
+  const [ano, mes] = hojeSP().split("-").map(Number);
+  return Array.from({ length: n }, (_, i) => { const x = new Date(Date.UTC(ano, mes - n + i, 1)); return x.toISOString().slice(0, 7); });
 }
 
 /** Base comum: parametros, impostos (do contador ou simulados), mix praticado e saidas. */
@@ -43,7 +44,7 @@ async function carregarBase() {
   const p = parametros(respostas);
   const sim = impostosSimulados(orc.rbt12);
   const imp = { tProduto: p.tProduto ?? sim?.produto ?? null, tServico: p.tServico ?? sim?.servico ?? null, simulado: p.tProduto === null || p.tServico === null };
-  const umAno = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
+  const umAno = hojeSP(-365);
   const proj = projetos(orc.orcamentos).filter((o) => o.data >= umAno && Number(o.total) > 500);
   const mix = mixPraticado(proj);
   const saidas = saidasMensais(p, resp);
@@ -65,11 +66,11 @@ export async function telaPainelDono(root) {
   const corpoSim = h("div", { class: "stack-s" });
   const metasEl = h("div", { class: "stack-s" });
   // vendas aceitas nos orcamentos do VEOS (desde 24/12/2026) entram no vendido e no ticket junto com as do Zoho
-  const umAno = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
+  const umAno = hojeSP(-365);
   const doVeos = (orc.veos_aceitos ?? []).filter((o) => o.data >= umAno && Number(o.total) > 500);
   const baseTicket = [...proj, ...doVeos];
   const ticket = baseTicket.length ? baseTicket.reduce((a, o) => a + Number(o.total), 0) / baseTicket.length : null;
-  const mesAtual = new Date().toISOString().slice(0, 7);
+  const mesAtual = hojeSP().slice(0, 7);
   const aceitos = [...orc.orcamentos, ...(orc.veos_aceitos ?? [])].filter((o) => ["accepted", "invoiced"].includes(o.status));
   const vendidoMes = aceitos.filter((o) => String(o.data).startsWith(mesAtual)).reduce((a, o) => a + Number(o.total), 0);
 
@@ -147,7 +148,7 @@ export async function telaPainelDono(root) {
     const card = (rot, [v, est, tom], fmt, ctx) => h("div", { class: "panel panel-tight stat" }, h("span", { class: "stat-label" }, rot, " ", stamp(est, tom)), h("span", { class: "stat-figure" }, v === null ? "—" : fmt(v)), ctx ? h("span", { class: "stat-context" }, ctx) : null);
     const orcMes = proj.filter((o) => String(o.data).startsWith(mesAtual)).length;
     const leadsMes = crm.leadsPorMes?.[mesAtual] ?? 0;
-    clear(metasEl).append(
+    por(clear(metasEl),
       h("div", { class: "cfo-stats" },
         card("Vendas por mês", vendas, brl, `vendido neste mês: ${brl(vendidoMes)}`),
         card("Ticket médio", tk, brl, ticket ? `seus projetos (12 meses): ${brl(ticket)}` : null),

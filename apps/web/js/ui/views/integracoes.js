@@ -1,6 +1,7 @@
 // Integracoes: estado da conexao com o Zoho (somente leitura). A direcao conecta/desconecta;
 // o login acontece no proprio Zoho e os tokens ficam so no servidor.
 import { api } from "../../data/api.js";
+import { hojeSP } from "../../domain/dia.js";
 import { formatDateTime } from "../../domain/format.js";
 import { codigoDaPonte, PASSOS_PONTE, urlDaPonteValida } from "../../domain/ponte_google.js";
 import { chaveBrevoValida, ehChaveSmtpBrevo, LINKS_BREVO, PASSOS_BREVO, ROTULO_EVENTO } from "../../domain/brevo.js";
@@ -420,7 +421,7 @@ function painelEntrevista(eu) {
     const arquivo = async (tipo) => {
       try {
         const a = await api.entrevistaArquivo();
-        const dia = new Date().toISOString().slice(0, 10);
+        const dia = hojeSP();
         if (tipo === "md") baixar(`entrevista-voice-${dia}.md`, a.markdown, "text/markdown");
         else baixar(`entrevista-voice-${dia}.json`, JSON.stringify(a.json, null, 2), "application/json");
       } catch (e) { clear(saida); saida.append(errorNotice(e.message)); }

@@ -3,7 +3,7 @@
 // do VEOS e atualizado na hora. Em alteracao, so os campos mudados sao enviados.
 import { api } from "../../data/api.js";
 import { parseMoneyInput } from "../../domain/controls.js";
-import { clear, errorNotice, field, h, panel } from "../dom.js";
+import { clear, errorNotice, field, h, panel, tabelaAberta } from "../dom.js";
 
 const EDITAVEIS = { books: ["contacts", "items", "estimates"], projects: ["tasks"] };
 export const podeEditar = (produto, modulo) => produto === "crm" || (EDITAVEIS[produto] ?? []).includes(modulo);
@@ -69,7 +69,7 @@ function seletor(modulo, rotulo, aoEscolher) {
 }
 
 function editorItens(itensIniciais) {
-  const corpo = h("tbody");
+  const corpo = h("tbody"), tab = tabelaAberta(["Item", "Descrição", "Qtd", "Preço (R$)", "Desconto", ""], corpo);
   const linhas = [];
   function adicionar(it = {}) {
     const nome = h("input", { class: "input", type: "text", value: it.name ?? "", "aria-label": "Item", readonly: Boolean(it.item_id) });
@@ -79,14 +79,14 @@ function editorItens(itensIniciais) {
     const desconto = h("input", { class: "input num", type: "text", value: it.discount ? String(it.discount) : "", "aria-label": "Desconto", placeholder: "ex.: 5%" });
     const rem = h("button", { class: "btn btn-ghost", type: "button", "aria-label": "Remover item" }, "×");
     const linha = { it, nome, desc, qtd, preco, desconto };
-    const tr = h("tr", null, [nome, desc, qtd, preco, desconto, rem].map((x) => h("td", null, x)));
+    const tr = tab.linha(nome, desc, qtd, preco, desconto, rem);
     rem.addEventListener("click", () => { tr.remove(); linhas.splice(linhas.indexOf(linha), 1); });
     linhas.push(linha);
     corpo.append(tr);
   }
   (itensIniciais ?? []).forEach(adicionar);
   const el = h("div", { class: "stack-s" },
-    h("div", { class: "table-wrap" }, h("table", { class: "table" }, h("thead", null, h("tr", null, ["Item", "Descrição", "Qtd", "Preço (R$)", "Desconto", ""].map((t) => h("th", { scope: "col" }, t)))), corpo)),
+    tab.el,
     h("div", { class: "row" },
       seletor("items", "item do catálogo", (l) => adicionar({ item_id: l.id, name: l.campos?.name ?? l.nome, rate: l.campos?.rate, description: l.campos?.description ?? "" })),
       (() => { const b = h("button", { class: "btn btn-ghost", type: "button" }, "+ Linha livre"); b.addEventListener("click", () => adicionar({})); return b; })()));
@@ -152,7 +152,7 @@ export async function formularioZoho(area, { produto, modulo, id, registro, nome
     } catch (x) { return erro.append(errorNotice(x.message)); }
     const n = Object.keys(envio).length;
     if (!n) return erro.append(h("p", { class: "field-hint" }, "Nada mudou."));
-    if (!confirm(`${registro ? "Alterar" : "Criar"} no Zoho (${nomeModulo}): ${n} campo(s). Confirma?`)) return;
+    if (!confirm(`${registro ? "Alterar" : "Criar"} no Zoho (${nomeModulo}): ${n} campo${n === 1 ? "" : "s"}. Confirma?`)) return;
     salvar.disabled = true;
     try {
       const r = await api.zohoEscrever(produto, modulo, id, envio, registro?.modificado_em);

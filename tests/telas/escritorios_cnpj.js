@@ -57,6 +57,14 @@ rodar(async (v) => {
     botoes("Virar parceiro")[0].click();
     await esperar(80);
     exigir("Parceiro prospectado criado no Comercial", "Ver parceiros");
+  } else if (caso === "marcar") {
+    const barra = v.querySelector(".barra-marcados");
+    if (barra.checkVisibility()) throw new Error("a barra da campanha só aparece com escritório marcado");
+    for (const m of [...v.querySelectorAll('input[id^="esc-"]')].slice(0, 2)) m.click();
+    await esperar();
+    if (!botoes("Adicionar à campanha (2)").length) throw new Error("falta: Adicionar à campanha (2)");
+    const { top, bottom } = barra.getBoundingClientRect();
+    if (!barra.checkVisibility() || top < 0 || bottom > window.innerHeight) throw new Error("com escritório marcado, a barra da campanha precisa estar à vista");
   } else if (caso === "sem-telefone") {
     botoes("Virar parceiro")[3].click();
     await esperar(80);

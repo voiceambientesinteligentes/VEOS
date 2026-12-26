@@ -2,10 +2,10 @@
 // e guardado inteiro; a ficha mostra TODOS os campos que a API do Zoho entrega.
 // Rotas: #/zoho/<produto>[/<modulo>[/<id>]]. Sincronizacao automatica a cada 2 minutos.
 import { api } from "../../data/api.js";
-import { formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
+import { comNumero, formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
 import { clear, errorNotice, h, panel, stamp } from "../dom.js";
 import { formularioZoho, podeEditar } from "./zoho_edicao.js";
-import { fichaZoho } from "./zoho_ficha.js";
+import { DINHEIRO, fichaZoho } from "./zoho_ficha.js";
 import { CATALOGO } from "../../data/catalogo.js";
 import { formularioRegistro } from "../componentes.js";
 import { jaImportado, leadDoCrm, negocioDoCrm } from "../../domain/crm_import.js";
@@ -60,6 +60,8 @@ const MODULOS = {
     issues: ["Issues", [["prefix", "Código"], ["name", "Issue"], ["projeto.name", "Projeto"], ["status.name", "Situação"], ["severity.value", "Severidade"], ["due_date", "Prazo", "data"]]],
   },
 };
+/** "books", "estimates" -> "Orçamentos". */
+export const nomeModulo = (produto, modulo) => MODULOS[produto]?.[modulo]?.[0] ?? modulo;
 
 // Rotulos em portugues para campos frequentes; o resto vira "Nome do campo" legivel.
 const ROTULOS = {
@@ -78,12 +80,11 @@ const ROTULOS = {
   Lead_Status: "Situação do lead", Lead_Source: "Origem", Account_Name: "Conta", Deal_Name: "Negócio", Stage: "Estágio", Amount: "Valor", Closing_Date: "Data de fechamento",
   Probability: "Probabilidade (%)", Next_Step: "Próximo passo", Description: "Descrição", Subject: "Assunto", Due_Date: "Vencimento", Priority: "Prioridade",
   Status: "Situação", Created_Time: "Criado em", Modified_Time: "Alterado em", Created_By: "Criado por", Modified_By: "Alterado por", Tag: "Etiquetas",
-  Mailing_Street: "Rua", Mailing_City: "Cidade", Mailing_State: "Estado", Mailing_Zip: "CEP", Billing_Street: "Rua (cobrança)", Billing_City: "Cidade (cobrança)",
+  Street: "Rua", City: "Cidade", State: "Estado", Zip_Code: "CEP", Country: "País", Mailing_Street: "Rua", Mailing_City: "Cidade", Mailing_State: "Estado", Mailing_Zip: "CEP", Billing_Street: "Rua (cobrança)", Billing_City: "Cidade (cobrança)",
   Account_Type: "Tipo de conta", Industry: "Setor", Rating: "Classificação", Website: "Site", Product_Name: "Produto", Unit_Price: "Preço unitário",
   Qty_in_Stock: "Estoque", key: "Código", owner: "Dono", start_date: "Início", end_date: "Fim", percent_complete: "% concluído", completion_percentage: "% concluído",
   tasklist: "Lista de tarefas", milestone: "Fase", projeto: "Projeto", priority: "Prioridade", severity: "Severidade",
 };
-const DINHEIRO = /(^|_)(rate|total|sub_total|amount|balance|price|charge|adjustment|budget|cost|revenue|receivable|payable|credits?)($|_)|^(Amount|Unit_Price|Grand_Total|Sub_Total|Expected_Revenue|Annual_Revenue|Budgeted_Cost|Actual_Cost)$/i;
 const DATA_RE = /^\d{4}-\d{2}-\d{2}$/;
 const DATAHORA_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
 
@@ -143,7 +144,7 @@ export async function telaZoho(root, rota, eu) {
     saidaSync.textContent = "Sincronizando… (até 1 minuto)";
     try {
       const x = await api.zohoSincronizar();
-      saidaSync.textContent = `Pronto: ${x.gravados} registros atualizados, ${x.detalhes} fichas completas lidas${x.erros.length ? `, ${x.erros.length} aviso(s)` : ""}.`;
+      saidaSync.textContent = `Pronto: ${x.gravados} registros atualizados, ${x.detalhes} fichas completas lidas${x.erros.length ? comNumero(`, ${x.erros.length} aviso(s)`) : ""}.`;
       setTimeout(() => location.reload(), 1200);
     } catch (e) { saidaSync.textContent = e.message; sincronizar.disabled = false; }
   });

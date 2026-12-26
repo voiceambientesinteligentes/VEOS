@@ -182,7 +182,7 @@ export async function telaFormularioCfo(root) {
 // ================================================================ cenario de impostos
 function painelLacunas(p) {
   return p.lacunas.length
-    ? h("div", { class: "notice notice-warn stack-s" }, h("strong", null, `Faltam ${p.lacunas.length} informação(ões) suas:`), h("ul", null, p.lacunas.map((l) => h("li", null, l))), linkForm())
+    ? h("div", { class: "notice notice-warn stack-s" }, h("strong", null, `Ainda sem resposta sua: ${p.lacunas.length} informação(ões)`), h("ul", null, p.lacunas.map((l) => h("li", null, l))), linkForm())
     : h("p", { class: "notice notice-ok" }, "Formulário completo para o cálculo de preço.");
 }
 

@@ -13,6 +13,7 @@ import { diaSP, horaSP, rotuloEtapa, rotuloTipoAtividade, SITUACAO_ATIVIDADE, si
 import { legivel } from "../../domain/texto.js";
 import { painelCadastro } from "./cadastro_cliente.js";
 import { painelInstalacoes } from "./instalacoes.js";
+import { abreForm } from "../abre_form.js";
 import { clear, errorNotice, field, h, panel, stamp, stat, table } from "../dom.js";
 import { painelFicha } from "../titulo.js";
 import { nomeCodigo } from "../nome.js";
@@ -74,11 +75,7 @@ export async function telaClientes(root) {
   const lista = h("div", { "aria-live": "polite" });
   const novo = h("div");
   const botaoNovo = h("button", { class: "btn btn-primary", type: "button" }, "+ Novo cliente");
-  botaoNovo.addEventListener("click", () => {
-    clear(novo).append(panel({ title: "Novo cliente", subtitle: "O essencial primeiro; o resto pode completar depois." },
-      formularioCliente(null, (r) => { location.hash = `#/clientes/${r.id}`; })));
-    document.getElementById("cl-nome")?.focus();
-  });
+  abreForm(botaoNovo, novo, () => panel({ title: "Novo cliente", subtitle: "O essencial primeiro; o resto pode completar depois." }, formularioCliente(null, (r) => { location.hash = `#/clientes/${r.id}`; })), "cl-nome");
   let t;
   async function desenhar() {
     clear(lista).append(h("p", { class: "muted" }, "Carregando…"));
@@ -93,14 +90,14 @@ export async function telaClientes(root) {
     } catch (e) { clear(lista).append(errorNotice(e.message)); }
   }
   busca.addEventListener("input", () => { clearTimeout(t); t = setTimeout(desenhar, 300); });
-  root.append(panel({ title: "Clientes", subtitle: "Cadastro próprio do VEOS: quem é, onde é a obra, como chegou e quem indicou.", actions: h("div", { class: "row" }, busca, botaoNovo) }, lista), novo);
+  root.append(panel({ title: "Clientes", subtitle: "Cadastro próprio do VEOS: quem é, onde é a obra, como chegou e quem indicou.", actions: h("div", { class: "row" }, busca, botaoNovo) }, novo, lista));
   await desenhar();
   if (new URLSearchParams(location.hash.split("?")[1] ?? "").get("novo")) botaoNovo.click();
 }
 
 // Atividades do funil ligadas ao cliente ou aos negocios dele (ligacao, visita, follow-up), com "+ Atividade".
 function painelAtividades(d, c) {
-  const area = h("div");
+  const area = h("div", { class: "da-vez" });
   const nova = h("button", { class: "btn btn-ghost", type: "button" }, "+ Atividade");
   nova.addEventListener("click", async () => {
     const pessoas = await api.funilAtividades({ cliente: c.id }).then((x) => x.pessoas).catch(() => []);
@@ -121,12 +118,12 @@ export async function telaCliente(root, id) {
   const tel = telefoneWhatsApp(c.telefone);
   const area = h("div", { class: "stack" });
   const editar = h("button", { class: "btn btn-ghost", type: "button" }, "Editar dados");
-  editar.addEventListener("click", () => clear(area).append(panel({ title: `Editar ${c.nome}` }, formularioCliente(c, () => location.reload()))));
+  abreForm(editar, area, () => panel({ title: `Editar ${c.nome}` }, formularioCliente(c, () => location.reload())), "cl-nome");
   const oport = h("button", { class: "btn btn-ghost", type: "button" }, "+ Oportunidade no funil");
-  oport.addEventListener("click", () => {
+  abreForm(oport, area, () => {
     const tipo = vendas.registros.find((r) => r.tipo === "oportunidade");
-    clear(area).append(panel({ title: "Nova oportunidade", subtitle: "Entra no funil do Comercial com as regras vivas (parada, próximo passo, passagem)." },
-      formularioRegistro(vendas, tipo, null, () => location.reload(), { titulo: `Projeto ${c.nome}`.slice(0, 200), dados: { cliente_nome: c.nome, cliente_ref: c.codigo, tipo_imovel: c.tipo_imovel ?? undefined, fase_obra: c.fase_obra ?? undefined, parceiro_indicador: c.parceiro ?? undefined } })));
+    return panel({ title: "Nova oportunidade", subtitle: "Entra no funil do Comercial com as regras vivas (parada, próximo passo, passagem)." },
+      formularioRegistro(vendas, tipo, null, () => location.reload(), { titulo: `Projeto ${c.nome}`.slice(0, 200), dados: { cliente_nome: c.nome, cliente_ref: c.codigo, tipo_imovel: c.tipo_imovel ?? undefined, fase_obra: c.fase_obra ?? undefined, parceiro_indicador: c.parceiro ?? undefined } }));
   });
   const totalAceito = d.orcamentos.filter((o) => o.estado === "aceito").reduce((a, o) => a + Number(o.valor_total), 0);
   const emAberto = d.orcamentos.filter((o) => ["rascunho", "enviado"].includes(o.estado));

@@ -4,10 +4,11 @@
 // conferencia da Politica V1 (MC oficial com provisao de 2%, faixas e alcada de desconto).
 // Destinos: "Salvar como proposta" (Comercial) e "Fechar negociacao" (vira pedido no fluxo:
 // estoque, parcelas, NF e caixa). Nada e enviado ao cliente daqui.
+import { hojeSP } from "../../domain/dia.js";
 import { FONTE_POLITICA, FONTE_SIMPLES, IMPOSTOS_PADRAO, OVERHEAD_PADRAO, SIMPLES_ATE, aliquotaSimples, calculadora, negociacao, paraOrcamentoVeos, paraProposta, somaAliquotas } from "../../domain/precificacao.js";
 import { parseMoneyInput } from "../../domain/controls.js";
-import { formatBRL, toScaled } from "../../domain/format.js";
-import { clear, field, h, method, panel, stamp, stat } from "../dom.js";
+import { comNumero, formatBRL, toScaled } from "../../domain/format.js";
+import { clear, field, h, method, panel, por, stamp, stat, tabelaAberta } from "../dom.js";
 import { renderConsulta } from "./biblioteca.js";
 import { api } from "../../data/api.js";
 import { parametros } from "../../domain/formulario_cfo.js";
@@ -88,7 +89,7 @@ function blocoImpostos(tabela, chave, titulo, aoMudar) {
 const CHAVE_ANEXO = "veos.simples.anexo_servicos";
 const lerAnexo = () => { try { return localStorage.getItem(CHAVE_ANEXO) || ""; } catch { return ""; } };
 function painelRegime(fontes, aoMudar) {
-  const data = h("input", { class: "input", id: "reg-data", type: "date", value: new Date().toISOString().slice(0, 10) });
+  const data = h("input", { class: "input", id: "reg-data", type: "date", value: hojeSP() });
   const rbt = inp("reg-rbt");
   const anexo = sel("reg-anexo", [["", "Escolha (confirme com o contador)"], ["III", "Anexo III"], ["IV", "Anexo IV (instalação; INSS fora do DAS)"], ["V", "Anexo V"]], lerAnexo());
   const origemRbt = h("p", { class: "field-hint" }, fontes?.rbt12 ? "Buscando no Zoho Books…" : "Informe a receita dos 12 meses.");
@@ -104,7 +105,7 @@ function painelRegime(fontes, aoMudar) {
   rbt.addEventListener("input", () => { origemRbt.textContent = "Valor digitado (substitui o do Zoho nesta tela)."; });
   if (fontes?.rbt12) fontes.rbt12().then((r) => {
     rbt.value = decimalBR(r.valor);
-    origemRbt.textContent = `Automático: ${r.quantidade} orçamento(s) aceitos/faturados de ${dataBR(r.inicio)} a ${dataBR(r.fim)}. No ano de ${r.ano}: ${brl(money(decimalBR(r.ano_valor)))}.`;
+    origemRbt.textContent = `Automático: ${comNumero(`${r.quantidade} orçamento(s) aceito(s) ou faturado(s)`)} de ${dataBR(r.inicio)} a ${dataBR(r.fim)}. No ano de ${r.ano}: ${brl(money(decimalBR(r.ano_valor)))}.`;
     aoMudar();
   }).catch((e) => { origemRbt.textContent = `Não deu para ler do Zoho (${e.message}). Digite a receita dos 12 meses.`; });
   /** Devolve { modo, produto, servico } (Razao %) ou { erro }. */
@@ -144,6 +145,7 @@ export function telaNegociacao(root, fontes = null) {
   const descValor = inp("neg-desc", { placeholder: "Ex.: 5" });
   const overhead = inp("neg-overhead", { value: pctH(OVERHEAD_PADRAO).replace("%", "") });
   const linhasCusto = h("tbody"), linhasExtra = h("tbody");
+  const tabCusto = tabelaAberta(["Tipo", "Descrição", "Qtd", "Custo total (R$)", ""], linhasCusto), tabExtra = tabelaAberta(["Descrição", "Modo", "Valor", ""], linhasExtra);
   const origem = h("p", { class: "field-hint" }, "Escolha um orçamento à esquerda ou preencha à mão.");
   const status = h("div", { class: "stack", "aria-live": "polite" });
   const resumoCustos = h("div", { class: "stack-s" });
@@ -162,7 +164,7 @@ export function telaNegociacao(root, fontes = null) {
     const qtd = inp(null, { value: d.qtd ?? "1", "aria-label": "Quantidade", readonly: Boolean(d.fixo) });
     const total = inp(null, { "aria-label": "Custo total da linha (R$)", value: d.total ?? "" });
     const rem = botao("×", "ghost", { "aria-label": "Remover linha" });
-    const tr = h("tr", null, [tipo, desc, qtd, total, rem].map((c) => h("td", null, c)));
+    const tr = tabCusto.linha(tipo, desc, qtd, total, rem);
     tr.dados = { item_id: d.item_id ?? null, preco_unit: d.preco_unit ?? "0" };
     rem.addEventListener("click", () => { tr.remove(); calcular(); });
     for (const c of [tipo, desc, qtd, total]) c.addEventListener("input", calcular);
@@ -173,7 +175,7 @@ export function telaNegociacao(root, fontes = null) {
     const modo = sel(null, [["pct", "% do negociado"], ["rs", "R$"]], d.modo ?? "pct");
     const valor = inp(null, { "aria-label": "Valor", value: d.valor ?? "" });
     const rem = botao("×", "ghost", { "aria-label": "Remover custo adicional" });
-    const tr = h("tr", null, [desc, modo, valor, rem].map((c) => h("td", null, c)));
+    const tr = tabExtra.linha(desc, modo, valor, rem);
     if (d.canal) tr.dataset.canal = "1";
     rem.addEventListener("click", () => { tr.remove(); calcular(); });
     for (const c of [desc, modo, valor]) c.addEventListener("input", calcular);
@@ -338,7 +340,7 @@ export function telaNegociacao(root, fontes = null) {
         const res = await fontes.salvarProposta(reg);
         if (res?.id) await consultarPrecedentes(r, `proposta:${res.id}`).catch(() => null);
         const al = res.alertas_do_registro ?? [];
-        saida.append(h("p", { class: "notice notice-ok" }, `Proposta salva no Comercial (${reg.estado === "aguardando_direcao" ? "aguardando a direção" : "rascunho"}). `, h("a", { href: "#/setor/vendas/registros" }, "Abrir no Comercial")),
+        por(saida, h("p", { class: "notice notice-ok" }, `Proposta salva no Comercial (${reg.estado === "aguardando_direcao" ? "aguardando a direção" : "rascunho"}). `, h("a", { href: "#/setor/vendas/registros" }, "Abrir no Comercial")),
           al.length ? h("ul", { class: "list-plain stack-s" }, al.map((a) => h("li", null, h("strong", null, a.titulo), h("p", { class: "field-hint" }, a.mensagem)))) : null);
       } catch (e) { proposta.disabled = false; saida.append(h("p", { class: "field-error" }, `Não foi possível salvar: ${e.message}`)); }
     });
@@ -431,7 +433,7 @@ export function telaNegociacao(root, fontes = null) {
         const q = Number(i.quantidade || 1);
         novoCusto({ tipo: i.tipo, nome: `${i.nome} (${o.numero})`, item_id: i.item_id ?? null, fixo: true, qtd: String(i.quantidade).replace(".", ","), total: i.custo_unit ? decimalBR((Number(i.custo_unit) * q).toFixed(2)) : "", preco_unit: i.venda_unit ?? "0" });
       }
-      origem.textContent = `Somando ${os.length} orçamento(s): ${os.map((o) => o.numero).join(", ")}. Preço global = soma dos ativos; o cliente pediu em partes, a negociação é do conjunto.`;
+      origem.textContent = `Somando ${comNumero(`${os.length} orçamento(s)`)}: ${os.map((o) => o.numero).join(", ")}. Preço global = soma dos ativos; o cliente pediu em partes, a negociação é do conjunto.`;
       calcular();
     }
     async function importar(id, b) {
@@ -458,7 +460,7 @@ export function telaNegociacao(root, fontes = null) {
           const q = Number(i.quantidade || 1);
           novoCusto({ tipo: i.tipo, nome: i.nome, item_id: i.item_id ?? null, fixo: true, qtd: String(i.quantidade).replace(".", ","), total: i.custo_unit ? decimalBR((Number(i.custo_unit) * q).toFixed(2)) : "", preco_unit: i.venda_unit ?? "0" });
         }
-        origem.textContent = `Importado do Zoho Books: ${o.numero} (${situacaoZoho(o.status)}).${o.sem_custo ? ` Atenção: ${o.sem_custo} item(ns) sem preço de compra no cadastro — preencha o custo.` : ""}`;
+        origem.textContent = `Importado do Zoho Books: ${o.numero} (${situacaoZoho(o.status)}).${o.sem_custo ? ` Atenção: ${comNumero(`${o.sem_custo} item(ns)`)} sem preço de compra no cadastro — preencha o custo.` : ""}`;
         calcular();
         for (const x of lista.querySelectorAll(".orc-item")) x.classList.toggle("ativo", x === b);
       } catch (e) { origem.textContent = `Falha ao importar: ${e.message}`; } finally { b.disabled = false; }
@@ -503,10 +505,10 @@ export function telaNegociacao(root, fontes = null) {
         regime.el,
         h("div", { class: "stack-s" }, h("div", { class: "row" }, h("strong", null, "Impostos (com nota)"), restaurarImp), blocoProd.el, blocoServ.el),
         h("div", { class: "stack-s" }, h("div", { class: "row" }, h("strong", null, "Custos adicionais"), addExtra),
-          h("div", { class: "table-wrap" }, h("table", { class: "table" }, h("thead", null, h("tr", null, ["Descrição", "Modo", "Valor", ""].map((x) => h("th", { scope: "col" }, x)))), linhasExtra)),
+          tabExtra.el,
           h("p", { class: "field-hint" }, "Em %, incide sobre o preço já com desconto."))),
       panel({ title: "Custos de compra dos produtos", subtitle: "Custo total de cada linha (preço de compra do cadastro × quantidade). Quantidade vem do orçamento.", actions: addCusto },
-        h("div", { class: "table-wrap" }, h("table", { class: "table" }, h("thead", null, h("tr", null, ["Tipo", "Descrição", "Qtd", "Custo total (R$)", ""].map((x) => h("th", { scope: "col" }, x)))), linhasCusto)),
+        tabCusto.el,
         h("div", { class: "form-grid" }, field("neg-overhead", "Overhead sobre o custo direto (%)", overhead)),
         resumoCustos, h("div", { class: "row" }, limpar)),
       acoes)));

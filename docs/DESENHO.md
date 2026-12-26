@@ -14,7 +14,9 @@ redesenho com liberdade total, com as animações de que ele gosta).
 
 1. **A cor diz quem age.** Ouro = o que VOCÊ faz (o botão principal, o que espera por você). Ciano = o que o VEOS está fazendo
    (ouvindo, pensando) ou o que está em ordem. O que está selecionado fica branco/cinza (`--marca`). Vermelho só para o que é grave.
-2. **Um botão de ouro por tela.** Os outros são cinza.
+2. **Um botão de ouro por vez.** Os outros são cinza. Numa lista, a ação de cada item é `btn-linha` (só o contorno). Quando um
+   formulário ou uma ficha abre, a vez passa para ele (classe `da-vez`) e o ouro de fora fica cinza. Aba ou opção escolhida é branca,
+   nunca ouro. O teste de telas confere.
 3. **O topo da página diz o nome do que abriu** ("Casa Itacorubi"), com os botões da ficha ao lado, e não o tipo ("Cliente").
 4. **Só o primeiro painel nasce aberto.** Explicação fica no "?".
 5. **Sem faixa colorida na lateral e sem moldura à toa.** O estado é uma bolinha ou um selo; a separação é uma linha fina.
@@ -24,7 +26,9 @@ redesenho com liberdade total, com as animações de que ele gosta).
 8. **Celular é o mesmo VEOS.** Conferir sempre em 390 px e **como aparelho de toque** (sem mouse aparecem controles que no computador
    ficam escondidos): sem rolagem para o lado, alvo de toque com pelo menos 40 px, campo com letra de 16 px
    (menor que isso o iPhone aproxima a tela sozinho), nenhuma palavra partida em botão. O teste de telas
-   já abre assim. Palavra comprida (e-mail, endereço de site) quebra a linha sozinha; não precisa de regra por tela.
+   já abre assim. Palavra comprida (e-mail, endereço de site) quebra a linha sozinha; não precisa de regra por tela. Tabela vira
+   cartão, e a aba escolhida fica sempre à vista.
+9. **Hoje é o dia do Brasil.** Use `hojeSP()` (`domain/dia.js`). O `toISOString()` é o relógio de Londres: às 21h daqui já é amanhã lá.
 
 ## As peças
 
@@ -42,7 +46,15 @@ redesenho com liberdade total, com as animações de que ele gosta).
 | Teclado do celular | `teclado.js` | Mede a parte da tela que sobra com o teclado aberto; a conversa e a busca cabem nela (classe `teclado`). |
 | Voltar do Android | `voltar.js` | O que abre por cima da tela (menu, conversa, ficha ao lado) fecha com o botão voltar, sem trocar de tela. |
 | Espera | `esqueleto.js` | O desenho da tela enquanto os dados chegam. |
-| Texto legível | `domain/texto.js` | `legivel("casa_alto_padrao")` → "Casa de alto padrão". |
+| Texto legível | `domain/texto.js` | `legivel("casa_alto_padrao")` → "Casa de alto padrão"; `noMeio("Rotinas")` → "rotinas", para nome no meio da frase. |
+| Formulário no lugar | `abre_form.js` | `abreForm()` abre o formulário logo abaixo do botão que o chamou, com o cursor no primeiro campo, e fecha no segundo toque. |
+| Abas que rolam | `abas.js` | No celular, traz a aba escolhida para a vista. Vale para todas as telas, sem chamar. |
+| Tabela de preencher | `tabelaAberta()` em `dom.js` | Linhas com campos que entram e saem; no celular cada linha vira cartão. A tabela só de leitura é `table()`. |
+| Itens marcados | classe `barra-marcados` | A ação para vários itens acompanha a rolagem, logo acima da barra de baixo. |
+| Peça que pode faltar | `h()` e `por()` em `dom.js` | Pulam o vazio. O `append` do navegador escreveria "null" na tela (um teste confere). |
+| Plural | `comNumero()` em `domain/format.js` | "3 pedido(s)" vira "3 pedidos". O `h()` já faz isso com todo texto. |
+
+O `dom.js` e o `format.js` ficam em `apps/portal/web/js/`: valem para o painel e para o portal do cliente.
 
 Documentos que vão para o cliente (proposta, contrato, termo de aceite): bloco "documentos" do `orbital.css`, com folha branca e o logotipo
 oficial (`email/voice-cabecalho.png`). Ao mexer ali, gere o PDF e olhe: na impressão, o que é do app some por `@media print`.
@@ -57,7 +69,9 @@ abertura, antes de tudo. As medidas e cores comuns estão no começo do `orbital
 2. Entre no menu por `data/navegacao.js`: no máximo 9 áreas.
 3. Use `panel`, `table`, `stat`, `stamp` e `painelFicha`; não escreva estilo no JavaScript. A segurança do site bloqueia o
    atributo `style`; o `h()` já trata `style:`, mas prefira uma classe.
-4. Crie a página de teste em `tests/telas/` com dados TESTE.
+4. Crie a página de teste em `tests/telas/` com dados TESTE, copiando o começo de outra: ela usa `_site.css`, o visual do site inteiro.
+   O teste acusa erro de JavaScript, rolagem para o lado, "null" na tela, palavra partida, botão ou campo fora do quadro, mais de um
+   botão de ouro à vista e aba escolhida escondida.
 
 ## De onde vieram as ideias
 

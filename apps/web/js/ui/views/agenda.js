@@ -4,6 +4,7 @@
 // agenda da VOICE (o Google nao envia e-mail a ninguem). Compromisso com convidados muda so pelo Google Agenda. Convite
 // para outras pessoas continua pela IA do VEOS, que mostra os dados e so cria com a confirmacao do dono.
 import { api } from "../../data/api.js";
+import { abreForm } from "../abre_form.js";
 import { clear, errorNotice, field, h, panel, stamp } from "../dom.js";
 
 const FUSO = "America/Sao_Paulo";
@@ -129,15 +130,13 @@ export async function telaAgenda(root, eu) {
   const modoSel = h("select", { class: "select", "aria-label": "Ver por" }, h("option", { value: "dia", selected: modo === "dia" }, "Dia"), h("option", { value: "semana", selected: modo === "semana" }, "Semana"));
   modoSel.addEventListener("change", () => { modo = modoSel.value; desenhar(); });
   const passo = () => (modo === "semana" ? 7 : 1);
-  const novo = btn("Novo compromisso", () => {
-    clear(novoArea).append(panel({ title: "Novo compromisso", subtitle: "Na agenda do Google da VOICE." }, formularioNovo((r, d) => {
-      clear(novoArea);
+  const novo = h("button", { class: "btn btn-primary", type: "button" }, "Novo compromisso");
+  const fecharNovo = abreForm(novo, novoArea, () => panel({ title: "Novo compromisso", subtitle: "Na agenda do Google da VOICE." }, formularioNovo((r, d) => {
+      fecharNovo();
       clear(aviso).append(h("p", { class: "notice notice-ok" }, r.simulado ? "Compromisso simulado (usuário de teste): nada foi criado no Google." : "Compromisso criado na agenda do Google."));
       dia = d;
       desenhar();
-    }, dia)));
-    document.getElementById("ag-titulo")?.focus();
-  }, "primary");
+    }, dia)), "ag-titulo");
   const acoes = h("div", { class: "row agenda-acoes" },
     btn("‹", () => { dia = somarDias(dia, -passo()); desenhar(); }), btn("Hoje", () => { dia = diaSP(); desenhar(); }), btn("›", () => { dia = somarDias(dia, passo()); desenhar(); }),
     modoSel, PAPEIS_AGENDA.includes(eu?.papel) ? novo : null);
@@ -145,7 +144,7 @@ export async function telaAgenda(root, eu) {
   const aposMudar = (msg, d) => { clear(aviso).append(h("p", { class: "notice notice-ok" }, msg)); if (d) dia = d; desenhar(); };
   function botoesDoEvento(ev) {
     if (!PAPEIS_AGENDA.includes(eu?.papel) || !podeMudar(ev) || Date.parse(ev.fim) < Date.now()) return null;
-    const area = h("div");
+    const area = h("div", { class: "da-vez" });
     const remarcar = btn("Remarcar", () => {
       if (area.firstChild) return clear(area);
       area.append(formularioRemarcar(ev, (_r, msg, d) => aposMudar(msg, d)));
@@ -158,7 +157,7 @@ export async function telaAgenda(root, eu) {
         aposMudar(r.simulado ? "Cancelamento simulado (usuário de teste): nada mudou no Google." : "Compromisso cancelado na agenda do Google.");
       } catch (x) { clear(area).append(errorNotice(x.message)); cancelar.disabled = false; }
     });
-    return h("div", { class: "stack-s" }, h("div", { class: "row" }, remarcar, cancelar), area);
+    return [h("div", { class: "row" }, remarcar, cancelar), area];
   }
 
   async function desenhar() {
@@ -186,8 +185,8 @@ export async function telaAgenda(root, eu) {
             h("span", { class: "agenda-hora" }, diaInteiro(ev) ? "dia inteiro" : `${horaSP(ev.inicio)}–${horaSP(ev.fim)}`),
             h("div", { class: "agenda-texto" }, h("strong", null, ev.titulo || "(sem título)"),
               ev.local ? h("span", { class: "field-hint" }, ev.local) : null,
-              ev.convidados?.length ? h("span", { class: "field-hint" }, `${ev.convidados.length} convidado(s) · remarque ou cancele pelo Google Agenda`) : null,
-              botoesDoEvento(ev)))))
+              ev.convidados?.length ? h("span", { class: "field-hint" }, `${ev.convidados.length} convidado(s) · remarque ou cancele pelo Google Agenda`) : null),
+            botoesDoEvento(ev))))
           : h("p", { class: "field-hint agenda-livre" }, "Livre.")))));
   }
 

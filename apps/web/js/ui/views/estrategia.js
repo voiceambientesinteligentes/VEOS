@@ -3,6 +3,7 @@
 // sugestao do COO, liberada pelo CFO so quando o caixa estiver saudavel.
 import { api } from "../../data/api.js";
 import { CATALOGO } from "../../data/catalogo.js";
+import { hojeSP } from "../../domain/dia.js";
 import { resumir } from "../../domain/diagnostico.js";
 import { curvaItens, gatilhoEstoque, momentoDolar } from "../../domain/estoque_sugerido.js";
 import { numeroBR, parametros } from "../../domain/formulario_cfo.js";
@@ -42,9 +43,9 @@ function cartaoItem(i, pode, recarregar) {
     try { await api.planoMudar(i.id, { nota: nota.value }); await recarregar(); } catch (e) { saida.append(errorNotice(e.message)); anotar.disabled = false; }
   });
   const botoes = [];
-  if (i.estado === "proposto" && pode.aprovar) botoes.push(acao("Aprovar", "aprovado", "primary"), acao("Não fazer", "cancelado"));
-  if (i.estado === "aprovado") botoes.push(acao("Começar", "em_andamento", "primary"), acao("Concluir", "feito"));
-  if (i.estado === "em_andamento") botoes.push(acao("Concluir", "feito", "primary"));
+  if (i.estado === "proposto" && pode.aprovar) botoes.push(acao("Aprovar", "aprovado", "linha"), acao("Não fazer", "cancelado"));
+  if (i.estado === "aprovado") botoes.push(acao("Começar", "em_andamento", "linha"), acao("Concluir", "feito"));
+  if (i.estado === "em_andamento") botoes.push(acao("Concluir", "feito", "linha"));
   if (["feito", "cancelado"].includes(i.estado) && pode.aprovar) botoes.push(acao("Reabrir", "aprovado"));
   const s = SETOR[i.area];
   return h("li", { class: `panel panel-tight stack-s plano-item plano-${i.estado}`, id: `item-${i.codigo}` },
@@ -101,7 +102,7 @@ export async function telaPlano(root) {
     const itens = dados.itens.filter((i) => (!filtroArea.value || i.area === filtroArea.value) && (!filtroEstado.value || i.estado === filtroEstado.value));
     const conta = (e) => dados.itens.filter((i) => i.estado === e).length;
     clear(resumo).append(
-      stat("Itens no plano", String(dados.itens.length), `${dados.itens.filter((i) => i.tipo === "meta").length} metas`),
+      stat("Itens no plano", String(dados.itens.length), ((n) => (n === 1 ? "1 meta" : `${n} metas`))(dados.itens.filter((i) => i.tipo === "meta").length)),
       stat("Aguardando sua decisão", String(conta("proposto")), "propostas dos diretores"),
       stat("Aprovados e em andamento", String(conta("aprovado") + conta("em_andamento")), "o que está valendo"),
       stat("Feitos", String(conta("feito")), `de ${dados.itens.length - conta("cancelado")} itens válidos`));
@@ -151,8 +152,7 @@ export async function telaEstoqueEstrategico(root) {
   const atraso = (respostas.dividas?.dados?.lista ?? []).some((d) => d.atraso === "sim");
   const gat = gatilhoEstoque({ caixa: caixa === 0 && !respostas.dividas?.dados?.caixa_hoje ? null : caixa, fixosMes: (p.fixos ?? 0) + (p.proLabore ?? 0), dividaEmAtraso: atraso });
   const dolar = momentoDolar(cb.serie);
-  const hoje = new Date().toISOString().slice(0, 10);
-  const umAno = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
+  const hoje = hojeSP(), umAno = hojeSP(-365);
   function desenhar() {
     const r = curvaItens(orc.orcamentos, { desde: umAno, ate: hoje, fechamentoPct: numeroBR(fech.value) ?? 50, prazoDias: p.prazoEntrega ?? 25, coberturaDias: numeroBR(cobertura.value) ?? 30 });
     const ab = r.linhas.filter((l) => l.classe !== "C");

@@ -3,13 +3,14 @@
 // disser no lugar certo (dado do cliente, dado da obra, pessoa, orcamento de terceiros ou link de arquivo). Nunca inventa.
 import { FASES_OBRA, ORIGENS, TIPOS_IMOVEL } from "./clientes.js";
 import { campoDoCadastro, CAMPOS_CADASTRO, itemDoCadastro, juntarPessoas, TERCEIROS } from "./cadastro_cliente.js";
+import { noMeio } from "./texto.js";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const sem = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 const t = (v) => String(v ?? "").trim();
 export const COLUNAS_CLIENTE = ["nome", "tipo", "documento", "contato_nome", "telefone", "email", "cidade", "uf", "endereco_obra", "tipo_imovel", "fase_obra", "origem", "parceiro", "aceita_contato", "observacao"];
 export const OPCOES_CLIENTE = { origem: ORIGENS, tipo_imovel: TIPOS_IMOVEL, fase_obra: FASES_OBRA };
-const nomeDoCampo = (k) => (campoDoCadastro(k)?.[1] ?? itemDoCadastro(k)?.nome ?? k).toLowerCase();
+const nomeDoCampo = (k) => noMeio(campoDoCadastro(k)?.[1] ?? itemDoCadastro(k)?.nome ?? k);
 export const EXTRAS_CLIENTE = CAMPOS_CADASTRO.map(([k]) => k);
 
 /** Um cliente pelo id, codigo ou nome. Mais de um = devolve as opcoes (nunca chuta). */

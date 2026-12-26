@@ -5,7 +5,7 @@ import { api } from "../../data/api.js";
 import { CATALOGO } from "../../data/catalogo.js";
 import { DICA_EVIDENCIA, ESTADOS, FINAIS, PRIORIDADES, TIPOS, TRANSICOES } from "../../domain/demandas.js";
 import { formatDate, formatDateTime } from "../../domain/format.js";
-import { clear, errorNotice, h, panel, stamp, table } from "../dom.js";
+import { clear, errorNotice, h, panel, por, stamp, table } from "../dom.js";
 import { nomeCodigo } from "../nome.js";
 
 const SETORES = Object.fromEntries(CATALOGO.map((s) => [s.id, s.nome]));
@@ -28,12 +28,12 @@ function executar(b, saida, fn, depois) {
 
 export async function telaGestao(root, eu, abaInicial = "caixa") {
   const abas = [["caixa", "Minha caixa"], ["demandas", "Demandas"], ["atas", "Atas e decisões"], ["metas", "Metas da semana"], ...(["direcao", "secretaria"].includes(eu.papel) ? [["excecoes", "Exceções"]] : [])];
-  const barra = h("div", { class: "row" });
   const corpo = h("div", { class: "stack" });
-  root.append(barra, corpo);
   let aba = abas.some(([id]) => id === abaInicial) ? abaInicial : "caixa";
+  const botoes = abas.map(([id, t]) => { const b = h("button", { class: "tab", type: "button", role: "tab" }, t); b.addEventListener("click", () => { aba = id; desenhar(); }); return b; });
+  root.append(h("div", { class: "tabs", role: "tablist", "aria-label": "Gestão interna" }, botoes), corpo);
   const desenhar = async () => {
-    clear(barra).append(...abas.map(([id, t]) => { const b = botao(t, id === aba ? "primary" : "ghost"); b.addEventListener("click", () => { aba = id; desenhar(); }); return b; }));
+    botoes.forEach((b, i) => b.setAttribute("aria-selected", String(abas[i][0] === aba)));
     clear(corpo);
     try {
       if (aba === "caixa") await caixa(corpo, eu, desenhar);
@@ -142,12 +142,12 @@ async function atas(corpo, eu, recarregar) {
     return { tipo: "acao", texto, setor_id: setor || null, prazo: prazo || null };
   });
   const gravar = executar(botao("Registrar ata (rascunho)", "primary"), saida, () => api.gestaoCriarAta({ titulo: f.titulo.value, tipo: f.tipo.value, reuniao_em: f.quando.value ? new Date(f.quando.value).toISOString() : "", participantes: partes.filter((p) => p.marca.checked).map((p) => p.id), ausentes: partes.filter((p) => !p.marca.checked).map((p) => p.id), pauta: f.pauta.value, resumo: f.resumo.value, divergencias: f.div.value, reservado_ao_fundador: f.res.value, acoes: interpretar() }), recarregar);
-  corpo.append(
+  por(corpo,
     panel({ title: "Atas e decisões", subtitle: "Uma ata NÃO aprova política. Decisão fica registrada; cada AÇÃO vira uma demanda rastreável quando a direção revisa a ata. Ausência de parecer é registrada, nunca vale como aprovação." },
       lista.length ? h("div", { class: "stack-s" }, ...lista.map((a) => {
-        const rev = botao("Revisar e gerar demandas", "primary");
+        const rev = botao("Revisar e gerar demandas", "linha");
         executar(rev, saida, () => api.gestaoRevisarAta(a.id), recarregar);
-        return h("details", { class: "method" }, h("summary", null, nomeCodigo(a.titulo, a.codigo), ` · ${formatDateTime(a.reuniao_em)} · `, stamp(a.estado === "revisada" ? "Revisada" : "Rascunho", a.estado === "revisada" ? "ok" : "warn")),
+        return h("details", { class: "method" }, h("summary", null, nomeCodigo(a.titulo, a.codigo), ` · ${formatDateTime(a.reuniao_em)} `, stamp(a.estado === "revisada" ? "Revisada" : "Rascunho", a.estado === "revisada" ? "ok" : "warn")),
           h("p", { class: "field-hint" }, `Presentes: ${(a.participantes ?? []).map((x) => SETORES[x] ?? x).join(", ") || "—"} · ausentes: ${(a.ausentes ?? []).map((x) => SETORES[x] ?? x).join(", ") || "—"}`),
           a.resumo ? h("p", null, a.resumo) : null, a.divergencias ? h("p", null, h("strong", null, "Divergências: "), a.divergencias) : null, a.reservado_ao_fundador ? h("p", null, h("strong", null, "Reservado ao fundador: "), a.reservado_ao_fundador) : null,
           h("ul", { class: "list-plain" }, (a.acoes ?? []).map((x) => h("li", null, `${x.tipo === "decisao" ? "Decisão" : "Ação"}: ${x.texto}${x.setor_id ? ` (${SETORES[x.setor_id] ?? x.setor_id})` : ""}${x.prazo ? ` · até ${data(x.prazo)}` : ""}${x.demanda_id ? " · já virou demanda" : ""}`))),

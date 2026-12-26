@@ -4,6 +4,7 @@
 import { api } from "../../data/api.js";
 import { CATEGORIAS_FORNECEDOR, formatarDocumento, formatarTelefone, normalizarFornecedor, rotuloCategoria, UFS } from "../../domain/fornecedores.js";
 import { formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
+import { abreForm } from "../abre_form.js";
 import { clear, errorNotice, field, h, panel, stat, table } from "../dom.js";
 import { painelFicha } from "../titulo.js";
 import { nomeCodigo } from "../nome.js";
@@ -56,10 +57,7 @@ export async function telaFornecedores(root) {
   const lista = h("div", { "aria-live": "polite" });
   const novo = h("div");
   const botaoNovo = h("button", { class: "btn btn-primary", type: "button" }, "+ Novo fornecedor");
-  botaoNovo.addEventListener("click", () => {
-    clear(novo).append(panel({ title: "Novo fornecedor", subtitle: "Só o nome é obrigatório; o resto ajuda a comprar e pagar melhor." }, formularioFornecedor(null, (r) => { location.hash = `#/fornecedores/${r.id}`; })));
-    document.getElementById("fo-nome")?.focus();
-  });
+  abreForm(botaoNovo, novo, () => panel({ title: "Novo fornecedor", subtitle: "Só o nome é obrigatório; o resto ajuda a comprar e pagar melhor." }, formularioFornecedor(null, (r) => { location.hash = `#/fornecedores/${r.id}`; })), "fo-nome");
   let t;
   async function desenhar() {
     clear(lista).append(h("p", { class: "muted" }, "Carregando…"));
@@ -74,7 +72,7 @@ export async function telaFornecedores(root) {
     } catch (e) { clear(lista).append(errorNotice(e.message)); }
   }
   busca.addEventListener("input", () => { clearTimeout(t); t = setTimeout(desenhar, 300); });
-  root.append(panel({ title: "Fornecedores", subtitle: "Cadastro próprio do VEOS: quem vende para a VOICE, prazos e condições.", actions: h("div", { class: "row" }, busca, botaoNovo) }, lista), novo);
+  root.append(panel({ title: "Fornecedores", subtitle: "Cadastro próprio do VEOS: quem vende para a VOICE, prazos e condições.", actions: h("div", { class: "row" }, busca, botaoNovo) }, novo, lista));
   await desenhar();
   if (new URLSearchParams(location.hash.split("?")[1] ?? "").get("novo")) botaoNovo.click();
 }
@@ -84,7 +82,7 @@ export async function telaFornecedor(root, id) {
   const f = d.fornecedor;
   const area = h("div", { class: "stack" });
   const editar = h("button", { class: "btn btn-ghost", type: "button" }, "Editar dados");
-  editar.addEventListener("click", () => clear(area).append(panel({ title: `Editar ${f.nome}` }, formularioFornecedor(f, () => location.reload()))));
+  abreForm(editar, area, () => panel({ title: `Editar ${f.nome}` }, formularioFornecedor(f, () => location.reload())), "fo-nome");
   const alternar = h("button", { class: "btn btn-ghost", type: "button" }, f.estado === "ativo" ? "Inativar" : "Reativar");
   alternar.addEventListener("click", async () => {
     alternar.disabled = true;

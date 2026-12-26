@@ -14,6 +14,7 @@
 import { api } from "../data/api.js";
 import { CATALOGO } from "../data/catalogo.js";
 import { sugestoesDaTela } from "../data/sugestoes.js";
+import { hojeSP } from "../domain/dia.js";
 import { confirmacaoDeEnvio, interpretar } from "../domain/comandos.js";
 import { blocosDaResposta } from "../domain/conversa.js";
 import { avisosNovos } from "../domain/avisos.js";
@@ -248,7 +249,7 @@ async function conferirAvisos(primeira) {
   try {
     const [{ alertas, tarefas }, resp] = await Promise.all([api.radar(), api.perguntasDiretores({ estado: "respondida", limite: 15 }).catch(() => ({ perguntas: [] }))]);
     const vistos = new Set(ler(K.vistos, []));
-    const hoje = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
+    const hoje = hojeSP();
     const todos = avisosNovos({ alertas, tarefas, perguntas: resp.perguntas, hoje, euId: eu?.user_id ?? null });
     const novos = todos.filter((a) => !vistos.has(a.chave));
     for (const a of todos) vistos.add(a.chave);
@@ -283,7 +284,7 @@ function cartoesDeEmail(m) {
       const ver = h("button", { class: "btn btn-ghost btn-mini", type: "button", onclick: () => { corpo.hidden = !corpo.hidden; ver.textContent = corpo.hidden ? "Ver texto" : "Esconder"; } }, "Ver texto");
       const estadoTxt = i.estado === "enviada" ? "Enviado ✓" : i.estado === "enviando" ? "Enviando…" : null;
       const acoes = i.estado === "rascunho"
-        ? [envio && i.para ? h("button", { class: "btn btn-primary btn-mini", type: "button", onclick: () => enviarItem(m.id, i.id, "tela") }, "Enviar") : null,
+        ? [envio && i.para ? h("button", { class: `btn ${todos ? "btn-linha" : "btn-primary"} btn-mini`, type: "button", onclick: () => enviarItem(m.id, i.id, "tela") }, "Enviar") : null,
           !envio && i.para ? h("a", { class: "btn btn-ghost btn-mini", href: mailto(i) }, "Abrir no e-mail") : null,
           !i.para ? h("a", { class: "btn btn-ghost btn-mini", href: "#/mensagens" }, "Falta o destinatário: completar") : null,
           ver, h("button", { class: "btn btn-ghost btn-mini", type: "button", onclick: () => descartarItem(m.id, i.id) }, "Descartar")]

@@ -1,9 +1,10 @@
 import { api } from "../js/data/api.js";
 import { telaComercial } from "../js/ui/views/painel_dono.js";
 import { ORCAMENTOS, PLANO, RESPOSTAS } from "./_cfo_dados.js";
+import { hojeSP } from "../js/domain/dia.js";
 import { rodar } from "./_kit.js";
 
-const hoje = new Date().toISOString().slice(0, 10);
+const hoje = hojeSP();
 const orc = structuredClone(ORCAMENTOS);
 for (const o of orc.orcamentos) o.data = hoje;
 api.cfoFormulario = async () => ({ respostas: structuredClone(RESPOSTAS) });

@@ -68,7 +68,7 @@ export async function telaOperar(root) {
         return h("div", { class: `op-item ${estado}` },
           h("span", { class: "op-icone", "aria-label": estado }, i.feito ? "✓" : ""),
           h("div", { class: "op-texto" }, h("span", { class: "op-titulo" }, i.t), h("small", null, i.feito ? `Quem: ${i.quem}` : [i.info, `Quem: ${i.quem}`].filter(Boolean).join(" · "))),
-          h("a", { class: `btn ${estado === "falta" ? "btn-primary" : "btn-ghost"} btn-mini`, href: i.href }, i.botao));
+          h("a", { class: `btn ${i === proximo ? "btn-primary" : estado === "falta" ? "btn-linha" : "btn-ghost"} btn-mini`, href: i.href }, i.botao));
       })));
     corpo.append(grupo);
   }

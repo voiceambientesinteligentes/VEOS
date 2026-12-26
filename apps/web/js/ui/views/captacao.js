@@ -10,6 +10,7 @@
 //                       vira registro de conteudo no Marketing (ideia -> publicado).
 // O VEOS prepara; uma pessoa envia e publica.
 import { api } from "../../data/api.js";
+import { hojeSP as hoje } from "../../domain/dia.js";
 import { FASES_OBRA, ORIGENS, TIPOS_IMOVEL } from "../../domain/clientes.js";
 import { formatDate } from "../../domain/format.js";
 import { gerarCalendario, registroConteudo, ROTINA_INSTAGRAM, rotuloFormato, rotuloPilar, textoPost, vazamentosDoConteudo } from "../../domain/conteudo.js";
@@ -31,7 +32,6 @@ const copiar = (texto, rotulo = "Copiar") => {
   b.addEventListener("click", async () => { try { await navigator.clipboard.writeText(texto); b.textContent = "Copiado ✓"; } catch { b.textContent = "Selecione e copie"; } setTimeout(() => { b.textContent = rotulo; }, 2000); });
   return b;
 };
-const hoje = () => new Date().toISOString().slice(0, 10);
 // CMO-04: texto preenchido que fala de custo, margem ou preco de compra ganha um aviso antes de ser copiado.
 const avisoCusto = (texto) => { const v = vazamentosDeCusto(texto); return v.length ? h("p", { class: "notice notice-warn", role: "alert" }, avisoVazamento(v)) : null; };
 
@@ -107,7 +107,7 @@ export async function telaContatoRapido(root, eu = null) {
         }
       }
       const r = await api.criarRegistro({ setor: "vendas", tipo: "lead", titulo: `${nome.value.trim()}${cidade.value.trim() ? ` · ${cidade.value.trim()}` : ""}`.slice(0, 200), estado: "novo", responsavel: "sdr", dados });
-      const virarCliente = h("button", { class: "btn btn-primary", type: "button" }, "Já é projeto: cadastrar como cliente e orçar");
+      const virarCliente = h("button", { class: "btn btn-linha", type: "button" }, "Já é projeto: cadastrar como cliente e orçar");
       virarCliente.addEventListener("click", async () => {
         virarCliente.disabled = true;
         try {
@@ -270,6 +270,8 @@ export async function telaConteudo(root) {
   gerar.addEventListener("click", () => {
     const posts = gerarCalendario({ inicio: inicio.value || hoje(), semanas: Number(semanas.value), dias: ritmo.value.split(",").map(Number), cidade: cidade.value, produtos, deslocamento });
     deslocamento += 3;
+    gerar.className = "btn btn-ghost"; // com o calendario pronto, o passo da vez e levar os posts
+    gerar.textContent = "Gerar outras pautas";
     const todos = h("button", { class: "btn btn-primary", type: "button" }, `Levar os ${posts.length} posts ao Marketing`);
     const status = h("p", { class: "field-hint", "aria-live": "polite" });
     // legenda, roteiro e produto vao para o registro; custo, margem ou preco de compra no texto barram (o servidor confere de novo)
@@ -286,7 +288,7 @@ export async function telaConteudo(root) {
       if (ok === posts.length) status.textContent = `${ok} conteúdos criados no Marketing (estado: ideia).`;
       await desenharExistentes();
     });
-    clear(saida).append(h("div", { class: "row" }, todos, h("span", { class: "field-hint" }, "Ou leve um por um. Gerar de novo traz outras pautas."), status),
+    clear(saida).append(h("div", { class: "row" }, todos, h("span", { class: "field-hint" }, "Ou leve um por um."), status),
       ...posts.map((p) => {
         const um = h("button", { class: "btn btn-ghost btn-mini", type: "button" }, "Levar ao Marketing");
         um.addEventListener("click", async () => { um.disabled = true; try { await levar(p); um.textContent = "No Marketing ✓"; await desenharExistentes(); } catch (e) { um.disabled = false; um.after(errorNotice(e.message)); } });
@@ -333,7 +335,7 @@ export async function telaModelos(root) {
         h("p", null, h("strong", null, "Assunto: "), t.assunto),
         h("p", { class: "field-hint" }, `Título do e-mail: ${m.titulo} · Botão: ${m.chamada.rotulo}`),
         h("div", { class: "row" },
-          h("a", { class: "btn btn-primary btn-mini", href: `email/previa.html#${codificarPrevia(mail.html)}`, target: "_blank", rel: "noopener noreferrer" }, "Ver o e-mail bonito"),
+          h("a", { class: "btn btn-linha btn-mini", href: `email/previa.html#${codificarPrevia(mail.html)}`, target: "_blank", rel: "noopener noreferrer" }, "Ver o e-mail bonito"),
           botaoAcao("Copiar e-mail bonito", async () => { await navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([mail.html], { type: "text/html" }), "text/plain": new Blob([mail.texto], { type: "text/plain" }) })]); }),
           botaoAcao("Baixar .html", async () => { const a = h("a", { href: URL.createObjectURL(new Blob([mail.html], { type: "text/html" })), download: `email-${m.id}.html` }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }),
           copiar(t.assunto, "Copiar assunto"), copiar(mail.texto, "Copiar só o texto")),
@@ -363,7 +365,7 @@ export async function telaModelosWhatsapp(root) {
       return panel({ title: `${i + 1}. ${m.rotulo}`, subtitle: m.quando },
         avisoCusto(t),
         h("pre", { class: "rascunho-corpo" }, t),
-        h("div", { class: "row" }, copiar(t, "Copiar mensagem"), h("a", { class: "btn btn-primary btn-mini", href: linkWhatsapp(campos.telefone.value, t), target: "_blank", rel: "noopener noreferrer" }, "Abrir no WhatsApp")));
+        h("div", { class: "row" }, copiar(t, "Copiar mensagem"), h("a", { class: "btn btn-linha btn-mini", href: linkWhatsapp(campos.telefone.value, t), target: "_blank", rel: "noopener noreferrer" }, "Abrir no WhatsApp")));
     }));
   }
   for (const el of Object.values(campos)) el.addEventListener("input", desenhar);

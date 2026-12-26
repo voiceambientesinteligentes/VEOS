@@ -2,17 +2,18 @@
 // abas. Cada gesto salva sozinho uma revisao; conflito com outra pessoa nunca apaga nada.
 import { api, ApiError } from "../../data/api.js";
 import { gerarKit, previaDoPainel } from "../../data/kit.js";
+import { hojeSP as hoje } from "../../domain/dia.js";
 import { backupRecomendado, controlesDoMorador, diferencas, ETAPAS, FASES, itemVazio, LIMITE_NUVEM, localizar, MODO_EXPLICA, MODOS, motivoSemKit, PARES, passosDoModo, pendencias, SITUACOES_TESTE, tamanhoLegivel, TIPOS_ARQUIVO, usaCentralLocal } from "../../domain/instalacao.js";
 import { campoDoCadastro, PAPEIS } from "../../domain/cadastro_cliente.js";
 import { formatDateTime } from "../../domain/format.js";
 import { legivel } from "../../domain/texto.js";
 import { linkBancada } from "../../kit/veos.js";
 import { manterAberto } from "../calma.js";
+import { abreForm } from "../abre_form.js";
 import { clear, errorNotice, field, h, panel, stamp } from "../dom.js";
 import { verBackupCasa } from "./backup_casa.js";
 
 const TOM = { Planejada: "neutral", "Em bancada": "warn", "Pronta para visita": "warn", Instalada: "ok", Aceita: "ok" };
-const hoje = () => new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
 const dataBR = (d) => (d ? String(d).slice(0, 10).split("-").reverse().join("/") : "");
 const botao = (texto, cls = "ghost", extra = {}) => h("button", { class: `btn btn-${cls}`, type: "button", ...extra }, texto);
 const entrada = (id, valor = "", extra = {}) => h("input", { class: "input", id, type: "text", autocomplete: "off", value: valor ?? "", ...extra });
@@ -69,7 +70,7 @@ export function formPreparar({ cliente = null, imoveis = [], vinculos = {}, nome
 
 /** Painel "Imoveis e instalacoes" para a ficha do cliente, do projeto e do pedido. Nunca derruba a tela que o hospeda. */
 export function painelInstalacoes({ cliente = null, projetoId = null, pedidoId = null, nomeSugerido = "" }) {
-  const corpo = h("div", { class: "stack-s" }, h("p", { class: "muted" }, "Carregando…")), acoes = h("div", { class: "row" }), novo = h("div");
+  const corpo = h("div", { class: "stack-s" }, h("p", { class: "muted" }, "Carregando…")), acoes = h("div", { class: "row" }), novo = h("div", { class: "da-vez" });
   const el = panel({ title: "Instalações", actions: acoes }, corpo, novo);
   el.id = "instalacoes";
   api.instalacoes({ cliente: cliente?.id, projeto: projetoId, pedido: pedidoId }).then((r) => {
@@ -81,7 +82,7 @@ export function painelInstalacoes({ cliente = null, projetoId = null, pedidoId =
     })) : h("p", { class: "result-empty" }, "Nenhum imóvel preparado ainda."));
     if (r.instalacoes.length) manterAberto(el);
     if (!r.pode.editar) return;
-    const b = botao(r.instalacoes.length ? "Preparar outro imóvel" : "Preparar instalação", r.instalacoes.length ? "ghost" : "primary");
+    const b = botao(r.instalacoes.length ? "Preparar outro imóvel" : "Preparar instalação", r.instalacoes.length ? "ghost" : "linha");
     b.addEventListener("click", () => { clear(novo).append(formPreparar({ cliente: cliente ?? r.cliente ?? null, imoveis: r.imoveis_sem_instalacao, nomeSugerido, vinculos: { projeto_id: projetoId ?? undefined, pedido_id: pedidoId ?? undefined, orcamento_id: r.cliente?.orcamento_id } })); novo.querySelector("input:not([hidden])")?.focus(); });
     acoes.append(b);
   }).catch((e) => { if (e.status === 403) el.remove(); else clear(corpo).append(errorNotice(e.message)); });
@@ -100,7 +101,7 @@ export async function telaInstalacoes(root) {
       clear(lista).append(r.instalacoes.length ? h("div", { class: "in-cartoes" }, r.instalacoes.map(cartao)) : h("p", { class: "result-empty" }, busca.value.trim() ? "Nada encontrado." : "Nenhuma instalação ainda. Prepare a primeira."));
     } catch (e) { clear(lista).append(errorNotice(e.message)); }
   };
-  bNovo.addEventListener("click", () => { clear(novo).append(panel({ title: "Preparar instalação" }, formPreparar())); novo.querySelector("input")?.focus(); });
+  abreForm(bNovo, novo, () => panel({ title: "Preparar instalação" }, formPreparar()));
   busca.addEventListener("input", () => { clearTimeout(t); t = setTimeout(desenhar, 250); });
   root.append(h("div", { class: "row in-barra" }, busca, bNovo), novo, lista);
   await desenhar();
@@ -205,7 +206,7 @@ export async function telaInstalacao(root, id, signal) {
 
   // ---- equipamentos
   function verEquipamentos() {
-    const busca = h("input", { class: "input", type: "search", id: "in-acha", placeholder: "Achar por nome, ambiente, etiqueta ou modelo", "aria-label": "Achar equipamento" }), lista = h("div", { class: "in-lista" }), area = h("div");
+    const busca = h("input", { class: "input", type: "search", id: "in-acha", placeholder: "Achar por nome, ambiente, etiqueta ou modelo", "aria-label": "Achar equipamento" }), lista = h("div", { class: "in-lista" }), area = h("div", { class: "da-vez" });
     const linhas = () => {
       const itens = busca.value.trim() ? localizar(ficha, busca.value) : ficha.itens.map((i, n) => ({ ...i, numero: n + 1 }));
       const grupos = Map.groupBy ? Map.groupBy(itens, (i) => i.ambiente || "Sem ambiente") : itens.reduce((m, i) => m.set(i.ambiente, [...(m.get(i.ambiente) ?? []), i]), new Map());
@@ -369,13 +370,13 @@ export async function telaInstalacao(root, id, signal) {
   // ---- levar para a casa: bancada + kit
   function verCasa() {
     const sem = motivoSemKit(ficha), n = controlesDoMorador(ficha).length, saida = h("div", { role: "status" }), ult = d.bancada.find((b) => b.sincronizado_em), ativa = d.bancada.some((b) => b.ativo);
-    const kit = botao("Baixar kit", "primary", { disabled: Boolean(sem) }), previa = botao("Ver o painel do morador"), area = h("div");
+    const kit = botao("Baixar kit", sem ? "ghost" : "primary", { disabled: Boolean(sem) }), previa = botao("Ver o painel do morador"), area = h("div");
     kit.addEventListener("click", async () => { try { baixar(`kit-${d.instalacao.codigo}-r${base}.zip`, await gerarKit({ titulo: d.instalacao.imovel.nome, ficha }), "application/zip"); } catch (e) { clear(aviso).append(errorNotice(e.message)); } });
     previa.addEventListener("click", () => { location.hash = `#/instalacoes/${id}/painel`; });
     const conectar = botao(ativa ? "Conectar outra bancada" : "Abrir na bancada", sem ? "primary" : "ghost"), encerrar = botao("Encerrar acesso da bancada");
     conectar.addEventListener("click", async () => {
       clear(saida);
-      try { const { codigo } = await api.instalacaoAcao(id, "bancada"), a = linkBancada({ codigo, texto: "Conectar este computador" }); a.className = "btn btn-primary"; saida.append(h("p", null, "Com a bancada ligada neste computador, clique em até 10 minutos:"), a); } catch (e) { saida.append(errorNotice(e.message)); }
+      try { const { codigo } = await api.instalacaoAcao(id, "bancada"), a = linkBancada({ codigo, texto: "Conectar este computador" }); a.className = "btn btn-primary"; kit.className = conectar.className = "btn btn-ghost"; saida.append(h("p", null, "Com a bancada ligada neste computador, clique em até 10 minutos:"), a); } catch (e) { saida.append(errorNotice(e.message)); }
     });
     encerrar.addEventListener("click", async () => { try { await api.instalacaoAcao(id, "bancada/revogar"); await recarregar(); } catch (e) { saida.append(errorNotice(e.message)); } });
     return [
@@ -391,7 +392,7 @@ export async function telaInstalacao(root, id, signal) {
     const f = h("form", { class: "stack-s" }, h("div", { class: "form-grid" }, field("sp-modelo", "Equipamento", modelo), field("sp-funcao", "O que falta saber fazer", funcao)), field("sp-det", "O que já foi testado", detalhe, "Sem senhas."), h("div", { class: "row" }, h("button", { class: "btn btn-primary", type: "submit" }, "Pedir ao Claude")), saida);
     f.addEventListener("submit", async (e) => { e.preventDefault(); clear(saida); try { const r = await api.instalacaoAcao(id, "solicitacoes", { modelo: modelo.value, funcao: funcao.value, detalhe: detalhe.value }); await recarregar(); if (r.aviso) clear(aviso).append(errorNotice(`Pedido registrado, mas o e-mail não saiu: ${r.aviso}`)); else dizer(r.reaproveitado ? "O VEOS já tinha este passo a passo" : r.repetido ? "Já estava pedido" : "Pedido enviado ao Claude"); } catch (x) { saida.append(errorNotice(x.message)); } });
     const linhas = d.solicitacoes.map((s) => {
-      const [t, tom] = ENVIO[s.envio] ?? NAO_SAIU, enviar = botao("Tentar de novo", "primary"), resposta = botao("Registrar resposta"), erro = h("div", { role: "status" });
+      const [t, tom] = ENVIO[s.envio] ?? NAO_SAIU, enviar = botao("Tentar de novo", "linha"), resposta = botao("Registrar resposta"), erro = h("div", { role: "status" });
       enviar.addEventListener("click", async () => { enviar.disabled = true; try { const r = await api.instalacaoAcao(id, `solicitacoes/${s.id}/enviar`); await recarregar(); if (r?.aviso) clear(aviso).append(errorNotice(r.aviso)); } catch (e) { const m = e.message; await recarregar(); clear(aviso).append(errorNotice(m)); } });
       resposta.addEventListener("click", async () => { const r = prompt("O que foi respondido?"); if (!r?.trim()) return; try { await api.instalacaoAcao(id, `solicitacoes/${s.id}/resolver`, { retorno: r }); await recarregar(); } catch (e) { erro.append(errorNotice(e.message)); } });
       return h("li", { class: "in-arquivo" }, h("div", null, h("strong", null, `${s.modelo} · ${s.funcao}`), s.estado === "resolvida" ? stamp("Respondido", "ok") : stamp(t, tom), h("small", { class: "in-resposta" }, s.estado === "resolvida" ? s.retorno : [s.enviada_em ? `enviado em ${formatDateTime(s.enviada_em)}` : null, s.simulado ? "simulado" : null, s.erro_envio].filter(Boolean).join(" · ")), erro),
@@ -409,7 +410,6 @@ export async function telaInstalacao(root, id, signal) {
   function desenhar() {
     desenharTopo();
     clear(abas).append(...ABAS.map(([a, t]) => { const b = h("button", { class: "in-aba", type: "button", role: "tab", "aria-selected": String(a === aba) }, t); b.addEventListener("click", () => { aba = a; desenhar(); }); return b; }));
-    abas.querySelector("[aria-selected=true]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
     clear(corpo).append(...({ passos: verPassos, equipamentos: verEquipamentos, planta: verPlanta, backup: verBackup, arquivos: verArquivos, casa: verCasa, suporte: verSuporte })[aba]().filter(Boolean));
   }
   desenhar();

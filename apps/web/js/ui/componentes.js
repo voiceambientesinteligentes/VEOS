@@ -2,9 +2,10 @@
 // tarefa, descricao de sentinela e formulario gerado pelo catalogo.
 import { api } from "../data/api.js";
 import { CATALOGO } from "../data/catalogo.js";
+import { hojeSP } from "../domain/dia.js";
 import { parseMoneyInput } from "../domain/controls.js";
 import { formatBRL, formatDate } from "../domain/format.js";
-import { legivel } from "../domain/texto.js";
+import { legivel, noMeio } from "../domain/texto.js";
 import { clear, errorNotice, field, h, method, stamp } from "./dom.js";
 import { icone } from "./icones.js";
 
@@ -85,7 +86,7 @@ export function cartaoAlerta(a, { aoDispensar } = {}) {
 // ---------------------------------------------------------------- tarefa
 export function linhaTarefa(t, { aoConcluir } = {}) {
   const setor = setorPorId[t.setor_id];
-  const hoje = new Date().toISOString().slice(0, 10);
+  const hoje = hojeSP();
   const atrasada = t.prazo && t.prazo < hoje;
   const quando = !t.prazo ? "sem prazo" : atrasada ? `atrasada desde ${formatDate(t.prazo)}` : t.prazo === hoje ? "para hoje" : `até ${formatDate(t.prazo)}`;
   const feita = h("button", { class: "btn btn-ghost btn-mini", type: "button" }, "Concluir");
@@ -193,7 +194,7 @@ export function formularioRegistro(setor, tipo, existente, aoSalvar, prefill = n
   const campoMotivo = finalAntes ? h("div", { hidden: true }, field(motivo.id, `Motivo para reabrir ou alterar (estava "${legivel(existente.estado)}")`, motivo)) : "";
   const avisoFinal = finalAntes ? h("p", { class: "muted" }, `Estado final ("${legivel(existente.estado)}"): só a direção reabre ou altera este registro. Você pode completar os campos vazios.`) : "";
   const erro = h("div", { role: "alert" });
-  const botao = h("button", { class: "btn btn-primary", type: "submit" }, existente ? "Salvar alterações" : `Criar ${tipo.nome.toLowerCase()}`);
+  const botao = h("button", { class: "btn btn-primary", type: "submit" }, existente ? "Salvar alterações" : `Criar ${noMeio(tipo.nome)}`);
   // ate saber o papel: campos so_direcao travados; em estado final, so os campos VAZIOS ficam abertos (completar o que
   // a regra viva pede e permitido a todos; trocar um valor ja preenchido e com a direcao, com motivo)
   const travados = controles.filter(([c]) => c.so_direcao).map(([, el]) => el);

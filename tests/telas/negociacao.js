@@ -24,7 +24,7 @@ rodar(async (v) => {
   for (const b of v.querySelectorAll(".orc-item")) { b.click(); await espera(); }
   if (v.querySelector("#neg-ref").value !== "EST-TA + EST-TB") throw new Error(`referência: ${v.querySelector("#neg-ref").value}`);
   if (!v.querySelector("#neg-tabela").value.startsWith("15.000")) throw new Error(`preço global: ${v.querySelector("#neg-tabela").value}`);
-  if (!v.textContent.includes("Somando 2 orçamento(s)")) throw new Error("sem aviso de soma");
+  if (!v.textContent.includes("Somando 2 orçamentos")) throw new Error("sem aviso de soma");
   // canal com RT lanca comissao e RT
   const canal = v.querySelector("#neg-canal");
   canal.value = "Com RT/indicação"; canal.dispatchEvent(new Event("change"));

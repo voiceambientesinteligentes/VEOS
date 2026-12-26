@@ -1,13 +1,15 @@
 // Apresentacao: construcao de DOM sem innerHTML. Texto sempre via textContent
 // (createTextNode), atributos via setAttribute.
 
+import { comNumero } from "../domain/format.js";
+
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 function apply(el, attrs) {
   for (const [k, v] of Object.entries(attrs || {})) {
     if (v === undefined || v === null || v === false) continue;
     if (k === "class") el.setAttribute("class", v);
-    else if (k === "text") el.textContent = String(v);
+    else if (k === "text") el.textContent = comNumero(String(v));
     else if (k === "dataset") Object.assign(el.dataset, v);
     else if (k === "style") el.style.cssText = v; // a CSP do site bloqueia o atributo style; pelo CSSOM ele vale
     else if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2), v);
@@ -20,7 +22,8 @@ function apply(el, attrs) {
 function append(el, children) {
   for (const c of children.flat(Infinity)) {
     if (c === null || c === undefined || c === false) continue;
-    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+    // "3 pedido(s)" aparece como "3 pedidos"; no campo de texto e na opcao vai o que a pessoa escreveu, sem mexer
+    el.append(c instanceof Node ? c : document.createTextNode(/^(textarea|option)$/.test(el.localName) ? String(c) : comNumero(String(c))));
   }
 }
 
@@ -47,6 +50,12 @@ export function clear(el) {
   return el;
 }
 
+/** append que pula null, undefined e false: o do navegador escreveria a palavra "null" na tela (tests/web/nulos.test.mjs confere). */
+export function por(el, ...children) {
+  append(el, children);
+  return el;
+}
+
 export function pill(text, tone) {
   return h("span", { class: `pill tone-${tone || "neutral"}` }, h("span", { class: "dot", "aria-hidden": "true" }), text);
 }
@@ -70,18 +79,20 @@ export function panel({ title, subtitle, accent, actions } = {}, ...children) {
   );
 }
 
+/** Tabela que a pessoa vai preenchendo (campos dentro, linhas que entram e saem do corpo): linha() poe em cada celula o nome da
+ *  coluna, e no celular a linha vira cartao como nas outras tabelas. */
+export function tabelaAberta(head, corpo, { align = [], caption } = {}) {
+  return {
+    el: h("div", { class: "table-wrap" }, h("table", { class: "table" }, caption ? h("caption", null, caption) : null,
+      h("thead", null, h("tr", null, head.map((c, i) => h("th", { scope: "col", class: align[i] === "r" ? "r" : null }, c)))), corpo)),
+    linha: (...celulas) => h("tr", null, celulas.map((c, i) => h("td", { class: align[i] === "r" ? "r num" : null, "data-rotulo": typeof head[i] === "string" ? head[i] : "" }, c))),
+  };
+}
+
 export function table({ caption, head, rows, align = [] }) {
-  return h(
-    "div",
-    { class: "table-wrap" },
-    h(
-      "table",
-      { class: "table" },
-      caption ? h("caption", null, caption) : null,
-      h("thead", null, h("tr", null, head.map((c, i) => h("th", { scope: "col", class: align[i] === "r" ? "r" : null }, c)))),
-      h("tbody", null, rows.length ? rows.map((r) => h("tr", null, r.map((c, i) => h("td", { class: align[i] === "r" ? "r num" : null, "data-rotulo": typeof head[i] === "string" ? head[i] : "" }, c)))) : h("tr", null, h("td", { colspan: head.length, class: "muted" }, "Sem linhas."))),
-    ),
-  );
+  const corpo = h("tbody"), t = tabelaAberta(head, corpo, { align, caption });
+  append(corpo, rows.length ? rows.map((r) => t.linha(...r)) : [h("tr", null, h("td", { colspan: head.length, class: "muted" }, "Sem linhas."))]);
+  return t.el;
 }
 
 export function stamp(text, tone) {

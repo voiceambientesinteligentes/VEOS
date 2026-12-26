@@ -1,7 +1,8 @@
 // Baixa de titulo (parcela a receber ou conta a pagar) com valor diferente do titulo: pergunta o modo
 // (quitar com desconto/juros ou baixa parcial, em que o saldo vira um titulo novo) e o motivo, que vai
 // para o historico. O servidor confere tudo de novo; aqui so evita ida e volta.
-import { diferencaDaBaixa, hojeSP, modoDaResposta } from "../domain/compras.js";
+import { diferencaDaBaixa, modoDaResposta } from "../domain/compras.js";
+import { hojeSP } from "../domain/dia.js";
 import { formatBRL } from "../domain/format.js";
 
 const brl = (v) => formatBRL(String(Number(v).toFixed(2)));

@@ -1,6 +1,7 @@
 import { api } from "../js/data/api.js";
 import { telaSetorComercial } from "../js/ui/views/comercial.js";
 import { ORCAMENTOS, PLANO, RESPOSTAS } from "./_cfo_dados.js";
+import { hojeSP } from "../js/domain/dia.js";
 import { rodar } from "./_kit.js";
 
 const caso = location.hash.slice(1);
@@ -22,7 +23,7 @@ Object.assign(api, {
     desde: "2026-10-08T12:00:00Z", contato: "Ana TESTE", toques: 6, feitos: 1, abertos: 1, proximo: { prazo: "2026-10-09", titulo: "Toque 2/6" }, rascunhos: 1 }] }),
   comercialBloqueio: async (d) => { enviados.push(["bloqueio", d]); return { ok: true, contato: d.contato }; },
   cfoFormulario: async () => ({ respostas: structuredClone(RESPOSTAS) }),
-  cfoOrcamentos: async () => { const o = structuredClone(ORCAMENTOS); for (const x of o.orcamentos) x.data = new Date().toISOString().slice(0, 10); return o; },
+  cfoOrcamentos: async () => { const o = structuredClone(ORCAMENTOS); for (const x of o.orcamentos) x.data = hojeSP(); return o; },
   cfoPainel: async () => ({ leadsPorMes: {}, negociosPorMes: {} }),
   plano: async () => structuredClone(PLANO),
 });
@@ -32,7 +33,7 @@ rodar(async (v) => {
   await telaSetorComercial(v, new AbortController().signal);
   await espera();
   if (caso === "visao") {
-    tem(v, ["Setor comercial", "O que a base real mostra", "6 · 4 · 10", "50% sem decisão", "R$ 40.000,00", "cadastro duplicado", "Concentração: Studio TESTE.Arq", "Implantação do setor", "Decisões suas que travam o setor", "BIB-0105", "1 registro(s) em cadência"]);
+    tem(v, ["Setor comercial", "O que a base real mostra", "6 · 4 · 10", "50% sem decisão", "R$ 40.000,00", "cadastro duplicado", "Concentração: Studio TESTE.Arq", "Implantação do setor", "Decisões suas que travam o setor", "BIB-0105", "1 registro em cadência"]);
   }
   if (caso === "implantacao") {
     tem(v, ["Decisões do fundador", "Base e processo", "Canais de atendimento", "COM-B1", "por Fernando TESTE", "Decisão do fundador"]);
@@ -48,7 +49,7 @@ rodar(async (v) => {
   }
   if (caso === "canais") tem(v, ["Canais de aquisição", "Arquitetos e designers de interiores", "Dono: Comercial", "Oferta de entrada:", "O que a IA faz:", "Ferramenta (grátis):", "BIB-0105", "Cadência de follow-up: Parceiro em prospecção"]);
   if (caso === "followup") {
-    tem(v, ["Registros em cadência", "Lead Ana TESTE", "1 feito(s) · 1 aberto(s) de 6", "Lead novo (contato que chegou)", "Proposta enviada", "D+0", "Responder em até 1 hora", "Quem pediu para não receber mensagens"]);
+    tem(v, ["Registros em cadência", "Lead Ana TESTE", "1 feito · 1 aberto de 6", "Lead novo (contato que chegou)", "Proposta enviada", "D+0", "Responder em até 1 hora", "Quem pediu para não receber mensagens"]);
     v.querySelector('input[aria-label="Contato que pediu para sair"]').value = "sair@teste.invalid";
     [...v.querySelectorAll("button")].find((b) => b.textContent === "Bloquear contato").click();
     await espera();
@@ -56,6 +57,6 @@ rodar(async (v) => {
     tem(v, ["não recebe mais rascunhos"]);
   }
   if (caso === "metas") tem(v, ["Quem define cada meta", "Faturamento do ano e do mês", "Mix de faturamento por segmento", "Lacuna: propor no Plano", "CEO"]);
-  if (caso === "base") tem(v, ["Por segmento", "Arquitetos e designers (escritório como cliente)", "Especificadores (2)", "Studio TESTE.Arq / Studio TESTEArq", "Clientes com mais orçamentos", "1 nome(s) parecem o mesmo cliente"]);
+  if (caso === "base") tem(v, ["Por segmento", "Arquitetos e designers (escritório como cliente)", "Especificadores (2)", "Studio TESTE.Arq / Studio TESTEArq", "Clientes com mais orçamentos", "1 nome com mais de um cadastro para o mesmo cliente"]);
   if (caso === "plano") tem(v, ["Plano comercial", "Da meta à semana", "Roteiros de abordagem", "Abrir os canais"]);
 });

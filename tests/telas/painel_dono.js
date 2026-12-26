@@ -1,9 +1,10 @@
 import { api } from "../js/data/api.js";
 import { telaPainelDono } from "../js/ui/views/painel_dono.js";
 import { ORCAMENTOS, PLANO, RESPOSTAS } from "./_cfo_dados.js";
+import { hojeSP } from "../js/domain/dia.js";
 import { rodar } from "./_kit.js";
 
-const hoje = new Date().toISOString().slice(0, 10);
+const hoje = hojeSP();
 const orc = structuredClone(ORCAMENTOS);
 orc.orcamentos[0].data = hoje; // aceito neste mes
 orc.orcamentos[1].data = hoje.slice(0, 8) + "01";

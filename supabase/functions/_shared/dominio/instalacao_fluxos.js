@@ -2,6 +2,7 @@
 // Instalacoes pela conversa (IA do VEOS e MCP): uma frase acha a casa pelo nome, le, prepara e atualiza a ficha.
 // Mesmas rotas e regras da tela; chamar(metodo, rota, corpo) devolve os dados ou lanca erro.
 import { ajustarPar } from "./casa_backup.js";
+import { hojeSP } from "./dia.js";
 import { backupRecomendado, ETAPAS, itemVazio, localizar, MODOS, PERGUNTA_TECNICO } from "./instalacao.js";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -59,7 +60,7 @@ export async function atualizarInstalacao({ instalacao, etapa, observacao, equip
   if (etapa && !ETAPAS.includes(etapa)) throw new Error(`etapa: ${ETAPAS.join(", ")}`);
   const a = await achar(instalacao, chamar);
   if (a.escolher) return a.escolher;
-  const d = await chamar("GET", `instalacoes/${a.id}`), f = d.ficha, feito = [], naoAchados = [], hoje = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
+  const d = await chamar("GET", `instalacoes/${a.id}`), f = d.ficha, feito = [], naoAchados = [], hoje = hojeSP();
   if (etapa && etapa !== f.etapa) { feito.push(`etapa: ${f.etapa} → ${etapa}`); f.etapa = etapa; }
   if (String(observacao ?? "").trim()) { f.notas = `${f.notas ? `${f.notas}\n` : ""}${hoje.split("-").reverse().join("/")}: ${String(observacao).trim()}`; feito.push("observação registrada"); }
   for (const e of equipamentos ?? []) {

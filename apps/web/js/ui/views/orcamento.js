@@ -6,13 +6,15 @@
 //                              (PDF, enviado, aceito -> pedido, recusado, nova versao)
 // Custo e margem nunca vao para o cliente (o PDF e outra tela). Nada e enviado sozinho.
 import { api } from "../../data/api.js";
+import { hojeSP } from "../../domain/dia.js";
 import { impostosSimulados, diagnosticoParams } from "../../domain/cfo_cenarios.js";
 import { formatarTelefone } from "../../domain/clientes.js";
 import { condicaoSugerida } from "../../domain/condicao.js";
 import { parametros } from "../../domain/formulario_cfo.js";
-import { formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
+import { comNumero, formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
 import { AMBIENTES_SUGERIDOS, analise, linhasDosItens, paraSalvar, precoDoProduto, precoHora, proximoPasso, SERVICOS, SITUACOES, totais, totalLinha, errosOrcamento } from "../../domain/orcamento.js";
 import { composicao } from "../../domain/tempos.js";
+import { abreForm } from "../abre_form.js";
 import { clear, errorNotice, field, h, method, panel, stamp, stat, table } from "../dom.js";
 import { painelFicha } from "../titulo.js";
 import { nomeCodigo } from "../nome.js";
@@ -26,7 +28,6 @@ const FAIXA_TOM = { VERDE: "ok", ACEITAVEL: "ok", ATENCAO: "warn", "NAO APROVADO
 const FAIXA_TXT = { VERDE: "Verde (≥ 35%)", ACEITAVEL: "Aceitável (30–35%)", ATENCAO: "Atenção (25–30%)", "NAO APROVADO": "Não aprovado (< 25%)", "NAO RESOLVIDO": "Margem não resolvida" };
 const ALCADA_TXT = { "FLUXO NORMAL": "fluxo normal", "AUTONOMIA COMERCIAL": "autonomia comercial", DIRECAO: "direção", "NAO RESOLVIDO": "margem não resolvida", "EXCEPCIONAL - NOVA ANALISE INTEGRAL": "excepcional: nova análise integral", EXTRAORDINARIA: "extraordinária" };
 const ALCADA_TOM = { "FLUXO NORMAL": "ok", "AUTONOMIA COMERCIAL": "ok", DIRECAO: "warn", "NAO RESOLVIDO": "neutral", "EXCEPCIONAL - NOVA ANALISE INTEGRAL": "risk", EXTRAORDINARIA: "risk" };
-const hojeMais = (dias) => new Date(Date.now() + dias * 86400000).toISOString().slice(0, 10);
 const situacao = (e) => stamp(...(SITUACOES[e] ?? [e, "neutral"]));
 
 // ---------------------------------------------------------------- contexto de preco (CFO)
@@ -62,7 +63,7 @@ export async function telaOrcamentos(root, aba = "veos") {
   const estado = h("select", { class: "select", id: "orc-estado", "aria-label": "Situação" }, h("option", { value: "" }, "Todas (vigentes)"), Object.entries(SITUACOES).filter(([k]) => k !== "substituido").map(([k, [t]]) => h("option", { value: k }, t)));
   const busca = h("input", { class: "input", type: "search", id: "orc-busca", placeholder: "Cliente ou número", "aria-label": "Buscar orçamento" });
   estado.value = new URLSearchParams(location.hash.split("?")[1] ?? "").get("estado") ?? "";
-  const lista = h("div", { "aria-live": "polite" });
+  const lista = h("div", { class: "stack-s", "aria-live": "polite" });
   const fila = h("div", { class: "stack-s", "aria-live": "polite" });
   const eu = await api.me().catch(() => null);
   let t;
@@ -79,7 +80,7 @@ export async function telaOrcamentos(root, aba = "veos") {
       fila.append(panel({ title: `Aguardando a direção (${orcamentos.length})`, subtitle: direcao ? "Fora da alçada comercial: aprove ou devolva com o motivo. A tarefa da direção fecha sozinha." : "Estes orçamentos só vão ao cliente e viram pedido depois da aprovação da direção." },
         table({ head: ["Cliente", "Valor", "Alçada", "Desde", ...(direcao ? [""] : [])], align: ["", "r", "", "", ""],
           rows: orcamentos.map((o) => [nomeCodigo(o.cliente_nome, `${o.numero} v${o.versao}`, `#/orcamentos/${o.id}`), brl(o.valor_total), stamp(ALCADA_TXT[o.alcada] ?? String(o.alcada ?? "margem não resolvida").toLowerCase(), ALCADA_TOM[o.alcada] ?? "warn"), formatDateTime(o.criado_em),
-            ...(direcao ? [h("div", { class: "row" }, acao(o, "Aprovar", "btn-primary", aprovar), acao(o, "Devolver", "btn-ghost", devolver))] : [])]) })));
+            ...(direcao ? [h("div", { class: "row" }, acao(o, "Aprovar", "btn-linha", aprovar), acao(o, "Devolver", "btn-ghost", devolver))] : [])]) })));
     } catch (e) { clear(fila).append(errorNotice(`Fila da direção: ${e.message}`)); }
   }
   async function desenhar() {
@@ -115,7 +116,7 @@ async function listaZoho(corpo) {
     clear(lista).append(h("p", { class: "muted" }, "Carregando orçamentos antigos…"));
     try {
       const { orcamentos } = await api.retomarLista(busca.value.trim());
-      clear(lista).append(orcamentos.length ? table({ caption: `${orcamentos.length} orçamento(s) que não fecharam`, head: ["Cliente", "Data", "Situação no Zoho", "Valor", ""], align: ["", "", "", "r", ""],
+      clear(lista).append(orcamentos.length ? table({ caption: `${orcamentos.length} orçamento(s) sem fechar`, head: ["Cliente", "Data", "Situação no Zoho", "Valor", ""], align: ["", "", "", "r", ""],
         rows: orcamentos.map((o) => [nomeCodigo(o.cliente, o.numero), o.data ? formatDate(o.data) : "—", ROT[o.status] ?? o.status, brl(o.total),
           o.retomado ? h("span", { class: "field-hint" }, `retomado: ${o.retomado.numero}`) : h("a", { class: "btn btn-ghost btn-mini", href: `#/orcamentos/novo?zoho=${o.zoho_id}` }, "Retomar")]) })
         : h("p", { class: "result-empty" }, "Nenhum orçamento antigo em aberto no espelho do Zoho."));
@@ -136,7 +137,7 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
   let cliente = null, substitui = null, referencia = null;
   let linhas = [];
   let observacaoInicial = "";
-  let condicaoInicial = "", validadeInicial = hojeMais(ctx.validadeDias || 7), prazoInicial = "";
+  let condicaoInicial = "", validadeInicial = hojeSP(ctx.validadeDias || 7), prazoInicial = "";
   let registroId = null, canalInicial = "";
   const avisos = h("div", { class: "stack-s" });
 
@@ -195,7 +196,7 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
     const res = h("ul", { class: "list-plain orc-cli-lista" });
     const novo = h("button", { class: "btn btn-ghost", type: "button" }, "+ Cadastrar cliente novo");
     const form = h("div");
-    novo.addEventListener("click", () => clear(form).append(formularioCliente(null, (c) => { cliente = c; desenharCliente(); recalcular(); }, { compacto: true })));
+    abreForm(novo, form, () => formularioCliente(null, (c) => { cliente = c; desenharCliente(); recalcular(); }, { compacto: true }), "cl-nome");
     let t;
     busca.addEventListener("input", () => {
       clearTimeout(t);
@@ -295,9 +296,9 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
   estimar.addEventListener("click", () => {
     if (!ctx.tempos.length) { estimativa.textContent = "Ainda não há tempos-padrão cadastrados (Formulário do CFO → Tempos de serviço). Lance as horas à mão."; return; }
     const comp = composicao(linhas.map((l) => ({ tipo: l.tipo === "servico" ? "service" : "goods", nome: l.nome, qtd: Number(l.quantidade), unidade: l.unidade })), ctx.tempos, { metrosPorPonto: ctx.metrosPorPonto });
-    if (!comp.horas) { estimativa.textContent = `Os itens do orçamento não têm tempo-padrão${comp.faltam.length ? ` (${comp.faltam.length} dispositivo(s) sem tempo)` : ""}.`; return; }
+    if (!comp.horas) { estimativa.textContent = comNumero(`Os itens do orçamento não têm tempo-padrão${comp.faltam.length ? ` (${comp.faltam.length} dispositivo(s) sem tempo)` : ""}.`); return; }
     adicionar({ tipo: "servico", nome: "Mão de obra: instalação, configuração e programação", descricao: "Conforme os tempos-padrão de cada dispositivo do escopo.", unidade: "h", quantidade: String(comp.horas), preco_unit: ph === null ? "" : String(ph), custo_unit: ctx.custoHora === null ? "" : String(ctx.custoHora), _origem: `${comp.horas} h pelos tempos-padrão${comp.faltam.length ? ` · ${comp.faltam.length} dispositivo(s) sem tempo` : ""}` });
-    estimativa.textContent = `${comp.horas} h estimadas para ${comp.linhas.length} tipo(s) de dispositivo.`;
+    estimativa.textContent = comNumero(`${comp.horas} h estimadas para ${comp.linhas.length} tipo(s) de dispositivo.`);
   });
   const livre = h("button", { class: "btn btn-ghost btn-mini", type: "button" }, "+ Item livre");
   livre.addEventListener("click", () => adicionar({ tipo: "produto", nome: "Item", preco_unit: "", _origem: "item livre: informe preço e custo" }));
@@ -438,7 +439,7 @@ export async function telaOrcamentoFicha(root, id) {
       const motivo = prompt("Motivo da recusa (preço, concorrente, obra adiada, escopo…):");
       if (motivo && motivo.trim()) await mudar("recusado", motivo.trim());
     }));
-    if (o.estado === "enviado" && o.validade && o.validade < new Date().toISOString().slice(0, 10)) acoes.append(btn("Marcar expirado", "btn-ghost", () => mudar("expirado")));
+    if (o.estado === "enviado" && o.validade && o.validade < hojeSP()) acoes.append(btn("Marcar expirado", "btn-ghost", () => mudar("expirado")));
   } else if (o.estado === "recusado") {
     acoes.append(btn("Reabrir (voltar a rascunho)", "btn-ghost", () => mudar("rascunho")));
   } else if (o.estado === "aceito" && o.pedido_id) {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { COLUNAS_INVENTARIO, diferencaDaBaixa, dividirParcelas, hojeSP, lerInventario, modeloInventarioCSV, modoDaResposta, numeroDigitado, previaInventario, totalCompra } from "../../apps/web/js/domain/compras.js";
+import { COLUNAS_INVENTARIO, diferencaDaBaixa, dividirParcelas, lerInventario, modeloInventarioCSV, modoDaResposta, numeroDigitado, previaInventario, totalCompra } from "../../apps/web/js/domain/compras.js";
 
 test("total arredonda item a item como o banco", () => {
   assert.equal(totalCompra([{ quantidade: "3", custo_unit: "33.33" }, { quantidade: "1.5", custo_unit: "10.01" }]), 115.01); // 99,99 + 15,015 -> 15,02
@@ -17,10 +17,7 @@ test("parcelas somam exatamente o total, sobra na ultima", () => {
   assert.deepEqual(dividirParcelas(0, 2, "2026-10-10"), []);
 });
 
-test("baixa de titulo: hoje no fuso de SP e modo exigido quando o valor difere", () => {
-  // 23/12 01:30 UTC ainda e 22/12 em Sao Paulo: a data "de amanha" em UTC seria futura
-  assert.equal(hojeSP(new Date("2026-12-23T01:30:00Z")), "2026-12-22");
-  assert.equal(hojeSP(new Date("2026-12-23T15:00:00Z")), "2026-12-23");
+test("baixa de titulo: modo exigido quando o valor difere", () => {
   assert.equal(diferencaDaBaixa("2997.00", "2997"), "igual");
   assert.equal(diferencaDaBaixa("1.00", "2997.00"), "menor");
   assert.equal(diferencaDaBaixa("3010.50", "2997.00"), "maior");

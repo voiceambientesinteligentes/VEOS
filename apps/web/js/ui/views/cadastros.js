@@ -5,6 +5,7 @@ import { api } from "../../data/api.js";
 import { agruparPorDiretoria, ROTULO_SITUACAO, TIPOS_POR_ID, validarCadastro, valorLegivel } from "../../domain/cadastros.js";
 import { formatDate } from "../../domain/format.js";
 import { linhaHistoricoCadastro } from "../../domain/historico.js";
+import { abreForm } from "../abre_form.js";
 import { clear, errorNotice, h, panel, stamp, table } from "../dom.js";
 
 const botao = (t, tom = "ghost") => h("button", { class: `btn btn-${tom}`, type: "button" }, t);
@@ -79,12 +80,12 @@ export async function telaCadastros(root, eu) {
     const meta = tipos.find((t) => t.id === escolhido);
     const tipo = TIPOS_POR_ID[escolhido];
     const { cadastros } = await api.cadastrosLista(escolhido, verArquivados ? "arquivado" : "ativo");
-    const area = h("div", { class: "stack" });
+    const area = h("div");
     const saida = h("div", { role: "status" });
     const recarregar = async () => { await recarregarTipos(); await desenhar(); };
 
-    const adicionar = botao("+ Adicionar", "primary");
-    adicionar.addEventListener("click", () => formulario(null));
+    const abre = (b, existente) => { const fechar = abreForm(b, area, () => formulario(existente, () => fechar())); return b; };
+    const adicionar = abre(botao("+ Adicionar", "primary"), null);
     const alternar = botao(verArquivados ? "Ver os ativos" : "Ver os arquivados");
     alternar.addEventListener("click", async () => { verArquivados = !verArquivados; await desenhar(); });
 
@@ -112,8 +113,7 @@ export async function telaCadastros(root, eu) {
         h("ul", { class: "list-plain" }, tipo.campos.filter((f) => c.dados?.[f.id] !== undefined).map((f) => h("li", null, h("strong", null, `${f.rotulo}: `), valorLegivel(f, c.dados[f.id])))), hist);
       const acoes = h("div", { class: "row" });
       if (c.estado === "ativo") {
-        const ed = botao("Editar");
-        ed.addEventListener("click", () => formulario(c));
+        const ed = abre(botao("Editar"), c);
         const ar = botao("Arquivar");
         let confirmando = false;
         ar.addEventListener("click", async () => {
@@ -127,7 +127,7 @@ export async function telaCadastros(root, eu) {
       return [ver, ...(comValidade ? [h("span", null, stamp(`${rotulo}${sv.situacao === "vencido" || sv.situacao === "a_vencer" ? dias : ""}`, tom), sv.data ? ` até ${dia(sv.data)}` : "")] : []), dia(c.atualizado_em), acoes];
     }
 
-    function formulario(existente) {
+    function formulario(existente, fechar) {
       const controles = tipo.campos.map((c) => ({ c, el: controleDe(c, existente?.dados?.[c.id]) }));
       const erros = h("div", { role: "alert" });
       const lerDados = () => Object.fromEntries(controles.map(({ c, el }) => [c.id, el.value]));
@@ -145,21 +145,19 @@ export async function telaCadastros(root, eu) {
         } catch (e) { erros.append(errorNotice(e.message)); salvar.disabled = false; }
       });
       const cancelar = botao("Cancelar");
-      cancelar.addEventListener("click", () => clear(area));
-      clear(area).append(panel({ title: existente ? `Editar: ${existente.titulo}` : `Adicionar em "${tipo.rotulo}"`, subtitle: "Os campos marcados como opcionais podem ficar em branco." },
+      cancelar.addEventListener("click", fechar);
+      return panel({ title: existente ? `Editar: ${existente.titulo}` : `Adicionar em "${tipo.rotulo}"`, subtitle: "Os campos marcados como opcionais podem ficar em branco." },
         ...controles.map(({ c, el }) => h("label", { class: "field" }, h("span", { class: "field-label" }, `${c.rotulo}${c.obrigatorio ? "" : " (opcional)"}`), el, c.dica ? h("span", { class: "field-hint" }, c.dica) : null)),
-        erros, h("div", { class: "row" }, salvar, cancelar)));
-      area.scrollIntoView?.({ behavior: "smooth" });
+        erros, h("div", { class: "row" }, salvar, cancelar));
     }
 
     principal.append(
       panel({ title: meta.rotulo, subtitle: meta.descricao, actions: h("div", { class: "row" }, alternar, adicionar) },
-        avisoSensivel,
+        area, avisoSensivel,
         cadastros.length
           ? table({ caption: meta.rotulo, head: ["Cadastro", ...(comValidade ? ["Validade"] : []), "Atualizado em", ""], rows: cadastros.map(linhaDe) })
           : h("p", { class: "result-empty" }, verArquivados ? "Nada arquivado neste cadastro." : "Nada cadastrado ainda: isto é preenchido conforme o uso."),
-        saida),
-      area);
+        saida));
   }
 
   await recarregarTipos();

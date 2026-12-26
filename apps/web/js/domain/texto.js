@@ -38,6 +38,12 @@ export function reais(v) {
   return `${n < 0 ? "-" : ""}R$ ${Math.abs(n).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".")}`;
 }
 
+/** O nome no meio de uma frase: "Telefone / WhatsApp" -> "telefone / WhatsApp"; sigla ("CPF ou CNPJ") e marca ("Alexa") ficam como estao. */
+export function noMeio(nome) {
+  const s = String(nome ?? "").trim();
+  return /^([A-Z][A-Z0-9]|Alexa|Echo|Google|Home Assistant|Instagram|LinkedIn|Smart Life|WhatsApp|Wi-Fi|YouTube|Zoho)/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1);
+}
+
 /** "em_contato" -> "Em contato"; "P1_critico" -> "P1 · Crítico"; texto ja escrito -> igual. */
 export function legivel(v) {
   const s = String(v ?? "").trim();

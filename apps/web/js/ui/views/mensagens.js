@@ -77,7 +77,9 @@ export async function telaMensagens(root) {
       b.addEventListener("click", () => { estado = k; desenhar(); });
       return b;
     }));
+    const daVez = mensagens.find((m) => m.estado === "rascunho" && !travasDoRascunho(m, eu).bloqueia); // como em "Hoje": so a primeira da fila fica em ouro
     const cartao = (m) => {
+      const ouro = m === daVez ? "btn-primary" : "btn-linha";
       const saida = h("div", { role: "status" });
       const acoes = h("div", { class: "row" });
       const via = m.canal === "email" ? viaDe(m) : null;
@@ -85,7 +87,7 @@ export async function telaMensagens(root) {
       if (m.estado === "rascunho") {
         const botaoEnviar = (v, principal) => {
           const rotulo = `Enviar ${VIAS_EMAIL[v].pelo}`;
-          const env = h("button", { class: `btn ${principal ? "btn-primary" : "btn-ghost"}`, type: "button" }, rotulo);
+          const env = h("button", { class: `btn ${principal ? ouro : "btn-ghost"}`, type: "button" }, rotulo);
           env.addEventListener("click", async () => {
             if (!confirm(`Enviar agora ${VIAS_EMAIL[v].pelo} (${contaDe(v)}) para ${m.destinatario}?`)) return;
             env.disabled = true; env.textContent = "Enviando…";
@@ -100,7 +102,7 @@ export async function telaMensagens(root) {
           const outra = via === "brevo" ? (gmailOk ? "gmail" : null) : (brevoOk ? "brevo" : null);
           if (outra) acoes.append(botaoEnviar(outra, false));
         }
-        if (!travas.bloqueia) acoes.append(h("a", { class: `btn ${via ? "btn-ghost" : "btn-primary"}`, href: linkEnvio(m), target: m.canal === "whatsapp" ? "_blank" : null, rel: "noopener noreferrer" }, `Abrir no ${CANAL[m.canal]}`));
+        if (!travas.bloqueia) acoes.append(h("a", { class: `btn ${via ? "btn-ghost" : ouro}`, href: linkEnvio(m), target: m.canal === "whatsapp" ? "_blank" : null, rel: "noopener noreferrer" }, `Abrir no ${CANAL[m.canal]}`));
         const enviada = h("button", { class: "btn btn-ghost", type: "button" }, "Marquei como enviada");
         enviada.addEventListener("click", async () => {
           if (!confirm("Confirma que você enviou esta mensagem?")) return;

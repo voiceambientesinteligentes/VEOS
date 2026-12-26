@@ -2,10 +2,11 @@
 // fornecedor) -> recebimento da mercadoria (entrada no estoque, reserva dos pedidos completada
 // sozinha) -> parcelas viram contas a pagar -> previsao de caixa. Regras no banco.
 import { api } from "../../data/api.js";
+import { hojeSP as hoje } from "../../domain/dia.js";
 import { parseMoneyInput } from "../../domain/controls.js";
 import { formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
 import { dividirParcelas, numeroDigitado, totalCompra } from "../../domain/compras.js";
-import { clear, errorNotice, field, h, method, panel, stamp, stat, table } from "../dom.js";
+import { clear, errorNotice, field, h, method, panel, stamp, stat, tabelaAberta, table } from "../dom.js";
 import { nomeCodigo } from "../nome.js";
 import { painelFicha } from "../titulo.js";
 import { perguntarBaixa, perguntarEstorno } from "../baixa.js";
@@ -15,7 +16,6 @@ const CONTA = { aberta: ["Aberta", "live"], paga: ["Paga", "ok"], cancelada: ["C
 const CATEGORIAS = { servico_terceiro: "Serviço de terceiro", frete: "Frete", imposto: "Imposto", despesa_fixa: "Despesa fixa", outro: "Outro", compra: "Compra" };
 const brl = (v) => (v === null || v === undefined ? "—" : formatBRL(String(Number(v).toFixed(2))));
 const qtd = (v) => Number(v ?? 0).toLocaleString("pt-BR", { maximumFractionDigits: 3 });
-const hoje = () => new Date().toISOString().slice(0, 10);
 const inp = (attrs = {}) => h("input", { class: "input", type: "text", autocomplete: "off", ...attrs });
 const dinheiro = (v) => (v === null || v === undefined || v === "" ? "" : formatBRL(String(Number(v).toFixed(2))).replace("R$ ", ""));
 const lerDinheiro = (el) => parseMoneyInput(el.value.trim());
@@ -56,7 +56,7 @@ export async function telaNovaCompra(root) {
   const [{ faltas }, { fornecedores }] = await Promise.all([api.comprasFaltas(), api.comprasFornecedores()]);
   const doPedido = faltas.filter((f) => (!pedidoId || f.pedido_id === pedidoId) && Number(f.em_compra) < Number(f.falta));
   const linhas = [];
-  const corpoItens = h("tbody");
+  const corpoItens = h("tbody"), tabItens = tabelaAberta(["Produto", "Quantidade", "Custo unit. (R$)"], corpoItens);
   const total = h("strong", null, brl(0));
   const lista = h("datalist", { id: "fornecedores" }, fornecedores.map((f) => h("option", { value: f.nome })));
   const fornecedor = inp({ id: "nc-forn", list: "fornecedores", required: true });
@@ -65,7 +65,7 @@ export async function telaNovaCompra(root) {
   const nParc = h("input", { class: "input num", id: "nc-nparc", type: "number", min: "1", max: "24", value: "1" });
   const primeiro = h("input", { class: "input", id: "nc-venc", type: "date" });
   const intervalo = h("input", { class: "input num", id: "nc-int", type: "number", min: "1", max: "120", value: "30" });
-  const corpoParc = h("tbody");
+  const corpoParc = h("tbody"), tabParc = tabelaAberta(["Parcela", "Vencimento", "Valor"], corpoParc, { align: ["", "", "r"] });
   const erro = h("div", { role: "alert" });
   let parcelas = [];
 
@@ -73,10 +73,10 @@ export async function telaNovaCompra(root) {
     const t = totalCompra(linhas.filter((l) => l.usar.checked).map((l) => ({ quantidade: numero(l.q.value), custo_unit: lerDinheiro(l.c) ?? "0" })));
     total.textContent = brl(t);
     parcelas = primeiro.value ? dividirParcelas(t, Number(nParc.value) || 1, primeiro.value, Number(intervalo.value) || 30) : [];
-    clear(corpoParc).append(...(parcelas.length ? parcelas.map((p, i) => h("tr", null, h("td", null, String(i + 1)), h("td", null, formatDate(p.vencimento)), h("td", { class: "r num" }, brl(p.valor))))
+    clear(corpoParc).append(...(parcelas.length ? parcelas.map((p, i) => tabParc.linha(`${i + 1}ª`, formatDate(p.vencimento), brl(p.valor)))
       : [h("tr", null, h("td", { colspan: "3", class: "muted" }, "Informe o vencimento da primeira parcela."))]));
   }
-  const semItens = h("tr", null, h("td", { colspan: "4", class: "muted" }, "Nenhum item ainda: busque um produto do catálogo abaixo."));
+  const semItens = h("tr", null, h("td", { colspan: "3", class: "muted" }, "Nenhum item ainda: busque um produto do catálogo abaixo."));
   /** Linha de item: falta de pedido (f.pedido_id) ou produto do catalogo para o estoque (sem pedido). */
   function adicionar(f, quantidade, custo) {
     semItens.remove();
@@ -85,7 +85,7 @@ export async function telaNovaCompra(root) {
     const c = h("input", { class: "input num", value: dinheiro(custo), inputmode: "decimal", "aria-label": `Custo unitário de ${f.nome}` });
     for (const el of [usar, q, c]) el.addEventListener("input", recalcular);
     linhas.push({ f, usar, q, c });
-    corpoItens.append(h("tr", null, h("td", null, usar), h("td", null, `${f.nome}`, h("span", { class: "field-hint" }, ` · ${f.numero}`)), h("td", null, q), h("td", null, c)));
+    corpoItens.append(tabItens.linha(h("label", { class: "checkline" }, usar, h("span", null, f.nome, " ", h("small", { class: "codigo-ref" }, f.numero))), q, c));
     recalcular();
   }
   for (const f of doPedido) adicionar(f, Number(f.falta) - Number(f.em_compra), f.custo_zoho);
@@ -123,12 +123,12 @@ export async function telaNovaCompra(root) {
     panel({ title: "Fornecedor e entrega" }, lista,
       h("div", { class: "form-grid" }, field(fornecedor.id, "Fornecedor *", fornecedor, "Escolha do cadastro de fornecedores ou digite outro nome."), field(previsao.id, "Previsão de entrega", previsao), field(obs.id, "Observação", obs))),
     panel({ title: "Itens", subtitle: doPedido.length ? "Faltas dos pedidos confirmados. Ajuste quantidade e custo (o custo sugerido vem do cadastro do produto). Para repor o estoque, acrescente produtos do catálogo abaixo." : "Nenhuma falta de pedido sem compra. Para repor o estoque, busque os produtos do catálogo abaixo." },
-      h("div", { class: "table-wrap" }, h("table", { class: "table" }, h("thead", null, h("tr", null, ["Comprar", "Produto", "Quantidade", "Custo unit. (R$)"].map((x) => h("th", { scope: "col" }, x)))), corpoItens)),
+      tabItens.el,
       field(busca.id, "Comprar para o estoque (produto do catálogo)", busca, "A compra fica sem pedido: ao receber, entra no estoque e atualiza o custo."), achados,
       h("p", null, "Total da compra: ", total)),
     panel({ title: "Pagamento ao fornecedor", subtitle: "As parcelas viram contas a pagar e entram na previsão de caixa. Devem somar o total." },
       h("div", { class: "form-grid" }, field(nParc.id, "Parcelas", nParc), field(primeiro.id, "1º vencimento *", primeiro), field(intervalo.id, "Intervalo (dias)", intervalo)),
-      h("div", { class: "table-wrap" }, h("table", { class: "table" }, h("thead", null, h("tr", null, ["#", "Vencimento", "Valor"].map((x, i) => h("th", { scope: "col", class: i === 2 ? "r" : null }, x)))), corpoParc))),
+      tabParc.el),
     h("div", { class: "row" }, salvar, h("a", { class: "btn btn-ghost", href: "#/compras" }, "Voltar")), erro);
   form.addEventListener("submit", async (e) => {
     e.preventDefault();

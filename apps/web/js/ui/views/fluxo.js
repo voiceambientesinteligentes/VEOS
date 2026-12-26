@@ -3,9 +3,10 @@
 // Cada acao roda a vigia: alertas FLX_* aparecem e somem sozinhos no Radar.
 import { painelInstalacoes } from "./instalacoes.js";
 import { api } from "../../data/api.js";
+import { hojeSP as hoje } from "../../domain/dia.js";
 import { parseMoneyInput } from "../../domain/controls.js";
-import { formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
-import { clear, errorNotice, field, h, method, panel, stamp, stat, table } from "../dom.js";
+import { comNumero, formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
+import { clear, errorNotice, field, h, method, panel, stamp, stat, tabelaAberta, table } from "../dom.js";
 import { nomeCodigo } from "../nome.js";
 import { painelFicha } from "../titulo.js";
 import { barrasMensais } from "../grafico.js";
@@ -20,7 +21,6 @@ const ESTADOS = {
 const brl = (v) => (v === null || v === undefined ? "—" : formatBRL(String(v)));
 const qtd = (v) => (v === null || v === undefined ? "—" : Number(v).toLocaleString("pt-BR", { maximumFractionDigits: 3 }));
 const estado = (e) => stamp(...(ESTADOS[e] ?? [e, "neutral"]));
-const hoje = () => new Date().toISOString().slice(0, 10);
 const botao = (texto, tom = "ghost") => h("button", { class: `btn btn-${tom}`, type: "button" }, texto);
 const inp = (attrs = {}) => h("input", { class: "input", type: "text", autocomplete: "off", ...attrs });
 const MES = (ym) => new Date(`${ym}-01T12:00:00Z`).toLocaleDateString("pt-BR", { month: "short", year: "numeric" });
@@ -59,7 +59,7 @@ function listaAceitos(orcamentos) {
   return h("div", { class: "stack-s" }, saida, table({
     caption: `${orcamentos.length} orçamento(s) aceito(s)`, head: ["Cliente", "Data", "Total", ""], align: ["", "", "r", ""],
     rows: orcamentos.map((o) => [nomeCodigo(o.cliente, o.nome), o.data ? formatDate(o.data) : "—", brl(o.total),
-      acao(botao("Criar pedido", "primary"), saida, async () => { const r = await api.fluxoCriarPedido({ orcamento_zoho_id: o.zoho_id }); location.hash = `#/pedidos/${r.id}`; })]),
+      acao(botao("Criar pedido", "linha"), saida, async () => { const r = await api.fluxoCriarPedido({ orcamento_zoho_id: o.zoho_id }); location.hash = `#/pedidos/${r.id}`; })]),
   }));
 }
 
@@ -189,7 +189,7 @@ function painelParcelas(d, id, eu, recarregar) {
 
 function editorParcelas(p, atuais, id, recarregar) {
   const total = Math.round(Number(p.valor_total) * 100);
-  const corpo = h("tbody");
+  const corpo = h("tbody"), tab = tabelaAberta(["Descrição", "Vencimento", "Valor (R$)", ""], corpo);
   const linhas = [];
   const soma = h("span", { class: "field-hint" });
   const atualizar = () => {
@@ -202,7 +202,7 @@ function editorParcelas(p, atuais, id, recarregar) {
     const desc = inp({ value: x.descricao ?? "", "aria-label": "Descrição", placeholder: "ex.: Entrada" });
     const rem = botao("×");
     const l = { venc, valor, desc };
-    const tr = h("tr", null, [desc, venc, valor, rem].map((c) => h("td", null, c)));
+    const tr = tab.linha(desc, venc, valor, rem);
     rem.addEventListener("click", () => { tr.remove(); linhas.splice(linhas.indexOf(l), 1); atualizar(); });
     valor.addEventListener("input", atualizar);
     linhas.push(l); corpo.append(tr); atualizar();
@@ -238,7 +238,7 @@ function editorParcelas(p, atuais, id, recarregar) {
   const mais = botao("+ Parcela"); mais.addEventListener("click", () => add());
   return h("div", { class: "stack-s" },
     h("div", { class: "row" }, field("fx-n", "Parcelas", nParc), field("fx-1", "1º vencimento", primeira), field("fx-int", "Dias entre", intervalo), dividir),
-    h("div", { class: "table-wrap" }, h("table", { class: "table" }, h("thead", null, h("tr", null, ["Descrição", "Vencimento", "Valor (R$)", ""].map((t) => h("th", { scope: "col" }, t)))), corpo)),
+    tab.el,
     h("div", { class: "row" }, mais, salvar, soma), erro);
 }
 
@@ -299,7 +299,7 @@ export async function telaEstoque(root, eu) {
 async function baixarModeloInventario() {
   const { itens } = await api.fluxoEstoqueModelo();
   const url = URL.createObjectURL(new Blob([modeloInventarioCSV(itens)], { type: "text/csv;charset=utf-8" }));
-  const a = h("a", { href: url, download: `modelo-inventario-${new Date().toISOString().slice(0, 10)}.csv` });
+  const a = h("a", { href: url, download: `modelo-inventario-${hoje()}.csv` });
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
   return itens.length;
@@ -320,14 +320,14 @@ function inventarioEmLote(aoTerminar) {
     if (!linhas.length) return saida.append(h("p", { class: "field-error" }, "Cole ao menos uma linha: código; quantidade; custo."));
     if (!motivo.value.trim()) return saida.append(h("p", { class: "field-error" }, "Informe o motivo (ex.: Inventário inicial)."));
     // previa do que sera lancado (confere milhar x decimal antes de gravar na trilha permanente)
-    if (!confirm(`Lançar ${linhas.length} linha(s) de inventário como ajuste de estoque? Os ajustes ficam na trilha permanente.\n\n${previaInventario(linhas)}`)) return;
+    if (!confirm(`${comNumero(`Lançar ${linhas.length} linha(s) de inventário como ajuste de estoque?`)} Os ajustes ficam na trilha permanente.\n\n${previaInventario(linhas)}`)) return;
     // mesma chave para o mesmo texto: clicar de novo depois de uma falha de rede nao duplica
     const assinatura = `${motivo.value.trim()}|${texto.value.trim()}`;
     if (assinatura !== enviado) { chave = crypto.randomUUID(); enviado = assinatura; }
     b.disabled = true;
     try {
       const r = await api.fluxoEstoqueLote({ linhas, motivo: motivo.value.trim() }, chave);
-      saida.append(h("p", { class: "notice notice-ok" }, `Lançadas ${r.linhas} linha(s) em ${r.itens} item(ns) com o motivo "${r.motivo}".${r.reservas_completadas?.length ? ` Reservas completadas nos pedidos: ${r.reservas_completadas.join(", ")}.` : ""}`));
+      saida.append(h("p", { class: "notice notice-ok" }, `Pronto: ${r.linhas} linha(s) em ${r.itens} item(ns), com o motivo "${r.motivo}".${r.reservas_completadas?.length ? ` Reservas completadas nos pedidos: ${r.reservas_completadas.join(", ")}.` : ""}`));
       texto.value = ""; enviado = "";
       await aoTerminar();
     } catch (e) { saida.append(errorNotice(e.message)); } finally { b.disabled = false; }
@@ -505,7 +505,7 @@ export async function telaContrato(root, id) {
       campo("ct-cli", "Contratante", cli?.contact_name ?? p.cliente_nome), campo("ct-doc", "CPF/CNPJ do contratante", cli?.tax_reg_no ?? ""),
       campo("ct-end-cli", "Endereço do contratante", end(cli?.billing_address)), campo("ct-obra", "Endereço da obra", end(cli?.shipping_address)),
       campo("ct-ini", "Início previsto", "", { type: "date" }), campo("ct-fim", "Conclusão prevista", "", { type: "date" }),
-      campo("ct-local", "Local", "Balneário Camboriú/SC"), campo("ct-data", "Data", new Date().toISOString().slice(0, 10), { type: "date" })),
+      campo("ct-local", "Local", "Balneário Camboriú/SC"), campo("ct-data", "Data", hoje(), { type: "date" })),
     field("ct-clausulas", "Cláusulas gerais (texto aprovado)", clausulas), h("div", { class: "row" }, imprimir));
   form.classList.add("nao-imprimir");
   form.addEventListener("input", montar);

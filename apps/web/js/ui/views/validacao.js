@@ -2,6 +2,7 @@
 // O progresso fica so neste navegador ate registrar; ao registrar, cada falha vira um
 // incidente aberto na Biblioteca e a rodada vira uma referencia (evidencia interna).
 import { api } from "../../data/api.js";
+import { hojeSP } from "../../domain/dia.js";
 import { RESULTADOS, ROTEIRO, resumoValidacao } from "../../domain/validacao.js";
 import { clear, errorNotice, h, method, panel, stamp } from "../dom.js";
 
@@ -51,10 +52,10 @@ export function telaValidacao(root, aviso = null) {
     const r = resumoValidacao(respostas);
     if (r.problemas.length) return saida.append(errorNotice(r.problemas.join(" ")));
     if (r.pendentes === r.total) return saida.append(errorNotice("Marque ao menos um passo antes de registrar."));
-    if (r.pendentes && !confirm(`${r.pendentes} passo(s) continuam pendentes. Registrar mesmo assim?`)) return;
+    if (r.pendentes && !confirm(`${r.pendentes === 1 ? "Ainda há 1 passo pendente" : `Ainda há ${r.pendentes} passos pendentes`}. Registrar mesmo assim?`)) return;
     botao.disabled = true;
     try {
-      const data = new Date().toISOString().slice(0, 10);
+      const data = hojeSP();
       const incidentes = [];
       for (const f of r.falhas) {
         const reg = await api.bibCriar({

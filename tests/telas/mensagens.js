@@ -75,7 +75,7 @@ rodar(async (v) => {
   }
   if (caso === "radar") {
     await telaRadar(v, new AbortController().signal);
-    if (!v.textContent.includes("Resumo do dia") || !v.textContent.includes("1 atrasada(s)")) throw new Error("resumo ausente");
+    if (!v.textContent.includes("Resumo do dia") || !v.textContent.includes("1 atrasada")) throw new Error("resumo ausente");
     const b = [...v.querySelectorAll("button")].find((x) => x.textContent === "Levar à caixa de saída");
     b.click();
     await espera();

@@ -2,13 +2,14 @@
 // Painel (alertas, tarefas, numeros) · Registros · Processos · Equipe · Rotinas ·
 // Regras vivas · Diretor · Modelos. Registros sao gravados na API e disparam a varredura.
 import { api } from "../../data/api.js";
+import { hojeSP } from "../../domain/dia.js";
 import { formatBRL, formatDate } from "../../domain/format.js";
 import { cartaoAlerta, descreverSentinela, formularioRegistro, linhaTarefa, nomePapel, setorPorId, SEV_ROTULO, SEV_TOM } from "../componentes.js";
-import { clear, errorNotice, h, panel, stamp, table } from "../dom.js";
+import { clear, errorNotice, h, panel, por, stamp, table } from "../dom.js";
 import { painelEquipeSetor } from "./estrutura.js";
 import { calcularIndicadoresSetor } from "../../domain/indicadores_setor.js";
 import { linhaHistorico } from "../../domain/historico.js";
-import { legivel } from "../../domain/texto.js";
+import { legivel, noMeio } from "../../domain/texto.js";
 import { carregarManual, painelManual } from "./manual.js";
 import { painelReceitaRecorrente } from "./contratos.js";
 import { noTopo } from "../titulo.js";
@@ -92,8 +93,8 @@ export async function telaSetor(root, id, signal, aba = "painel") {
   // Pos-venda (L5 de 23/12/2026): pedidos entregues, aceite e fim da garantia, com os itens instalados. Sem valores.
   function painelEntregasPosVenda() {
     const area = h("div", { "aria-live": "polite" }, h("p", { class: "muted" }, "Carregando as entregas…"));
-    const hoje = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
-    const garantia = (g) => (!g ? "—" : g < hoje ? stamp(`encerrada em ${formatDate(g)}`, "neutral") : stamp(`até ${formatDate(g)}`, g <= new Date(Date.now() + 60 * 86_400_000).toISOString().slice(0, 10) ? "warn" : "ok"));
+    const hoje = hojeSP();
+    const garantia = (g) => (!g ? "—" : g < hoje ? stamp(`encerrada em ${formatDate(g)}`, "neutral") : stamp(`até ${formatDate(g)}`, g <= hojeSP(60) ? "warn" : "ok"));
     api.posvendaEntregas().then((d) => {
       if (signal.aborted) return;
       const lista = d.pedidos ?? [];
@@ -127,7 +128,7 @@ export async function telaSetor(root, id, signal, aba = "painel") {
 
   // Indicadores: definicao + valor calculado sozinho (Marketing e Pos-venda) ou LACUNA com o motivo
   function painelIndicadores() {
-    const hoje = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
+    const hoje = hojeSP();
     const calculo = calcularIndicadoresSetor(id, dados.registros, { hoje });
     const celulas = new Map();
     const montar = (calc) => (setor.indicadores || []).map((i) => {
@@ -177,11 +178,11 @@ export async function telaSetor(root, id, signal, aba = "painel") {
             h("ul", { class: "list-plain stack-s" }, alertas.map((a) => h("li", null, stamp(SEV_ROTULO[a.severidade], SEV_TOM[a.severidade]), " ", h("strong", null, a.titulo), h("p", { class: "field-hint" }, a.mensagem))))));
         }
       };
-      clear(area).append(
+      por(clear(area),
         panel({ title: t.nome, subtitle: t.descricao || "", actions: testTag() },
           doTipo.length
             ? table({ caption: `${t.nome} (${doTipo.length})`, head: ["Título", "Estado", "Responsável", "Prazo", "Valor", "Atualizado", ""], rows: linhas, align: ["", "", "", "", "r", "", ""] })
-            : h("p", { class: "result-empty" }, `Nenhum registro de ${t.nome.toLowerCase()} ainda.`)),
+            : h("p", { class: "result-empty" }, `Nenhum registro de ${noMeio(t.nome)} ainda.`)),
         panel({ title: editar ? `Editar: ${editar.titulo}` : `Novo registro: ${t.nome}` },
           formularioRegistro(setor, t, editar, aoSalvar),
           editar ? h("button", { class: "btn btn-ghost", type: "button", onclick: () => lista() }, "Cancelar edição") : null),

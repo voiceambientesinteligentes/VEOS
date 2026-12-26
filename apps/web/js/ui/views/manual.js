@@ -35,7 +35,7 @@ export function painelManual(setor, m) {
     if (q.length < 3) return;
     const exatos = buscar(q, itens, 3);
     const achados = exatos.length ? exatos : buscarSolto(q, itens, 3);
-    resultado.append(achados.length ? h("div", { class: "stack-s" }, h("p", { class: "field-hint" }, `Procedimento(s) mais próximo(s) de "${q}":`), achados.map((a) => cartaoProcedimento(m.procedimentos[a.i], true)))
+    resultado.append(achados.length ? h("div", { class: "stack-s" }, h("p", { class: "field-hint" }, `Procedimentos mais próximos de "${q}":`), achados.map((a) => cartaoProcedimento(m.procedimentos[a.i], true)))
       : h("p", { class: "field-hint" }, "Nenhum procedimento com essas palavras. Veja a lista completa abaixo ou registre a necessidade como ideia na Biblioteca."));
   });
   return h("div", { class: "stack" },

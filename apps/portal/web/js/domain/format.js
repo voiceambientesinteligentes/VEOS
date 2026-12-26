@@ -94,3 +94,13 @@ export function toNumber(value) {
   const n = Number(value);
   return Number.isFinite(n) ? n : 0;
 }
+
+const FIM = "\\((?:s|es|is|ns|ões)\\)";
+const CONTAGEM = new RegExp(`(\\d[\\d.,]*)((?:\\s+[^\\s\\d.,;:()·]+(?:${FIM})?)+)`, "gi");
+/** A palavra no plural: "sinal(is)" -> "sinais", "item(ns)" -> "itens", "versão(ões)" -> "versões", "mês(es)" -> "meses". */
+const noPlural = (p, fim) => ({ is: p.replace(/l$/i, ""), ns: p.replace(/m$/i, ""), "ões": p.replace(/ão$/i, ""), es: p.replace(/ês$/i, "es") }[fim.toLowerCase()] ?? p) + fim;
+/** "3 pedido(s) atrasado(s)" -> "3 pedidos atrasados"; "1 pedido(s)" -> "1 pedido". Sem numero na frente, fica como esta. */
+export function comNumero(texto) {
+  if (!/\((s|es|is|ns|ões)\)/i.test(texto)) return texto;
+  return texto.replace(CONTAGEM, (_, n, palavras) => n + palavras.replace(/([^\s(]+)\((s|es|is|ns|ões)\)/gi, (_t, p, fim) => (/^0*1$/.test(n) ? p : noPlural(p, fim))));
+}

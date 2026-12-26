@@ -26,7 +26,8 @@ export async function telaEntrevista(root) {
     clear(topo).append(panel({ title: `Entrevista da empresa · ${p.respondidas} de ${p.total} perguntas (${p.porcentagem}%)`, subtitle: "Responda no seu ritmo, em qualquer dia: tudo fica salvo e você pode voltar e mudar uma resposta. Também vale o que foi respondido pelo ChatGPT. Não escreva senhas, chaves nem número de cartão." },
       h("p", { class: "field-hint" }, `${p.nao_sei} marcadas como "não sei" · ${p.faltam_obrigatorias.length} obrigatórias ainda sem resposta${p.faltam_obrigatorias.length ? ` (${p.faltam_obrigatorias.join(", ")})` : ""}.`)));
 
-    const aceitar = (id) => { const b = h("button", { class: "btn btn-primary", type: "button" }, "Aceitar esta resposta"); b.addEventListener("click", async () => { b.disabled = true; try { await api.entrevistaAceitar(id); await desenhar(); } catch (e) { b.after(errorNotice(e.message)); b.disabled = false; } }); return b; };
+    const aceitar = (id) => { const b = h("button", { class: "btn btn-linha", type: "button" }, "Aceitar esta resposta"); b.addEventListener("click", async () => { b.disabled = true; try { await api.entrevistaAceitar(id); await desenhar(); } catch (e) { b.after(errorNotice(e.message)); b.disabled = false; } }); return b; };
+    const todas = ROTEIRO.flatMap((s) => s.perguntas), daVez = todas.find((q) => q.obrigatoria && !porId.has(q.id)) ?? todas.find((q) => !porId.has(q.id));
     clear(corpo).append(...ROTEIRO.map((s) => {
       const ps = p.por_secao.find((x) => x.id === s.id);
       const itens = s.perguntas.map((q) => {
@@ -35,7 +36,7 @@ export async function telaEntrevista(root) {
         const certeza = h("select", { class: "select" }, ...Object.entries(CERTEZA_ROTULO).map(([v, t]) => h("option", { value: v, selected: (r?.certeza ?? "confirmado") === v }, t)));
         const obs = h("input", { class: "input", type: "text", maxlength: "500", autocomplete: "off", placeholder: "Ressalva ou contexto (opcional)", value: r?.observacao ?? "" });
         const saida = h("div", { role: "status" });
-        const salvar = h("button", { class: "btn btn-primary", type: "button" }, r ? "Atualizar resposta" : "Salvar resposta");
+        const salvar = h("button", { class: `btn ${q === daVez ? "btn-primary" : "btn-linha"}`, type: "button" }, r ? "Atualizar resposta" : "Salvar resposta");
         salvar.addEventListener("click", async () => {
           salvar.disabled = true;
           clear(saida);

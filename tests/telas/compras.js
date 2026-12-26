@@ -1,6 +1,6 @@
 import { api } from "../js/data/api.js";
 import { telaCompra, telaCompras, telaContasPagar, telaNovaCompra } from "../js/ui/views/compras.js";
-import { telaEstoque, telaPedido, telaRecebimentos } from "../js/ui/views/fluxo.js";
+import { telaEstoque, telaPedido, telaPedidos, telaRecebimentos } from "../js/ui/views/fluxo.js";
 import { rodar } from "./_kit.js";
 
 const caso = location.hash.slice(1);
@@ -75,6 +75,15 @@ rodar(async (v) => {
   if (caso === "recebimentos") {
     await telaRecebimentos(v);
     if (!v.querySelector(".grafico-legenda") || !v.textContent.includes("Acumulado a partir de hoje")) throw new Error("previsao de caixa ausente");
+  }
+  if (caso === "pedidos") {
+    // um "Criar pedido" por orcamento aceito: sao acoes de lista, nenhuma leva o ouro
+    api.fluxoPedidos = async () => ({ pedidos: [{ id: PED, numero: "PED-00001", cliente_nome: "Cliente TESTE", orcamento_numero: "EST-1", estado: "confirmado", valor_total: "5000", criado_em: "2026-09-20T10:00:00Z" }] });
+    api.fluxoOrcamentosAceitos = async () => ({ orcamentos: ["Um", "Dois", "Três"].map((n, i) => ({ zoho_id: `z${i}`, cliente: `Cliente ${n} TESTE`, nome: `EST-1${i}`, data: "2026-10-01", total: "12800" })) });
+    await telaPedidos(v);
+    const criar = [...v.querySelectorAll("button")].filter((b) => b.textContent === "Criar pedido");
+    if (criar.length !== 3 || !v.textContent.includes("Cliente Três TESTE") || !v.textContent.includes("PED-00001")) throw new Error("lista de pedidos incompleta");
+    if (criar.some((b) => b.classList.contains("btn-primary"))) throw new Error("ouro em toda linha da lista");
   }
   if (caso === "pedido") {
     await telaPedido(v, PED, { papel: "direcao" });

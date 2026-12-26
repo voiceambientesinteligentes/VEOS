@@ -2,6 +2,7 @@
 // (so para usuarios ja cadastrados - cadastro publico desligado), sessao no
 // localStorage e renovacao automatica do token.
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "./config.js";
+import { hojeSP } from "./domain/dia.js";
 
 const CHAVE = "veos.sessao", PERFIL = "veos.perfil";
 let sessao = null;
@@ -121,7 +122,7 @@ export async function fatoresMfa() {
 /** Inicia o cadastro: devolve { id, totp: { qr_code, secret, uri } }. Pendentes antigos sao descartados. */
 export async function cadastrarMfa() {
   for (const f of await fatoresMfa()) if (f.status !== "verified") await authUsuario("DELETE", `factors/${f.id}`).catch(() => {});
-  return await authUsuario("POST", "factors", { factor_type: "totp", friendly_name: `VEOS ${new Date().toISOString().slice(0, 10)}` });
+  return await authUsuario("POST", "factors", { factor_type: "totp", friendly_name: `VEOS ${hojeSP()}` });
 }
 
 /** Confere o codigo de 6 digitos; a sessao passa a ser aal2 (tokens novos). */

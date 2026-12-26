@@ -3,6 +3,7 @@
 // os avisos do CFO aparecem na hora (sistema vivo). Regras: Politica V1.1 e V1 sec.10.
 import { painelInstalacoes } from "./instalacoes.js";
 import { api } from "../../data/api.js";
+import { hojeSP as hoje } from "../../domain/dia.js";
 import { parseMoneyInput } from "../../domain/controls.js";
 import { formatBRL, formatDate, formatPct } from "../../domain/format.js";
 import { clear, errorNotice, field, h, panel, stamp, stat, table } from "../dom.js";
@@ -13,7 +14,6 @@ import { nomeCodigo } from "../nome.js";
 const testTag = () => null;
 const SITUACAO = { OK: ["Dentro das regras", "ok"], REVISAR: ["Revisar", "warn"], BLOQUEAR: ["Bloquear compra", "risk"] };
 const SEV = { INFO: "ok", MEDIO: "neutral", ALTO: "warn", CRITICO: "risk" };
-const hoje = () => new Date().toISOString().slice(0, 10);
 const inp = (id, attrs = {}) => h("input", { class: "input", id, type: "text", autocomplete: "off", ...attrs });
 const dinheiro = (id, valor = "") => inp(id, { class: "input num", inputmode: "decimal", value: valor });
 

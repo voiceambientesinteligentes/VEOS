@@ -4,8 +4,10 @@
 // e envia. A busca de precedentes e por regras (texto, escopo, validade, versao): NAO e IA.
 import { api } from "../../data/api.js";
 import { CATALOGO } from "../../data/catalogo.js";
+import { hojeSP as hoje } from "../../domain/dia.js";
 import { formatDate, formatDateTime } from "../../domain/format.js";
-import { clear, errorNotice, field, h, method, panel, stamp, table } from "../dom.js";
+import { abreForm } from "../abre_form.js";
+import { clear, errorNotice, field, h, method, panel, por, stamp, table } from "../dom.js";
 import { painelFicha } from "../titulo.js";
 import { icone } from "../icones.js";
 import { nomeCodigo } from "../nome.js";
@@ -44,13 +46,9 @@ const botao = (t, tom = "ghost") => h("button", { class: `btn btn-${tom}`, type:
 const entrada = (id, attrs = {}) => h("input", { class: "input", id, type: "text", autocomplete: "off", ...attrs });
 const area = (id, linhas = 3) => h("textarea", { class: "input", id, rows: linhas });
 const escolha = (id, opcoes, valor = "") => h("select", { class: "select", id }, opcoes.map(([v, t]) => h("option", { value: v, selected: v === valor }, t)));
-const hoje = () => new Date().toISOString().slice(0, 10);
 const v = (id) => document.getElementById(id)?.value?.trim() ?? "";
 const listaCsv = (s) => s.split(/[,;]/).map((x) => x.trim()).filter(Boolean);
 const naoIA = () => h("p", { class: "field-hint" }, "Busca por regras (texto, escopo, validade, versão e autoridade). Não é raciocínio de IA: a camada de IA dos líderes ainda não está ligada.");
-
-/** append que ignora partes vazias (null/undefined/false), para nunca escrever "null" na tela. */
-const por = (el, ...xs) => { el.append(...xs.flat().filter((x) => x !== null && x !== undefined && x !== false)); return el; };
 
 function acao(b, saida, fn) {
   b.addEventListener("click", async () => {
@@ -85,7 +83,7 @@ async function listar(corpo, areaAtual, eu) {
   const lista = h("div", { "aria-live": "polite" });
   const novo = botao("+ Novo registro", "primary");
   const formArea = h("div");
-  novo.addEventListener("click", () => { clear(formArea); formArea.append(formularioNovo(tipos[0] ?? "ideia", eu)); formArea.scrollIntoView({ behavior: "smooth" }); });
+  abreForm(novo, formArea, () => formularioNovo(tipos[0] ?? "ideia", eu), "nv-tit");
   let t;
   async function carregar() {
     por(clear(lista), h("p", { class: "muted" }, "Carregando…"));
@@ -104,11 +102,10 @@ async function listar(corpo, areaAtual, eu) {
   }
   for (const c of Object.values(f)) c.addEventListener(c.tagName === "SELECT" || c.type === "date" ? "change" : "input", () => { clearTimeout(t); t = setTimeout(carregar, 300); });
   corpo.append(
-    panel({ title: AREAS.find(([id]) => id === areaAtual)?.[1], actions: novo },
+    panel({ title: AREAS.find(([id]) => id === areaAtual)?.[1], actions: novo }, formArea,
       h("div", { class: "barra-filtro" }, f.busca, h("details", { class: "filtros" }, h("summary", null, icone("filtro"), "Filtros"), h("div", { class: "form-grid bib-filtros" }, field("bib-setor", "Setor", f.setor), field("bib-tipo", "Tipo", f.tipo), field("bib-estado", "Situação", f.estado),
         field("bib-resp", "Responsável", f.responsavel), field("bib-de", "De", f.de), field("bib-ate", "Até", f.ate)))),
-      lista),
-    formArea);
+      lista));
   await carregar();
 }
 
@@ -185,7 +182,7 @@ function formularioNovo(tipoInicial, eu) {
   function desenhar() {
     const t = tipo.value;
     const aprova = ["decisao", "politica", "excecao"].includes(t);
-    clear(especificos).append(
+    por(clear(especificos),
       ["decisao", "politica", "excecao", "proposta"].includes(t) ? h("div", { class: "form-grid" },
         field("nv-aut", aprova ? "Autoridade que aprovou" : "Quem decide esta proposta", escolha("nv-aut", [["", "—"], ...AUTORIDADES])),
         field("nv-resp", "Responsável pela execução", entrada("nv-resp", { placeholder: "Ex.: CSO, comprador" })),
@@ -237,7 +234,7 @@ export async function telaRegistroBiblioteca(root, id, eu) {
   const d = await api.bibRegistro(id);
   const r = d.registro;
   const saida = h("div", { role: "status" });
-  const acoes = h("div", { class: "stack" });
+  const acoes = h("div", { class: "stack da-vez" });
   const recarregar = () => location.reload();
   const linha = (rot, val) => (val === null || val === undefined || val === "" ? null : h("div", { class: "zoho-campo" }, h("dt", null, rot), h("dd", null, val)));
   const div = r.dados?.divergencia;

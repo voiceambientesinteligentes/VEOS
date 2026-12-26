@@ -2,6 +2,7 @@
 // margem realizada), aceite e garantia, e o termo de aceite para imprimir. O texto do termo e
 // colado (aprovado pelo juridico): o VEOS nao inventa redacao juridica nem prazo de garantia.
 import { api } from "../../data/api.js";
+import { hojeSP as hoje } from "../../domain/dia.js";
 import { parseMoneyInput } from "../../domain/controls.js";
 import { formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
 import { custoHoras, somaHoras } from "../../domain/obra.js";
@@ -10,7 +11,6 @@ import { clear, errorNotice, field, h, panel, stamp, table } from "../dom.js";
 
 const brl = (v) => (v === null || v === undefined ? "—" : formatBRL(String(v)));
 const qtd = (v) => Number(v ?? 0).toLocaleString("pt-BR", { maximumFractionDigits: 3 });
-const hoje = () => new Date().toISOString().slice(0, 10);
 const botao = (texto, tom = "ghost") => h("button", { class: `btn btn-${tom}`, type: "button" }, texto);
 const inp = (attrs = {}) => h("input", { class: "input", type: "text", autocomplete: "off", ...attrs });
 function acao(b, saida, fn) {

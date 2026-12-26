@@ -4,6 +4,7 @@ import { api } from "../../data/api.js";
 import { campoDoCadastro, itemDoCadastro, juntarPessoas, TERCEIROS } from "../../domain/cadastro_cliente.js";
 import { formatarDocumento, formatarTelefone, UFS } from "../../domain/clientes.js";
 import { LIMITE_NUVEM, tamanhoLegivel } from "../../domain/instalacao.js";
+import { noMeio } from "../../domain/texto.js";
 import { manterAberto, revelar } from "../calma.js";
 import { clear, errorNotice, field, h, panel } from "../dom.js";
 
@@ -96,10 +97,10 @@ export function painelCadastro({ cliente, dados }) {
     const saida = h("p", { class: "field-hint", role: "status" }), def = itemDoCadastro(item.id), fechar = botao("Fechar", "ghost", () => { aberto = null; desenhar(); });
     const dispensar = async (v) => { try { await api.clienteCadastroSalvar(c.id, { dispensar: { [item.id]: v } }); await gravou(item); } catch (e) { erro(e.message); } };
     const nao = item.estado === "falta" ? botao("Não se aplica", "ghost", () => dispensar(true)) : item.estado === "dispensado" ? botao("Voltar a pedir", "ghost", () => dispensar(false)) : null;
-    if (def.de === "auto") return h("div", { class: "in-editor stack-s" }, item.aviso ? h("p", null, item.aviso) : null, h("div", { class: "row" }, caminho(item), nao, fechar));
+    if (def.de === "auto") return h("div", { class: "in-editor stack-s da-vez" }, item.aviso ? h("p", null, item.aviso) : null, h("div", { class: "row" }, caminho(item), nao, fechar));
     if (def.de === "arquivo" && !d.pode.arquivos) return h("div", { class: "in-editor" }, h("p", null, "Seu perfil não vê os arquivos do cliente."));
     const { campos, salvar } = edicao(item), enviar = h("button", { class: "btn btn-primary", type: "submit" }, "Salvar");
-    const f = h("form", { class: "in-editor stack-s", novalidate: true }, def.de === "arquivo" ? listaArquivos(def.tipos) : null, h("p", { class: "field-hint" }, item.pergunta), h("div", { class: "form-grid" }, campos), h("div", { class: "row" }, enviar, nao, fechar), saida);
+    const f = h("form", { class: "in-editor stack-s da-vez", novalidate: true }, def.de === "arquivo" ? listaArquivos(def.tipos) : null, h("p", { class: "field-hint" }, item.pergunta), h("div", { class: "form-grid" }, campos), h("div", { class: "row" }, enviar, nao, fechar), saida);
     f.addEventListener("submit", async (e) => { e.preventDefault(); enviar.disabled = true; try { await salvar((t) => { saida.textContent = t; }); await gravou(item); } catch (x) { saida.replaceChildren(errorNotice(x.message)); enviar.disabled = false; } });
     return f;
   }
@@ -112,7 +113,7 @@ export function painelCadastro({ cliente, dados }) {
   function desenhar(focar = false) {
     const k = d.checklist, faltam = k.falta_agora;
     resumo.textContent = `${k.feitos} de ${k.total}`;
-    clear(raiz).append(...[aviso, h("p", { class: "in-falta-agora" }, faltam.length ? h("strong", null, "Falta agora: ") : null, faltam.length ? `${faltam.slice(0, 4).map((i) => i.nome.toLowerCase()).join(", ")}${faltam.length > 4 ? ` e mais ${faltam.length - 4}` : ""}.` : "Tudo certo até aqui."),
+    clear(raiz).append(...[aviso, h("p", { class: "in-falta-agora" }, faltam.length ? h("strong", null, "Falta agora: ") : null, faltam.length ? `${faltam.slice(0, 4).map((i) => noMeio(i.nome)).join(", ")}${faltam.length > 4 ? ` e mais ${faltam.length - 4}` : ""}.` : "Tudo certo até aqui."),
       ...(d.comparacao ?? []).map((x) => h("p", { class: "notice" }, x.texto)),
       ...k.etapas.map((e) => {
         const dentro = e.itens.some((i) => i.id === aberto), x = h("details", { class: "in-fase", open: dentro || abertas.has(e.id) }, h("summary", null, h("strong", null, e.nome), h("span", { class: "muted" }, `${e.feitos} de ${e.total}`)), h("div", { class: "in-lista" }, e.itens.flatMap(linha)));

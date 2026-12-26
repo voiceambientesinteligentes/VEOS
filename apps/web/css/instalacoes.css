@@ -1,7 +1,7 @@
 /* INSTALACOES: pasta tecnica do imovel. Mesmos tokens do VEOS; toque de 44 px; sem caixa dentro de caixa. */
 .in-barra { align-items: end; }
 .in-barra > .input { flex: 1 1 240px; min-height: 44px; }
-.in-cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: var(--s4); }
+.in-cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: var(--s4); }
 .in-cartao { display: grid; gap: 6px; padding: 18px 20px; border-radius: 14px; background: var(--bg-2); border: 1px solid var(--line); color: var(--text-0); text-decoration: none; }
 .panel .in-cartao { background: var(--bg-1); border-color: transparent; }
 a.in-cartao[href]:hover, a.in-cartao[href]:focus-visible { border-color: var(--gold-line); }

@@ -38,18 +38,18 @@ const set = (v, id, val) => { const el = v.querySelector(`#${id}`); el.value = v
 rodar(async (v) => {
   if (caso === "lista") {
     await telaProdutos(v);
-    if (!v.textContent.includes("1 duplicado(s) a revisar") || !v.textContent.includes("Venda: não definido") || !v.querySelector(".produto-sem-foto")) throw new Error("lista incompleta");
+    if (!v.textContent.includes("1 duplicado a revisar") || !v.textContent.includes("Venda: não definido") || !v.querySelector(".produto-sem-foto")) throw new Error("lista incompleta");
     await espera();
-    if (!v.textContent.includes("2 produto(s) entraram em orçamentos sem cadastro") || !v.querySelector('a[href="#/produtos/pendentes"]')) throw new Error("aviso de cadastro pendente ausente");
-    for (const x of ["Catálogo único com o Zoho", "Itens no Zoho", "534", "Para trazer", "473", "Para revisar", "42", "Cabo HDMI TESTE · +1 repetido(s)", "Instalação TESTE (serviço) (inativo no Zoho)", "PROJETOR TESTE ↔ PRD-0003"]) if (!v.textContent.includes(x)) throw new Error(`catálogo único: faltou ${x}`);
+    if (!v.textContent.includes("2 produtos em orçamentos, ainda sem cadastro") || !v.querySelector('a[href="#/produtos/pendentes"]')) throw new Error("aviso de cadastro pendente ausente");
+    for (const x of ["Catálogo único com o Zoho", "Itens no Zoho", "534", "Para trazer", "473", "Para revisar", "42", "Cabo HDMI TESTE · +1 repetido", "Instalação TESTE (serviço) (inativo no Zoho)", "PROJETOR TESTE ↔ PRD-0003"]) if (!v.textContent.includes(x)) throw new Error(`catálogo único: faltou ${x}`);
     [...v.querySelectorAll("button")].find((b) => b.textContent.startsWith("Trazer para o catálogo")).click();
     await espera();
-    if (!enviados.some((e) => e[0] === "mesclar") || !v.textContent.includes("Pronto: 470 produto(s) novo(s), 3 ligado(s)")) throw new Error("mesclar não chamou a API ou não confirmou");
+    if (!enviados.some((e) => e[0] === "mesclar") || !v.textContent.includes("Pronto: 470 produtos novos, 3 ligados")) throw new Error("mesclar não chamou a API ou não confirmou");
   }
   if (caso === "pendentes") {
     await telaPendentesProdutos(v);
     const t = v.textContent;
-    for (const x of ["Sensor de presença TESTE", "Item do Zoho sem produto no VEOS", "2 vez(es) em 2 orçamento(s): EST-T001, EST-T002", "R$ 120,00/un", "Digitado no orçamento, sem item no Zoho", "Pendentes (2)"]) if (!t.includes(x)) throw new Error(`faltou: ${x}`);
+    for (const x of ["Sensor de presença TESTE", "Item do Zoho sem produto no VEOS", "2 vezes em 2 orçamentos: EST-T001, EST-T002", "R$ 120,00/un", "Digitado no orçamento, sem item no Zoho", "Pendentes (2)"]) if (!t.includes(x)) throw new Error(`faltou: ${x}`);
     set(v, "pend-31-marca", "Marca TESTE");
     [...v.querySelectorAll("button")].find((b) => b.textContent === "Cadastrar produto").click();
     await espera();

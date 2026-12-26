@@ -22,7 +22,10 @@ rodar(async (v) => {
   await telaCadastros(v, { papel: "direcao" });
   const t = () => v.textContent;
   if (vazio) {
-    if (!t().includes("+ Adicionar")) throw new Error("sem + Adicionar");
+    const mais = [...v.querySelectorAll("button")].find((b) => b.textContent === "+ Adicionar");
+    if (!mais) throw new Error("sem + Adicionar");
+    mais.click();
+    if (!t().includes("Adicionar em") || !document.activeElement?.closest(".da-vez")) throw new Error("o formulário não abriu com o cursor no primeiro campo");
     return;
   }
   if (!t().includes("Integração TESTE")) throw new Error("lista sem o cadastro");
@@ -31,5 +34,10 @@ rodar(async (v) => {
   hist.open = true;
   hist.dispatchEvent(new Event("toggle"));
   await new Promise((r) => setTimeout(r, 60));
+  const [editar, cancelar] = ["Editar", "Cancelar"].map((n) => () => [...v.querySelectorAll("button")].find((b) => b.textContent === n));
+  editar().click();
+  if (!t().includes("Editar: Integração TESTE") || editar().getAttribute("aria-expanded") !== "true") throw new Error("Editar não abriu o formulário");
+  cancelar().click();
+  if (t().includes("Editar: Integração TESTE") || editar().getAttribute("aria-expanded") !== "false") throw new Error("Cancelar não fechou o formulário");
   for (const x of ["Pessoa TESTE · alterou", `${T.campos[0].rotulo}: Antes TESTE → Depois TESTE`, "Pessoa TESTE · criou"]) if (!t().includes(x)) throw new Error(`faltou: ${x}`);
 });

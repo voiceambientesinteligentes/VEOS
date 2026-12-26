@@ -1,6 +1,7 @@
 // PROPOSTA COMERCIAL em PDF com a identidade da VOICE, a partir do orcamento do Zoho Books
 // (espelho): secoes do proprio orcamento, descricoes, termos e notas escritos pela VOICE no Zoho.
 // Custo e margem nunca aparecem. Envio: rascunho de e-mail ou WhatsApp + botao (envio humano).
+import { hojeSP } from "../../domain/dia.js";
 import { condicaoSugerida } from "../../domain/condicao.js";
 import { parametros } from "../../domain/formulario_cfo.js";
 import { api } from "../../data/api.js";
@@ -173,7 +174,7 @@ export async function telaProposta(root, id) {
   const form = panel({ title: `Proposta do orçamento ${e.estimate_number ?? ""}`, subtitle: `${e.customer_name ?? ""} · ${brl(tot.total)} · confira, complete e gere o PDF.` },
     h("div", { class: "form-grid" },
       campo("pp-titulo", "Título", e.subject || `Automação para ${e.customer_name ?? "o seu ambiente"}`),
-      campo("pp-data", "Data", e.date ?? new Date().toISOString().slice(0, 10), { type: "date" }),
+      campo("pp-data", "Data", e.date ?? hojeSP(), { type: "date" }),
       campo("pp-validade", "Validade", e.expiry_date ?? cond.validade ?? "", { type: "date" }, "Curta para itens importados (o CDC presume 10 dias se não estiver escrita)."),
       field("pp-formato", "Formato", h("select", { class: "select", id: "pp-formato" }, h("option", { value: "detalhado" }, "Detalhado (como no Zoho Books): Nº, item, quantidade, valor unitário e total"), h("option", { value: "global" }, "Global: itens com quantidade e totais por grupo")), "O detalhado repete as colunas do orçamento no Books. O global esconde o preço de cada item e mostra os totais de mão de obra e de materiais (o CDC pede os dois separados)."),
       campo("pp-pag", "Condições de pagamento", (veos && e.payment_terms_label) || cond.texto || (e.payment_terms_label ?? ""), {}, veos && e.payment_terms_label ? "A condição salva no orçamento." : cond.texto ? "Sugerida pelo CFO: sinal cobre o material, etapas, validade e dólar do dia. Ajuste se precisar." : "Preencha conforme a negociação."),

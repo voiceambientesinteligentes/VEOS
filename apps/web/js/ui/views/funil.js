@@ -5,6 +5,7 @@
 // ficha abre ao lado, sem tirar o quadro da frente.
 //   #/funil            quadro de negocios      #/funil?aba=leads   quadro de leads      #/funil?aba=agenda   agenda
 import { api } from "../../data/api.js";
+import { hojeSP } from "../../domain/dia.js";
 import { legivel } from "../../domain/texto.js";
 import { CATALOGO } from "../../data/catalogo.js";
 import {
@@ -22,7 +23,6 @@ import { voltarFecha } from "../voltar.js";
 const VENDAS = CATALOGO.find((s) => s.id === "vendas");
 const TIPO = (t) => VENDAS.registros.find((r) => r.tipo === t);
 const brl = (v) => formatBRL(String(Number(v ?? 0).toFixed(2)));
-const hojeSP = () => diaSP(new Date().toISOString());
 const dataBR = (iso) => diaSP(iso).split("-").reverse().join("/");
 const numeroBR = (v) => String(v ?? "").trim().replace(/\s|R\$/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".");
 // "hoje às 15:00", "amanhã às 10:00", "02/01 às 09:00"
@@ -77,7 +77,7 @@ function linhaAtividade(a, { pessoas = [], nomeAlvo = "", aoMudar, agora = Date.
   const sit = situacaoAtividade(a, agora);
   const [rot, tom] = SITUACAO_ATIVIDADE[sit];
   const quem = pessoas.find((p) => p.user_id === a.responsavel)?.nome;
-  const area = h("div");
+  const area = h("div", { class: "da-vez" });
   const acoes = h("div", { class: "row funil-acoes" });
   if (a.estado === "agendada") {
     const feita = h("button", { class: "btn btn-ghost", type: "button" }, "Feita");
@@ -112,7 +112,7 @@ export async function telaFunil(root, eu = null, signal = null) {
   const topo = h("div", { class: "funil-topo" });
   const recado = h("div", { role: "status" });
   // a ficha e os formularios abrem ao lado (no celular, na tela toda)
-  const gaveta = h("aside", { class: "funil-gaveta", "aria-label": "Ficha", hidden: true, dataset: { calma: "nao" } });
+  const gaveta = h("aside", { class: "funil-gaveta da-vez", "aria-label": "Ficha", hidden: true, dataset: { calma: "nao" } });
   let aba = abaInicial, etapaMovel = {}, arrastando = null, chegou = "", voltarPara = null;
 
   const recarregar = async () => { d = await api.funil(); desenhar(); };
@@ -271,7 +271,7 @@ export async function telaFunil(root, eu = null, signal = null) {
   // ------------------------------------------------ ficha do lead/negocio
   async function abrirFicha(r) {
     const tipoDef = TIPO(r.tipo);
-    const area = h("div");
+    const area = h("div", { class: "da-vez" });
     const lista = h("ul", { class: "list-plain stack-s" }, h("li", { class: "muted" }, "Carregando atividades…"));
     const hist = h("div", { "aria-live": "polite" }, h("p", { class: "muted" }, "Carregando o histórico…"));
     const editar = h("button", { class: "btn btn-ghost", type: "button" }, "Editar todos os dados");
@@ -309,15 +309,14 @@ export async function telaFunil(root, eu = null, signal = null) {
     const total = colunas.reduce((s, c) => s + c.cartoes.length, 0);
     if (!total) {
       return panel({ title: tipo === "lead" ? "Leads" : "Negócios" },
-        h("p", { class: "result-empty" }, tipo === "lead" ? "Nenhum lead ainda. A empresa começa zerada: use \"+ Adicionar lead\" quando alguém chegar." : "Nenhum negócio ainda. A empresa começa zerada: use \"+ Adicionar negócio\" para o primeiro projeto em conversa."),
-        h("div", { class: "row" }, h("button", { class: "btn btn-primary", type: "button", onclick: () => (tipo === "lead" ? novoLead() : novoNegocio()) }, tipo === "lead" ? "+ Adicionar lead" : "+ Adicionar negócio")));
+        h("p", { class: "result-empty" }, tipo === "lead" ? "Nenhum lead ainda. A empresa começa zerada: use \"+ Adicionar lead\" quando alguém chegar." : "Nenhum negócio ainda. A empresa começa zerada: use \"+ Adicionar negócio\" para o primeiro projeto em conversa."));
     }
     const escolhida = etapaMovel[tipo] ?? colunas.find((c) => !c.final && c.cartoes.length)?.estado ?? colunas[0].estado;
     const chips = h("div", { class: "funil-etapas", role: "tablist", "aria-label": "Etapas" });
     const cols = colunas.map((col) => {
       const lista = col.cartoes.map((k) => {
         const r = k.registro;
-        const area = h("div");
+        const area = h("div", { class: "da-vez" });
         const abrir = h("button", { class: "funil-titulo", type: "button" }, r.titulo);
         abrir.addEventListener("click", () => abrirFicha(r));
         // o proximo passo: so o que foge do normal (atrasada, hoje) ganha selo
@@ -366,7 +365,7 @@ export async function telaFunil(root, eu = null, signal = null) {
     const rotuloDia = (dia) => (dia === "atrasadas" ? "Atrasadas" : dia === hojeSP() ? "Hoje" : dia === diaSP(new Date(agora + 86_400_000).toISOString()) ? "Amanhã" : dia.split("-").reverse().join("/"));
     const aoMudar = recarregar;
     return h("div", { class: "stack" },
-      panel({ title: "Agenda de atividades", subtitle: "Próximos 30 dias. O lembrete vira tarefa em Hoje e aviso no navegador.", actions: h("button", { class: "btn btn-primary", type: "button", onclick: () => novaAtividade() }, "+ Atividade") },
+      panel({ title: "Agenda de atividades", subtitle: "Próximos 30 dias. O lembrete vira tarefa em Hoje e aviso no navegador." },
         grupos.length ? h("div", { class: "stack" }, grupos.map((g) => h("div", { class: "stack-s" }, h("h3", { class: "h3-like" }, `${rotuloDia(g.dia)} (${g.itens.length})`),
           h("ul", { class: "list-plain stack-s" }, g.itens.map((a) => linhaAtividade(a, { pessoas: d.pessoas, nomeAlvo: nomes.get(a.registro_id) ?? "", aoMudar, agora }))))))
           : h("p", { class: "result-empty" }, "Nenhuma atividade agendada. Use \"+ Atividade\" para marcar uma ligação, visita ou follow-up.")),
@@ -383,9 +382,8 @@ export async function telaFunil(root, eu = null, signal = null) {
         return b;
       })),
       h("div", { class: "row funil-acoes" },
-        h("button", { class: "btn btn-ghost", type: "button", onclick: () => novaAtividade() }, "+ Atividade"),
-        h("button", { class: `btn ${aba === "leads" ? "btn-primary" : "btn-ghost"}`, type: "button", onclick: novoLead }, "+ Adicionar lead"),
-        h("button", { class: `btn ${aba === "leads" ? "btn-ghost" : "btn-primary"}`, type: "button", onclick: () => novoNegocio() }, "+ Adicionar negócio"))),
+        [["agenda", "+ Atividade", () => novaAtividade()], ["leads", "+ Adicionar lead", () => novoLead()], ["negocios", "+ Adicionar negócio", () => novoNegocio()]]
+          .map(([k, t, fn]) => h("button", { class: `btn ${k === aba ? "btn-primary" : "btn-ghost"}`, type: "button", onclick: fn }, t)))),
     h("div", { class: "cfo-stats funil-numeros" },
       stat("Negócios abertos", String(r.negocios_abertos), r.valor_em_aberto !== null ? brl(r.valor_em_aberto) : "valor: sem dados"),
       stat("Leads abertos", String(r.leads_abertos), "a qualificar"),

@@ -5,7 +5,8 @@ import { api } from "../../data/api.js";
 import { parseMoneyInput } from "../../domain/controls.js";
 import { formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
 import { custoAquisicao, precoSugerido } from "../../domain/preco.js";
-import { clear, errorNotice, field, h, method, panel, stamp, stat, table } from "../dom.js";
+import { abreForm } from "../abre_form.js";
+import { clear, errorNotice, field, h, method, panel, por, stamp, stat, table } from "../dom.js";
 import { painelFicha } from "../titulo.js";
 import { nomeCodigo } from "../nome.js";
 
@@ -90,11 +91,7 @@ export async function telaProdutos(root) {
   const novoArea = h("div");
   const novoBotao = h("button", { class: "btn btn-primary", type: "button", hidden: true }, "Novo produto");
   let pagina = 1, t, ultimo = null;
-  novoBotao.addEventListener("click", () => {
-    if (!ultimo) return;
-    clear(novoArea).append(panel({ title: "Novo produto", subtitle: "Cadastro direto no catálogo do VEOS, com código PRD automático." }, formularioNovoProduto(ultimo)));
-    document.getElementById("np-nome")?.focus();
-  });
+  abreForm(novoBotao, novoArea, () => panel({ title: "Novo produto", subtitle: "Cadastro direto no catálogo do VEOS, com código PRD automático." }, formularioNovoProduto(ultimo)), "np-nome"); // so aparece depois da primeira leitura
   async function desenhar() {
     const d = await api.produtos({ busca: busca.value, situacao: sit.value, pagina });
     ultimo = d;
@@ -119,13 +116,13 @@ export async function telaProdutos(root) {
   busca.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => { pagina = 1; desenhar(); }, 300); });
   sit.addEventListener("change", () => { pagina = 1; desenhar(); });
   root.append(novoArea, panel({ title: "Catálogo de produtos", subtitle: "Catálogo próprio do VEOS. Preço de compra = último preço pago (sem frete e impostos de importação). A busca não depende de acento e procura em nome, marca, modelo, código e categoria.",
-    actions: h("div", { class: "row" }, novoBotao, h("a", { class: "btn btn-ghost", href: "#/produtos/pendentes" }, "Cadastro pendente"), h("a", { class: "btn btn-ghost", href: "#/produtos/revisao" }, "Revisar duplicados"), busca, sit) }, conteudo));
+    actions: h("div", { class: "row" }, busca, sit, h("a", { class: "btn btn-ghost", href: "#/produtos/pendentes" }, "Cadastro pendente"), h("a", { class: "btn btn-ghost", href: "#/produtos/revisao" }, "Revisar duplicados"), novoBotao) }, conteudo));
   await desenhar();
   if (new URLSearchParams(location.hash.split("?")[1] ?? "").get("novo") && ultimo?.pode_cadastrar) novoBotao.click();
   root.append(painelCatalogoUnico(desenhar));
   // aviso dos produtos que entraram em orcamentos sem cadastro (nao trava a tela se falhar)
   api.produtosPendentes().then((d) => {
-    if (d.totais.pendente) root.prepend(h("p", { class: "notice notice-warn", role: "status" }, `${d.totais.pendente} produto(s) entraram em orçamentos sem cadastro. `, h("a", { href: "#/produtos/pendentes" }, "Resolver")));
+    if (d.totais.pendente) root.prepend(h("p", { class: "notice notice-warn", role: "status" }, `${d.totais.pendente} produto(s) em orçamentos, ainda sem cadastro. `, h("a", { href: "#/produtos/pendentes" }, "Resolver")));
   }).catch(() => {});
 }
 
@@ -149,7 +146,7 @@ export function painelCatalogoUnico(aoMesclar = () => {}) {
           setTimeout(carregar, 1500);
         } catch (e) { area.append(errorNotice(e.message)); botao.disabled = false; }
       });
-      clear(area).append(
+      por(clear(area),
         h("div", { class: "cfo-stats" },
           stat("Itens no Zoho", String(r.itens_zoho), "espelho do Zoho Books (continua igual)"), stat("Já no catálogo", String(r.ja_ligados), "ligados a um produto"),
           stat("Para trazer", String(r.novos + r.a_ligar), r.repetidos_no_zoho ? `${r.repetidos_no_zoho} repetido(s) no Zoho entram no mesmo produto` : "viram produto do VEOS"),
@@ -345,7 +342,7 @@ export async function telaPendentesProdutos(root) {
     if (pode && it.situacao === "pendente") {
       const id = (x) => `pend-${it.id}-${x}`;
       const inp = (x, rot, valor = "") => field(id(x), rot, h("input", { class: "input", id: id(x), type: "text", autocomplete: "off", value: valor }));
-      const cadastrar = h("button", { class: "btn btn-primary btn-mini", type: "button" }, "Cadastrar produto");
+      const cadastrar = h("button", { class: "btn btn-linha btn-mini", type: "button" }, "Cadastrar produto");
       cadastrar.addEventListener("click", () => {
         const v = (x) => document.getElementById(id(x))?.value ?? "";
         feito({ acao: "cadastrar", nome: v("nome"), marca: v("marca"), modelo: v("modelo"), unidade: v("unidade"), categoria: v("categoria") }, `${it.nome}: produto cadastrado. Custo e preço de venda ficam para quem tem a alçada.`);

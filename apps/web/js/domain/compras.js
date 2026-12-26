@@ -98,9 +98,6 @@ export function previaInventario(linhas, max = 15) {
   return [...corpo, ...(linhas.length > max ? [`… e mais ${linhas.length - max} linha(s)`] : [])].join("\n");
 }
 
-/** Dia de hoje no fuso da empresa (America/Sao_Paulo), AAAA-MM-DD: recebimento e pagamento nao podem ser depois dele. */
-export const hojeSP = (agora = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(agora);
-
 /** Baixa de titulo (parcela ou conta a pagar): o valor informado e "igual", "menor" ou "maior" que o do titulo (em centavos). */
 export function diferencaDaBaixa(valor, devido) {
   const a = centavos(valor), b = centavos(devido);

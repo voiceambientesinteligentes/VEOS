@@ -42,21 +42,21 @@ rodar(async (v) => {
   const t = v.textContent;
   const exige = (...trechos) => { for (const x of trechos) if (!t.includes(x)) throw new Error(`faltou: ${x}`); };
   if (caso === "caixa") {
-    exige("Saldo hoje", "Sem saldo", "Conciliar as 1 sugestões únicas", "PIX RECEBIDO TESTE", "Plano de contas gerencial");
+    exige("Saldo hoje", "Sem saldo", "Conciliar a única sem dúvida", "PIX RECEBIDO TESTE", "Plano de contas gerencial");
     const input = v.querySelector("#cx-arquivo");
     const dt = new DataTransfer();
     dt.items.add(new File([OFX], "teste.ofx", { type: "application/x-ofx" }));
     input.files = dt.files;
     input.dispatchEvent(new Event("change"));
-    for (let i = 0; i < 30 && !v.textContent.includes("Importar 2 lançamento(s)"); i++) await new Promise((r) => setTimeout(r, 100));
-    if (!v.textContent.includes("Importar 2 lançamento(s)")) throw new Error(`prévia do OFX não apareceu: ${input.files?.length} arquivo(s); ${v.querySelector("#cx-arquivo")?.closest("section")?.textContent.slice(0, 300)}`);
+    for (let i = 0; i < 30 && !v.textContent.includes("Importar 2 lançamentos"); i++) await new Promise((r) => setTimeout(r, 100));
+    if (!v.textContent.includes("Importar 2 lançamentos")) throw new Error(`prévia do OFX não apareceu: ${input.files?.length} arquivo(s); ${v.querySelector("#cx-arquivo")?.closest("section")?.textContent.slice(0, 300)}`);
     [...v.querySelectorAll("button")].find((b) => b.textContent.startsWith("Importar 2")).click();
     await new Promise((r) => setTimeout(r, 300));
     const imp = enviados.find((e) => e[0] === "importar");
     if (!imp || imp[2].linhas.length !== 2 || imp[2].saldo_final !== 12487.1) throw new Error(`importação: ${JSON.stringify(enviados)}`);
   }
   if (caso === "vazio") exige("Nenhuma conta ainda");
-  if (caso === "recorrentes") exige("Contador TESTE", "12 parcela(s)", "Reserva da Política", "Trazer do Formulário do CFO");
+  if (caso === "recorrentes") exige("Contador TESTE", "12 parcelas", "Reserva da Política", "Trazer do Formulário do CFO");
   if (caso === "fluxo") exige("Saldo hoje", "Semana a semana", "NEGATIVO", "fora da projeção", "Reserva da Política");
   if (caso === "fechamento") exige("DRE gerencial pelo caixa", "Margem de contribuição", "Resultado de caixa");
   if (caso === "indicadores") exige("Margem operacional", "Inadimplência", "Reserva de caixa em meses", "Meta:");

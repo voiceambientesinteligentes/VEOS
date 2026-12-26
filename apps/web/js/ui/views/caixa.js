@@ -2,6 +2,8 @@
 // fluxo de caixa de 13 semanas, fechamento do mes (DRE gerencial) e indicadores da Politica.
 // Calculos em domain/{extrato,caixa13,dre,indicadores}.js (os mesmos usados pelo CFO no motor de IA).
 import { api } from "../../data/api.js";
+import { hojeSP } from "../../domain/dia.js";
+import { rotuloMes } from "../../domain/painel.js";
 import { formatBRL, formatDate } from "../../domain/format.js";
 import { codificacaoOFX, lerCSV, lerOFX, resumoExtrato } from "../../domain/extrato.js";
 import { projetar, reserva } from "../../domain/caixa13.js";
@@ -10,11 +12,11 @@ import { indicadores } from "../../domain/indicadores.js";
 import { parametros } from "../../domain/formulario_cfo.js";
 import { diagnosticoParams, impostosSimulados } from "../../domain/cfo_cenarios.js";
 import { resumir } from "../../domain/diagnostico.js";
-import { clear, errorNotice, field, h, method, panel, stamp, stat, table } from "../dom.js";
+import { clear, errorNotice, field, h, method, panel, por, stamp, stat, table } from "../dom.js";
 
 const brl = (v) => (v === null || v === undefined || Number.isNaN(Number(v)) ? "—" : formatBRL(String(Number(v).toFixed(2))));
 const pct = (v) => (v === null || v === undefined ? "—" : `${String(v).replace(".", ",")}%`);
-const mesAtual = () => new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 7);
+const mesAtual = () => hojeSP().slice(0, 7);
 const LOTE = 400;
 const TOM = { ok: "ok", atencao: "warn", risco: "risk", lacuna: "neutral", info: "live" };
 const SIT = { ok: "Dentro", atencao: "Atenção", risco: "Fora", lacuna: "Lacuna", info: "Acompanhar" };
@@ -102,7 +104,7 @@ export async function telaCaixa(root) {
           await desenhar(`Extrato importado: ${novas} lançamento(s) novo(s)${repetidas ? `, ${repetidas} já estavam no VEOS (não duplicados)` : ""}.`);
         } catch (e) { previa.append(errorNotice(e.message)); enviar.disabled = false; }
       });
-      previa.append(
+      por(previa,
         h("div", { class: "cfo-stats" }, stat("Lançamentos", String(r.quantidade), `${formatDate(lido.de)} a ${formatDate(lido.ate)}`), stat("Entradas", brl(r.entradas), ""), stat("Saídas", brl(r.saidas), ""),
           stat("Saldo final do banco", brl(lido.saldo_final), lido.saldo_final !== null ? `em ${formatDate(lido.saldo_final_em)} (vira a âncora do saldo)` : "o arquivo não traz saldo: informe o saldo de uma data na conta")),
         lido.avisos.length ? h("p", { class: "notice notice-warn" }, lido.avisos.slice(0, 3).join(" ")) : null,
@@ -139,7 +141,7 @@ export async function telaCaixa(root) {
 
     // ---- sugestoes de conciliacao
     const unicas = sugestoes.filter((s) => s.unica);
-    const aplicar = h("button", { class: "btn btn-primary", type: "button", disabled: !unicas.length }, `Conciliar as ${unicas.length} sugestões únicas`);
+    const aplicar = h("button", { class: "btn btn-primary", type: "button", hidden: !unicas.length }, unicas.length === 1 ? "Conciliar a única sem dúvida" : `Conciliar as ${unicas.length} sem dúvida`);
     aplicar.addEventListener("click", async () => {
       aplicar.disabled = true;
       try { const r = await api.caixaAplicarSugestoes(); await desenhar(`${r.conciliadas} lançamento(s) conciliado(s)${r.erros.length ? `; ${r.erros.length} com erro` : ""}.`); } catch (e) { saida.append(errorNotice(e.message)); }
@@ -150,7 +152,7 @@ export async function telaCaixa(root) {
       b.addEventListener("click", async () => { try { await api.caixaConciliar(s.movimento_id, { tipo: s.tipo, alvo_id: s.alvo_id }); await desenhar("Conciliado."); } catch (e) { saida.append(errorNotice(e.message)); } });
       const m = porId.get(s.movimento_id);
       const alvo = s.tipo === "parcela" ? `Parcela ${s.alvo.numero} do ${s.alvo.pedido} (vence ${formatDate(s.alvo.vencimento)})` : s.tipo === "conta_pagar" ? `${s.alvo.descricao} · ${s.alvo.fornecedor} (vence ${formatDate(s.alvo.vencimento)})` : `Transferência ${s.alvo.conta} em ${formatDate(s.alvo.data)}`;
-      return [m ? `${formatDate(m.data)} · ${m.descricao}` : s.movimento_id.slice(0, 8), m ? brl(m.valor) : "", alvo, s.unica ? stamp("única", "ok") : stamp(`${s.dias} dia(s)`, "neutral"), b];
+      return [m ? `${formatDate(m.data)} · ${m.descricao}` : s.movimento_id.slice(0, 8), m ? brl(m.valor) : "", alvo, s.unica ? stamp("sem dúvida", "ok") : stamp(`${s.dias} dia(s)`, "neutral"), b];
     };
 
     // ---- lancamentos
@@ -185,12 +187,12 @@ export async function telaCaixa(root) {
     clear(conteudo).append(...[
       msg ? ok(msg) : null,
       h("div", { class: "cfo-stats" },
-        stat("Saldo hoje (contas com saldo)", ativas.length ? brl(total) : "—", semSaldo.length ? `sem saldo: ${semSaldo.map((k) => k.nome).join(", ")} (LACUNA)` : `${ativas.length} conta(s)`),
+        stat("Saldo hoje (contas com saldo)", ativas.length ? brl(total) : "—", semSaldo.length ? `sem saldo: ${semSaldo.map((k) => k.nome).join(", ")}` : `${ativas.length} conta(s)`),
         stat("A classificar", String(ativas.reduce((s, k) => s + k.sem_categoria, 0)), "lançamentos sem categoria (o DRE fica incompleto)"),
-        stat("Sugestões de conciliação", String(sugestoes.length), `${unicas.length} única(s): um clique concilia todas`)),
+        stat("Sugestões de conciliação", String(sugestoes.length), unicas.length ? `${unicas.length} sem dúvida: um clique concilia` : "nenhuma sem dúvida")),
       panel({ title: "Contas da empresa", subtitle: "Só o extrato comprova recebimento e pagamento (CFO). O saldo parte do saldo do banco no extrato OFX ou de um saldo que você informa numa data." },
         saida,
-        contas.length ? table({ caption: "Contas", head: ["Conta", "Banco", "Final", "Saldo hoje", "Âncora do saldo", "Último extrato", "", ""], align: ["", "", "", "r", "", "", "", ""], rows: contas.map(linhaConta) }) : h("p", { class: "result-empty" }, "A empresa começa zerada: nenhuma conta ainda. Use o \"+ Adicionar conta bancária\" logo abaixo quando quiser começar. Nenhuma conta ainda: cadastre as contas da empresa abaixo."),
+        contas.length ? table({ caption: "Contas", head: ["Conta", "Banco", "Final", "Saldo hoje", "Âncora do saldo", "Último extrato", "", ""], align: ["", "", "", "r", "", "", "", ""], rows: contas.map(linhaConta) }) : h("p", { class: "result-empty" }, "Nenhuma conta ainda. Cadastre a primeira logo abaixo."),
         (() => { const m = method(contas.length ? "+ Adicionar outra conta" : "+ Adicionar conta bancária", fConta); if (!contas.length) m.setAttribute("open", "open"); return m; })()),
       ativas.length ? panel({ title: "Importar extrato", subtitle: "OFX (recomendado: no internet banking, 'exportar extrato' → OFX/Money) ou CSV. O arquivo é lido no seu navegador; reimportar não duplica." },
         h("div", { class: "form-grid" }, field(contaSel.id, "Conta", contaSel), field(arquivo.id, "Arquivo do extrato", arquivo)), previa) : null,
@@ -272,8 +274,8 @@ export async function telaFluxo13(root) {
         stat("Necessidade de caixa", f.necessidade.d90 === null ? "—" : brl(f.necessidade.d90), "para não ficar negativo em 90 dias"),
         stat("A receber atrasado", brl(f.atrasadas.receber), "fora da projeção: cobrar")),
       f.alertas.length ? h("ul", { class: "stack-s cfo-pontos" }, f.alertas.map((a) => h("li", null, a))) : h("p", { class: "notice notice-ok" }, "Sem alerta nas 13 semanas."),
-      table({ caption: "Semana a semana", head: ["Semana", "Período", "Entradas", "Saídas", "Impostos", "Saldo no fim", ""], align: ["", "", "r", "r", "r", "r", ""],
-        rows: f.semanas.map((s) => [String(s.n), `${formatDate(s.inicio)} a ${formatDate(s.fim)}`, brl(s.entradas), brl(s.saidas), brl(s.impostos), h("strong", { class: s.saldo_final !== null && s.saldo_final < 0 ? "neg" : "" }, brl(s.saldo_final)),
+      table({ caption: "Semana a semana", head: ["", "Período", "Entradas", "Saídas", "Impostos", "Saldo no fim", ""], align: ["", "", "r", "r", "r", "r", ""],
+        rows: f.semanas.map((s) => [`Semana ${s.n}`, `${formatDate(s.inicio)} a ${formatDate(s.fim)}`, brl(s.entradas), brl(s.saidas), brl(s.impostos), h("strong", { class: s.saldo_final !== null && s.saldo_final < 0 ? "neg" : "" }, brl(s.saldo_final)),
           s.saldo_final === null ? "" : h("span", { class: "barra-saldo", style: `display:inline-block;height:.6rem;width:${Math.round((Math.abs(s.saldo_final) / max) * 120)}px;background:${s.saldo_final < 0 ? "var(--risk, #c0392b)" : res.meta && s.saldo_final < res.meta ? "var(--warn, #d4a017)" : "var(--ok, #2e8b57)"}` })]) }),
       method("Do que é feita a projeção", ...f.semanas.filter((s) => s.itens.length).slice(0, 6).map((s) => `Semana ${s.n}: ${s.itens.map((i) => `${i.descricao} ${brl(i.valor)}`).join(" · ")}`),
         `Imposto: ${f.impostos.aliquota !== null ? `${String(f.impostos.aliquota).replace(".", ",")}% sobre as entradas (${f.impostos.origem})` : "LACUNA (sem alíquota)"}. Vence no dia 20 do mês seguinte; se o DAS já estiver lançado em Contas a pagar, não é somado de novo.`,
@@ -303,7 +305,7 @@ export async function telaFechamento(root) {
         stat("Margem operacional", pct(r.indicadores.margemOperacionalPct), "meta inicial 12% a 15% (sec.13)"),
         stat("Resultado de caixa", brl(r.indicadores.resultadoCaixa), r.conferencia.bate === false ? "não bate com a variação do saldo" : r.completo ? "completo" : "INCOMPLETO")),
       r.avisos.length ? h("ul", { class: "stack-s cfo-pontos" }, r.avisos.map((a) => h("li", null, a))) : h("p", { class: "notice notice-ok" }, "Mês completo: tudo classificado e o saldo confere."),
-      table({ caption: `DRE gerencial pelo caixa · ${mes.value}`, head: ["", "Valor", "% da receita líquida"], align: ["", "r", "r"],
+      table({ caption: `DRE gerencial pelo caixa · ${rotuloMes(mes.value)}`, head: ["", "Valor", "% da receita líquida"], align: ["", "r", "r"],
         rows: r.linhas.map((l) => [l.destaque ? h("strong", null, l.nome) : h("span", { style: `padding-left:${l.nivel}rem` }, l.nome), l.destaque ? h("strong", null, brl(l.valor)) : brl(l.valor), l.pct === undefined ? "" : pct(l.pct)]) }),
       method(`Por categoria (${r.categorias.length})`, ...r.categorias.map((c) => `${c.codigo} ${c.nome}: ${brl(c.valor)} (${c.quantidade} lançamento(s))`)),
       method("Competência e imposto",
@@ -325,12 +327,12 @@ export async function telaIndicadores(root) {
   if (form && orc) {
     const p = parametros(form.respostas);
     const { params } = diagnosticoParams(p, impostosSimulados(orc.rbt12));
-    const umAno = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
+    const umAno = hojeSP(-365);
     diagnostico = resumir(orc.orcamentos.filter((o) => o.data >= umAno), params);
   }
   const r = indicadores(d, { fluxo, diagnostico });
   const valor = (i) => (i.valor === null ? "—" : i.unidade === "R$" ? brl(i.valor) : i.unidade === "%" ? pct(i.valor) : `${String(i.valor).replace(".", ",")} ${i.unidade}`);
-  root.append(
+  por(root,
     panel({ title: "Indicadores da Política de Saúde Financeira", subtitle: "Os indicadores que a Política V1 (sec.13) manda acompanhar, com a fórmula, a meta quando a Política define e a fonte. Sem dado = LACUNA, nunca zero." },
       h("div", { class: "cfo-stats" }, r.indicadores.map((i) => h("div", { class: "panel panel-tight stat" },
         h("span", { class: "stat-label" }, i.nome), h("span", { class: "stat-figure" }, valor(i)),

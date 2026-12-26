@@ -4,6 +4,7 @@
 // servidor; quem raciocina e o modelo do dono. Regras: nao inventam dado (o que falta vira "pendencias"), nao enviam nada a
 // terceiros, nao pagam, nao aceitam orcamento. Cada passo e independente: se um falha, os outros seguem e o resultado diz o que foi.
 import { resumirChecklist } from "./cadastro_fluxos.js";
+import { hojeSP } from "./dia.js";
 import { destaquesDoFechamento, candidatosContaNoEmail, projetoAutomacao, situacaoDoContato, PLAYBOOKS } from "./playbooks.js";
 
 const sem = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
@@ -210,7 +211,7 @@ export async function onboardingCliente(a, chamar, { emailDaContaAlexa }) {
 // ---------------------------------------------------------------- fechamento do dia/semana
 export async function fechamento({ periodo }, chamar) {
   const per = periodo === "semana" ? "semana" : "dia";
-  const hoje = new Date().toISOString().slice(0, 10);
+  const hoje = hojeSP();
   const ate = soDia(hoje, per === "semana" ? 7 : 1);
   const [resumos, funil, contas, rascunhos, naoLidos, agenda] = await Promise.all([
     tentar(() => chamar("GET", "resumo")),

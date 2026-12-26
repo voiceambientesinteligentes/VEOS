@@ -7,7 +7,8 @@ import { api } from "../../data/api.js";
 import { formatDate } from "../../domain/format.js";
 import { capitalizar, formatarCnpj, LIMITE_LOTE, nomeExibicao, ROTULO_AREA, ROTULO_PORTE } from "../../domain/escritorios_cnpj.js";
 import { legivel } from "../../domain/texto.js";
-import { clear, errorNotice, field, h, method, panel, stamp } from "../dom.js";
+import { clear, errorNotice, field, h, method, panel, por, stamp } from "../dom.js";
+import { icone } from "../icones.js";
 
 const opc = (lista, atual) => lista.map(([v, t]) => h("option", { value: v, selected: v === atual }, t));
 const plural = (n, um, varios) => `${n.toLocaleString("pt-BR")} ${n === 1 ? um : varios}`;
@@ -23,7 +24,7 @@ function cartao(e, selecao, aoMarcar) {
   else {
     marca = h("input", { type: "checkbox", id: `esc-${e.cnpj}`, checked: selecao.has(e.cnpj) });
     marca.addEventListener("change", () => { if (marca.checked) selecao.add(e.cnpj); else selecao.delete(e.cnpj); aoMarcar(); });
-    const b = h("button", { class: "btn btn-primary btn-mini", type: "button" }, "Virar parceiro");
+    const b = h("button", { class: "btn btn-linha btn-mini", type: "button" }, "Virar parceiro");
     b.addEventListener("click", async () => {
       b.disabled = true;
       area.querySelector(".notice")?.remove();
@@ -61,7 +62,7 @@ function painelCampanhas(campanhas, direcao, aoAprovar) {
       h("p", { class: "field-hint" }, ap ? `Aprovado por ${ap.nome ?? "direção"} em ${formatDate(ap.em)}.` : "Os e-mails desta campanha ficam na Caixa de saída e só saem depois da aprovação."),
       saida);
     if (!ap && direcao) {
-      const b = h("button", { class: "btn btn-primary btn-mini", type: "button" }, "Aprovar material");
+      const b = h("button", { class: "btn btn-linha btn-mini", type: "button" }, "Aprovar material");
       b.addEventListener("click", async () => {
         if (!confirm(`Aprovar o material da campanha "${c.titulo}"? Confirme que as peças não mostram custo, margem, preço de compra nem promessa de RT.`)) return;
         b.disabled = true;
@@ -76,8 +77,8 @@ function painelCampanhas(campanhas, direcao, aoAprovar) {
 }
 
 export async function telaEscritoriosCnpj(root) {
-  const busca = h("input", { class: "input", id: "ec-busca", type: "search", placeholder: "Nome do escritório, bairro ou CNPJ", autocomplete: "off" });
-  const cidade = h("select", { class: "select", id: "ec-cidade" }, h("option", { value: "" }, "Todas as cidades"));
+  const busca = h("input", { class: "input", id: "ec-busca", type: "search", placeholder: "Nome do escritório, bairro ou CNPJ", "aria-label": "Buscar escritório", autocomplete: "off" });
+  const cidade = h("select", { class: "select", id: "ec-cidade", "aria-label": "Cidade" }, h("option", { value: "" }, "Todas as cidades"));
   const contato = h("select", { class: "select", id: "ec-contato" }, opc([["", "Com ou sem contato"], ["algum", "Com telefone ou e-mail"], ["telefone", "Com telefone"], ["email", "Com e-mail"]], ""));
   const area = h("select", { class: "select", id: "ec-area" }, opc([["", "Arquitetura e interiores"], ["arquitetura", "Só arquitetura"], ["interiores", "Só design de interiores"]], ""));
   const lead = h("select", { class: "select", id: "ec-lead" }, opc([["sem", "Ainda não são parceiros"], ["", "Todos"], ["com", "Já viraram parceiros"]], "sem"));
@@ -90,27 +91,31 @@ export async function telaEscritoriosCnpj(root) {
 
   // ---- selecao multipla -> "Adicionar a campanha"
   const selecao = new Set();
-  const campanha = h("select", { class: "select", id: "ec-campanha" }, h("option", { value: "" }, "Sem campanha"));
-  const adicionar = h("button", { class: "btn btn-primary", type: "button", disabled: true }, "Adicionar à campanha");
-  const loteSaida = h("div", { role: "status", "aria-live": "polite" });
+  const campanha = h("select", { class: "select", id: "ec-campanha", "aria-label": "Campanha" }, h("option", { value: "" }, "Sem campanha"));
+  const adicionar = h("button", { class: "btn btn-ghost", type: "button", disabled: true }, "Adicionar à campanha");
+  const loteErro = h("div", { role: "alert" }), loteSaida = h("div", { class: "stack-s", role: "status", "aria-live": "polite" });
   const aoMarcar = () => {
-    adicionar.disabled = selecao.size === 0;
+    adicionar.disabled = barraLote.hidden = selecao.size === 0;
+    // com escritorios marcados, o passo da vez (em ouro) passa da busca para a campanha
+    adicionar.className = `btn ${selecao.size ? "btn-primary" : "btn-ghost"}`;
+    botao.className = `btn ${selecao.size ? "btn-ghost" : "btn-primary"}`;
     adicionar.textContent = selecao.size ? `Adicionar à campanha (${selecao.size})` : "Adicionar à campanha";
   };
   adicionar.addEventListener("click", async () => {
-    clear(loteSaida);
-    if (selecao.size > LIMITE_LOTE) return loteSaida.append(errorNotice(`Marque até ${LIMITE_LOTE} escritórios por vez (prospecção 1:1, sem disparo em massa).`));
+    clear(loteSaida); clear(loteErro);
+    if (selecao.size > LIMITE_LOTE) return loteErro.append(errorNotice(`Marque até ${LIMITE_LOTE} escritórios por vez (prospecção 1:1, sem disparo em massa).`));
     adicionar.disabled = true;
     try {
       const r = await chamar("escritoriosParaCampanha", { cnpjs: [...selecao], campanha_id: campanha.value || null });
       selecao.clear();
       await carregar();
-      loteSaida.append(
+      por(loteSaida,
         h("p", { class: "notice notice-ok" }, `${plural(r.criados?.length ?? 0, "parceiro criado", "parceiros criados")}${r.campanha ? ` na campanha ${r.campanha.titulo}` : ""}. Cabem mais ${r.restante_hoje ?? 0} hoje.`),
         r.nota ? h("p", { class: "notice notice-warn" }, r.nota) : null,
         (r.pulados ?? []).length ? h("details", null, h("summary", null, `${plural(r.pulados.length, "ficou de fora", "ficaram de fora")}`),
           h("ul", null, r.pulados.map((p) => h("li", null, `${p.nome ?? formatarCnpj(p.cnpj)}: ${p.motivo}`)))) : null);
-    } catch (err) { loteSaida.append(errorNotice(err.message)); } finally { aoMarcar(); }
+      loteSaida.scrollIntoView({ block: "center" }); // a lista mudou: leva ate o resultado
+    } catch (err) { loteErro.append(errorNotice(err.message)); } finally { aoMarcar(); }
   });
 
   async function carregarCampanhas() {
@@ -142,7 +147,8 @@ export async function telaEscritoriosCnpj(root) {
         return;
       }
       const r = d.ultima_rodada;
-      resumo.append(h("strong", null, plural(d.total, "escritório encontrado", "escritórios encontrados")),
+      por(resumo, h("strong", null, plural(d.total, "escritório encontrado", "escritórios encontrados")),
+        d.itens.length ? h("span", { class: "field-hint" }, " · marque para adicionar a uma campanha") : null,
         r ? h("span", { class: "field-hint" }, ` · dados da Receita de ${r.competencia.split("-").reverse().join("/")}, atualizados em ${formatDate(r.concluida_em)}`) : null);
       if (!d.itens.length) {
         lista.append(h("p", { class: "result-empty" }, semFiltro && lead.value === "sem" && pagina === 1 ? "Todos os escritórios da lista já viraram parceiros." : pagina > 1 ? "Esta página está vazia: volte para a primeira." : "Nenhum escritório com esses filtros. Tente outra cidade ou tire um filtro."));
@@ -160,19 +166,17 @@ export async function telaEscritoriosCnpj(root) {
     } catch (e) { clear(resumo); clear(lista).append(errorNotice(e.message)); } finally { botao.disabled = false; }
   }
 
-  const form = h("form", { class: "stack-s", role: "search" },
-    h("div", { class: "form-grid" }, field("ec-busca", "Buscar", busca), field("ec-cidade", "Cidade", cidade), field("ec-contato", "Contato", contato), field("ec-area", "Área", area), field("ec-lead", "Situação", lead)),
-    h("div", { class: "row" }, botao));
+  const form = h("form", { class: "barra-filtro", role: "search" }, busca, cidade, botao,
+    h("details", { class: "filtros" }, h("summary", null, icone("filtro"), "Filtros"), h("div", { class: "form-grid" }, field("ec-contato", "Contato", contato), field("ec-area", "Área", area), field("ec-lead", "Situação", lead))));
   form.addEventListener("submit", (ev) => { ev.preventDefault(); pagina = 1; carregar(); });
   for (const s of [cidade, contato, area, lead]) s.addEventListener("change", () => { pagina = 1; carregar(); });
 
-  const barraLote = h("div", { class: "stack-s" },
-    h("div", { class: "form-grid" }, field("ec-campanha", "Campanha", campanha)),
-    h("div", { class: "row" }, adicionar, h("span", { class: "field-hint" }, `Marque os escritórios na lista (até ${LIMITE_LOTE} por dia). Cada um vira parceiro prospectado, nível C; quem está na lista de bloqueio ou já é parceiro fica de fora.`)),
-    loteSaida);
+  // com algum marcado, a barra acompanha a rolagem: da para marcar la embaixo e adicionar sem voltar ao topo
+  const barraLote = h("div", { class: "barra-marcados", hidden: true }, campanha, adicionar,
+    h("span", { class: "field-hint" }, `Até ${LIMITE_LOTE} por dia. Quem já é parceiro ou está bloqueado fica de fora.`), loteErro);
 
   root.append(panel({ title: "Escritórios pelo CNPJ", subtitle: "Escritórios de arquitetura e design de interiores ativos em SC, pelos dados abertos da Receita Federal. Atualiza sozinho todo mês." },
-    form, barraLote, resumo, lista, paginacao,
+    form, resumo, loteSaida, lista, barraLote, paginacao,
     method("De onde vêm esses dados e cuidados",
       "Fonte: dados abertos do CNPJ publicados pela Receita Federal todo mês (CNAE principal ou secundário 7111-1/00 Arquitetura ou 7410-2/02 Design de interiores, situação ATIVA).",
       "São dados públicos de empresa. Não raspamos Instagram nem sites.",

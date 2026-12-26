@@ -7,11 +7,13 @@ import { formatDateTime } from "../../domain/format.js";
 import { clear, errorNotice, field, h, method, panel, stamp, table } from "../dom.js";
 import { setorPorId } from "../componentes.js";
 import { cargosDoSetor } from "../../domain/agenda.js";
+import { legivel } from "../../domain/texto.js";
 import { desligarAvisos, ligado, ligarAvisos, pushInscrito, pushSuportado, suportado } from "../notificar.js";
 
 const SITE = "https://voiceambientesinteligentes.github.io/VEOS/";
-const ACOES = { mcp_acesso: "Acesso do Claude Code criado", convidado: "Convidado", papel: "Papel alterado", desativado: "Desativado", reativado: "Reativado", mfa_exigido: "MFA exigido", cargo: "Cargo definido", mfa_dispensado: "MFA dispensado" };
+const ACOES = { mcp_acesso: "Acesso do Claude Code criado", convidado: "Convidado", papel: "Papel alterado", desativado: "Desativado", reativado: "Reativado", mfa_exigido: "MFA exigido", cargo: "Cargo definido", mfa_dispensado: "MFA dispensado", mcp_remoto_link: "Link do Claude e do ChatGPT criado", mcp_remoto_revogado: "Link do Claude e do ChatGPT desligado" };
 export const nomeSetor = (papel) => setorPorId[papel]?.nome ?? papel;
+const nomeCargo = (id) => Object.values(setorPorId).flatMap(cargosDoSetor).find((c) => c.id === id)?.nome ?? legivel(id);
 
 function seletorPapel(id, papeis, atual) {
   return h("select", { class: "select", id }, papeis.map((p) => h("option", { value: p, selected: p === atual }, nomeSetor(p))));
@@ -117,8 +119,8 @@ export async function telaUsuarios(root) {
           "Tudo fica no histórico abaixo, que não pode ser alterado.")),
       panel({ title: "Histórico de acessos", subtitle: "Últimas 60 alterações." },
         table({ caption: "Histórico", head: ["Quando", "Pessoa", "Ação", "Detalhe", "Por"],
-          rows: d.historico.map((x) => [formatDateTime(x.em), x.nome, ACOES[x.acao] ?? x.acao,
-            [x.de ? `${nomeSetor(x.de)} → ` : "", x.para ? nomeSetor(x.para) : "", x.motivo ? `${x.para ? " · " : ""}${x.motivo}` : ""].join("") || "—", x.por_nome]) })),
+          rows: d.historico.map((x) => [formatDateTime(x.em), x.nome, ACOES[x.acao] ?? legivel(x.acao),
+            [x.de ? `${(x.acao === "cargo" ? nomeCargo : nomeSetor)(x.de)} → ` : "", x.para ? (x.acao === "cargo" ? nomeCargo : nomeSetor)(x.para) : "", x.motivo ? `${x.para ? " · " : ""}${x.motivo}` : ""].join("") || "—", x.por_nome]) })),
     ].filter(Boolean));
   }
   await desenhar();

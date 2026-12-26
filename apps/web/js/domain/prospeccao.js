@@ -4,6 +4,7 @@
 // Comercial: a cadencia de parceiro (e-mail, ligacao, case, visita) cria as tarefas e os rascunhos.
 // Nada e enviado em massa nem automaticamente: cada mensagem e personalizada e enviada por uma pessoa
 // (LGPD: legitimo interesse B2B, com opcao de sair; regra de prospeccao BIB-0107 ainda em decisao).
+import { hojeSP } from "./dia.js";
 
 const q = (s) => encodeURIComponent(s);
 const semAcento = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -58,7 +59,7 @@ export function mensagemPara(publico, vars = {}) {
 export const enderecoCompleto = (d) => [d?.endereco, d?.bairro, [d?.cidade, d?.uf].filter(Boolean).join("/"), d?.cep].map((x) => String(x ?? "").trim()).filter(Boolean).join(", ");
 
 /** Registro "parceiro" (prospectado) do setor Comercial. */
-export function registroParceiro(publico, { escritorio, contato, telefone, email, endereco, cidade, nivel = "B" }, hoje = new Date().toISOString().slice(0, 10)) {
+export function registroParceiro(publico, { escritorio, contato, telefone, email, endereco, cidade, nivel = "B" }, hoje = hojeSP()) {
   const erros = [];
   if (!String(escritorio ?? "").trim()) erros.push("Informe o escritório/empresa.");
   if (!String(contato ?? "").trim()) erros.push("Informe a pessoa de contato (ou 'a descobrir').");

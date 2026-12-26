@@ -157,7 +157,7 @@ export async function telaSetorComercial(root, signal) {
       panel({ title: `Especificadores (${b.especificadores.length})`, subtitle: "Escritórios de arquitetura e design que aparecem como cliente nos orçamentos." },
         b.especificadores.length ? table({ head: ["Escritório", "Código", "Orçamentos", "Ganhos", "Perdidos", "Sem decisão", "Orçado", "Último"], align: ["", "", "r", "r", "r", "r", "r", ""],
           rows: b.especificadores.map((c) => [c.nomes.join(" / "), c.codigo ?? "—", String(c.orcamentos), String(c.ganhos), String(c.perdidos), String(c.abertos), brl(c.orcado), c.ultimo ? formatDate(c.ultimo) : "—"]) }) : h("p", { class: "result-empty" }, "Nenhum.")),
-      panel({ title: "Clientes com mais orçamentos", subtitle: `${b.duplicados.length ? `${b.duplicados.length} nome(s) parecem o mesmo cliente com cadastros diferentes no Zoho. ` : ""}O código é o que os diretores (IA) usam para citar o cliente sem o nome.` },
+      panel({ title: "Clientes com mais orçamentos", subtitle: `${b.duplicados.length ? `No Zoho, ${b.duplicados.length} nome(s) com mais de um cadastro para o mesmo cliente. ` : ""}O código é o que os diretores (IA) usam para citar o cliente sem o nome.` },
         table({ head: ["Cliente", "Código", "Segmento", "Orçamentos", "Ganhos", "Orçado", "Último"], align: ["", "", "", "r", "r", "r", ""],
           rows: b.clientes_lista.slice(0, 30).map((c) => [c.nomes.join(" / "), c.codigo ?? "—", SEGMENTOS[c.segmento], String(c.orcamentos), String(c.ganhos), brl(c.orcado), c.ultimo ? formatDate(c.ultimo) : "—"]) })));
   }

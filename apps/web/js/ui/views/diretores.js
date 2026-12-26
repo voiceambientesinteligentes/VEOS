@@ -38,7 +38,7 @@ export async function telaDiretores(root) {
   const lista = h("div", { class: "cv-lista", role: "list" });
   const painel = h("section", { class: "cv-painel", "aria-live": "polite" });
   const chat = h("div", { class: "cv" }, h("aside", { class: "cv-coluna" },
-    h("div", { class: "cv-coluna-topo" }, h("strong", null, "Conversas"), (() => { const b = h("button", { class: "btn btn-primary btn-mini", type: "button" }, "+ Nova"); b.addEventListener("click", () => abrirNova(null)); return b; })()),
+    h("div", { class: "cv-coluna-topo" }, h("strong", null, "Conversas"), (() => { const b = h("button", { class: "btn btn-ghost btn-mini", type: "button" }, "+ Nova"); b.addEventListener("click", () => abrirNova(null)); return b; })()),
     lista), painel);
   root.append(chat);
 

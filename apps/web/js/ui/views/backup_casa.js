@@ -1,10 +1,10 @@
 // BACKUP DA CASA (aba da pasta do imovel): o que a Alexa tem, o que a central tem e o par de cada aparelho. Uma frase diz se esta
 // completo e o que falta; o resto abre so quando a pessoa quer. "Refazer em outra conta" vira uma lista de passos para marcar.
+import { hojeSP as hoje } from "../../domain/dia.js";
 import { ajustarPar, backupVazio, CAMPOS_BACKUP, concluirMigracao, documentoDoBackup, idadeDoBackup, BACKUP_VALE_DIAS, linhaVazia, naAlexa, parResolvido, PARTES, roteiroDeMigracao, situacaoDoBackup, usaAlexa } from "../../domain/casa_backup.js";
 import { itemVazio, PARES } from "../../domain/instalacao.js";
 import { clear, errorNotice, field, h } from "../dom.js";
 
-const hoje = () => new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
 const dataBR = (d) => (d ? String(d).slice(0, 10).split("-").reverse().join("/") : "");
 const botao = (texto, cls = "ghost", ao = null) => { const b = h("button", { class: `btn btn-${cls}`, type: "button" }, texto); if (ao) b.addEventListener("click", ao); return b; };
 const NOME_PAR = { confirmado: "Confirmado", provavel: "Provável", sem_par: "Sem par", fora: "Só na origem" };
@@ -29,7 +29,7 @@ export function verBackupCasa(ctx) {
   function editor(chave, campos, aoSalvar, aoTirar) {
     const saida = h("div", { role: "status" });
     for (const [, , el] of campos) el.disabled = !editar;
-    const f = h("form", { class: "stack-s in-editor" }, h("div", { class: "form-grid" }, campos.map(([k, r, el, dica]) => { el.id = `bk-${k}`; const c = field(el.id, r, el, dica); if (el.tagName === "TEXTAREA") c.classList.add("in-largo"); return c; })),
+    const f = h("form", { class: "stack-s in-editor da-vez" }, h("div", { class: "form-grid" }, campos.map(([k, r, el, dica]) => { el.id = `bk-${k}`; const c = field(el.id, r, el, dica); if (el.tagName === "TEXTAREA") c.classList.add("in-largo"); return c; })),
       h("div", { class: "row" }, editar ? h("button", { class: "btn btn-primary", type: "submit" }, "Salvar") : null, botao("Fechar", "ghost", () => abrirEditor(chave)), editar && aoTirar ? botao("Retirar", "ghost", aoTirar) : null), saida);
     f.addEventListener("submit", async (e) => { e.preventDefault(); clear(saida); const erro = await aoSalvar(Object.fromEntries(campos.map(([k, , el]) => [k, el.value.trim()]))); if (erro) saida.append(errorNotice(erro)); });
     return f;

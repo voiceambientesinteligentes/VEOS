@@ -527,7 +527,7 @@ const FERRAMENTAS: Ferramenta[] = [
     descricao: "Previsão de caixa do VEOS (entradas de parcelas − saídas de compras e contas) de 2 meses atrás a 6 à frente, por mês, com o que já foi recebido/pago.",
     parametros: obj({}),
     async executar(_a, ctx) {
-      const hoje = new Date();
+      const hoje = new Date(Date.now() - 3 * 3600_000); // mes do Brasil
       const de = new Date(Date.UTC(hoje.getUTCFullYear(), hoje.getUTCMonth() - 2, 1)).toISOString().slice(0, 10);
       const ate = new Date(Date.UTC(hoje.getUTCFullYear(), hoje.getUTCMonth() + 6, 1)).toISOString().slice(0, 10);
       const r = await rpc("caixa_previsao", { p_de: de, p_ate: ate });
@@ -711,7 +711,7 @@ const FERRAMENTAS: Ferramenta[] = [
     descricao: "Funil do setor Comercial no VEOS (só registros de pessoas reais): leads, oportunidades, propostas e parceiros por etapa, origem dos leads, dias parado na etapa, registros em cadência de follow-up e toques abertos/atrasados. Sem nomes nem contatos.",
     parametros: obj({}),
     async executar(_a, ctx) {
-      const hoje = new Date().toISOString().slice(0, 10);
+      const hoje = hojeSP();
       const [regs, toques] = await Promise.all([
         rpc("cadencia_candidatos", { p_setor: "vendas", p_desde: "2000-01-01" }),
         servico("/rest/v1/tarefas?origem=like.cadencia:*&estado=eq.aberta&select=registro_id,prazo&limit=5000"),

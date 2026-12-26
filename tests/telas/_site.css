@@ -1,0 +1,19 @@
+/* O visual do site inteiro, na mesma ordem de apps/web/index.html (tests/web/telas_visual.test.mjs confere): sem isto o teste
+   mede uma tela que ninguem ve. */
+@import url("../css/abertura.css");
+@import url("../css/tokens.css");
+@import url("../css/base.css");
+@import url("../css/layout.css");
+@import url("../css/components.css");
+@import url("../css/views.css");
+@import url("../css/motion.css");
+@import url("../css/orbita.css");
+@import url("../css/setores.css");
+@import url("../css/pendencias.css");
+@import url("../css/estrutura.css");
+@import url("../css/operacao.css");
+@import url("../css/tema.css");
+@import url("../css/g4.css");
+@import url("../css/instalacoes.css");
+@import url("../css/calma.css");
+@import url("../css/orbital.css");

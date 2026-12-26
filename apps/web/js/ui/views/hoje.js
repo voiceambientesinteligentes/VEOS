@@ -3,6 +3,7 @@
 // A conversa e a tela inicial (#/ia), a Orbita tem a propria tela e os atalhos de criar ficam em "+ Novo", no menu.
 import { api } from "../../data/api.js";
 import { CATALOGO } from "../../data/catalogo.js";
+import { hojeSP } from "../../domain/dia.js";
 import { formatBRL } from "../../domain/format.js";
 import { clear, errorNotice, h } from "../dom.js";
 import { icone } from "../icones.js";
@@ -13,7 +14,6 @@ const brl = (v) => formatBRL(String(Number(v ?? 0).toFixed(2)));
 const SEV = { CRITICO: 0, ALTO: 1, MEDIO: 2, INFO: 3 };
 const SEV_TXT = { CRITICO: "Crítico", ALTO: "Alto", MEDIO: "Atenção", INFO: "Info" };
 const nomeSetor = (id) => CATALOGO.find((s) => s.id === id)?.nome ?? id;
-const hojeISO = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const tentar = async (fn) => { try { return await fn(); } catch (e) { if (e.status === 401) throw e; return null; } }; // sessao vencida: o main.js leva ao login
 
 /**
@@ -21,7 +21,7 @@ const tentar = async (fn) => { try { return await fn(); } catch (e) { if (e.stat
  * Com o papel (fora a direcao): so os alertas do setor do papel e as tarefas do setor ou com a pessoa responsavel,
  * as mesmas que o servidor deixa concluir (V9 de 23/12/2026).
  */
-export function prioridades(radar, hoje = hojeISO(), limite = 7, euId = null, papel = null) {
+export function prioridades(radar, hoje = hojeSP(), limite = 7, euId = null, papel = null) {
   // direcao e secretaria (que faz a gestao de todos os setores, decisao do Fernando em 23/12/2026) veem tudo
   const recorte = papel && !["direcao", "secretaria"].includes(papel);
   const alertas = (radar?.alertas ?? []).filter((a) => a.severidade !== "INFO" && (!recorte || a.setor_id === papel))

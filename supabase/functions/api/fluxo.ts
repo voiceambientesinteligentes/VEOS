@@ -125,7 +125,7 @@ export async function registrarAprendizadoMargem(id: string, eu: Membro) {
     usuario: eu.user_id, tipo: "aprendizado", estado: "hipotese", titulo: `Margem realizada do pedido ${p.numero}: ${pct(m.margem_orcada_pct)} orçada × ${pct(m.margem_realizada_pct)} realizada`.slice(0, 200),
     conteudo, assuntos: ["margem", "custo", "pedido"], setores: ["financas", "operacoes"], resultado_observado: `desvio ${desvio}`,
     dados: { origem: "margem_realizada", pedido_id: id, margem: m },
-    fontes: [{ tipo: "interna", natureza: m.completo ? "fato_verificado" : "inferencia", titulo: `Pedido ${p.numero}: compras, estoque, contas e horas registrados no VEOS`, data_fonte: new Date().toISOString().slice(0, 10), acessada: true }],
+    fontes: [{ tipo: "interna", natureza: m.completo ? "fato_verificado" : "inferencia", titulo: `Pedido ${p.numero}: compras, estoque, contas e horas registrados no VEOS`, data_fonte: hojeSP(), acessada: true }],
   } }) });
   await servico("/rest/v1/biblioteca_vinculos", { method: "POST", body: JSON.stringify({ de_id: r.id, para_externo: `pedido:${id}`, relacao: "aprendizado_de", criado_por: eu.user_id }) });
   return { codigo: r.codigo, id: r.id, repetido: false };

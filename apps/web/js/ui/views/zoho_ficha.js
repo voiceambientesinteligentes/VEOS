@@ -11,6 +11,8 @@ const reais = (v) => (vazio(v) || !Number.isFinite(Number(v)) ? null : formatBRL
 const data = (v) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v) ? (v.length === 10 ? formatDate(v) : formatDateTime(new Date(Date.parse(v.replace(/([+-]\d{2})(\d{2})$/, "$1:$2"))).toISOString())) : v);
 const txt = (v) => (vazio(v) ? null : SITUACAO[v] ?? String(v));
 const num = (v) => Number(v ?? 0);
+/** Campos de valor do Zoho, pelo nome. */
+export const DINHEIRO = /(^|_)(rate|total|sub_total|amount|balance|price|charge|adjustment|budget|cost|revenue|receivable|payable|credits?)($|_)|^(Amount|Unit_Price|Grand_Total|Sub_Total|Expected_Revenue|Annual_Revenue|Budgeted_Cost|Actual_Cost)$/i;
 
 /** Linha rotulo/valor; some sozinha se o valor estiver vazio. */
 const item = (rotulo, valor) => (vazio(valor) ? null : h("div", { class: "zoho-campo" }, h("dt", null, rotulo), h("dd", null, valor)));
@@ -100,9 +102,9 @@ function itemCatalogo(d) {
 // ---------------------------------------------------------------- generico (CRM, Projects, demais)
 // Campos internos (ids, codigos, flags, formatos, URLs) nao aparecem na ficha principal.
 const TECNICO = /(^\$)|(^|_)id$|_id$|_ids$|^id_string$|^bcy_|_formatted$|url$|^page_|template|^is_|^can_|lock|hash|precision|rounding|exchange_rate|^tds_|^zcrm_|color_code|orientation|submitter|approver|journey|sub_status|photo|^layout|^smsenabled|^record_status|^locked__s|^tag$|^review|^\w+__s$|^process_flow|^approval|^orchestration|^in_merge|^pathfinder|^change_log|currency_symbol|^data_processing|^enrich/i;
-function valorSimples(v) {
+function valorSimples(v, chave = "") {
   if (typeof v === "boolean") return v ? "Sim" : null; // "Não" nao aparece, como no Zoho
-  if (typeof v === "number") return String(v).replace(".", ",");
+  if (typeof v === "number") return v && DINHEIRO.test(chave) ? reais(v) : String(v).replace(".", ",");
   if (typeof v === "string") return data(v);
   if (v && typeof v === "object" && !Array.isArray(v)) return v.name ?? v.display_value ?? v.value ?? null;
   if (Array.isArray(v) && v.every((x) => typeof x !== "object")) return v.join(", ");
@@ -114,10 +116,10 @@ export function fichaLimpa(dados, rotulo, jaMostrados = new Set()) {
     if (jaMostrados.has(k) || TECNICO.test(k) || vazio(v)) continue;
     if (Array.isArray(v) && v.length && v.every((x) => x && typeof x === "object")) {
       const chaves = [...new Set(v.flatMap((x) => Object.keys(x)))].filter((c) => !TECNICO.test(c) && v.some((x) => !vazio(x[c]))).slice(0, 8);
-      if (chaves.length) listas.push(bloco(`${rotulo(k)} (${v.length})`, tabela(chaves.map((c) => [rotulo(c)]), v.map((x) => chaves.map((c) => valorSimples(x[c]) ?? "—")))));
+      if (chaves.length) listas.push(bloco(`${rotulo(k)} (${v.length})`, tabela(chaves.map((c) => [rotulo(c)]), v.map((x) => chaves.map((c) => valorSimples(x[c], c) ?? "—")))));
       continue;
     }
-    const s = valorSimples(v);
+    const s = valorSimples(v, k);
     if (!vazio(s) && s !== "0") simples.push(item(rotulo(k), s));
   }
   return [grade(...simples), ...listas];

@@ -86,6 +86,7 @@ body { background: var(--bg-0); }
 .nav-areas { position: relative; display: grid; flex: 1 1 auto; align-content: start; gap: 2px; min-height: 0; padding-bottom: 26px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent); mask-image: linear-gradient(#000 calc(100% - 26px), transparent); }
 .nav-link { width: 100%; border: 0; background: none; font: inherit; text-align: left; }
 .nav-link::before { display: none; }
+.nav-link:focus-visible { outline-offset: -2px; } /* a lista rola: o aro para fora era cortado */
 .nav-area { min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 0.97rem; color: var(--text-1); }
 .nav-area .ico { opacity: 0.8; }
 .nav-area[aria-current] { color: var(--text-0); background: none; }
@@ -337,6 +338,11 @@ body { background: var(--bg-0); }
 .content .btn-ghost:not([aria-pressed]) { background: rgba(232, 230, 228, 0.055); }
 .content .btn-ghost:not([aria-pressed]):hover:not(:disabled) { border-color: transparent; background: rgba(232, 230, 228, 0.11); }
 .content :is(.stack, .stack-s) > .btn { align-self: flex-start; }
+/* UM BOTAO DE OURO POR VEZ (docs/DESENHO.md, regra 2; o teste de telas confere). "btn-linha" e a acao de cada item de uma lista.
+   "da-vez" e o lugar onde abre um formulario, um editor ou a ficha ao lado: com ouro la dentro, o de fora fica cinza ate fechar. */
+.btn-linha { border-color: var(--line-2); background: none; color: var(--text-0); }
+main:has(.da-vez:not([hidden]) .btn-primary) .btn-primary:not(.da-vez .btn-primary), .da-vez:has(.da-vez .btn-primary) .btn-primary:not(.da-vez .da-vez .btn-primary) { border-color: transparent; background: rgba(232, 230, 228, 0.07); color: var(--text-0); font-weight: 500; }
+main:has(.da-vez:not([hidden]) .btn-primary) .btn-primary:not(.da-vez .btn-primary):hover:not(:disabled) { background: rgba(232, 230, 228, 0.13); }
 .btn[aria-pressed="true"] { border-color: transparent; background: var(--marca); color: var(--text-0); font-weight: 600; }
 /* escolha entre visoes: trilho escuro, a escolhida clareia */
 .segmented { padding: 3px; gap: 2px; border: 0; border-radius: 11px; background: rgba(232, 230, 228, 0.055); }
@@ -371,7 +377,7 @@ body { background: var(--bg-0); }
 summary > .stamp { margin-left: 8px; }
 :is(.pj-topico, .eo-cargo) > summary > .stamp { margin-left: 0; }
 .tag, .cv-selo { letter-spacing: 0; text-transform: none; }
-.diretor-sec, .manual-rotulo, .cv-texto h4, .eyebrow { color: var(--text-1); font-size: 0.9rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.diretor-sec, .manual-rotulo, .cv-texto h4, .as-texto h4, .conselho-titulo, .eyebrow { color: var(--text-1); font-size: 0.9rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
 /* aviso: fundo suave da cor do assunto, sem faixa na lateral */
 .notice { padding: 12px 16px; border: 0; border-radius: 12px; background: rgba(110, 200, 212, 0.075); color: var(--text-0); font-size: 0.94rem; line-height: 1.55; text-wrap: pretty; overflow-wrap: anywhere; } /* endereco comprido quebra no celular */
 .notice-ok { background: color-mix(in oklab, var(--ok) 12%, transparent); }
@@ -381,7 +387,8 @@ summary > .stamp { margin-left: 8px; }
 .plano-feito, .imp-produto, .imp-servico { border-left: 0; padding-left: 0; }
 .in-cartao-item { border-left: 0; border-radius: 12px; }
 .evidence li { border-left: 0; border-radius: 10px; background: rgba(232, 230, 228, 0.03); }
-.zoho-bloco > summary { color: var(--text-0); }
+.zoho-bloco > summary, .zoho-grupo > legend, .zoho-secao-titulo { color: var(--text-0); } /* titulo e codigo nao sao acao: sem ouro */
+.produto-codigo { color: var(--text-2); letter-spacing: 0; }
 /* letras: numero alinhado sem cara de codigo; mensagem com letra de mensagem */
 .num, .stat-figure, .count-list b, .agenda-hora, .funil-valor { font-family: var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
 .stat-label, .stat-context { font-size: 0.875rem; }
@@ -437,16 +444,24 @@ summary > .stamp { margin-left: 8px; }
 .panel-head:has(> .row > .input) > div:first-child { flex: none; max-width: 100%; }
 .panel-head > .row > .input { flex: 1 1 240px; width: auto; max-width: 440px; }
 .panel-head > .row > .select { flex: 0 1 210px; width: auto; }
-.panel-head > .row:has(> .input) > .btn { margin-left: auto; }
+.panel-head > .row:has(> .input) > .btn:not(.btn ~ .btn) { margin-left: auto; }
+/* o que fica ao lado do titulo nao encolhe: quem quebra a linha e a explicacao */
+@media (min-width: 641px) {
+  .panel-head > :is(.btn, label, .field) { flex: none; }
+  .panel-head > .row > .btn { white-space: nowrap; }
+}
+.produto-sem-foto.produto-sem-foto { background: rgba(232, 230, 228, 0.035); color: var(--text-2); }
 .barra-lista { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 /* formulario: na mesma linha, os nomes, os campos e as dicas ficam sempre na mesma altura */
 .form-grid { gap: 0 var(--s4); align-items: start; margin-bottom: calc(var(--s4) * -1); }
 .form-grid > * { grid-row: span 3; margin-bottom: var(--s4); }
-.form-grid > .field { display: grid; grid-template-rows: subgrid; gap: 0; }
+.form-grid > .field { display: grid; grid-template-rows: subgrid; align-items: start; gap: 0; }
 .form-grid > .field > :first-child { align-self: end; margin-bottom: 6px; }
 .form-grid > .field > .field-hint { margin-top: 6px; }
 .form-grid > .stat { align-self: stretch; }
 .input, .select, .textarea { background: rgba(232, 230, 228, 0.035); }
+.input:placeholder-shown { text-overflow: ellipsis; } /* dica comprida termina em "...", nao cortada no meio */
+input:is([type="checkbox"], [type="radio"]) { accent-color: var(--gold); }
 select.select, select.input { background-color: #141517; }
 /* filtros que quase ninguem usa ficam guardados */
 .filtros > summary { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border-radius: 8px; color: var(--text-1); cursor: pointer; list-style: none; }
@@ -456,7 +471,16 @@ select.select, select.input { background-color: #141517; }
 .filtros > .form-grid { margin-top: 12px; }
 .barra-filtro { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
 .barra-filtro > .input { flex: 1 1 240px; width: auto; max-width: 440px; }
+.barra-filtro > .select { flex: 0 1 210px; width: auto; }
 .barra-filtro > .filtros[open] { flex-basis: 100%; }
+/* itens marcados numa lista: a barra acompanha a rolagem, logo acima da barra de baixo */
+.barra-marcados { position: sticky; z-index: 20; bottom: calc(var(--doca-h) + 14px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; width: fit-content; max-width: 100%; margin: 16px auto 0; padding: 12px 14px; border: 1px solid var(--line-2); border-radius: 16px; background: #17181b; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6); }
+.barra-marcados > .select { flex: 1 1 200px; width: auto; }
+.barra-marcados > :is(.field-hint, [role="alert"]) { flex: 1 0 100%; }
+.barra-marcados > [role="alert"]:empty { display: none; }
+/* campos e botao na mesma linha: o botao fica na altura dos campos, nao no meio dos nomes */
+.row:has(> .field):has(> .btn) { align-items: end; }
+details.method[open] > summary { color: var(--text-0); }
 /* no celular, cada linha da tabela vira um cartao: nada de arrastar para o lado */
 @media (max-width: 640px) {
   /* palavra comprida (e-mail, endereco de site) quebra a linha em vez de empurrar a pagina para o lado */
@@ -474,8 +498,13 @@ select.select, select.input { background-color: #141517; }
   .table td[data-rotulo] { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 0; border: 0; text-align: right; white-space: normal; overflow-wrap: anywhere; }
   .table td[data-rotulo]::before { content: attr(data-rotulo); flex: none; color: var(--text-2); font: 400 0.86rem var(--font); text-align: left; }
   .table td[data-rotulo=""]::before { content: none; }
+  .table td[data-rotulo]:empty { display: none; } /* sem valor, sem linha */
   .table td[data-rotulo]:first-child { margin-bottom: 2px; font-size: 1.02rem; text-align: left; justify-content: flex-start; }
-  .table td[data-rotulo]:first-child::before { content: none; }
+  .table td[data-rotulo]:first-child:not(:has(> :is(.input, .select)))::before { content: none; }
+  /* linha com campos: os nomes numa coluna, os campos na outra */
+  .table td[data-rotulo]:has(> :is(.input, .select)) { align-items: center; font-size: inherit; }
+  .table td[data-rotulo]:has(> :is(.input, .select))::before { width: 36%; }
+  .table td[data-rotulo] > :is(.input, .select) { flex: 1; width: auto; min-width: 0; }
   :is(.form-grid, .grid-2, .grid-4):has(> .stat), .zoho-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .zoho-campo dd { overflow-wrap: anywhere; }
   .tela-acoes { grid-column: 1 / -1; grid-row: auto; margin-top: 10px; }
@@ -486,6 +515,11 @@ select.select, select.input { background-color: #141517; }
   .orc-filtros { flex-wrap: wrap; }
   .orc-filtros > .input { flex: 1 1 100%; }
   .orc-filtros > .select { flex: 1; }
+  .segmented { flex-wrap: wrap; }
+  .segmented .btn { white-space: nowrap; }
+  /* o botao do item desce para baixo do texto: sem ele do lado, o texto respira */
+  .op-item { grid-template-columns: 22px minmax(0, 1fr); }
+  .op-item > :nth-child(n + 3) { grid-column: 2; justify-self: start; }
 }
 /* o conteudo chega em sequencia, de cima para baixo, uma vez por tela (js/main.js tira a classe) */
 .view-enter { animation: none; }

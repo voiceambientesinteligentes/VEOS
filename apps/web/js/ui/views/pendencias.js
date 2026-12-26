@@ -62,9 +62,9 @@ function visaoGeral(corpo, ir) {
         a.addEventListener("click", (e) => { e.preventDefault(); ir(d.id); });
         return h("li", null, a);
       }))),
-    panel({ title: "Próximos passos: o que o Claude pode fazer agora", subtitle: `${proximos.length} tópico(s) que não dependem de ninguém. Abra para ver o passo a passo.` },
+    panel({ title: "Próximos passos: o que o Claude pode fazer agora", subtitle: `${proximos.length} tópico(s) sem depender de ninguém. Abra para ver o passo a passo.` },
       proximos.length ? lista(proximos) : h("p", { class: "muted" }, "Nada pendente para o Claude no momento.")),
-    panel({ title: "Esperando você, o contador ou o jurídico", subtitle: `${esperando.length} tópico(s) que travam a estrutura agora. Para ver por pessoa, use a aba "Quem precisa agir".` },
+    panel({ title: "Esperando você, o contador ou o jurídico", subtitle: `${esperando.length} tópico(s) travando a estrutura agora. Para ver por pessoa, use a aba "Quem precisa agir".` },
       esperando.length ? lista(esperando) : h("p", { class: "muted" }, "Nada esperando decisão.")),
   );
 }

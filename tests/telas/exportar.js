@@ -17,5 +17,5 @@ rodar(async (v) => {
   const [nome, csv] = baixados[0] ?? [];
   if (!/^veos-pedidos-\d{4}-\d{2}-\d{2}\.csv$/.test(nome)) throw new Error("nome " + nome);
   if (csv !== "﻿numero;cliente_nome;valor_total\r\nPED-00001;\"Cliente TESTE; Ltda\";1500,00\r\n") throw new Error("csv " + JSON.stringify(csv));
-  if (!v.textContent.includes("1 linha(s) exportada(s)")) throw new Error("sem confirmacao");
+  if (!v.textContent.includes("1 linha exportada")) throw new Error("sem confirmacao");
 });

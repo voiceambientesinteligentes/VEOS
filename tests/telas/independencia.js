@@ -9,6 +9,6 @@ api.sistemaIndependencia = async () => ({ catalogo: { pronto: false, itens_zoho:
   orcamentos_zoho_30d: 0, orcamentos_veos_30d: 2, escritas_zoho_30d: 0 });
 rodar(async (v) => {
   await telaIndependencia(v);
-  for (const x of ["Nada é desligado por esta tela", "Verificações técnicas", "3 de 7", "Catálogo único", "473 item(ns) para trazer", "Abrir o catálogo →", "falta exportar: produtos, orçamentos, itens dos orçamentos",
+  for (const x of ["Nada é desligado por esta tela", "Verificações técnicas", "3 de 7", "Catálogo único", "473 itens para trazer", "Abrir o catálogo →", "falta exportar: produtos, orçamentos, itens dos orçamentos",
     "O que depende do quê", "Estoque, compras e pedidos", "Fora do espelho", "Roteiro para desligar"]) if (!v.textContent.includes(x)) throw new Error(`faltou: ${x}`);
 });

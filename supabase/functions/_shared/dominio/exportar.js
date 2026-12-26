@@ -1,6 +1,7 @@
 // GERADO por scripts/gerar-catalogo.mjs a partir de apps/web/js/domain/exportar.js - nao editar a mao.
 // CSV no padrao do Excel em portugues: separador ";", decimal com virgula, BOM UTF-8 (acentos)
-// e quebra de linha CRLF. Texto com ; " ou quebra de linha vai entre aspas. Sem dependencias.
+// e quebra de linha CRLF. Texto com ; " ou quebra de linha vai entre aspas.
+import { hojeSP } from "./dia.js";
 
 const DECIMAL = /^-?\d+\.\d+$/;
 // Excel executa celulas que comecam com = + - @ (injecao de formula): prefixa com apostrofo.
@@ -23,5 +24,5 @@ export function paraCSV(colunas, linhas) {
 }
 
 export function nomeArquivo(conjunto, data = new Date()) {
-  return `veos-${conjunto}-${data.toISOString().slice(0, 10)}.csv`;
+  return `veos-${conjunto}-${hojeSP(0, data.getTime())}.csv`;
 }
