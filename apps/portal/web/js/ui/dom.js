@@ -7,13 +7,13 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 
 // "3 pedido(s)" aparece como "3 pedidos". O que uma pessoa escreveu sai ao pe da letra: campo, opcao, mensagem pronta (pre),
 // texto corrido (.zoho-texto) e o documento que alguem assina (contrato, termo e proposta montam dentro de aoPeDaLetra).
-// O "R$" vai colado ao numero (espaco que nao quebra): no celular ele ficava sozinho no fim da linha.
+// O "R$" e a "seção" vao colados ao numero (espaco que nao quebra): no celular ficavam sozinhos no fim da linha.
 let literal = false;
 export function aoPeDaLetra(montar) {
   literal = true;
   try { return montar(); } finally { literal = false; }
 }
-const escrito = (el, t) => (literal || /^(textarea|option|pre)$/.test(el.localName) || el.classList.contains("zoho-texto") ? String(t) : comNumero(String(t)).replace(/R\$ (?=\d)/g, "R$\u00a0"));
+const escrito = (el, t) => (literal || /^(textarea|option|pre)$/.test(el.localName) || el.classList.contains("zoho-texto") ? String(t) : comNumero(String(t)).replace(/(R\$|seção|seções) (?=\d)/g, "$1\u00a0"));
 
 function apply(el, attrs) {
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -100,7 +100,7 @@ export function tabelaAberta(head, corpo, { align = [], caption } = {}) {
 
 export function table({ caption, head, rows, align = [] }) {
   const corpo = h("tbody"), t = tabelaAberta(head, corpo, { align, caption });
-  append(corpo, rows.length ? rows.map((r) => t.linha(...r)) : [h("tr", null, h("td", { colspan: head.length, class: "muted" }, "Sem linhas."))]);
+  append(corpo, rows.length ? rows.map((r) => t.linha(...r)) : [h("tr", null, h("td", { colspan: head.length, class: "muted", "data-rotulo": "" }, "Sem linhas."))]);
   return t.el;
 }
 

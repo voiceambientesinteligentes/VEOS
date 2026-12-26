@@ -138,9 +138,6 @@
 /* numeros: fonte da marca com algarismos alinhados (mais leve que a monoespacada) */
 .stat-figure { font-family: var(--font-display); font-variant-numeric: tabular-nums; font-weight: 600; }
 .stat { gap: 2px; }
-.orc-dir .cfo-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
-.orc-dir .stat { padding: 10px 12px; }
-.orc-dir .stat-figure { font-size: 1.15rem; }
 
 /* aviso de carregamento das telas */
 @keyframes girar { to { transform: rotate(360deg); } }

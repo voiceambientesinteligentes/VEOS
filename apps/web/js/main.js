@@ -18,6 +18,7 @@ import { abasAVista } from "./ui/abas.js";
 import { acalmar } from "./ui/calma.js";
 import { ligarLuz, transicao } from "./ui/movimento.js";
 import { ligarLinhas } from "./ui/linhas.js";
+import { tabelasQueCabem } from "./ui/tabelas.js";
 import { nucleoPronto } from "./ui/nucleo.js";
 import { lembrarTela, montarAbas, montarMenu, telasRecentes } from "./ui/moldura.js";
 import { vigiarTeclado } from "./ui/teclado.js";
@@ -418,6 +419,7 @@ document.querySelector(".skip-link").addEventListener("click", (e) => { e.preven
 ligarLuz(".hj-num, .hj-foco, .stat, .cartao-luz");
 ligarLinhas(el.view);
 abasAVista(el.view);
+tabelasQueCabem(el.view);
 // PWA: instalavel no celular; o service worker so guarda os arquivos do site (nunca dados)
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 iniciar();

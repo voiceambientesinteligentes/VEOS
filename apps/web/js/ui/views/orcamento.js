@@ -9,27 +9,33 @@ import { api } from "../../data/api.js";
 import { hojeSP } from "../../domain/dia.js";
 import { impostosSimulados, diagnosticoParams } from "../../domain/cfo_cenarios.js";
 import { formatarTelefone } from "../../domain/clientes.js";
+import { numeroDigitado } from "../../domain/compras.js";
 import { condicaoSugerida } from "../../domain/condicao.js";
 import { parametros } from "../../domain/formulario_cfo.js";
 import { comNumero, formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
-import { AMBIENTES_SUGERIDOS, analise, linhasDosItens, paraSalvar, precoDoProduto, precoHora, proximoPasso, SERVICOS, SITUACOES, totais, totalLinha, errosOrcamento } from "../../domain/orcamento.js";
+import { AMBIENTES_SUGERIDOS, analise, centavos, linhasDosItens, milesimos, paraSalvar, precoDoProduto, precoHora, proximoPasso, SERVICOS, SITUACOES, totais, totalLinha, errosOrcamento } from "../../domain/orcamento.js";
 import { composicao } from "../../domain/tempos.js";
 import { legivel, noMeio } from "../../domain/texto.js";
 import { abreForm } from "../abre_form.js";
 import { clear, errorNotice, field, h, method, panel, stamp, stat, table } from "../dom.js";
 import { painelFicha } from "../titulo.js";
+import { contarAte, reduzido } from "../movimento.js";
 import { nomeCodigo } from "../nome.js";
 import { historicoDaFicha } from "../passos.js";
 import { formularioCliente } from "./clientes.js";
 
 const brl = (v) => (v === null || v === undefined ? "—" : formatBRL(String(Number(v).toFixed(2))));
 const pct = (v) => (v === null || v === undefined ? "—" : `${String(Math.round(v * 10) / 10).replace(".", ",")}%`);
-const n = (v) => { const s = String(v ?? "").trim().replace(/R\$|\s/g, ""); if (!s) return null; const x = Number(s.includes(",") ? s.replace(/\./g, "").replace(",", ".") : s); return Number.isFinite(x) ? x : null; };
-const br = (v) => (v === null || v === undefined || v === "" ? "" : String(Math.round(Number(v) * 100) / 100).replace(".", ","));
+const n = (v) => { const s = String(v ?? "").trim(); if (!s) return null; const x = Number(s); return Number.isFinite(x) ? x : null; }; // valor guardado (ponto = decimal)
+const digitado = (v) => n(numeroDigitado(v)); // o que a pessoa escreveu: "12.500" e doze mil e quinhentos
+// Nos campos: quantidade com ate 3 casas (0,118) e dinheiro com 2. Sem ponto de milhar: apagando o fim de "12.500,00" sobraria "12.50"
+const qtdBR = (v) => (n(v) === null ? String(v ?? "") : String(milesimos(n(v))).replace(".", ","));
+const valorBR = (v) => (n(v) === null ? String(v ?? "") : centavos(n(v)).toFixed(2).replace(".", ","));
 const FAIXA_TOM = { VERDE: "ok", ACEITAVEL: "ok", ATENCAO: "warn", "NAO APROVADO": "risk", "NAO RESOLVIDO": "neutral" };
-const FAIXA_TXT = { VERDE: "Verde (≥ 35%)", ACEITAVEL: "Aceitável (30–35%)", ATENCAO: "Atenção (25–30%)", "NAO APROVADO": "Não aprovado (< 25%)", "NAO RESOLVIDO": "Margem não resolvida" };
+const FAIXA_TXT = { VERDE: "Verde (35% ou mais)", ACEITAVEL: "Aceitável (30% a 35%)", ATENCAO: "Atenção (25% a 30%)", "NAO APROVADO": "Não aprovado (abaixo de 25%)", "NAO RESOLVIDO": "Margem não resolvida" };
 const ALCADA_TXT = { "FLUXO NORMAL": "fluxo normal", "AUTONOMIA COMERCIAL": "autonomia comercial", DIRECAO: "direção", "NAO RESOLVIDO": "margem não resolvida", "EXCEPCIONAL - NOVA ANALISE INTEGRAL": "excepcional: nova análise integral", EXTRAORDINARIA: "extraordinária" };
 const ALCADA_TOM = { "FLUXO NORMAL": "ok", "AUTONOMIA COMERCIAL": "ok", DIRECAO: "warn", "NAO RESOLVIDO": "neutral", "EXCEPCIONAL - NOVA ANALISE INTEGRAL": "risk", EXTRAORDINARIA: "risk" };
+const alcadaTxt = (a) => ALCADA_TXT[a] ?? String(a ?? "margem não resolvida").toLowerCase();
 const situacao = (e) => stamp(...(SITUACOES[e] ?? [e, "neutral"]));
 
 // ---------------------------------------------------------------- contexto de preco (CFO)
@@ -81,7 +87,7 @@ export async function telaOrcamentos(root, aba = "veos") {
       const devolver = async (o) => { const m = prompt(`Devolver ${o.numero} v${o.versao} para quem montou. Motivo (o que mudar: desconto, custo, canal...):`, ""); if (!m || !m.trim()) return false; await api.orcamentoDevolver(o.id, m.trim()); };
       fila.append(panel({ title: `Aguardando a direção (${orcamentos.length})`, subtitle: direcao ? "Fora da alçada comercial: aprove ou devolva com o motivo. A tarefa da direção fecha sozinha." : "Estes orçamentos só vão ao cliente e viram pedido depois da aprovação da direção." },
         table({ head: ["Cliente", "Valor", "Alçada", "Desde", ...(direcao ? [""] : [])], align: ["", "r", "", "", ""],
-          rows: orcamentos.map((o) => [nomeCodigo(o.cliente_nome, `${o.numero} v${o.versao}`, `#/orcamentos/${o.id}`), brl(o.valor_total), stamp(ALCADA_TXT[o.alcada] ?? String(o.alcada ?? "margem não resolvida").toLowerCase(), ALCADA_TOM[o.alcada] ?? "warn"), formatDateTime(o.criado_em),
+          rows: orcamentos.map((o) => [nomeCodigo(o.cliente_nome, `${o.numero} v${o.versao}`, `#/orcamentos/${o.id}`), brl(o.valor_total), stamp(alcadaTxt(o.alcada), ALCADA_TOM[o.alcada] ?? "warn"), formatDateTime(o.criado_em),
             ...(direcao ? [h("div", { class: "row" }, acao(o, "Aprovar", "btn-linha", aprovar), acao(o, "Devolver", "btn-ghost", devolver))] : [])]) })));
     } catch (e) { clear(fila).append(errorNotice(`Fila da direção: ${e.message}`)); }
   }
@@ -98,7 +104,7 @@ export async function telaOrcamentos(root, aba = "veos") {
         orcamentos.length
           ? table({ head: ["Cliente", "Situação", "Valor", ...(comAlcada ? ["Alçada"] : []), "Validade", "Próximo passo"], align: ["", "", "r"],
             rows: orcamentos.map((o) => [nomeCodigo(o.cliente_nome, `${o.numero} v${o.versao}`, `#/orcamentos/${o.id}`), situacao(o.estado), brl(o.valor_total),
-              ...(comAlcada ? [o.alcada ? stamp(o.aprovado_em ? "aprovado pela direção" : ALCADA_TXT[o.alcada] ?? String(o.alcada).toLowerCase(), o.aprovado_em ? "ok" : ALCADA_TOM[o.alcada] ?? "neutral") : "—"] : []),
+              ...(comAlcada ? [o.alcada ? stamp(o.aprovado_em ? "aprovado pela direção" : alcadaTxt(o.alcada), o.aprovado_em ? "ok" : ALCADA_TOM[o.alcada] ?? "neutral") : "—"] : []),
               o.validade ? formatDate(o.validade) : "—", proximoPasso(o)]) })
           : h("p", { class: "result-empty" }, "Nenhum orçamento ainda. Clique em \"+ Novo orçamento\" ou retome um antigo do Zoho."));
     } catch (e) { clear(lista).append(errorNotice(e.message)); }
@@ -140,7 +146,7 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
   let linhas = [];
   let observacaoInicial = "";
   let condicaoInicial = "", validadeInicial = hojeSP(ctx.validadeDias || 7), prazoInicial = "";
-  let registroId = null, canalInicial = "";
+  let registroId = null, canalInicial = "", descontoInicial = null;
   const avisos = h("div", { class: "stack-s" });
 
   if (editarId) {
@@ -148,6 +154,7 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
     substitui = d.orcamento.id;
     registroId = d.orcamento.registro_id ?? null;
     canalInicial = d.orcamento.resumo?.canal ?? "";
+    descontoInicial = Number(d.orcamento.desconto) || null; // a versao nova comeca com o mesmo desconto, em R$
     linhas = linhasDosItens(d.itens);
     cliente = d.cliente ? { ...d.cliente } : { id: null, nome: d.orcamento.cliente_nome };
     referencia = d.orcamento.referencia;
@@ -178,7 +185,7 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
       return { secao: i.secao, tipo: i.tipo, nome: i.nome, descricao: i.descricao, quantidade: String(i.quantidade), unidade: i.unidade, preco_unit: String(i.preco_antigo), custo_unit: i.custo_zoho === null ? "" : String(i.custo_zoho), produto_id: null, item_id: i.item_id, _antigo: i.preco_antigo };
     });
     observacaoInicial = z.notas ?? "";
-    avisos.append(h("p", { class: "notice" }, `Retomando ${z.numero} (${formatDate(z.data)}, ${brl(z.total)} no Zoho). ${z.itens.filter((i) => i.produto).length} de ${z.itens.length} itens ligados ao catálogo do VEOS${mudou ? `; ${mudou} com preço recalculado pela Política (o antigo aparece na linha)` : ""}. Itens sem custo precisam do custo para a margem.`));
+    avisos.append(h("p", { class: "notice" }, `Retomando ${z.numero} (${formatDate(z.data)}, ${brl(z.total)} no Zoho). ${z.itens.filter((i) => i.produto).length} de ${z.itens.length} itens ligados ao catálogo do VEOS${mudou ? `; ${mudou} com preço recalculado pela Política (o antigo aparece na linha)` : ""}. ${z.desconto ? `O desconto antigo de ${brl(z.desconto)} não foi aplicado: se ainda valer, informe em Condições. ` : ""}Itens sem custo precisam do custo para a margem.`));
   } else if (clienteId) {
     cliente = (await api.cliente(clienteId)).cliente;
   }
@@ -229,39 +236,74 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
   }
 
   // ---- linhas
-  const corpoLinhas = h("div", { class: "stack-s" });
+  const corpoLinhas = h("div", { class: "stack-s", tabindex: "-1" });
   const secaoAtual = h("input", { class: "input", id: "orc-ambiente", list: "orc-ambientes", value: "Geral", autocomplete: "off" });
   const datalist = h("datalist", { id: "orc-ambientes" }, AMBIENTES_SUGERIDOS.map((a) => h("option", { value: a })));
   const ambientesUsados = () => [...new Set(linhas.map((l) => l.secao || "Geral"))];
 
-  function adicionar(l) { linhas.push({ secao: secaoAtual.value.trim() || "Geral", quantidade: "1", unidade: "un", custo_unit: "", ...l }); desenharLinhas(); recalcular(); }
+  secaoAtual.addEventListener("input", () => desenharLinhas()); // ambiente novo escrito ali em cima: as linhas ja podem ir para ele
+
+  let chegou = null; // a linha que acabou de entrar acende por um instante
+  const naTela = new Map(); // linha do orcamento -> a linha da tabela
+  /** Quem usa o teclado continua onde estava: na linha que mudou de ambiente ou na que ocupou o lugar da removida. */
+  const ficarEm = (l) => (naTela.get(l) ?? corpoLinhas).focus({ preventScroll: true });
+  /** O mesmo produto no mesmo ambiente soma na quantidade, em vez de virar outra linha. */
+  function adicionar(l) {
+    const secao = secaoAtual.value.trim() || "Geral";
+    chegou = l.produto_id ? linhas.find((x) => x.produto_id === l.produto_id && (x.secao || "Geral") === secao) : null;
+    if (chegou) chegou.quantidade = String(milesimos((n(chegou.quantidade) ?? 0) + 1));
+    else linhas.push(chegou = { secao, quantidade: "1", unidade: "un", custo_unit: "", ...l });
+    desenharLinhas(); recalcular({ contar: true });
+  }
+  /** Botao de adicionar: diz que entrou, porque no celular a lista fica fora da vista. */
+  function botaoAdicionar(rotulo, item, feito = rotulo) {
+    const b = h("button", { class: "btn btn-ghost btn-mini", type: "button" }, `+ ${rotulo}`);
+    let volta;
+    b.addEventListener("click", () => { adicionar(item()); b.textContent = `✓ ${feito}`; clearTimeout(volta); volta = setTimeout(() => { b.textContent = `+ ${rotulo}`; }, 1300); });
+    return b;
+  }
 
   function desenharLinhas() {
     clear(corpoLinhas);
+    naTela.clear();
     if (!linhas.length) return corpoLinhas.append(h("p", { class: "result-empty" }, "Nenhum item ainda. Escolha o ambiente e adicione produtos do catálogo ou serviços."));
-    for (const amb of ambientesUsados()) {
+    const usados = ambientesUsados(), destinos = [...new Set([...usados, secaoAtual.value.trim() || "Geral"])];
+    for (const amb of usados) {
       const doAmb = linhas.map((l, i) => [l, i]).filter(([l]) => (l.secao || "Geral") === amb);
-      const tbody = h("tbody");
-      for (const [l, i] of doAmb) {
-        const ctl = (campo, attrs = {}) => {
-          const el = h("input", { class: `input${campo === "nome" ? "" : " num"}`, type: "text", inputmode: campo === "nome" ? null : "decimal", value: campo === "nome" ? l.nome : br(l[campo]), "aria-label": campo, ...attrs });
-          el.addEventListener("input", () => { l[campo] = campo === "nome" ? el.value : (n(el.value) === null ? el.value : String(n(el.value))); recalcular(); tot.textContent = brl(totalLinha(l)); });
+      const tbody = h("tbody"), soma = h("span", { class: "field-hint" });
+      const somar = () => { soma.textContent = comNumero(`${doAmb.length} item(ns) · ${brl(totais(doAmb.map(([l]) => l)).subtotal)}`); };
+      for (const [k, [l, i]] of doAmb.entries()) {
+        const ctl = (campo, nome, attrs = {}) => {
+          const el = h("input", { class: `input${campo === "nome" ? "" : " num"}`, type: "text", inputmode: campo === "nome" ? null : "decimal", value: campo === "nome" ? l.nome : (campo === "quantidade" ? qtdBR : valorBR)(l[campo]), "aria-label": nome, title: campo === "nome" ? l.nome : null, ...attrs });
+          el.addEventListener("input", () => { l[campo] = campo === "nome" ? el.value : String(digitado(el.value) ?? el.value); recalcular(); tot.textContent = brl(totalLinha(l)); somar(); });
           return el;
         };
         const tot = h("span", { class: "num" }, brl(totalLinha(l)));
-        const mover = h("select", { class: "select select-mini", "aria-label": "Ambiente" }, [...new Set([...ambientesUsados(), secaoAtual.value.trim() || "Geral"])].map((a) => h("option", { value: a, selected: a === amb }, a)));
-        mover.addEventListener("change", () => { l.secao = mover.value; desenharLinhas(); recalcular(); });
+        // so ha para onde mudar quando existe outro ambiente
+        const mover = destinos.length > 1 ? h("select", { class: "select select-mini", "aria-label": `Mudar ${l.nome} de ambiente` }, h("option", { value: "" }, "Mudar para…"), destinos.filter((a) => a !== amb).map((a) => h("option", { value: a }, a))) : null;
+        const mudar = () => { l.secao = mover.value; chegou = l; desenharLinhas(); recalcular(); };
+        // pelo teclado as setas so passam pelos nomes: a linha muda com Enter ou ao sair do campo
+        let passando = false;
+        mover?.addEventListener("keydown", (e) => { passando = !(e.altKey || [" ", "F4", "Enter"].includes(e.key)); if (e.key === "Enter" && mover.value) { mudar(); ficarEm(l); } });
+        mover?.addEventListener("pointerdown", () => { passando = false; });
+        mover?.addEventListener("change", () => { if (!passando && mover.value) { mudar(); ficarEm(l); } });
+        mover?.addEventListener("blur", (e) => { if (passando && mover.value && mover.isConnected) { mudar(); if (e.relatedTarget && !e.relatedTarget.isConnected) ficarEm(l); } });
         const rem = h("button", { class: "btn btn-ghost btn-mini", type: "button", "aria-label": `Remover ${l.nome}` }, "×");
-        rem.addEventListener("click", () => { linhas.splice(i, 1); desenharLinhas(); recalcular(); });
-        tbody.append(h("tr", null,
-          h("td", null, stamp(l.tipo === "servico" ? "Serv" : "Prod", l.tipo === "servico" ? "live" : "neutral")),
-          h("td", { class: "orc-desc" }, ctl("nome"), l._origem ? h("span", { class: "field-hint" }, l._origem) : null, l._antigo !== undefined && Math.abs(Number(l._antigo) - Number(l.preco_unit)) > 0.5 ? h("span", { class: "field-hint" }, `antes: ${brl(l._antigo)}`) : null),
-          h("td", null, ctl("quantidade")), h("td", null, ctl("preco_unit")), h("td", null, ctl("custo_unit", { placeholder: "custo" })), h("td", { class: "r" }, tot), h("td", null, mover), h("td", null, rem)));
+        rem.addEventListener("click", () => { linhas.splice(i, 1); desenharLinhas(); recalcular({ contar: true }); ficarEm((doAmb[k + 1] ?? doAmb[k - 1])?.[0] ?? linhas[0]); });
+        const nota = [l.tipo === "servico" ? "Serviço" : null, l._origem, l._antigo !== undefined && Math.abs(Number(l._antigo) - Number(l.preco_unit)) > 0.5 ? `antes: ${brl(l._antigo)}` : null].filter(Boolean).join(" · ");
+        const cel = (rotulo, classe, ...filhos) => h("td", { class: classe, "data-nome": rotulo }, filhos);
+        const tr = h("tr", { class: l === chegou ? "chegou" : null, tabindex: "-1" },
+          cel("", "orc-desc", ctl("nome", "Nome do item"), nota ? h("span", { class: "field-hint" }, nota) : null, mover),
+          cel("Qtd", "orc-qtd", ctl("quantidade", `Quantidade de ${l.nome}`), h("small", null, l.unidade || "un")),
+          cel("Preço unit.", "orc-valor-un", ctl("preco_unit", `Preço unitário de ${l.nome}`)), cel("Custo unit.", "orc-valor-un", ctl("custo_unit", `Custo unitário de ${l.nome}`, { placeholder: "custo" })),
+          cel("Total", "orc-tot r", tot), cel("", "orc-rem", rem));
+        naTela.set(l, tr); tbody.append(tr);
       }
-      const sub = totais(doAmb.map(([l]) => l)).subtotal;
-      corpoLinhas.append(h("div", { class: "orc-ambiente" }, h("div", { class: "row" }, h("h3", { class: "h3-like" }, amb), h("span", { class: "field-hint" }, `${doAmb.length} item(ns) · ${brl(sub)}`)),
-        h("div", { class: "table-wrap" }, h("table", { class: "table orc-tabela" }, h("thead", null, h("tr", null, ["", "Item", "Qtd", "Preço unit.", "Custo unit.", "Total", "Ambiente", ""].map((x) => h("th", { scope: "col" }, x)))), tbody))));
+      somar();
+      corpoLinhas.append(h("div", { class: "orc-ambiente" }, h("div", { class: "row" }, h("h3", { class: "h3-like" }, amb), soma),
+        h("div", { class: "table-wrap" }, h("table", { class: "table orc-tabela" }, h("thead", null, h("tr", null, [["Item"], ["Qtd"], ["Preço unit."], ["Custo unit."], ["Total", "r"], [""]].map(([x, c]) => h("th", { scope: "col", class: c }, x)))), tbody))));
     }
+    chegou = null;
   }
 
   // ---- catalogo
@@ -275,8 +317,7 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
       const lista = r.produtos ?? r.itens ?? [];
       clear(gradeProd).append(...(lista.length ? lista.slice(0, 24).map((p) => {
         const pr = precoDoProduto(p, ctx.cfo);
-        const add = h("button", { class: "btn btn-ghost btn-mini", type: "button" }, "+ Adicionar");
-        add.addEventListener("click", () => adicionar({ tipo: "produto", nome: p.nome, descricao: [p.marca, p.modelo].filter(Boolean).join(" ") || "", unidade: p.unidade || "un", preco_unit: pr.preco === null ? "" : String(pr.preco), custo_unit: pr.custo === null ? "" : String(pr.custo), produto_id: p.id, item_id: p.zoho_item_id ?? p.codigo ?? null, _origem: `${pr.origemPreco}${pr.custo !== null ? "" : " · sem custo"}` }));
+        const add = botaoAdicionar("Adicionar", () => ({ tipo: "produto", nome: p.nome, descricao: [p.marca, p.modelo].filter(Boolean).join(" ") || "", unidade: p.unidade || "un", preco_unit: pr.preco === null ? "" : String(pr.preco), custo_unit: pr.custo === null ? "" : String(pr.custo), produto_id: p.id, item_id: p.zoho_item_id ?? p.codigo ?? null, _origem: `${pr.origemPreco}${pr.custo !== null ? "" : " · sem custo"}` }), "Adicionado");
         return h("div", { class: "panel panel-tight orc-produto" },
           p.foto ? h("img", { src: p.foto, alt: p.nome, loading: "lazy", class: "orc-foto" }) : h("div", { class: "orc-foto produto-sem-foto" }, "sem foto"),
           h("strong", null, p.nome), h("span", { class: "field-hint" }, p.codigo),
@@ -289,15 +330,13 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
   // ---- servicos
   const ph = precoHora(ctx.custoHora, ctx.imp?.servico ?? null, ctx.v);
   const botoesServ = h("div", { class: "row" }, SERVICOS.map((s) => {
-    const b = h("button", { class: "btn btn-ghost btn-mini", type: "button" }, `+ ${s.nome}`);
-    b.addEventListener("click", () => adicionar({ tipo: "servico", nome: s.nome, descricao: s.descricao, unidade: s.unidade, quantidade: "4", preco_unit: ph === null ? "" : String(ph), custo_unit: ctx.custoHora === null ? "" : String(ctx.custoHora), _origem: ph === null ? "preço da hora: informe (falta o custo-hora no Formulário do CFO)" : "hora pela Política V1 (MC 35%)" }));
-    return b;
+    return botaoAdicionar(s.nome, () => ({ tipo: "servico", nome: s.nome, descricao: s.descricao, unidade: s.unidade, quantidade: "4", preco_unit: ph === null ? "" : String(ph), custo_unit: ctx.custoHora === null ? "" : String(ctx.custoHora), _origem: ph === null ? "preço da hora: informe (falta o custo-hora no Formulário do CFO)" : "hora pela Política V1 (margem de 35%)" }));
   }));
   const estimar = h("button", { class: "btn btn-ghost btn-mini", type: "button" }, "Estimar horas pelos tempos-padrão");
   const estimativa = h("p", { class: "field-hint", "aria-live": "polite" });
   estimar.addEventListener("click", () => {
     if (!ctx.tempos.length) { estimativa.textContent = "Ainda não há tempos-padrão cadastrados (Formulário do CFO → Tempos de serviço). Lance as horas à mão."; return; }
-    const comp = composicao(linhas.map((l) => ({ tipo: l.tipo === "servico" ? "service" : "goods", nome: l.nome, qtd: Number(l.quantidade), unidade: l.unidade })), ctx.tempos, { metrosPorPonto: ctx.metrosPorPonto });
+    const comp = composicao(linhas.map((l) => ({ tipo: l.tipo === "servico" ? "service" : "goods", nome: l.nome, qtd: n(l.quantidade) ?? 0, unidade: l.unidade })), ctx.tempos, { metrosPorPonto: ctx.metrosPorPonto });
     if (!comp.horas) { estimativa.textContent = comNumero(`Os itens do orçamento não têm tempo-padrão${comp.faltam.length ? ` (${comp.faltam.length} dispositivo(s) sem tempo)` : ""}.`); return; }
     adicionar({ tipo: "servico", nome: "Mão de obra: instalação, configuração e programação", descricao: "Conforme os tempos-padrão de cada dispositivo do escopo.", unidade: "h", quantidade: String(comp.horas), preco_unit: ph === null ? "" : String(ph), custo_unit: ctx.custoHora === null ? "" : String(ctx.custoHora), _origem: `${comp.horas} h pelos tempos-padrão${comp.faltam.length ? ` · ${comp.faltam.length} dispositivo(s) sem tempo` : ""}` });
     estimativa.textContent = comNumero(`${comp.horas} h estimadas para ${comp.linhas.length} tipo(s) de dispositivo.`);
@@ -308,6 +347,7 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
   // ---- condicoes
   const descModo = h("select", { class: "select", id: "orc-desc-modo" }, h("option", { value: "pct" }, "%"), h("option", { value: "rs" }, "R$"));
   const descValor = h("input", { class: "input num", id: "orc-desc", inputmode: "decimal", autocomplete: "off", placeholder: "0" });
+  if (descontoInicial) { descModo.value = "rs"; descValor.value = valorBR(descontoInicial); }
   // sem canal escolhido o servidor conta o canal mais caro (o principal e o arquiteto, com RT): escolha o canal certo
   const vMaisCaro = ctx.canais.reduce((m, c) => Math.max(m, Number(c.v) || 0), Number(ctx.v) || 0);
   const canal = h("select", { class: "select", id: "orc-canal" },
@@ -321,7 +361,7 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
   const obs = h("textarea", { class: "input", id: "orc-obs", rows: 3 }, observacaoInicial || "Garantia de 12 meses para a instalação e conforme o fabricante para os equipamentos. Infraestrutura elétrica e civil por conta da obra, salvo quando listada.");
   const vCanal = () => (canal.value ? ctx.canais.find((c) => c.nome === canal.value)?.v ?? ctx.v : ctx.canais.length ? vMaisCaro : ctx.v);
   sugerir.addEventListener("click", () => {
-    const t = totais(linhas, { modo: descModo.value, valor: n(descValor.value) ?? 0 });
+    const t = totais(linhas, { modo: descModo.value, valor: digitado(descValor.value) ?? 0 });
     const custoProd = linhas.filter((l) => l.tipo !== "servico").reduce((a, l) => a + (n(l.custo_unit) ?? 0) * (n(l.quantidade) ?? 0), 0);
     const c = condicaoSugerida({ custoProdutos: custoProd, total: t.total, entradaMinima: ctx.entradaPct, validadeDias: ctx.validadeDias, ptax: ctx.cfo?.ptax ?? null, pagoNaAssinatura: 0 });
     condicao.value = c.texto; if (c.validade) validade.value = c.validade;
@@ -330,17 +370,25 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
 
   // ---- conferencia
   const conferencia = h("div", { class: "stack-s", "aria-live": "polite" });
-  const resumoTopo = h("div", { class: "cfo-stats" });
+  const total = h("strong", { class: "orc-total num" }), partes = h("dl", { class: "orc-partes" });
+  // no celular o resumo fica no fim da pagina: esta pilula mostra o total o tempo todo e leva ate ele
+  const totalPilula = h("strong", { class: "num" }), margemPilula = h("span");
+  const pilula = h("button", { class: "orc-pilula", type: "button", hidden: true, title: "Ver o resumo e salvar" }, h("span", null, "Total"), totalPilula, margemPilula);
   let ultimo = null;
-  function recalcular() {
-    const desconto = { modo: descModo.value, valor: n(descValor.value) ?? 0 };
+  function recalcular({ contar = false } = {}) {
+    const desconto = { modo: descModo.value, valor: digitado(descValor.value) ?? 0 };
     const a = analise(linhas, desconto, { imp: ctx.imp, v: vCanal() });
+    const antes = ultimo?.total ?? 0;
     ultimo = a;
-    clear(resumoTopo).append(stat("Produtos", brl(a.produtos)), stat("Serviços", brl(a.servicos)), stat("Desconto", brl(a.desconto), a.desconto ? pct(a.descontoPct) : "sem desconto"), stat("Total ao cliente", brl(a.total), `${linhas.length} item(ns)`));
+    for (const el of [total, totalPilula]) contarAte(el, a.total, brl, contar ? antes : a.total);
+    clear(partes).append(...[["Produtos", brl(a.produtos)], ["Serviços", brl(a.servicos)], ["Desconto", a.desconto ? `${brl(a.desconto)} (${pct(a.descontoPct)})` : "sem desconto"], ["Itens", String(linhas.length)]].flatMap(([k, v]) => [h("dt", null, k), h("dd", null, v)]));
+    pilula.hidden = !linhas.length;
+    margemPilula.textContent = a.resolvido ? `Margem ${pct(a.mcPct)}` : "";
+    margemPilula.className = a.resolvido ? `tone-${FAIXA_TOM[a.faixa] ?? "neutral"}` : "";
     clear(conferencia);
     if (!a.resolvido) conferencia.append(h("p", { class: "notice notice-warn" }, a.motivo));
     else conferencia.append(
-      h("div", { class: "row" }, stamp(`MC ${pct(a.mcPct)} · ${FAIXA_TXT[a.faixa] ?? a.faixa}`, FAIXA_TOM[a.faixa] ?? "neutral"), stamp(`Alçada: ${a.alcada.toLowerCase()}`, ALCADA_TOM[a.alcada] ?? "neutral")),
+      h("div", { class: "row" }, stamp(`Margem ${pct(a.mcPct)} · ${FAIXA_TXT[a.faixa] ?? a.faixa}`, FAIXA_TOM[a.faixa] ?? "neutral"), stamp(`Alçada: ${alcadaTxt(a.alcada)}`, ALCADA_TOM[a.alcada] ?? "neutral")),
       h("ul", { class: "list-plain stack-s" }, a.exigencias.map((x) => h("li", null, x)), a.ticket ? h("li", { class: "field-hint" }, a.ticket) : null,
         h("li", { class: "field-hint" }, `Lucro com nota estimado: ${brl(a.lucroComNota)} (${pct(a.margemComNota)}) · impostos ${brl(a.impostos)} · custo direto ${brl(a.custo)}.`)));
     // avisos que nao impedem (decisao do Fernando em 23/12/2026): custo faltando e canal nao informado
@@ -358,15 +406,19 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
     const erros = errosOrcamento({ cliente, linhas });
     if (cliente && !cliente.id) erros.push("Cadastre o cliente no VEOS antes de salvar (clique em Trocar e cadastre).");
     if (erros.length) return saida.append(h("ul", { class: "list-plain" }, erros.map((e) => h("li", { class: "field-error" }, e))));
-    if (ultimo?.resolvido && !["FLUXO NORMAL", "AUTONOMIA COMERCIAL"].includes(ultimo.alcada) && !confirm(`Alçada: ${ultimo.alcada.toLowerCase()}. O orçamento será salvo, mas precisa da aprovação da direção antes de ir ao cliente e de virar pedido. Salvar?`)) return;
+    if (ultimo?.resolvido && !["FLUXO NORMAL", "AUTONOMIA COMERCIAL"].includes(ultimo.alcada) && !confirm(`Alçada: ${alcadaTxt(ultimo.alcada)}. O orçamento será salvo, mas precisa da aprovação da direção antes de ir ao cliente e de virar pedido. Salvar?`)) return;
     salvar.disabled = true;
     try {
-      const payload = paraSalvar({ cliente: { ...cliente, referencia }, linhas, desconto: { modo: descModo.value, valor: n(descValor.value) ?? 0 }, condicao: condicao.value.trim(), validade: validade.value, prazo: prazo.value.trim(), observacao: obs.value.trim(), analise: ultimo, substitui, canal: canal.value || null, registroId });
+      const payload = paraSalvar({ cliente: { ...cliente, referencia }, linhas, desconto: { modo: descModo.value, valor: digitado(descValor.value) ?? 0 }, condicao: condicao.value.trim(), validade: validade.value, prazo: prazo.value.trim(), observacao: obs.value.trim(), analise: ultimo, substitui, canal: canal.value || null, registroId });
       const r = await api.comercialOrcamentoCriar(payload);
       location.hash = `#/orcamentos/${r.id}`;
     } catch (e) { saida.append(errorNotice(`Não foi possível salvar: ${e.message}`)); salvar.disabled = false; }
   });
 
+  const resumo = panel({ title: "Resumo" }, h("div", { class: "orc-soma" }, h("span", { class: "stat-label" }, "Total ao cliente"), total), partes, salvar, h("p", { class: "field-hint" }, "Depois de salvo: gerar o PDF, enviar e marcar aceito (vira pedido) ou recusado."), saida);
+  resumo.tabIndex = -1;
+  pilula.addEventListener("click", () => { resumo.focus({ preventScroll: true }); resumo.scrollIntoView({ block: "center", behavior: reduzido() ? "auto" : "smooth" }); });
+  new IntersectionObserver(([e]) => pilula.classList.toggle("fora", e.isIntersecting), { threshold: 0.4 }).observe(resumo);
   root.append(
     avisos,
     h("div", { class: "orc-montador" },
@@ -378,15 +430,15 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
           h("div", { class: "stack-s" }, h("strong", null, "Mão de obra e serviços"), botoesServ, h("div", { class: "row" }, estimar, livre), estimativa),
           corpoLinhas),
         panel({ title: "3. Condições" },
-          h("div", { class: "form-grid" }, field("orc-desc", "Desconto", h("div", { class: "row" }, descValor, descModo), "Política V1: até 2% com MC ≥ 32% é do vendedor; acima, direção."),
+          h("div", { class: "form-grid" }, field("orc-desc", "Desconto", h("div", { class: "orc-desconto" }, descValor, descModo), "Política V1: até 2% com margem de 32% ou mais é do vendedor; acima, direção."),
             field("orc-canal", "Canal de venda", canal, "Comissão e RT entram como custo sobre o preço. Sem canal, a alçada conta o canal mais caro."),
             field("orc-condicao", "Condição de pagamento", condicao, sugerir), field("orc-validade", "Validade", validade, "Curta para importados (dólar)."), field("orc-prazo", "Prazo de execução", prazo)),
           field("orc-obs", "Observações e garantias (vão para a proposta)", obs))),
       h("div", { class: "stack orc-dir" },
-        panel({ title: "Resumo" }, resumoTopo),
+        resumo,
         panel({ title: "Conferência do CFO", subtitle: "Interna: nunca vai para o cliente." }, conferencia,
-          method("Como é calculado", "MC oficial (Política V1) = receita líquida − custos diretos − comissão/RT − provisão de risco de 2%, sem overhead.", "Faixas: ≥ 35% verde · 30–35% aceitável · 25–30% atenção (direção) · < 25% extraordinária.", "Preço sugerido do produto = preço que dá MC de 35% com o custo real de importação (tela Preço dos produtos).")),
-        panel({ title: "Salvar" }, h("p", { class: "field-hint" }, "Depois de salvo: gerar o PDF, enviar, e marcar aceito (vira pedido) ou recusado."), salvar, saida))));
+          method("Como é calculado", "Margem oficial (Política V1) = receita líquida − custos diretos − comissão/RT − provisão de risco de 2%, sem o custo fixo da empresa.", "Faixas: 35% ou mais, verde · 30% a 35%, aceitável · 25% a 30%, atenção (direção) · abaixo de 25%, extraordinária.", "Preço sugerido do produto = preço que dá margem de 35% com o custo real de importação (tela Preço dos produtos)."))),
+      pilula));
   desenharCliente();
   desenharLinhas();
   recalcular();
@@ -452,9 +504,9 @@ export async function telaOrcamentoFicha(root, id) {
     painelFicha(root, { title: o.cliente_nome || o.numero, subtitle: `${o.numero} · versão ${o.versao} · criado em ${formatDateTime(o.criado_em)}`, actions: situacao(o.estado) },
       h("div", { class: "cfo-stats" }, stat("Total ao cliente", brl(o.valor_total), o.desconto ? `desconto ${brl(o.desconto)}` : "sem desconto"),
         stat("Validade", o.validade ? formatDate(o.validade) : "—", o.prazo_execucao ?? ""),
-        a.mc_politica !== undefined && a.mc_politica !== null ? stat("MC (Política V1)", pct(Number(a.mc_politica)), `${FAIXA_TXT[a.faixa] ?? a.faixa ?? ""} · ${ALCADA_TXT[a.alcada] ?? `alçada ${String(a.alcada ?? "").toLowerCase()}`}`)
+        a.mc_politica !== undefined && a.mc_politica !== null ? stat("Margem (Política V1)", pct(Number(a.mc_politica)), `${FAIXA_TXT[a.faixa] ?? a.faixa ?? ""} · ${ALCADA_TXT[a.alcada] ?? `alçada ${String(a.alcada ?? "").toLowerCase()}`}`)
           : a.alcada ? stat("Alçada (Política V1)", ALCADA_TXT[a.alcada] ?? String(a.alcada).toLowerCase(), a.faixa && a.faixa !== "NAO RESOLVIDO" ? `faixa ${FAIXA_TXT[a.faixa] ?? a.faixa}` : a.pendente ?? "")
-          : stat("MC (Política V1)", "—", a.pendente ?? "não calculada")),
+          : stat("Margem (Política V1)", "—", a.pendente ?? "não calculada")),
       vigente ? h("p", { class: "proximo-passo" }, h("strong", null, "Próximo passo"), proximoPasso(o)) : null,
       Array.isArray(a.avisos) && a.avisos.length ? h("ul", { class: "list-plain stack-s" }, a.avisos.map((x) => h("li", { class: "field-error" }, `Aviso: ${x}`))) : null,
       blocoAprovacao,

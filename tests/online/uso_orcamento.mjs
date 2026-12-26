@@ -61,7 +61,7 @@ try {
   if (!(await prod.nth(3).inputValue())) await prod.nth(3).fill("300");
   await pg.waitForTimeout(300);
   const conf = await pg.locator(".orc-dir").innerText();
-  assert.match(conf, /MC [\d,]+%|Faltam|sem custo/); ok(`conferência do CFO: ${conf.match(/MC [\d,]+%[^\n]*/)?.[0] ?? conf.split("\n").find((l) => /Faltam|sem custo/.test(l))}`);
+  assert.match(conf, /Margem [\d,]+%|Faltam|sem custo/); ok(`conferência do CFO: ${conf.match(/Margem [\d,]+%[^\n]*/)?.[0] ?? conf.split("\n").find((l) => /Faltam|sem custo/.test(l))}`);
   await pg.click("#orc-condicao ~ * button, button:has-text('Sugestão do CFO')");
   await pg.click("button:has-text('Salvar orçamento')");
   await pg.waitForURL(/#\/orcamentos\/[0-9a-f-]{36}$/, { timeout: 20000 });

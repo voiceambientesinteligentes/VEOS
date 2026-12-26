@@ -2,6 +2,7 @@
 // fluxo de caixa de 13 semanas, fechamento do mes (DRE gerencial) e indicadores da Politica.
 // Calculos em domain/{extrato,caixa13,dre,indicadores}.js (os mesmos usados pelo CFO no motor de IA).
 import { api } from "../../data/api.js";
+import { numeroDigitado } from "../../domain/compras.js";
 import { hojeSP } from "../../domain/dia.js";
 import { rotuloMes } from "../../domain/painel.js";
 import { formatBRL, formatDate } from "../../domain/format.js";
@@ -120,7 +121,7 @@ export async function telaCaixa(root) {
     fConta.addEventListener("submit", async (e) => {
       e.preventDefault();
       try {
-        await api.caixaCriarConta({ nome: nNome.value, banco: nBanco.value, final_conta: nFinal.value, tipo: nTipo.value, ...(nSaldo.value ? { saldo_inicial: Number(nSaldo.value.replace(/\./g, "").replace(",", ".")), saldo_inicial_em: nData.value } : {}) });
+        await api.caixaCriarConta({ nome: nNome.value, banco: nBanco.value, final_conta: nFinal.value, tipo: nTipo.value, ...(nSaldo.value ? { saldo_inicial: Number(numeroDigitado(nSaldo.value)), saldo_inicial_em: nData.value } : {}) });
         await desenhar("Conta cadastrada.");
       } catch (err) { fConta.append(errorNotice(err.message)); }
     });
@@ -132,7 +133,7 @@ export async function telaCaixa(root) {
         if (!data) return;
         const v = prompt("Saldo no fim desse dia (R$):");
         if (v === null) return;
-        try { await api.caixaAlterarConta(k.id, { saldo_inicial: Number(v.replace(/\./g, "").replace(",", ".")), saldo_inicial_em: data }); await desenhar("Saldo informado."); } catch (e) { saida.append(errorNotice(e.message)); }
+        try { await api.caixaAlterarConta(k.id, { saldo_inicial: Number(numeroDigitado(v)), saldo_inicial_em: data }); await desenhar("Saldo informado."); } catch (e) { saida.append(errorNotice(e.message)); }
       });
       return [h("strong", null, k.nome), k.banco ?? "—", k.final_conta ? `…${k.final_conta}` : "—", k.saldo_hoje === null ? stamp("Sem saldo", "neutral") : brl(k.saldo_hoje),
         k.ancora_em ? `${k.ancora_origem === "extrato" ? "extrato" : "informado"} em ${formatDate(k.ancora_em)}` : "—",
@@ -225,7 +226,7 @@ export async function telaRecorrentes(root) {
       valor.addEventListener("click", async () => {
         const v = prompt(`Novo valor de "${r.descricao}" (vale para os meses ainda não pagos):`, String(r.valor).replace(".", ","));
         if (!v) return;
-        try { await api.caixaSalvarRecorrente(r.id, { valor: Number(v.replace(/\./g, "").replace(",", ".")) }); await desenhar("Valor alterado nas contas futuras."); } catch (e) { saida.append(errorNotice(e.message)); }
+        try { await api.caixaSalvarRecorrente(r.id, { valor: Number(numeroDigitado(v)) }); await desenhar("Valor alterado nas contas futuras."); } catch (e) { saida.append(errorNotice(e.message)); }
       });
       const liga = h("button", { class: "btn btn-ghost", type: "button" }, r.ativa ? "Desativar" : "Reativar");
       liga.addEventListener("click", async () => {
@@ -242,7 +243,7 @@ export async function telaRecorrentes(root) {
     const form = h("form", { class: "stack-s", novalidate: true }, h("div", { class: "form-grid" }, field(d.id, "Descrição *", d), field(f.id, "Fornecedor / credor", f), field(cat.id, "Categoria *", cat), field(v.id, "Valor (R$) *", v), field(dia.id, "Dia do vencimento (1–28) *", dia), field(parc.id, "Parcelas restantes", parc, "Para dívida/parcelamento")), h("div", { class: "row" }, h("button", { class: "btn btn-primary", type: "submit" }, "Cadastrar")));
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
-      try { await api.caixaSalvarRecorrente(null, { descricao: d.value, fornecedor: f.value, plano_conta: cat.value, valor: Number(v.value.replace(/\./g, "").replace(",", ".")), dia_vencimento: Number(dia.value), parcelas: parc.value || null }); await desenhar("Cadastrada: as contas dos próximos meses já estão em Contas a pagar."); } catch (err) { form.append(errorNotice(err.message)); }
+      try { await api.caixaSalvarRecorrente(null, { descricao: d.value, fornecedor: f.value, plano_conta: cat.value, valor: Number(numeroDigitado(v.value)), dia_vencimento: Number(dia.value), parcelas: parc.value || null }); await desenhar("Cadastrada: as contas dos próximos meses já estão em Contas a pagar."); } catch (err) { form.append(errorNotice(err.message)); }
     });
     const importar = h("button", { class: "btn btn-ghost", type: "button" }, "Trazer do Formulário do CFO");
     importar.addEventListener("click", async () => { try { const r = await api.caixaImportarRecorrentes(); await desenhar(`${r.criadas} recorrente(s) criada(s). ${r.observacao}`); } catch (e) { saida.append(errorNotice(e.message)); } });
@@ -250,7 +251,7 @@ export async function telaRecorrentes(root) {
       msg ? ok(msg) : null,
       h("div", { class: "cfo-stats" }, stat("Despesas fixas por mês", brl(fixos), "contas recorrentes do grupo 4"), stat("Reserva da Política (3 meses)", brl(res.meta), "Política V1 sec.12: meta de pelo menos 3 meses de custos fixos médios"), stat("Recorrentes ativas", String(ativas.length), "geram as contas a pagar dos próximos 3 meses")),
       panel({ title: "Contas fixas, dívidas e retirada", subtitle: "Cada recorrente vira conta a pagar todo mês (até ~100 dias à frente, renovado todo dia). Assim o fluxo de caixa já nasce com os custos fixos.", actions: importar },
-        saida, recorrentes.length ? table({ caption: "Recorrentes", head: ["Descrição", "Fornecedor", "Categoria", "Valor", "Vencimento", "Duração", "Próxima", "", ""], align: ["", "", "", "r", "", "", "", "", ""], rows: recorrentes.map(linha) }) : h("p", { class: "result-empty" }, "Nenhuma recorrente. Use 'Trazer do Formulário do CFO' ou cadastre abaixo.")),
+        saida, recorrentes.length ? table({ caption: "Contas fixas", head: ["Descrição", "Fornecedor", "Categoria", "Valor", "Vencimento", "Duração", "Próxima", "", ""], align: ["", "", "", "r", "", "", "", "", ""], rows: recorrentes.map(linha) }) : h("p", { class: "result-empty" }, "Nenhuma recorrente. Use 'Trazer do Formulário do CFO' ou cadastre abaixo.")),
       panel({ title: "Nova recorrente" }, form, method("Regras", "Alterar valor ou dia muda só as contas futuras ainda em aberto; as pagas ficam como foram.", "Desativar cancela as contas futuras em aberto; o histórico fica guardado.", "Dívida com parcelas para depois da última.")),
     ].filter(Boolean));
   }

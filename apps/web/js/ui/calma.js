@@ -3,9 +3,10 @@
 //   2. A explicacao de cada painel fica atras do "?" (revelacao progressiva).
 //   3. Tela com mais de dois paineis: so o primeiro de conteudo abre; os outros viram uma lista de titulos. Tocar abre, e o
 //      VEOS lembra. Painel so de botoes e numeros vira uma barra sem caixa.
+//   4. A legenda da tabela que so repete o titulo de cima sai da vista (o leitor de tela continua a dizer).
 // Nada some: "Abrir tudo" mostra a tela inteira, e o que a pessoa abre ou cria (formulario, ficha) aparece aberto.
 // Aviso de erro nunca fica recolhido.
-import { recolherQuais } from "../domain/calma.js";
+import { legendaRepete, recolherQuais } from "../domain/calma.js";
 import { h } from "./dom.js";
 
 const CHAVE = "veos.calma.abertos";
@@ -36,13 +37,22 @@ export function acalmar(root, { rota, titulo, toque = root, signal }) {
     tudo.hidden = fechados < 2;
     if (!tudo.isConnected && fechados > 1) root.append(tudo); else if (tudo.isConnected && root.lastElementChild !== tudo && fechados > 1) root.append(tudo);
   }
+  const noTopo = () => [typeof titulo === "function" ? titulo() : titulo].flat();
+  function legendas() {
+    for (const c of root.querySelectorAll("caption:not([data-lida])")) {
+      c.dataset.lida = "1";
+      const p = c.closest(".panel"), antes = c.closest(".table-wrap")?.previousElementSibling, sem = !p || !nome(p) || cabeca(p).classList.contains("calma-repetido");
+      const perto = [p && nome(p), c.closest("details")?.querySelector(":scope > summary")?.textContent, antes?.matches("h2, h3, h4") && antes.textContent, ...(sem ? noTopo() : [])];
+      if (legendaRepete(c.textContent, perto.filter(Boolean))) c.classList.add("sr-only");
+    }
+  }
   function vestir(p) {
     const c = cabeca(p), t = c?.querySelector("h2");
     if (!t || p.dataset.calmo) return;
     p.dataset.calmo = "1";
     const texto = t.textContent.trim(), dica = c.querySelector(":scope > div:first-child > p");
     t.dataset.titulo = texto;
-    if ([typeof titulo === "function" ? titulo() : titulo].flat().some((x) => igual(texto, x))) { c.classList.add("calma-repetido"); if (!c.querySelector(":scope > div:first-child ~ *")) c.classList.add("calma-so-titulo"); if (!p.querySelector(CONTEUDO)) p.classList.add("calma-barra"); return; }
+    if (noTopo().some((x) => igual(texto, x))) { c.classList.add("calma-repetido"); if (!c.querySelector(":scope > div:first-child ~ *")) c.classList.add("calma-so-titulo"); if (!p.querySelector(CONTEUDO)) p.classList.add("calma-barra"); return; }
     const botao = h("button", { class: "calma-abre", type: "button", "aria-expanded": "true" }, texto);
     t.replaceChildren(botao);
     botao.addEventListener("click", () => { const abrir = p.classList.contains("recolhido"); por(p, abrir); lembrar(texto, abrir); });
@@ -56,9 +66,10 @@ export function acalmar(root, { rota, titulo, toque = root, signal }) {
   function aplicar() {
     agendado = 0;
     const novos = doTopo().filter((p) => !p.dataset.calmo);
-    if (!novos.length) return contar();
+    if (!novos.length) { legendas(); return contar(); }
     const todos = doTopo();
     todos.forEach(vestir);
+    legendas();
     const uteis = todos.map((p) => ({ titulo: nome(p), util: !cabeca(p)?.classList.contains("calma-repetido"), alerta: Boolean(p.querySelector(".notice-risk")), aberto: p.dataset.calma === "aberto", fechado: p.dataset.calma === "fechado" }));
     // painel que repete o titulo e traz o conteudo da tela conta como o primeiro aberto
     const cheio = todos.some((p) => cabeca(p)?.classList.contains("calma-repetido") && p.querySelector(CONTEUDO));

@@ -98,6 +98,8 @@
 /* caixinha de marcar e texto na mesma linha, mesmo com frase comprida */
 label.row:has(> input[type="checkbox"]) { flex-wrap: nowrap; align-items: flex-start; }
 label.row > input[type="checkbox"] { flex: none; margin-top: 0.15em; }
+/* caixinha ao lado de um campo (nao de um texto): no meio da altura do campo */
+label.row:has(> input[type="checkbox"]):has(> .input) { align-items: center; }
 /* painel por ano: os anos em botoes de um toque e a frase do resultado antes dos numeros */
 .painel-periodo { gap: 8px; }
 .painel-periodo a { text-decoration: none; }

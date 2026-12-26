@@ -2,7 +2,7 @@ import { api } from "../js/data/api.js";
 import { telaSaude } from "../js/ui/views/sistema.js";
 import { rodar } from "./_kit.js";
 
-const problemas = location.hash === "#problemas";
+const problemas = location.hash === "#problemas", comAgentes = location.hash === "#agentes";
 const agora = "2026-10-01T12:00:00Z";
 api.sistemaSaude = async () => ({
   agora, limites: { banco_bytes: 524288000, armazenamento_bytes: 1073741824 },
@@ -30,10 +30,21 @@ api.sistemaSaude = async () => ({
   ] : [],
 });
 
+// os diretores de IA, com os nomes em codigo que o servidor manda de verdade
+if (comAgentes) api.sistemaAgentes = async () => ({
+  pode_gerir: true, eventos_7d: { feito: 3, pendente: 1, falhou: 0 }, retorno_por_setor: { financas: { util: 2, errado: 1 } },
+  uso: [{ setor_id: "financas", origem: "evento", execucoes_ok: 2, execucoes: 3, tokens_entrada: 12000, tokens_saida: 900, tokens_total: 12900 }],
+  pareceres: [{ id: "p1", criado_em: agora, setor_id: "financas", veredito: "ATENCAO", motor: "gemini", modo: "observacao", ambiente: "producao", uso: { entrada: 5000, saida: 300 }, evento: { tipo: "orcamento.criado", dados: { numero: "ORC-T001" } }, retornos: [{ avaliacao: "errado", motivo: "Motivo TESTE" }],
+    texto: "Parecer TESTE: a margem ficou abaixo da meta.", evidencia: { regra_versao: "agentes-2026-12-21.1", diretor: "financas", campos_utilizados: ["consultar_precedentes"], calculo_reproduzivel: ["margem_contribuicao"], lacunas: ["Lacuna TESTE"], risco: "Risco TESTE", acao_sugerida: "Ação TESTE", responsavel_sugerido: "Pessoa TESTE", prazo_sugerido: "3 dias", separacao: { decisao_humana: "Fernando decide" } } }],
+  licoes: [{ id: "l1", setor_id: "financas", texto: "Lição TESTE", estado: "proposta" }, { id: "l2", setor_id: "vendas", texto: "Outra lição TESTE", estado: "aprovada" }],
+  controle: [{ setor_id: "vendas", evento_tipo: "pedido.criado", modo: "pausado", motivo: "Motivo TESTE" }],
+});
+
 rodar(async (v) => {
   await telaSaude(v);
   const t = v.textContent;
   if (problemas ? !t.includes("Sincronização do Zoho parada") : !t.includes("Tudo funcionando")) throw new Error("situação errada");
   if (!t.includes("8% de 500,0 MB") && !problemas) throw new Error("uso do banco errado");
   if (/veos-[a-z]|\d rows?\b/.test(t) || !t.includes("a cada 10 minutos") || (problemas && !t.includes("Tarefa automática “Respostas da IA na fila” com falhas"))) throw new Error("nome do agendador ou horário em código");
+  if (comAgentes && (!t.includes("Regra: versão de 21/12/2026") || !t.includes("orçamento criado ORC-T001") || !t.includes("pedido criado: Pausado"))) throw new Error("diretor de IA com nome em código");
 });

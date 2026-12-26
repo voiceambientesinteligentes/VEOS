@@ -2,6 +2,7 @@
 // (Books/Projects: lista do VEOS; CRM: metadados do proprio Zoho). Grava no Zoho e o espelho
 // do VEOS e atualizado na hora. Em alteracao, so os campos mudados sao enviados.
 import { api } from "../../data/api.js";
+import { numeroDigitado } from "../../domain/compras.js";
 import { parseMoneyInput } from "../../domain/controls.js";
 import { clear, errorNotice, field, h, panel, tabelaAberta } from "../dom.js";
 
@@ -40,7 +41,7 @@ function controle(c, valor) {
 
 function converter(c, bruto) {
   if (c.tipo === "dinheiro") { if (bruto === "") return ""; const v = parseMoneyInput(bruto); if (v === null) throw new Error(`${c.rotulo}: valor em reais inválido`); return v; }
-  if (c.tipo === "numero") { if (bruto === "") return ""; const s = String(bruto).replace(",", "."); if (!/^-?\d+(\.\d+)?$/.test(s)) throw new Error(`${c.rotulo}: número inválido`); return s; }
+  if (c.tipo === "numero") { if (bruto === "") return ""; const s = numeroDigitado(bruto); if (!/^-?\d+(\.\d+)?$/.test(s)) throw new Error(`${c.rotulo}: número inválido`); return s; }
   if (c.tipo === "datahora" && bruto) return new Date(bruto).toISOString();
   return bruto;
 }
@@ -91,7 +92,7 @@ function editorItens(itensIniciais) {
       seletor("items", "item do catálogo", (l) => adicionar({ item_id: l.id, name: l.campos?.name ?? l.nome, rate: l.campos?.rate, description: l.campos?.description ?? "" })),
       (() => { const b = h("button", { class: "btn btn-ghost", type: "button" }, "+ Linha livre"); b.addEventListener("click", () => adicionar({})); return b; })()));
   const ler = () => linhas.map((l, i) => {
-    const q = String(l.qtd.value).replace(/\./g, "").replace(",", ".");
+    const q = numeroDigitado(l.qtd.value);
     const r = parseMoneyInput(l.preco.value);
     if (!/^\d+(\.\d+)?$/.test(q) || Number(q) <= 0) throw new Error(`Item ${i + 1}: quantidade inválida`);
     if (r === null) throw new Error(`Item ${i + 1}: preço inválido`);

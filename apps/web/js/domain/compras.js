@@ -14,12 +14,13 @@ export function totalCompra(itens) {
 
 /**
  * Numero digitado no padrao brasileiro -> texto com ponto decimal (sem validar).
- * "1.234,56" -> "1234.56"; "12,5" -> "12.5"; "1.500" e "1.500.000" (milhar, sem virgula) -> "1500" e "1500000"; "12.5" -> "12.5".
+ * "1.234,56" -> "1234.56"; "12,5" -> "12.5"; "1.500" e "1.500.000" (milhar, sem virgula) -> "1500" e "1500000"; "12.5" -> "12.5"; "0.500" -> "0.500" (meio).
+ * Toda tela que le numero digitado usa esta (tests/web/numeros.test.mjs confere).
  */
 export function numeroDigitado(v) {
   const s = String(v ?? "").trim().replace(/R\$|\s/g, "");
   if (s.includes(",")) return s.replace(/\./g, "").replace(",", ".");
-  if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) return s.replace(/\./g, "");
+  if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(s)) return s.replace(/\./g, "");
   return s;
 }
 

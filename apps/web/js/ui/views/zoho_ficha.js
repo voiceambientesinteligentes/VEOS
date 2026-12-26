@@ -9,7 +9,9 @@ const SITUACAO = { draft: "Rascunho", sent: "Enviado", accepted: "Aceito", decli
 const vazio = (v) => v === null || v === undefined || v === "" || (Array.isArray(v) && !v.length) || (typeof v === "object" && !Array.isArray(v) && !(typeof Node !== "undefined" && v instanceof Node) && !Object.values(v).some((x) => !vazio(x)));
 const reais = (v) => (vazio(v) || !Number.isFinite(Number(v)) ? null : formatBRL(Number(v).toFixed(2)));
 const data = (v) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v) ? (v.length === 10 ? formatDate(v) : formatDateTime(new Date(Date.parse(v.replace(/([+-]\d{2})(\d{2})$/, "$1:$2"))).toISOString())) : v);
-const txt = (v) => (vazio(v) ? null : SITUACAO[v] ?? String(v));
+/** A palavra do Zoho em portugues ("accepted" -> "Aceito"); a que nao conhece passa como veio. */
+export const situacaoZoho = (v) => SITUACAO[v] ?? String(v ?? "");
+const txt = (v) => (vazio(v) ? null : situacaoZoho(v));
 const num = (v) => Number(v ?? 0);
 /** Campos de valor do Zoho, pelo nome. */
 export const DINHEIRO = /(^|_)(rate|total|sub_total|amount|balance|price|charge|adjustment|budget|cost|revenue|receivable|payable|credits?)($|_)|^(Amount|Unit_Price|Grand_Total|Sub_Total|Expected_Revenue|Annual_Revenue|Budgeted_Cost|Actual_Cost)$/i;

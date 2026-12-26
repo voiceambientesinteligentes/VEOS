@@ -4,6 +4,7 @@
 // Abre algumas telas ao mesmo tempo (metade dos nucleos, no maximo 4; TELAS_JUNTAS muda). Porta: PORTA (padrao 8878).
 import { execFile, execFileSync, spawn } from "node:child_process";
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { availableParallelism, tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -29,7 +30,11 @@ const TOQUE = "--blink-settings=primaryHoverType=1,availableHoverTypes=1,primary
 function abrir(p, hs, w, hgt) {
   const perfil = mkdtempSync(join(tmpdir(), "veos-edge-")), alvo = `${p}${hs ? `#${hs}` : ""}`;
   const args = ["--headless=new", "--disable-gpu", "--no-first-run", ...(process.platform === "linux" ? ["--no-sandbox"] : []), ...(w < 500 ? [TOQUE] : []), `--user-data-dir=${perfil}`, `--window-size=${Math.max(w, 600)},${hgt + 100}`, "--virtual-time-budget=10000", "--dump-dom", w < 500 ? `${BASE}_moldura.html?w=${w}&h=${hgt}&src=${encodeURIComponent(alvo)}` : `${BASE}${alvo}`];
-  return new Promise((ok) => execFile(EDGE, args, { encoding: "utf8", timeout: 60000, maxBuffer: 64 * 1024 * 1024 }, (_e, dom) => ok(String(dom ?? ""))));
+  return new Promise((ok) => execFile(EDGE, args, { encoding: "utf8", timeout: 60000, maxBuffer: 64 * 1024 * 1024 }, async (_e, dom) => {
+    // o perfil do navegador serve uma vez so (uns 13 MB): sem apagar, as rodadas de teste encheram o disco do computador (26/12/2026)
+    await rm(perfil, { recursive: true, force: true, maxRetries: 8, retryDelay: 100 }).catch(() => {});
+    ok(String(dom ?? ""));
+  }));
 }
 async function testar([p, hs, w, hgt]) {
   const linhas = [];
@@ -49,8 +54,10 @@ async function testar([p, hs, w, hgt]) {
   if (attr("ruins")) prob.push(`texto ruim: ${attr("ruins")}`);
   if (attr("partidas")) prob.push(`palavra partida em botão ou etiqueta: ${attr("partidas")}`);
   if (attr("fora")) prob.push(`botão ou campo fora do quadro: ${attr("fora")}`);
+  if (attr("cortados")) prob.push(`número cortado no campo: ${attr("cortados")}`);
   if (attr("ouro")) prob.push(`mais de um botão de ouro à vista: ${attr("ouro")}`);
   if (attr("aba")) prob.push(`aba escolhida fora da vista: ${attr("aba")}`);
+  if (attr("colunas")) prob.push(`tabela esconde coluna para o lado: ${attr("colunas")}`);
   if (attr("codigos")) prob.push(`código do sistema no texto: ${attr("codigos")}`);
   if (prob.length) falhas++;
   linhas.push(`${prob.length ? "FALHA" : "ok   "} ${p}${hs ? `#${hs}` : ""} @${w}px${prob.length ? ` -> ${prob.join("; ")}` : ""}`);

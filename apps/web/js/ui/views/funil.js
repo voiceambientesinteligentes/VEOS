@@ -5,6 +5,7 @@
 // ficha abre ao lado, sem tirar o quadro da frente.
 //   #/funil            quadro de negocios      #/funil?aba=leads   quadro de leads      #/funil?aba=agenda   agenda
 import { api } from "../../data/api.js";
+import { numeroDigitado } from "../../domain/compras.js";
 import { hojeSP } from "../../domain/dia.js";
 import { legivel } from "../../domain/texto.js";
 import { CATALOGO } from "../../data/catalogo.js";
@@ -24,7 +25,6 @@ const VENDAS = CATALOGO.find((s) => s.id === "vendas");
 const TIPO = (t) => VENDAS.registros.find((r) => r.tipo === t);
 const brl = (v) => formatBRL(String(Number(v ?? 0).toFixed(2)));
 const dataBR = (iso) => diaSP(iso).split("-").reverse().join("/");
-const numeroBR = (v) => String(v ?? "").trim().replace(/\s|R\$/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".");
 // "hoje às 15:00", "amanhã às 10:00", "02/01 às 09:00"
 const quando = (iso) => { const dia = diaSP(iso), so = dia.split("-"); return `${dia === hojeSP() ? "hoje" : dia === diaSP(new Date(Date.now() + 86_400_000).toISOString()) ? "amanhã" : `${so[2]}/${so[1]}`} às ${horaSP(iso)}`; };
 const consulta = () => new URLSearchParams(location.hash.split("?")[1] ?? "");
@@ -182,7 +182,7 @@ export async function telaFunil(root, eu = null, signal = null) {
     form.addEventListener("submit", async (ev) => {
       ev.preventDefault();
       clear(erro);
-      const valor = numeroBR(c.valor.value);
+      const valor = numeroDigitado(c.valor.value);
       const faltas = [];
       if (c.cliente.value.trim().length < 2) faltas.push("Informe o cliente.");
       if (!c.imovel.value) faltas.push("Escolha o tipo de imóvel.");

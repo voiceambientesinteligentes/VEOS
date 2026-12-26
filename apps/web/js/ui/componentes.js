@@ -3,6 +3,7 @@
 import { api } from "../data/api.js";
 import { CATALOGO } from "../data/catalogo.js";
 import { FERRAMENTA } from "../data/ferramentas_ia.js";
+import { numeroDigitado } from "../domain/compras.js";
 import { hojeSP } from "../domain/dia.js";
 import { parseMoneyInput } from "../domain/controls.js";
 import { formatBRL, formatDate } from "../domain/format.js";
@@ -152,7 +153,8 @@ function controle(c, valor, id) {
   if (c.tipo === "texto_longo") return h("textarea", { class: "input", id, rows: "3" }, String(v));
   if (c.tipo === "data") return h("input", { class: "input", id, type: "date", value: v });
   if (c.tipo === "dinheiro") return h("input", { class: "input num", id, type: "text", inputmode: "decimal", value: v ? formatBRL(String(v)).replace("R$ ", "") : "" });
-  if (c.tipo === "numero") return h("input", { class: "input num", id, type: "number", step: c.inteiro ? "1" : "any", value: String(v), ...(typeof c.min === "number" ? { min: String(c.min) } : {}), ...(typeof c.max === "number" ? { max: String(c.max) } : {}) });
+  // o campo type="number" do navegador le "500.000" como 500 e muda sozinho com a roda do mouse: aqui e texto. Quem pode ser negativo (margem) fica com o teclado inteiro
+  if (c.tipo === "numero") return h("input", { class: "input num", id, type: "text", inputmode: c.min >= 0 ? (c.inteiro ? "numeric" : "decimal") : null, autocomplete: "off", value: String(v).replace(".", ",") });
   const tipos = { email: "email", telefone: "tel" };
   return h("input", { class: "input", id, type: tipos[c.tipo] || "text", value: String(v), autocomplete: "off" });
 }
@@ -162,11 +164,11 @@ function lerControle(c, el, problemas) {
   if (!bruto) return "";
   if (c.tipo === "sim_nao") return bruto === "true";
   if (c.tipo === "numero") {
-    const n = Number(bruto.replace(",", "."));
+    const n = Number(numeroDigitado(bruto));
     if (!Number.isFinite(n)) problemas.push(`${c.rotulo}: número`);
     else if (c.inteiro && !Number.isInteger(n)) problemas.push(`${c.rotulo}: número inteiro`);
     else if ((typeof c.min === "number" && n < c.min) || (typeof c.max === "number" && n > c.max)) problemas.push(`${c.rotulo}: ${typeof c.min === "number" && typeof c.max === "number" ? `de ${c.min} a ${c.max}` : typeof c.min === "number" ? `no mínimo ${c.min}` : `no máximo ${c.max}`}`);
-    return bruto;
+    return String(n);
   }
   if (c.tipo === "dinheiro") {
     const d = parseMoneyInput(bruto);

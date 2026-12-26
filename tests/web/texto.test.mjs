@@ -24,6 +24,10 @@ test("contagem concorda com o número, em vez de \"pedido(s)\"", () => {
   // o traco separa: "CLÁUSULA 1 - DO(S) OBJETO(S)" nao e contagem
   for (const igual of ["Pessoa(s) de contato", "Casa 2 (reforma)", "CLÁUSULA 1 - DO(S) OBJETO(S)", "f(s)", ""]) assert.equal(comNumero(igual), igual);
 });
+test("seção da Política por extenso, na tela e na voz", () => {
+  const casos = { "Política V1 sec.3, 8 e 9": "Política V1, seções 3, 8 e 9", "Política V1.1 sec.4-9: posição": "Política V1.1, seções 4 a 9: posição", "a sec.9 não define": "a seção 9 não define", "meta (sec.12)": "meta (seção 12)", "30 sec. depois": "30 sec. depois" };
+  for (const [de, para] of Object.entries(casos)) assert.equal(comNumero(de), para);
+});
 test("nome no meio da frase começa em minúscula; sigla e marca ficam como são", () => {
   assert.equal(noMeio("Telefone / WhatsApp"), "telefone / WhatsApp");
   assert.equal(noMeio("Endereço da obra"), "endereço da obra");

@@ -5,7 +5,7 @@ import { formatBRL, formatPP, formatPct, toScaled } from "./format.js";
 
 const MONEY_RE = /^\d{1,13}(\.\d{1,2})?$/;
 const PCT_RE = /^\d{1,3}(\.\d{1,2})?$/;
-const THOUSANDS_RE = /^\d{1,3}(\.\d{3})+$/;
+const THOUSANDS_RE = /^[1-9]\d{0,2}(\.\d{3})+$/;
 
 // Aceita "1.234,56", "1234,56", "1234.56" e "1.234"; devolve "1234.56" ou null.
 export function parseMoneyInput(raw) {

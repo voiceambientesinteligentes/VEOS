@@ -28,7 +28,7 @@ export function diagnosticoParams(p, sim) {
     return {
       params: { ...base, tProduto: p.tProduto ?? sim.produto, tServico: p.tServico ?? sim.servico },
       simulado: true, adotada: Boolean(p.simulacaoAdotada), rotulo: p.simulacaoAdotada ? "ADOTADA" : "SIMULAÇÃO",
-      texto: p.simulacaoAdotada ? `Impostos ADOTADOS pelo fundador até o contador confirmar: ${aliq}.` : `MC estimada com SIMULAÇÃO de impostos: ${aliq}. Confirme com o contador.`,
+      texto: p.simulacaoAdotada ? `Impostos ADOTADOS pelo fundador até o contador confirmar: ${aliq}.` : `Margem estimada com SIMULAÇÃO de impostos: ${aliq}. Confirme com o contador.`,
     };
   }
   return { params: { ...base, tProduto: null, tServico: null }, simulado: false, adotada: false, rotulo: "LACUNA", texto: null };

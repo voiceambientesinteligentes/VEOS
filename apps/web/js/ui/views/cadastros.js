@@ -30,7 +30,7 @@ function controleDe(c, valor) {
     return h("select", { class: "select" }, h("option", { value: "" }, "Escolha..."), ...ops.map(([x, t]) => h("option", { value: x, selected: x === v ? "selected" : null }, t)));
   }
   if (c.tipo === "data") return h("input", { class: "input", type: "date", value: v });
-  if (c.tipo === "numero") return h("input", { class: "input", type: "number", inputmode: "decimal", step: "any", min: c.min, max: c.max, value: v });
+  if (c.tipo === "numero") return h("input", { class: "input num", type: "text", inputmode: "decimal", autocomplete: "off", value: v.replace(".", ",") });
   return h("input", { class: "input", type: c.formato === "hora" ? "time" : "text", autocomplete: "off", maxlength: "200", value: v });
 }
 

@@ -20,7 +20,7 @@ const ABAS = [["visao", "Visão"], ["implantacao", "Implantação"], ["canais", 
 const perguntar = (setor, pergunta, rotulo) => h("a", { class: "btn btn-ghost btn-mini", href: `#/diretores?setor=${setor}&pergunta=${encodeURIComponent(pergunta)}` }, rotulo);
 
 export async function telaSetorComercial(root, signal) {
-  const aba0 = new URLSearchParams(location.hash.split("?")[1] ?? "").get("aba") ?? "visao";
+  const pedida = new URLSearchParams(location.hash.split("?")[1] ?? "").get("aba"), aba0 = ABAS.some(([k]) => k === pedida) ? pedida : "visao";
   const corpo = h("div", { class: "stack" });
   const cache = {};
   const carregar = async (k, f) => (cache[k] ??= await f().catch((e) => ({ erro: e.message })));

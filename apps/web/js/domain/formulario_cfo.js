@@ -1,6 +1,7 @@
 // Formulario do CFO (v2): o que o fundador precisa informar para o preco correto dos produtos, o preco
 // da mao de obra, o diagnostico e o plano. Cada secao e gravada a parte (historico no banco).
 // Campos do tipo "grupo" so subdividem a tela. Daqui saem os parametros; o que faltar vira lacuna.
+import { numeroDigitado } from "./compras.js";
 import { custoHora } from "./formacao_preco.js";
 import { ATIVIDADES, converterAntigos, DISPOSITIVOS, TECNOLOGIAS, UNIDADES } from "./tempos.js";
 
@@ -277,8 +278,7 @@ export function numeroBR(v) {
   if (typeof v === "number") return Number.isFinite(v) ? v : null;
   const m = /-?\d[\d.,]*/.exec(String(v).replace(/\s/g, ""));
   if (!m) return null;
-  const s = m[0].replace(/[.,]$/, "");
-  const n = Number(s.includes(",") || /^-?\d{1,3}(\.\d{3})+$/.test(s) ? s.replace(/\./g, "").replace(",", ".") : s);
+  const n = Number(numeroDigitado(m[0].replace(/[.,]$/, "")));
   return Number.isFinite(n) ? n : null;
 }
 
@@ -396,7 +396,7 @@ export const ESTIMATIVAS = {
   vendas: {
     entrada_pct: ["40", "padrão usado pelo VEOS na condição sugerida (sinal cobre o material)"],
     parcelas_max: ["6", "prática comum em projetos de automação residencial"],
-    desconto_pix_pct: ["3", "desconto à vista usual; dentro da autonomia comercial da Política (até 2% exige MC ≥ 32%: confira)"],
+    desconto_pix_pct: ["3", "desconto à vista usual; dentro da autonomia comercial da Política (até 2% exige margem de 32% ou mais: confira)"],
     taxa_boleto: ["3,50", "média de bancos digitais PJ (R$ 2 a R$ 4 por boleto)"],
   },
   tempos: {

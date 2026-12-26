@@ -3,6 +3,7 @@
 // o servidor (functions/api/cadastros.ts) e a tela usam as mesmas funcoes. O catalogo nasce VAZIO: nenhum dado de exemplo.
 // Privacidade: a direcao ve tudo; cada diretoria ve so os tipos do proprio setor. Tipos "sensiveis" (dados de pessoas, LGPD)
 // ficam restritos a direcao e ao setor dono, e nem a lista agregada de vencimentos os mostra a outras diretorias.
+import { numeroDigitado } from "./compras.js";
 
 const campo = (id, rotulo, tipo = "texto", obrigatorio = false, extra = {}) => ({ id, rotulo, tipo, obrigatorio, ...extra });
 const juntar = (...xs) => xs.map((x) => String(x ?? "").trim()).filter(Boolean).join(" · ");
@@ -328,7 +329,7 @@ export function validarCadastro(tipoId, dados, hoje = null) {
       v = String(v).trim();
       if (!dataValida(v)) { erros.push({ campo: c.id, mensagem: `${c.rotulo}: informe uma data válida.` }); continue; }
     } else if (c.tipo === "numero") {
-      const n = typeof v === "number" ? v : Number(String(v).replace(",", "."));
+      const n = typeof v === "number" ? v : Number(numeroDigitado(v));
       if (!Number.isFinite(n)) { erros.push({ campo: c.id, mensagem: `${c.rotulo}: informe um número.` }); continue; }
       if ((c.min !== undefined && n < c.min) || (c.max !== undefined && n > c.max)) { erros.push({ campo: c.id, mensagem: `${c.rotulo}: use um valor entre ${c.min ?? "-∞"} e ${c.max ?? "∞"}.` }); continue; }
       v = n;
@@ -427,5 +428,6 @@ export function valorLegivel(c, v) {
   if (c.tipo === "opcoes") return c.opcoes.find(([x]) => x === v)?.[1] ?? String(v);
   if (c.tipo === "sim_nao") return v === "sim" ? "Sim" : "Não";
   if (c.tipo === "data") return String(v).split("-").reverse().join("/");
+  if (c.tipo === "numero") return String(v).replace(".", ",");
   return String(v);
 }

@@ -14,3 +14,11 @@ export function recolherQuais(paineis, lembrados = {}) {
     return ++vistos > ABERTOS;
   });
 }
+
+const LIGACAO = new Set(["a", "ao", "as", "com", "da", "das", "de", "do", "dos", "e", "em", "na", "no", "o", "os", "para", "por"]);
+const palavras = (s) => (String(s ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().match(/[a-z0-9]+/g) ?? []).filter((p) => !LIGACAO.has(p)).map((p) => p.replace(/s$/, ""));
+/** A legenda da tabela so repete o titulo de cima ("Contas" embaixo de "Contas da empresa")? Contagem ("12 clientes") e novidade: fica. */
+export function legendaRepete(legenda, titulos) {
+  const ditas = palavras(legenda);
+  return ditas.length > 0 && titulos.some((t) => { const tem = new Set(palavras(t)); return ditas.every((p) => tem.has(p)); });
+}

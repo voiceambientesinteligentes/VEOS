@@ -1,9 +1,10 @@
 // GERADO por scripts/gerar-catalogo.mjs a partir de apps/web/js/domain/contratos.js - nao editar a mao.
 // CONTRATOS DE SUPORTE / RECEITA RECORRENTE (sem DOM; navegador e Edge Function).
 // Valida o contrato e calcula os indicadores de recorrencia a partir das cobrancas.
+import { numeroDigitado } from "./compras.js";
 
 const txt = (v, max) => { const s = String(v ?? "").trim().replace(/\s+/g, " "); return s ? s.slice(0, max) : null; };
-const dinheiro = (v) => { const n = Number(String(v ?? "").replace(",", ".")); return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN; };
+const dinheiro = (v) => { const n = typeof v === "number" ? v : Number(numeroDigitado(v)); return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN; };
 const DATA_RE = /^\d{4}-\d{2}-\d{2}$/;
 export const ESTADOS_CONTRATO = [["ativo", "Ativo"], ["suspenso", "Suspenso"], ["encerrado", "Encerrado"]];
 

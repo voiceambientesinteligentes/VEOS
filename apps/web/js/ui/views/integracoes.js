@@ -487,7 +487,7 @@ export async function telaIntegracoes(root, eu) {
         saida,
         h("ul", { class: "list-plain stack-s" }, USOS.map(([t, d]) => h("li", null, h("strong", null, `${t}: `), d))),
         method("Segurança", "O VEOS lê tudo e só cria ou altera (nunca exclui) contatos, itens, orçamentos, registros do CRM e tarefas; cada gravação pede confirmação na tela e fica registrada com quem fez.",
-          "Client ID e segredo ficam nos segredos do servidor; o token de acesso fica numa tabela que só o servidor lê. Nada disso chega ao navegador.",
+          "As chaves de acesso do Zoho ficam só no servidor. Nada disso chega ao navegador.",
           st.escopos.length ? `Permissões concedidas: ${st.escopos.join(", ")}` : null)),
     ].filter(Boolean));
   }

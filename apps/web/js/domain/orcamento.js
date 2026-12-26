@@ -23,9 +23,14 @@ export const SERVICOS = [
   { id: "comissionamento", nome: "Comissionamento, testes e treinamento", descricao: "Testes de cada sistema, ajustes finos, treinamento dos moradores e entrega documentada.", unidade: "h" },
 ];
 
+/** Quantidade como o banco guarda: ate 3 casas (0,64 + 1 = 1,64, e nao 1,6400000000000001). */
+export const milesimos = (v) => Math.round((Number(v) || 0) * 1000) / 1000;
+// quantidade em milesimos x preco em centavos, em numeros inteiros: o mesmo resultado do banco, e o total da tela e o dos itens gravados
+const vezes = (quantidade, unitario) => Math.round((Math.round(milesimos(num(quantidade)) * 1000) * Math.round(centavos(num(unitario)) * 100)) / 1000) / 100;
+
 /** Linha: { secao, tipo: produto|servico, nome, descricao?, quantidade, unidade?, preco_unit, custo_unit?, produto_id?, item_id? } */
-export const totalLinha = (l) => centavos((num(l.quantidade) ?? 0) * (num(l.preco_unit) ?? 0));
-export const custoLinha = (l) => (num(l.custo_unit) === null || l.custo_unit === "" ? null : centavos((num(l.quantidade) ?? 0) * num(l.custo_unit)));
+export const totalLinha = (l) => vezes(l.quantidade, l.preco_unit);
+export const custoLinha = (l) => (num(l.custo_unit) === null ? null : vezes(l.quantidade, l.custo_unit));
 
 /** Problemas que impedem salvar (a tela mostra todos de uma vez). */
 export function errosOrcamento({ cliente, linhas }) {
@@ -74,6 +79,7 @@ export function analise(linhas, desconto, { imp, v = 0, tabela = null } = {}) {
   const cheio = tabela !== null && Number(tabela) > t0.subtotal ? centavos(tabela) : t0.subtotal;
   const descCheio = cheio > t0.subtotal && desconto?.modo === "rs" ? Math.min(cheio, Math.max(0, centavos(num(desconto.valor) ?? 0))) : null;
   const t = descCheio === null ? t0 : { ...t0, desconto: descCheio, descontoPct: Math.round((descCheio / cheio) * 10000) / 100, total: centavos(cheio - descCheio) };
+  if (linhas.some((l) => [l.quantidade, l.preco_unit, l.custo_unit].some((x) => (num(x) ?? 0) < 0))) return { ...t, resolvido: false, motivo: "Quantidade, preço e custo não podem ser negativos." };
   if (!cheio) return { ...t, resolvido: false, motivo: "Inclua itens com preço." };
   // item sem custo vale 0 e vira AVISO (decisao do Fernando em 23/12/2026: nao impede, mas avisa)
   const avisoCusto = t.semCusto ? [`${t.semCusto} item(ns) sem custo (vale 0): sem o custo, o resultado final pode ser menor que o mostrado.`] : [];
@@ -239,7 +245,7 @@ export function precoDoProduto(prod, cfo = null) {
   const t = cfo?.tProduto ?? null;
   const sugerido = custo !== null && t !== null ? precoPolitica(custo, { t, v: cfo?.v ?? 0, alvo: 35 }) : null;
   const preco = venda ?? sugerido;
-  return { custo, origemCusto, preco, origemPreco: venda !== null ? "preço de tabela" : sugerido !== null ? "sugerido pela Política V1 (MC 35%)" : "sem preço: informe", sugerido };
+  return { custo, origemCusto, preco, origemPreco: venda !== null ? "preço de tabela" : sugerido !== null ? "sugerido pela Política V1 (margem de 35%)" : "sem preço: informe", sugerido };
 }
 
 /** Preco da hora pela Politica (MC 35%) a partir do custo-hora do Formulario do CFO. */
@@ -259,8 +265,8 @@ export function paraSalvar({ cliente, linhas, desconto, condicao, validade, praz
     resumo: a?.resolvido ? { mc_politica: a.mcPct, faixa: a.faixa, alcada: a.alcada, margem_com_nota: a.margemComNota, custo_total: t.custo } : { pendente: a?.motivo ?? null },
     itens: linhas.map((l) => ({
       secao: String(l.secao ?? "").trim() || "Geral", tipo: l.tipo === "servico" ? "servico" : "produto", nome: String(l.nome).trim().slice(0, 300), descricao: l.descricao || null,
-      quantidade: String(num(l.quantidade)), unidade: l.unidade || null, preco_unit: (num(l.preco_unit) ?? 0).toFixed(2),
-      custo_unit: num(l.custo_unit) === null || l.custo_unit === "" ? null : num(l.custo_unit).toFixed(2), produto_id: l.produto_id ?? null, item_id: l.item_id ?? null,
+      quantidade: String(milesimos(num(l.quantidade))), unidade: l.unidade || null, preco_unit: centavos(num(l.preco_unit)).toFixed(2),
+      custo_unit: num(l.custo_unit) === null ? null : centavos(num(l.custo_unit)).toFixed(2), produto_id: l.produto_id ?? null, item_id: l.item_id ?? null,
     })),
   };
 }

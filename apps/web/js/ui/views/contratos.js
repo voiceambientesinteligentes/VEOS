@@ -1,6 +1,7 @@
 // CONTRATOS DE SUPORTE (receita recorrente): lista com receita mensal (MRR), cadastro e ficha com as
 // cobrancas mensais. As cobrancas abertas entram na previsao de caixa (13 semanas) como entradas previstas.
 import { api } from "../../data/api.js";
+import { numeroDigitado } from "../../domain/compras.js";
 import { hojeSP } from "../../domain/dia.js";
 import { ESTADOS_CONTRATO, indicadoresRecorrencia, normalizarContrato, previsaoMensal, rotuloMes } from "../../domain/contratos.js";
 import { formatBRL, formatDate } from "../../domain/format.js";
@@ -13,7 +14,6 @@ import { historicoDaFicha } from "../passos.js";
 const brl = (v) => formatBRL(String(Number(v ?? 0).toFixed(2)));
 const rotuloEstado = (e) => ESTADOS_CONTRATO.find(([k]) => k === e)?.[1] ?? e;
 const selo = (e) => stamp(rotuloEstado(e), e === "ativo" ? "ok" : e === "suspenso" ? "warn" : "neutral");
-const numeroBR = (v) => String(v).replace(/\./g, "").replace(",", ".");
 
 function formulario(aoSalvar, clientes) {
   const inp = (id, attrs = {}) => h("input", { class: "input", id, type: "text", autocomplete: "off", ...attrs });
@@ -37,7 +37,7 @@ function formulario(aoSalvar, clientes) {
     ev.preventDefault();
     clear(erro);
     const entrada = Object.fromEntries(Object.entries(c).map(([k, el]) => [k, el.value]));
-    entrada.valor_mensal = numeroBR(entrada.valor_mensal);
+    entrada.valor_mensal = numeroDigitado(entrada.valor_mensal);
     const cli = clientes.find((x) => x.nome === entrada.cliente_nome.trim());
     if (cli) entrada.cliente_id = cli.id;
     const { erros } = normalizarContrato(entrada);
@@ -59,7 +59,7 @@ export function painelReceitaRecorrente(d, { hoje = hojeSP(), meses = 12, link =
     h("p", { class: "result-empty" }, "Sem dados: nenhum contrato de suporte cadastrado. A previsão aparece quando o primeiro contrato for cadastrado (Operação → Contratos de suporte → + Novo contrato)."));
   const temProjecao = p.meses.some((m) => m.projetado > 0);
   return panel({ title: "Receita recorrente prevista", subtitle: `Próximos ${meses} meses, a partir dos contratos de suporte (${p.ativos} ativo(s)).`, actions: acao },
-    table({ caption: "Previsão mensal", head: ["Mês", "A receber", "Recebido", "Contratos"], align: ["", "r", "r", "r"],
+    table({ caption: "Receita prevista", head: ["Mês", "A receber", "Recebido", "Contratos"], align: ["", "r", "r", "r"],
       rows: p.meses.map((m) => [rotuloMes(m.mes), m.previsto || m.recebido ? `${brl(m.previsto)}${m.projetado ? " *" : ""}` : "—", m.recebido ? brl(m.recebido) : "—", String(m.contratos)]) }),
     h("p", { class: "field-hint" }, `Total dos ${meses} meses: ${brl(p.total)}.${temProjecao ? " * inclui projeção pelo valor do contrato nos meses em que a cobrança ainda não foi gerada (o VEOS gera até 6 meses à frente)." : ""} Suspensos e encerrados não entram.`));
 }
@@ -101,7 +101,7 @@ export async function telaContrato(root, id) {
     if (c.estado === "ativo") botoes.push(["Suspender", () => { const m = prompt("Motivo da suspensão (opcional):"); if (m !== null) agir({ estado: "suspenso", motivo: m }); }]);
     if (c.estado === "suspenso") botoes.push(["Reativar", () => agir({ estado: "ativo" })]);
     if (c.estado !== "encerrado") {
-      botoes.push(["Reajustar valor", () => { const v = prompt(`Novo valor mensal (atual ${brl(c.valor_mensal)}):`); if (v) agir({ valor_mensal: numeroBR(v), motivo: "reajuste" }); }]);
+      botoes.push(["Reajustar valor", () => { const v = prompt(`Novo valor mensal (atual ${brl(c.valor_mensal)}):`); if (v) agir({ valor_mensal: numeroDigitado(v), motivo: "reajuste" }); }]);
       botoes.push(["Encerrar", () => { if (confirm("Encerrar o contrato? As cobranças em aberto serão canceladas.")) agir({ estado: "encerrado" }); }]);
     }
   }
@@ -118,7 +118,7 @@ export async function telaContrato(root, id) {
         if (!data) return;
         const valor = prompt("Valor recebido (R$):", String(Number(x.valor).toFixed(2)).replace(".", ","));
         if (!valor) return;
-        try { await api.contratoSuporteReceber(id, x.id, { data, valor: numeroBR(valor) }); location.reload(); } catch (e) { area.append(errorNotice(e.message)); }
+        try { await api.contratoSuporteReceber(id, x.id, { data, valor: numeroDigitado(valor) }); location.reload(); } catch (e) { area.append(errorNotice(e.message)); }
       });
       acao = b;
     }

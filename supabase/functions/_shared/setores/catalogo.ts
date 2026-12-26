@@ -2209,7 +2209,7 @@ export const CATALOGO = [
    {
     "id": "margem_contribuicao",
     "nome": "Margem de contribuição por projeto e consolidada",
-    "formula": "Margem de contribuição = receita líquida − custos diretos e variáveis (incluindo provisão de risco de 2%); MC% = MC / receita líquida × 100 (Política V1 sec.4, 5 e 6). Consolidada = soma das MC / soma das receitas líquidas do período",
+    "formula": "Margem de contribuição = receita líquida − custos diretos e variáveis (incluindo provisão de risco de 2%); em % = margem / receita líquida × 100 (Política V1 sec.4, 5 e 6). Consolidada = soma das margens / soma das receitas líquidas do período",
     "meta": "Alvo ≥ 35%; mínimo para aprovação normal 30% (Política V1 sec.3)",
     "frequencia": "mensal",
     "status": "POLITICA"

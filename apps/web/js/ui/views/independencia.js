@@ -21,7 +21,7 @@ export async function telaIndependencia(root) {
     topo,
     panel({ title: "Verificações técnicas", subtitle: "Conferidas agora, com os dados reais. O que não está ok é o que falta antes de qualquer desligamento." }, verif),
     panel({ title: "O que depende do quê", subtitle: "Funções do VEOS que ainda leem ou gravam algo do Zoho, e o efeito de desligar a sincronização (o espelho fica guardado como arquivo)." },
-      table({ caption: "Dependências", head: ["No VEOS", "Usa do Zoho", "Se desligar a sincronização"], rows: DEPENDENCIAS })),
+      table({ caption: "O que depende do quê", head: ["No VEOS", "Usa do Zoho", "Se desligar a sincronização"], rows: DEPENDENCIAS })),
     panel({ title: "Mapa por módulo do Zoho", subtitle: "Avaliação técnica de 22/12/2026. Desde 21/12 o espelho só lê produtos e orçamentos do Zoho Books." },
       table({ caption: "Módulos", head: ["Módulo", "Registros", "Situação", "No VEOS hoje", "Falta para desligar"], align: ["", "r", "", "", ""],
         rows: MODULOS_ZOHO.map((m) => [`${m.nome} (${m.produto === "books" ? "Books" : m.produto === "crm" ? "CRM" : "Projects"})`, m.situacao === "fora" ? "—" : String(contagem(m.produto, m.modulo)), stamp(...SIT[m.situacao]), m.veos, m.falta]) })),

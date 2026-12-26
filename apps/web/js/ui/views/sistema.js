@@ -1,7 +1,7 @@
 // SISTEMA: saude do VEOS (direcao e tecnologia). Os alertas vem da mesma regra do banco que a
 // vigia SIS_* usa a cada 10 min (alertas no setor Tecnologia e no Radar).
 import { api } from "../../data/api.js";
-import { formatDateTime } from "../../domain/format.js";
+import { formatDate, formatDateTime } from "../../domain/format.js";
 import { alertaDoSistema, formatBytes, haQuanto, nomeAgendamento, quandoRoda, ultimaSincronizacao, usoLimite } from "../../domain/sistema.js";
 import { nomeArquivo, paraCSV } from "../../domain/exportar.js";
 import { legivel, noMeio } from "../../domain/texto.js";
@@ -33,15 +33,15 @@ const MODO_ROTULO = { ativo: "Ativo (opina e gera alerta)", observacao: "Só obs
 function controleDosAgentes(ag, agir, saida) {
   if (!ag.controle && ag.controle !== null) return null;
   if (ag.controle === null) return h("p", { class: "field-hint" }, "Controle por setor e evento: disponível depois da atualização do banco. Hoje todos os diretores estão ativos.");
-  const setor = h("select", { class: "select" }, ...Object.entries(DIRETOR).map(([id, nome]) => h("option", { value: id }, nome)));
-  const evento = h("select", { class: "select" }, ...Object.entries(EVENTOS_AGENTES).map(([e, nome]) => h("option", { value: e }, nome)));
-  const modo = h("select", { class: "select" }, ...Object.entries(MODO_ROTULO).map(([v, t]) => h("option", { value: v }, t)));
-  const motivo = h("input", { class: "input", type: "text", maxlength: "300", autocomplete: "off", placeholder: "Motivo (opcional)" });
+  const setor = h("select", { class: "select", id: "ag-setor" }, ...Object.entries(DIRETOR).map(([id, nome]) => h("option", { value: id }, nome)));
+  const evento = h("select", { class: "select", id: "ag-evento" }, ...Object.entries(EVENTOS_AGENTES).map(([e, nome]) => h("option", { value: e }, nome[0].toUpperCase() + nome.slice(1))));
+  const modo = h("select", { class: "select", id: "ag-modo" }, ...Object.entries(MODO_ROTULO).map(([v, t]) => h("option", { value: v }, t)));
+  const motivo = h("input", { class: "input", id: "ag-motivo", type: "text", maxlength: "300", autocomplete: "off" });
   const aplicar = h("button", { class: "btn btn-ghost", type: "button" }, "Aplicar");
   agir(aplicar, async () => { await api.sistemaAgenteControle({ setor_id: setor.value, evento_tipo: evento.value, modo: modo.value, motivo: motivo.value }); });
   return h("div", { class: "stack-s" }, h("h3", null, `Controle dos agentes (${ag.controle.filter((c) => c.modo !== "ativo").length} fora do modo ativo)`),
     ag.controle.length ? h("ul", { class: "list-plain" }, ag.controle.map((c) => h("li", null, `${DIRETOR[c.setor_id] ?? c.setor_id} · ${nomeEvento(c.evento_tipo)}: ${MODO_ROTULO[c.modo] ?? c.modo}${c.motivo ? ` — ${c.motivo}` : ""}`))) : h("p", { class: "result-empty" }, "Todos os diretores estão ativos."),
-    h("div", { class: "row" }, setor, evento, modo), motivo, aplicar);
+    h("div", { class: "form-grid" }, field(setor.id, "Diretor", setor), field(evento.id, "Quando", evento), field(modo.id, "O que ele faz", modo), field(motivo.id, "Motivo (opcional)", motivo)), h("div", { class: "row" }, aplicar));
 }
 
 /** Diretores-agentes de IA: tokens por diretor, pareceres com retorno (útil / errado / alarme falso) e lições. */
@@ -68,11 +68,11 @@ function painelAgentes(ag, recarregar) {
   };
   const propostas = ag.licoes.filter((l) => l.estado === "proposta");
   const aprovadas = ag.licoes.filter((l) => l.estado === "aprovada");
-  const setorSel = h("select", { class: "select" }, ...Object.entries(DIRETOR).map(([id, nome]) => h("option", { value: id }, nome)));
-  const textoLicao = h("textarea", { class: "input", rows: "2", maxlength: "600", placeholder: "Ensine o diretor: uma regra ou um jeito de agir, em uma ou duas frases. Vale já nos próximos pareceres e respostas do setor." });
+  const setorSel = h("select", { class: "select", id: "ag-ensinar" }, ...Object.entries(DIRETOR).map(([id, nome]) => h("option", { value: id }, nome)));
+  const textoLicao = h("textarea", { class: "input", id: "ag-licao", rows: "2", maxlength: "600", placeholder: "Uma regra ou um jeito de agir, em uma ou duas frases" });
   const ensinar = botao("Ensinar ao diretor", "primary");
   agir(ensinar, async () => { await api.sistemaLicaoCriar({ setor_id: setorSel.value, texto: textoLicao.value }); });
-  const retPorSetor = Object.entries(ag.retorno_por_setor ?? {}).map(([st, c]) => `${DIRETOR[st] ?? st}: ${c.util ?? 0} úteis, ${c.errado ?? 0} errados, ${c.alarme_falso ?? 0} alarmes falsos`).join(" · ");
+  const retPorSetor = Object.entries(ag.retorno_por_setor ?? {}).map(([st, c]) => `${DIRETOR[st] ?? st}: útil ${c.util ?? 0}, errado ${c.errado ?? 0}, alarme falso ${c.alarme_falso ?? 0}`).join(" · ");
   return panel({ title: "Diretores-agentes (IA)", subtitle: `Acordam sozinhos quando algo acontece (orçamento, pedido, compra, cliente, contrato, e-mail) e opinam; não decidem. Eventos nos últimos 7 dias: ${ev.feito ?? 0} atendidos, ${ev.pendente ?? 0} na fila, ${ev.falhou ?? 0} com falha.` },
     saida,
     ag.uso.length
@@ -93,7 +93,7 @@ function painelAgentes(ag, recarregar) {
           p.evidencia?.requer_revisao ? h("p", { class: "notice notice-warn" }, `Conclusão bloqueada para revisão: ${(p.evidencia.motivos_de_ajuste ?? []).join("; ")}`) : null,
           p.evidencia ? h("details", { class: "method" }, h("summary", null, "Evidência (como chegou a este parecer)"),
             h("ul", { class: "list-plain stack-s" },
-              h("li", null, `Regra: ${p.evidencia.regra_versao} · diretor: ${DIRETOR[p.evidencia.diretor] ?? p.evidencia.diretor}`),
+              h("li", null, `Regra: ${/^agentes-(\d{4}-\d\d-\d\d)/.test(p.evidencia.regra_versao) ? `versão de ${formatDate(p.evidencia.regra_versao.slice(8, 18))}` : p.evidencia.regra_versao} · diretor: ${DIRETOR[p.evidencia.diretor] ?? p.evidencia.diretor}`),
               h("li", null, `Consultou: ${consultas(p.evidencia.campos_utilizados)}`),
               h("li", null, `Cálculo reproduzível com: ${consultas(p.evidencia.calculo_reproduzivel)}`),
               p.evidencia.lacunas?.length ? h("li", null, `Lacunas: ${p.evidencia.lacunas.join(" · ")}`) : null,
@@ -110,11 +110,11 @@ function painelAgentes(ag, recarregar) {
           const ok = botao("Aprovar", "linha"), no = botao("Rejeitar");
           agir(ok, () => api.sistemaLicaoDecidir(l.id, "aprovar"));
           agir(no, () => api.sistemaLicaoDecidir(l.id, "rejeitar"));
-          return h("li", null, h("strong", null, `${DIRETOR[l.setor_id] ?? l.setor_id}: `), l.texto, " ", ok, no);
+          return h("li", { class: "row" }, h("span", null, h("strong", null, `${DIRETOR[l.setor_id] ?? l.setor_id}: `), l.texto), h("div", { class: "row" }, ok, no));
         }))
         : h("p", { class: "result-empty" }, "Nenhuma lição esperando decisão: elas nascem do seu retorno \"errado\" ou \"alarme falso\" nos pareceres."),
       aprovadas.length ? h("details", { class: "method" }, h("summary", null, `Lições valendo (${aprovadas.length})`), h("ul", { class: "list-plain stack-s" }, aprovadas.map((l) => h("li", null, h("strong", null, `${DIRETOR[l.setor_id] ?? l.setor_id}: `), l.texto)))) : null,
-      gerir ? h("div", { class: "row" }, setorSel, ensinar) : null, gerir ? textoLicao : null));
+      gerir ? h("div", { class: "stack-s" }, field(setorSel.id, "Ensinar a qual diretor", setorSel), field(textoLicao.id, "O que ele deve aprender", textoLicao, "Vale já nos próximos pareceres e respostas do setor."), h("div", { class: "row" }, ensinar)) : null));
 }
 
 export async function telaSaude(root) {

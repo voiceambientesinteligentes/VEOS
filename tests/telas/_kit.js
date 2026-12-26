@@ -1,8 +1,10 @@
 // Kit das telas simuladas: roda a tela com a API substituida por dados TESTE e grava o
 // resultado em <body data-*> para o scripts/testar-telas.mjs ler (Edge headless --dump-dom).
 // Confere: tela pronta, erros de JS, rolagem lateral, textos "null"/"undefined"/"NaN", palavra partida em botao, botao ou campo
-// que sai do quadro, mais de um botao de ouro a vista, aba escolhida escondida na faixa que rola e codigo do sistema no texto.
+// que sai do quadro, numero cortado no campo, mais de um botao de ouro a vista, aba escolhida escondida na faixa que rola, coluna de
+// tabela escondida para o lado e codigo do sistema no texto.
 import { abasAVista } from "../js/ui/abas.js";
+import { tabelasQueCabem } from "../js/ui/tabelas.js";
 
 // a tela cola o "R$" ao numero com um espaco que nao quebra (ui/dom.js): para quem compara texto, e um espaco comum
 const texto = Object.getOwnPropertyDescriptor(Node.prototype, "textContent");
@@ -41,6 +43,11 @@ function foraDoQuadro(raiz) {
   });
 }
 
+/** Numero maior que o campo: a pessoa le "1.25" onde esta escrito 1.250,00. */
+function numerosCortados(raiz) {
+  return [...raiz.querySelectorAll("input.num")].filter((e) => e.clientWidth && e.value && e.scrollWidth > e.clientWidth + 1).map((e) => `${e.value} (${(e.getAttribute("aria-label") || e.id).slice(0, 40)})`);
+}
+
 /** Botoes de ouro a vista na primeira tela: e um por vez (docs/DESENHO.md, regra 2). O que esta fechado ou desligado nao conta. */
 function botoesDeOuro() {
   document.getAnimations().forEach((a) => { if (a instanceof CSSTransition) a.finish(); }); // a cor muda aos poucos: vale a do fim
@@ -58,20 +65,35 @@ function abaEscondida(raiz) {
   }).map((aba) => aba.textContent.trim().slice(0, 40));
 }
 
-/** Codigo do banco ou data ao contrario que chegou ao texto ("parcela_recebida", "veos-ia-fila", "2026-12-26"): na tela vai palavra (docs/DESENHO.md,
+/** Tabela que esconde coluna para o lado: quem olha nao sabe que ha mais. A lista do Zoho (historico) fica de fora: tem as colunas que a pessoa escolhe. */
+function colunasEscondidas(raiz) {
+  return [...raiz.querySelectorAll(".table-wrap")].filter((q) => q.clientWidth && q.scrollWidth > q.clientWidth + 2 && !q.querySelector(".zoho-tabela")).map((q) => {
+    const fora = [...q.querySelectorAll("thead th")].filter((t) => t.getBoundingClientRect().right > q.getBoundingClientRect().right + 2).map((t) => t.textContent || "(ação)");
+    return `${fora.join(", ") || "tabela"} (${q.scrollWidth - q.clientWidth} px)`;
+  });
+}
+
+/** Codigo do banco, situacao em ingles ou data ao contrario que chegou ao texto ("parcela_recebida", "accepted", "2026-12-26"): na tela vai palavra (docs/DESENHO.md,
  *  regra 6). Vale tambem para o que esta em painel fechado. */
 function codigosNoTexto(raiz) {
   const achados = new Set(), nos = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
   while (nos.nextNode()) {
     if (nos.currentNode.parentElement.closest("pre, code, textarea")) continue;
-    for (const m of nos.currentNode.data.matchAll(/(?<![\w@./:=&?-])(?:[a-z][a-z0-9]*(?:_[a-z0-9]+)+|veos(?:-[a-z]+)+|20\d\d-\d\d-\d\d)(?![\w@/=-]|[.:]\w)/g)) achados.add(m[0]);
+    for (const m of nos.currentNode.data.matchAll(/(?<![\w@./:=&?-])(?:[a-z][a-z0-9]*(?:_[a-z0-9]+)+|veos(?:-[a-z]+)+|20\d\d-\d\d-\d\d|accepted|declined|expired|invoiced|overdue|unpaid|draft)(?![\w@/=-]|[.:]\w)/g)) achados.add(m[0]);
   }
   return [...achados];
+}
+
+/** Espera a tela se arrumar no quadro seguinte. No teste o relogio e adiantado (--virtual-time-budget) e so anda no tempo de verdade
+ *  enquanto baixa um arquivo; por isso o fetch. */
+export async function ate(certo, vezes = 80) {
+  for (let i = 0; i < vezes && !certo(); i++) { await (await fetch("_site.css", { cache: "no-store" })).text(); await new Promise((r) => setTimeout(r, 15)); }
 }
 
 export async function rodar(fn, { esperar = 0 } = {}) {
   const b = document.body;
   abasAVista(document.getElementById("view")); // como no site (js/main.js)
+  tabelasQueCabem(document.getElementById("view"));
   try {
     await fn(document.getElementById("view"));
     if (esperar) await new Promise((r) => setTimeout(r, esperar));
@@ -79,9 +101,9 @@ export async function rodar(fn, { esperar = 0 } = {}) {
     erros.push(String(e?.stack || e));
   }
   await document.fonts.ready; // mede com a letra do site, nao com a do navegador
-  const parar = (ms) => new Promise((r) => setTimeout(r, ms));
-  await parar(60); // e com a faixa de abas ja no lugar: ela se arruma no quadro seguinte, que demora em computador ocupado
-  for (let i = 0; i < 20 && abaEscondida(document.getElementById("view")).length; i++) await parar(50);
+  await new Promise((r) => setTimeout(r, 60));
+  // e com a faixa de abas e as tabelas ja no lugar: elas se arrumam no quadro seguinte, que demora em computador ocupado
+  await ate(() => !abaEscondida(document.getElementById("view")).length && !colunasEscondidas(document.getElementById("view")).length);
   const texto = document.getElementById("view").innerText;
   const ruins = (texto.match(/\b(?:null|undefined|NaN)+\b/g) || []);
   b.dataset.largura = String(window.innerWidth);
@@ -94,7 +116,9 @@ export async function rodar(fn, { esperar = 0 } = {}) {
   b.dataset.ruins = ruins.join(",");
   b.dataset.partidas = palavrasPartidas(document.getElementById("view")).slice(0, 5).join(", ");
   b.dataset.fora = foraDoQuadro(document.getElementById("view")).slice(0, 5).join(", ");
+  b.dataset.cortados = numerosCortados(document.getElementById("view")).slice(0, 5).join(", ");
   b.dataset.aba = abaEscondida(document.getElementById("view")).join(", ");
+  b.dataset.colunas = colunasEscondidas(document.getElementById("view")).slice(0, 3).join("; ");
   const ouro = botoesDeOuro();
   b.dataset.codigos = codigosNoTexto(document.getElementById("view")).slice(0, 8).join(", ");
   b.dataset.ouro = ouro.length > 1 ? ouro.slice(0, 5).join(" / ") : "";

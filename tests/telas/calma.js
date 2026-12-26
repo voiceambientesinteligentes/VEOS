@@ -20,11 +20,12 @@ rodar(async (v) => {
   const novo = h("button", { class: "btn", type: "button" }, "+ Novo TESTE"), area = h("div");
   novo.addEventListener("click", () => clear(area).append(P("Formulário TESTE", h("form", null, h("input", { class: "input" })))));
   if (caso === "poucos") { root.append(P("A"), P("B")); await quadros(); exigir(visivel("A") && visivel("B"), "com dois painéis, os dois ficam abertos"); return; }
-  root.append(panel({ title: "Tela TESTE", subtitle: "repete o topo", actions: novo }), area, P("A"), P("B", table({ head: ["x"], rows: [["1"]] })), caso === "alerta" ? panel({ title: "C" }, errorNotice("conteúdo C falhou")) : P("C"));
+  root.append(panel({ title: "Tela TESTE", subtitle: "repete o topo", actions: novo }), area, P("A"), P("B", table({ caption: "B", head: ["x"], rows: [["1"]] }), table({ caption: "1 linha de B", head: ["x"], rows: [["1"]] })), caso === "alerta" ? panel({ title: "C" }, errorNotice("conteúdo C falhou")) : P("C"));
   await quadros();
   exigir(!v.innerText.includes("repete o topo") && v.innerText.includes("+ Novo TESTE"), "título repetido some, o botão fica");
   exigir(visivel("A") && !visivel("B"), "só o primeiro painel abre");
   exigir(!v.innerText.includes("Explicação longa"), "a explicação fica no ?");
+  const [repetida, conta] = v.querySelectorAll("caption"); exigir(repetida.classList.contains("sr-only") && !conta.classList.contains("sr-only"), "a legenda que repete o título sai da vista; a contagem fica");
   v.querySelector(".calma-ajuda").click();
   exigir(v.innerText.includes("Explicação longa do painel A"), "o ? mostra a explicação");
   if (caso === "alerta") { exigir(visivel("C"), "erro nunca fica recolhido"); return; }

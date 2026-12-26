@@ -23,7 +23,7 @@ export async function telaOperar(root) {
       { t: "Preencher o Formulário do CFO: impostos, cartão, comissão/RT, equipe e custo da hora", feito: p ? !p.lacunas.some((l) => /Alíquota|Custo da hora/.test(l)) : null,
         info: p ? (p.lacunas.length ? `Faltam: ${p.lacunas.slice(0, 4).join("; ")}${p.lacunas.length > 4 ? "…" : ""}` : "Completo.") : "Só a direção/finanças veem.",
         quem: "Fernando (CEO) com o contador", href: "#/cfo/formulario", botao: "Abrir o formulário" },
-      { t: "Conferir o catálogo de produtos (fotos, nomes, custo de compra)", feito: produtos ? produtos.total > 0 : null, info: produtos ? `${produtos.total} produtos ativos. Sem preço de tabela, o orçamento usa o preço sugerido pela Política (MC 35%).` : "",
+      { t: "Conferir o catálogo de produtos (fotos, nomes, custo de compra)", feito: produtos ? produtos.total > 0 : null, info: produtos ? `${produtos.total} produtos ativos. Sem preço de tabela, o orçamento usa o preço sugerido pela Política (margem de 35%).` : "",
         quem: "COO (compras) e CFO (preço)", href: "#/produtos", botao: "Abrir o catálogo" },
       { t: "Revisar o preço de cada produto e da hora pela Política V1", feito: null, info: "Tela do CFO com custo real de importação, dólar do dia e as faixas 35% / 30% / 25%.", quem: "CFO / direção", href: "#/cfo/precos", botao: "Preço dos produtos" },
       { t: "Dar acesso à equipe (cada pessoa no seu setor)", feito: null, info: "Vendedor no Comercial, técnico em Operações etc. Cada um vê só o que precisa.", quem: "Fernando", href: "#/sistema/usuarios", botao: "Usuários" },

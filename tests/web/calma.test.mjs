@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { recolherQuais } from "../../apps/web/js/domain/calma.js";
+import { legendaRepete, recolherQuais } from "../../apps/web/js/domain/calma.js";
 const p = (titulo, extra = {}) => ({ titulo, util: true, alerta: false, ...extra });
 
 test("abre só o primeiro painel útil; alerta e painel sem título nunca recolhem", () => {
@@ -19,4 +19,8 @@ test("painel que a tela pediu recolhido (criar algo embaixo da lista) nasce fech
   assert.deepEqual(recolherQuais([p("Caixa"), p("Nova", { fechado: true })]), [false, true]);
   assert.deepEqual(recolherQuais([p("Nova", { fechado: true }), p("A"), p("B")]), [true, false, true]);
   assert.deepEqual(recolherQuais([p("Caixa"), p("Nova", { fechado: true })], { Nova: true }), [false, false]);
+});
+test("legenda da tabela que só repete o título de cima sai da vista; contagem e novidade ficam", () => {
+  for (const [legenda, titulo] of [["Compras", "Compras"], ["Contas", "Contas da empresa"], ["Vendas por mês", "Vendas e margem por mês"], ["Módulos", "Mapa por módulo do Zoho"], ["Histórico", "Histórico de preços"], ["Semana a semana", "Fluxo de caixa de 13 semanas"]]) assert.ok(legendaRepete(legenda, ["Outro", titulo]), legenda);
+  for (const [legenda, titulo] of [["1 cliente", "Clientes"], ["Lead (1)", "Lead"], ["Últimas varreduras", "Varreduras das regras vivas"], ["", "Contas"], ["Contas", ""]]) assert.ok(!legendaRepete(legenda, [titulo]), legenda);
 });

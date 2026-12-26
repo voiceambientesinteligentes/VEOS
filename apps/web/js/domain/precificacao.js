@@ -83,12 +83,12 @@ export function alcadaDesconto(desc, mc) {
   const f = [];
   if (desc.num === 0n) f.push(["FLUXO NORMAL", "Sem desconto: valem as faixas de margem (sec.3)."]);
   else if (!gt(desc, 2n)) {
-    if (ge(mc, 32n)) f.push(["AUTONOMIA COMERCIAL", "Desconto até 2% com MC ≥ 32%: autonomia comercial (sec.9)."]);
-    else if (ge(mc, NORMAL)) f.push(["NAO RESOLVIDO", "Desconto até 2% com MC entre 30% e 31,99%: a sec.9 não define a alçada. Decisão humana necessária."]);
+    if (ge(mc, 32n)) f.push(["AUTONOMIA COMERCIAL", "Desconto até 2% com margem de 32% ou mais: autonomia comercial (sec.9)."]);
+    else if (ge(mc, NORMAL)) f.push(["NAO RESOLVIDO", "Desconto até 2% com margem entre 30% e 31,99%: a sec.9 não define a alçada. Decisão humana necessária."]);
   } else if (!gt(desc, 5n)) f.push(["DIRECAO", "Desconto acima de 2% e até 5%: exige autorização da direção (sec.9)."]);
   else f.push(["EXCEPCIONAL - NOVA ANALISE INTEGRAL", "Desconto acima de 5%: excepcional; exige nova análise financeira integral (sec.9)."]);
-  if (lt(mc, NORMAL)) f.push(["DIRECAO", "MC abaixo de 30%: exige autorização da direção, qualquer que seja o desconto (sec.9)."]);
-  if (lt(mc, PISO)) f.push(["EXTRAORDINARIA", "MC abaixo de 25%: não é operação normal; só com aprovação extraordinária, expressa e registrada (sec.3 e 8)."]);
+  if (lt(mc, NORMAL)) f.push(["DIRECAO", "Margem abaixo de 30%: exige autorização da direção, qualquer que seja o desconto (sec.9)."]);
+  if (lt(mc, PISO)) f.push(["EXTRAORDINARIA", "Margem abaixo de 25%: não é operação normal; só com aprovação extraordinária, expressa e registrada (sec.3 e 8)."]);
   const nivel = f.map((x) => x[0]).reduce((a, b) => (NIVEIS.indexOf(b) > NIVEIS.indexOf(a) ? b : a));
   return { nivel, autonomia_comercial: nivel === "AUTONOMIA COMERCIAL", exigencias: f.map((x) => x[1]) };
 }

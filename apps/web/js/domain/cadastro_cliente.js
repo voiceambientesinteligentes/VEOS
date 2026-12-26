@@ -4,6 +4,7 @@
 // Sem E/S: usado pela tela, pela API (copia em _shared/dominio) e pelo MCP.
 
 import { FASES_OBRA, ORIGENS, rotulo, TIPOS_IMOVEL } from "./clientes.js";
+import { numeroDigitado } from "./compras.js";
 
 /** Dados alem das colunas do cliente. [chave, rotulo, tipo, limite, dica]. tipo: texto | area | data | numero | simnao. */
 export const CAMPOS_CADASTRO = [
@@ -86,7 +87,7 @@ const txt = (v, max) => String(v ?? "").trim().slice(0, max);
 const sem = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 const DATA_RE = /^\d{4}-\d{2}-\d{2}$/;
 const dataValida = (d) => DATA_RE.test(d) && !Number.isNaN(Date.parse(`${d}T12:00:00Z`)) && new Date(`${d}T12:00:00Z`).toISOString().slice(0, 10) === d;
-const numero = (v) => { const s = String(v ?? "").replace(/[^\d,.]/g, ""); return s.includes(",") ? s.replace(/\./g, "").replace(",", ".") : /^\d{1,3}(\.\d{3})+$/.test(s) ? s.replace(/\./g, "") : s; };
+const numero = (v) => numeroDigitado(String(v ?? "").replace(/[^\d,.]/g, ""));
 
 /** So os campos enviados. Vazio ou null apaga o campo. Devolve { dados, erros }. */
 export function normalizarCadastro(e = {}) {

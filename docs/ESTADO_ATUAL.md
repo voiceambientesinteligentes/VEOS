@@ -1,4 +1,4 @@
-# Estado atual — 25/12/2026 (as seções do topo são as mais recentes)
+# Estado atual — 26/12/2026 (as seções do topo são as mais recentes)
 
 ## 25/12/2026 (noite) — Desenho novo do painel ("orbital")
 
@@ -48,6 +48,20 @@ As 71 telas do menu foram abertas no site publicado, só para ler. O que aparece
 - **Data de outro ano** aparece com o ano; o "R$" não fica mais sozinho no fim da linha.
 - **O teste de telas também acusa** código do sistema e data ao contrário no texto. O teste do site publicado repete a tela lenta, em vez de parar tudo.
 - **Testado**: as 336 telas simuladas (computador e celular), outra vez em 360 px e com o relógio do GitHub; 509 testes do painel e 175 do portal; as 71 telas do menu com o servidor atrasado de propósito (nunca mais de 0,2 s em branco). **Não testado**: a voz e o microfone do Fernando e um celular de verdade.
+- **Banco**: nada mudou.
+
+### Quarta rodada (26/12/2026): orçamento mais simples e nenhuma coluna escondida
+
+- **Novo orçamento** refeito: a linha mostra nome, quantidade, preço, custo e total; o mesmo produto no mesmo ambiente soma na quantidade; o botão responde "Adicionado"; o Resumo traz o total em destaque e o botão de salvar junto. No celular os itens viram cartões e uma pílula com o total e a margem acompanha a rolagem.
+- **Defeito antigo corrigido**: o subtotal do ambiente não mudava ao digitar a quantidade ou o preço (mostrava R$ 366,27 com R$ 1.166,27 no total). E a contagem animada de um número podia parar no valor antigo.
+- **Nenhuma tabela esconde coluna para o lado**, em largura nenhuma: no tablet, na janela pela metade ou com a letra aumentada, a que não cabe vira cartões sozinha (`ui/tabelas.js`). Eram 19 tabelas no tablet.
+- **Preço correto dos produtos**: 7 colunas no lugar de 10; o que foi pago, o fator e a variação do dólar ficam embaixo do custo.
+- **Textos**: "margem" no lugar de "MC", "seção 9" no lugar de "sec.9", situação do Zoho em português, legenda repetida fora da tela. O painel dos diretores de IA (Saúde do sistema) ganhou nome em cada campo.
+- **Erros de dinheiro corrigidos** (achados por uma revisão independente antes de publicar): a versão nova de um orçamento perdia, sem aviso, o desconto da anterior (já estava no ar); "12.500" digitado no preço valia 12,50 no orçamento e "500.000" valia 500 numa meta; "1234.56" virava 123.456 no Caixa e "12.5" virava 125 no contrato e no preço. Agora toda tela lê número digitado por `numeroDigitado()`, e um teste impede outro jeito.
+- **Orçamento antigo do Zoho**: ao retomar, a tela avisa que havia desconto e de quanto (antes ele sumia calado).
+- **O teste de telas também acusa** coluna escondida, número cortado no campo e situação em inglês.
+- **Disco do computador**: o teste de telas deixava para trás o navegador temporário de cada tela (63 GB acumulados desde 21/12, o disco chegou a 0 MB livres); agora apaga ao terminar.
+- **Testado**: as 173 telas simuladas em 1366 e 390 px (346 conferências), outra vez em 360, 768 e 1024 px; 515 testes do painel e 175 do portal; no Novo orçamento, teclado, mouse e número apagado letra por letra num navegador de verdade; 300 tamanhos de janela sem a tabela ficar trocando. **Não testado**: a voz e o microfone do Fernando e um celular de verdade.
 - **Banco**: nada mudou.
 
 

@@ -15,6 +15,7 @@ import { nomeDispositivo } from "../../domain/tempos.js";
 import { revelar } from "../calma.js";
 import { clear, errorNotice, field, h, method, panel, stamp, stat, table } from "../dom.js";
 import { nomeCodigo } from "../nome.js";
+import { situacaoZoho } from "./zoho_ficha.js";
 
 const brl = (v) => (v === null || v === undefined || Number.isNaN(v) ? "—" : formatBRL(String(Number(v).toFixed(2))));
 const pct = (v) => (v === null || v === undefined ? "—" : `${String(Math.round(v * 10) / 10).replace(".", ",")}%`);
@@ -249,19 +250,19 @@ export async function telaPrecosCfo(root) {
     clear(resumo).append(
       stat("Produtos", String(produtos.length), "ativos e a revisar no catálogo"),
       stat("Com preço atual", String(comZoho), "preço de venda no VEOS ou item igual no Zoho"),
-      stat("Preço atual abaixo do mínimo", String(abaixoMin), "MC abaixo de 30% com custo de importação"),
-      stat("Sem preço calculável", String(semPreco), t === null ? "falta a alíquota" : "falta custo ou câmbio (veja a coluna fator)"),
+      stat("Preço atual abaixo do mínimo", String(abaixoMin), "margem abaixo de 30%, com o custo de importação"),
+      stat("Sem preço calculável", String(semPreco), t === null ? "falta a alíquota" : "falta o custo ou o câmbio"),
       stat("Dólar usado", cambio ? `R$ ${String(cambio).replace(".", ",")}` : "—", ptax ? `PTAX de ${dataBR(ptax.data)} (Banco Central)${p.margemCambial ? ` + ${pct(p.margemCambial)} de folga` : " · sem folga cambial definida"}` : "cotação indisponível agora"));
     if (conflitos) resumo.append(h("p", { class: "notice notice-warn cfo-largo" }, `Você informou que o preço da planilha já inclui os impostos de importação, mas em ${conflitos} produto(s) o total pago no pedido foi maior que o preço unitário (em geral +20,5%). Usei o valor real do pedido. Confira um pedido no AliExpress e ajuste a seção 2 se for o caso.`));
     const vis = linhas.filter(({ x }) => !q || `${x.codigo} ${x.nome}`.toLowerCase().includes(q));
     clear(tabela).append(table({
-      caption: `Preço mínimo por produto (Política V1: MC sobre a receita líquida, com provisão de 2%) · ${vis.length} de ${linhas.length}`,
-      head: ["Produto", "Pago (AliExpress)", "Dólar desde a compra", "Fator de importação", "Custo no Brasil hoje", "Meta 35%", "Mínimo 30%", "Piso 25%", "Preço atual", "MC do preço atual"],
-      align: ["", "r", "r", "r", "r", "r", "r", "r", "r", "r"],
+      caption: `Preço mínimo por produto (Política V1: margem sobre a receita líquida, com provisão de 2%) · ${vis.length} de ${linhas.length}`,
+      head: ["Produto", "Custo no Brasil hoje", "Meta 35%", "Mínimo 30%", "Piso 25%", "Preço atual", "Margem do preço atual"],
+      align: ["", "r", "r", "r", "r", "r", "r"],
       rows: vis.map(({ x, f, custo, precos, atual, m, vd }) => [
-        nomeCodigo(x.nome, x.codigo, `#/produtos/${x.id}`), brl(x.custo),
-        vd ? h("span", { title: `PTAX ${vd.de.data}: ${vd.de.venda} → ${vd.para.data}: ${vd.para.venda}` }, `${vd.fator >= 1 ? "+" : ""}${String(Math.round((vd.fator - 1) * 1000) / 10).replace(".", ",")}%`) : "—",
-        h("span", { title: f.origem }, f.fator === null ? "—" : String(f.fator).replace(".", ",")), brl(custo),
+        nomeCodigo(x.nome, x.codigo, `#/produtos/${x.id}`),
+        h("span", { class: "cfo-custo" }, brl(custo), h("small", { title: [f.origem, vd ? `Dólar (PTAX): ${vd.de.venda} em ${dataBR(vd.de.data)} → ${vd.para.venda} em ${dataBR(vd.para.data)}` : null].filter(Boolean).join(" · ") },
+          `pago ${brl(x.custo)} × ${f.fator === null ? "fator a definir" : String(f.fator).replace(".", ",")}${vd ? ` · dólar ${vd.fator >= 1 ? "+" : ""}${String(Math.round((vd.fator - 1) * 1000) / 10).replace(".", ",")}%` : ""}`)),
         h("strong", null, brl(precos.meta)), brl(precos.minimo), brl(precos.piso), brl(atual),
         m ? stamp(`${pct(m.pct)} · ${FAIXA_TXT[faixa(m.pct)]}`, FAIXA_TOM[faixa(m.pct)]) : "—",
       ]),
@@ -280,7 +281,7 @@ export async function telaPrecosCfo(root) {
     const precos = FAIXAS.map(([k, a]) => [k, a, ts === null ? null : precoPolitica(ch, { t: ts, v, alvo: a })]);
     hora.append(
       h("div", { class: "cfo-stats" }, stat("Custo da hora", brl(ch), `${brl(p.hora.custoMensal)}/mês ÷ ${p.hora.horasVendaveis} h vendáveis`),
-        ...precos.map(([k, a, pr]) => stat(`Preço da hora · ${k} ${a}%`, brl(pr), ts === null ? "falta alíquota de serviço" : "por hora vendida"))),
+        ...precos.map(([k, a, pr]) => stat(`Preço da hora · ${k === "minimo" ? "mínimo" : k} ${a}%`, brl(pr), ts === null ? "falta alíquota de serviço" : "por hora vendida"))),
     );
     const tempos = respostas.equipe?.dados?.tempos ?? [];
     if (tempos.length && ts !== null) {
@@ -297,7 +298,7 @@ export async function telaPrecosCfo(root) {
     minimo.append(h("div", { class: "cfo-stats" },
       stat("Custos fixos + pró-labore", brl(p.fixos + p.proLabore), "por mês"),
       stat("Parcelas de dívidas", brl(p.parcelasMes), `${p.dividas} dívida(s) · saldo ${brl(p.saldoDividas)}`),
-      stat("Vender por mês (mínimo)", brl(fm), "com MC de 35% e imposto médio produto/serviço")),
+      stat("Vender por mês (mínimo)", brl(fm), "com margem de 35% e o imposto médio de produto e serviço")),
       h("p", { class: "field-hint" }, "Abaixo desse faturamento, mesmo vendendo no preço meta, o mês fecha sem dinheiro para estrutura, retirada e parcelas."));
   }
 
@@ -308,7 +309,7 @@ export async function telaPrecosCfo(root) {
   root.append(
     panel({ title: "Preço correto dos produtos", subtitle: "Ricardo (CFO): o preço sai da margem de contribuição da Política V1 sobre o custo real no Brasil (preço pago × fator de importação), não de um multiplicador fixo." },
       painelLacunas(p),
-      h("div", { class: "form-grid" }, field(cenario.id, "Quando a venda será faturada", cenario), field(tIn.id, "Imposto sobre produto (%)", tIn, origemT), field(tsIn.id, "Imposto sobre serviço (%)", tsIn, origemTs), field(vIn.id, "Cartão + comissão + indicação (% do preço)", vIn, p.cartaoInformado ? `do formulário: cartão ${pct(p.vDetalhe.cartao)} + comissão ${pct(p.vDetalhe.comissao)} + indicação ${pct(p.vDetalhe.indicacao)}` : "LACUNA: sem taxa de cartão informada, está 0%"), field(compra.id, "Origem da compra", compra, "O imposto de importação zero até US$ 50 vale só para pessoa física"), field(canal.id, "Canal de venda", canal, "Com RT/indicação, sem ou turn key"), field(atualizarDolar.id, "Atualizar custo pelo dólar?", atualizarDolar, "Variação da PTAX desde a última compra de cada produto (atualiza todo dia)")),
+      h("div", { class: "form-grid" }, field(cenario.id, "Quando a venda será faturada", cenario), field(tIn.id, "Imposto sobre produto (%)", tIn, origemT), field(tsIn.id, "Imposto sobre serviço (%)", tsIn, origemTs), field(vIn.id, "Cartão + comissão + indicação (% do preço)", vIn, p.cartaoInformado ? `do formulário: cartão ${pct(p.vDetalhe.cartao)} + comissão ${pct(p.vDetalhe.comissao)} + indicação ${pct(p.vDetalhe.indicacao)}` : "LACUNA: sem taxa de cartão informada, está 0%"), field(compra.id, "Origem da compra", compra, "O imposto de importação zero até US$ 50 vale só para pessoa física"), field(canal.id, "Canal de venda", canal, "RT/indicação só quando houver; turn key e venda direta não pagam"), field(atualizarDolar.id, "Atualizar custo pelo dólar?", atualizarDolar, "Variação da PTAX desde a última compra de cada produto (atualiza todo dia)")),
       field(busca.id, "Filtrar", busca), resumo, tabela,
       method("Como o preço é calculado", "Preço mínimo P = Custo ÷ [(1 − imposto) × (1 − 2% − margem) − despesas variáveis]: com esse preço a margem de contribuição oficial fica exatamente na meta (35%), no mínimo normal (30%) ou no piso (25%, só com a direção).",
         "Custo no Brasil = preço pago no AliExpress × fator de importação × (1 + perdas). O fator vem, nesta ordem, do formulário, do pedido mais recente do próprio produto (após 12/05/2026), da regra do Remessa Conforme com o seu câmbio, ou da mediana dos seus pedidos (1,205, só até R$ 280; acima, sem câmbio, fica lacuna).",
@@ -344,7 +345,7 @@ export async function telaDiagnosticoCfo(root) {
       h("ul", { class: "list-plain stack-s" }, r.sinais.map((s) => h("li", { class: "row" }, stamp(`${s.n}×`, SINAIS[s.id].peso >= 3 ? "risk" : SINAIS[s.id].peso === 2 ? "warn" : "neutral"), h("span", null, s.texto))))),
     panel({ title: "Orçamento por orçamento" },
       table({
-        head: ["Cliente", "Data", "Total", "Desconto", "Margem bruta dos produtos", "MC estimada", "Sinais"], align: ["", "", "r", "r", "r", "r", ""],
+        head: ["Cliente", "Data", "Total", "Desconto", "Margem bruta dos produtos", "Margem estimada", "Sinais"], align: ["", "", "r", "r", "r", "r", ""],
         rows: r.aceitos.map((a) => [nomeCodigo(a.cliente, a.numero), dataBR(a.data), brl(a.total), pct(a.descPct), pct(a.margemBensPct),
           a.margem ? stamp(`${pct(a.margem.pct)}${a.margemCompleta ? "" : " parcial"}`, a.margemCompleta ? FAIXA_TOM[a.faixa] : "neutral") : "—",
           h("span", { class: "field-hint" }, `${a.sinais.length} sinal(is)${pedidos[a.numero] ? " · você informou o realizado" : ""}`)]),
@@ -354,7 +355,7 @@ export async function telaDiagnosticoCfo(root) {
         h("ul", null, a.sinais.map((s) => h("li", null, SINAIS[s].texto)), a.itens.map((i) => h("li", null, `${i.nome}: ${i.problema}${i.preco !== undefined ? ` (vendido ${brl(i.preco)}, custo ${brl(i.custo)})` : ` (custo ${brl(i.custo)})`}`)),
           a.lacunas.length ? h("li", null, `Margem incompleta, falta: ${a.lacunas.join(", ")}`) : null))))),
     method("Como cada sinal é medido", "Desconto = desconto do orçamento + ajuste negativo, sobre o preço cheio dos itens. Mão de obra dada = desconto ≥ 80% do valor dos serviços.",
-      "Margem bruta dos produtos = (venda dos produtos − custo de compra do item no Zoho) ÷ venda, antes de desconto e imposto. MC estimada = fórmula oficial (receita líquida − custos − provisão de 2%), com mão de obra a custo-hora do formulário quando houver.",
+      "Margem bruta dos produtos = (venda dos produtos − custo de compra do item no Zoho) ÷ venda, antes de desconto e imposto. Margem estimada = fórmula oficial (receita líquida − custos − provisão de 2%), com mão de obra a custo-hora do formulário quando houver.",
       "Custo de compra dos serviços no Zoho é R$ 1,00 (sem base): por isso a mão de obra só entra com o custo-hora do formulário."),
   );
 }
@@ -382,7 +383,7 @@ function painelBase(orcamentos, p, params) {
   const base = { ...params, produtividade: p.produtividade, comissionamento: p.comissionamento, entregaHoras: p.entregaHoras, metrosPorPonto: p.metrosPorPonto };
   const r = qualidadeDaBase(orcamentos, base, p.tempos);
   const x = r.resumo;
-  const linha = (l) => [h("a", { href: `#/cfo/diagnostico?orc=${encodeURIComponent(l.numero)}` }, l.numero), dataBR(l.data), l.situacao, brl(l.total), l.multiplicador ? `${String(l.multiplicador).replace(".", ",")}×` : "—", l.margem_produtos === null ? "—" : stamp(pct(l.margem_produtos), l.margem_produtos >= 30 ? "ok" : l.margem_produtos >= 25 ? "warn" : "risk"),
+  const linha = (l) => [h("a", { href: `#/cfo/diagnostico?orc=${encodeURIComponent(l.numero)}` }, l.numero), dataBR(l.data), situacaoZoho(l.situacao), brl(l.total), l.multiplicador ? `${String(l.multiplicador).replace(".", ",")}×` : "—", l.margem_produtos === null ? "—" : stamp(pct(l.margem_produtos), l.margem_produtos >= 30 ? "ok" : l.margem_produtos >= 25 ? "warn" : "risk"),
     l.itens_abaixo_25 ? stamp(`${l.itens_abaixo_25} item(ns) < 25%`, "risk") : "", l.margem_total === null ? "—" : pct(l.margem_total), l.horas_cobradas ? `${l.horas_cobradas} h / ${String(l.horas_calculadas).replace(".", ",")} h` : "sem horas"];
   return panel({ title: "Base de preços: todos os orçamentos", subtitle: `Decisão de 06/10/2026: os orçamentos antigos não viram pedido; servem de base para saber se o preço estava certo. ${x.projetos} projetos (rascunhos, enviados e aceitos; versões do mesmo cliente contam uma vez). Clique no número para ver o orçamento item a item contra o preço que deveria.` },
     h("div", { class: "cfo-stats" },

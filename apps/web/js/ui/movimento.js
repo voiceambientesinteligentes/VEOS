@@ -15,15 +15,16 @@ export async function transicao(mudar, tipo = "tela") {
   await t.updateCallbackDone;
 }
 
-/** Numero que conta ate o valor (uma vez, rapido). O texto final e escrito exatamente como veio. */
-export function contarAte(el, valor, escrever = String) {
-  const fim = Number(valor);
+/** Numero que conta de um valor (0) ate o outro, uma vez, rapido. O texto final e escrito exatamente como veio. */
+export function contarAte(el, valor, escrever = String, de = 0) {
+  const fim = Number(valor), vez = el.contagem = (el.contagem ?? 0) + 1; // valor novo no meio da contagem: vale o ultimo
   el.textContent = escrever(fim);
-  if (reduzido() || document.hidden || !Number.isFinite(fim) || fim === 0) return el;
+  if (reduzido() || document.hidden || !Number.isFinite(fim) || fim === de) return el;
   const inicio = performance.now(), dur = 700;
   const passo = (agora) => {
-    const t = Math.min(1, (agora - inicio) / dur), k = 1 - (1 - t) ** 4;
-    el.textContent = escrever(t < 1 ? fim * k : fim);
+    const t = Math.min(1, Math.max(0, (agora - inicio) / dur)), k = 1 - (1 - t) ** 4;
+    if (el.contagem !== vez) return;
+    el.textContent = escrever(t < 1 ? de + (fim - de) * k : fim);
     if (t < 1 && el.isConnected !== false) requestAnimationFrame(passo);
   };
   requestAnimationFrame(passo);

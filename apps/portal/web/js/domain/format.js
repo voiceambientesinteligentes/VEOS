@@ -101,8 +101,11 @@ const FIM = "\\((?:s|es|is|ns|ões)\\)";
 const CONTAGEM = new RegExp(`(\\d[\\d.,]*)((?:\\s+[^\\s\\d.,;:()·–—-][^\\s\\d.,;:()·]*(?:${FIM})?)+)`, "gi");
 /** A palavra no plural: "sinal(is)" -> "sinais", "item(ns)" -> "itens", "versão(ões)" -> "versões", "mês(es)" -> "meses". */
 const noPlural = (p, fim) => ({ is: p.replace(/l$/i, ""), ns: p.replace(/m$/i, ""), "ões": p.replace(/ão$/i, ""), es: p.replace(/ês$/i, "es") }[fim.toLowerCase()] ?? p) + fim;
+/** "Política V1 sec.3, 8 e 9" -> "Política V1, seções 3, 8 e 9"; "a sec.9" -> "a seção 9". */
+const secoes = (t) => t.replace(/(V\d(?:\.\d)?)?( ?)\bsec\.\s?(\d+)((?:(?:\s?[-–]\s?| a )\d+)?(?:, \d+)*(?: e \d+)?)/g, (_, v, esp, n, resto) => `${v ? `${v}, ` : esp}${resto ? "seções" : "seção"} ${n}${resto.replace(/\s?[-–]\s?/, " a ")}`);
 /** "3 pedido(s) atrasado(s)" -> "3 pedidos atrasados"; "1 pedido(s)" -> "1 pedido". Sem numero na frente, fica como esta. */
 export function comNumero(texto) {
+  if (/\bsec\.\s?\d/.test(texto)) texto = secoes(texto);
   if (!/\((s|es|is|ns|ões)\)/i.test(texto)) return texto;
   return texto.replace(CONTAGEM, (_, n, palavras) => n + palavras.replace(/([^\s(]+)\((s|es|is|ns|ões)\)/gi, (_t, p, fim) => (/^0*1$/.test(n) ? p : noPlural(p, fim))));
 }

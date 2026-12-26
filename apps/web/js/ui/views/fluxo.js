@@ -1,6 +1,7 @@
 // Operacao: fluxo vivo da VOICE. Pedido (a partir do orcamento aceito no Zoho) -> reserva e
 // baixa de estoque -> parcelas -> nota fiscal (emitida a mao e registrada aqui) -> recebimento.
 // Cada acao roda a vigia: alertas FLX_* aparecem e somem sozinhos no Radar.
+import { seloCompra } from "./compras.js";
 import { painelInstalacoes } from "./instalacoes.js";
 import { api } from "../../data/api.js";
 import { hojeSP as hoje } from "../../domain/dia.js";
@@ -155,7 +156,7 @@ function painelCaixa(d) {
   return panel({ title: "Caixa do pedido (Política V1.1)", subtitle: "Posição = recebido efetivo − compromissos (compras e contas lançadas para este pedido).", actions: stamp(rot, tom) },
     h("div", { class: "grid-4" }, stat("Recebido", c.recebido), stat("Compromissos", c.compromissos, `${c.contas} conta(s)`), stat("Posição", c.posicao), stat("Exposição", c.exposicao, c.pct ? `${c.pct} do pedido${c.gatilho === "ACIONADO" ? " · acima de 10%: exige autorização expressa da direção" : ""}` : "—")),
     d.compras?.length ? table({ caption: "Compras deste pedido", head: ["Compra", "Fornecedor", "Total", "Situação"], align: ["", "", "r", ""],
-      rows: d.compras.map((x) => [h("a", { href: `#/compras/${x.id}` }, x.numero), x.fornecedor_nome, brl(x.valor_total), x.estado]) }) : null,
+      rows: d.compras.map((x) => [h("a", { href: `#/compras/${x.id}` }, x.numero), x.fornecedor_nome, brl(x.valor_total), seloCompra(x.estado)]) }) : null,
     method("Fonte", c.fonte));
 }
 

@@ -18,18 +18,24 @@ redesenho com liberdade total, com as animações de que ele gosta).
    formulário ou uma ficha abre, a vez passa para ele (classe `da-vez`) e o ouro de fora fica cinza. Aba ou opção escolhida é branca,
    nunca ouro. O teste de telas confere.
 3. **O topo da página diz o nome do que abriu** ("Casa Itacorubi"), com os botões da ficha ao lado, e não o tipo ("Cliente").
-4. **Só o primeiro painel nasce aberto.** Explicação fica no "?".
+4. **Só o primeiro painel nasce aberto.** Explicação fica no "?". Legenda de tabela que só repete o título do painel some da tela
+   (o leitor de tela continua lendo); a que traz contagem ou informação nova fica.
 5. **Sem faixa colorida na lateral e sem moldura à toa.** O estado é uma bolinha ou um selo; a separação é uma linha fina.
 6. **Texto como se fala.** Nada de `casa_alto_padrao` nem sigla de setor na tela: passe por `legivel()`. Dinheiro dentro de um aviso
    passa por `reais()`: "-R$ 7.962,90", nunca "-7962.90". As duas ficam em `domain/texto.js`. Código citado no meio de uma frase (aviso,
-   parecer da IA, manual) passa por `emPalavras()`. O teste de telas acusa código e data ao contrário em qualquer texto, mesmo em painel fechado.
+   parecer da IA, manual) passa por `emPalavras()`. Situação do Zoho passa por `situacaoZoho()`: "Aceito", nunca "accepted". Escreva "margem",
+   não "MC". O teste de telas acusa código, situação em inglês e data ao contrário em qualquer texto, mesmo em painel fechado.
 7. **Movimento curto e com motivo.** Mostra de onde veio e para onde foi. Tudo para com "movimento reduzido" ligado no aparelho.
 8. **Celular é o mesmo VEOS.** Conferir sempre em 390 px e **como aparelho de toque** (sem mouse aparecem controles que no computador
    ficam escondidos): sem rolagem para o lado, alvo de toque com pelo menos 40 px, campo com letra de 16 px
    (menor que isso o iPhone aproxima a tela sozinho), nenhuma palavra partida em botão. O teste de telas
    já abre assim. Palavra comprida (e-mail, endereço de site) quebra a linha sozinha; não precisa de regra por tela. Tabela vira
-   cartão, e a aba escolhida fica sempre à vista.
+   cartão, e a aba escolhida fica sempre à vista. **Nenhuma tabela esconde coluna para o lado, em largura nenhuma**: no tablet, na janela pela
+   metade ou com a letra aumentada, a que não cabe também vira cartão, sozinha.
 9. **Hoje é o dia do Brasil.** Use `hojeSP()` (`domain/dia.js`). O `toISOString()` é o relógio de Londres: às 21h daqui já é amanhã lá.
+10. **Número digitado se lê de um jeito só**: `numeroDigitado()` (`domain/compras.js`). "12.500" é doze mil e quinhentos em qualquer campo; "12,5" e
+   "12.5" são doze e meio. O campo é de texto com teclado numérico: `type="number"` lê "500.000" como 500 e só serve para dia e parcelas. Onde a
+   conta muda enquanto se digita, o campo não mostra ponto de milhar. E a tela mostra o que vai ser gravado: 3 casas na quantidade, 2 no dinheiro.
 
 ## As peças
 
@@ -52,10 +58,13 @@ redesenho com liberdade total, com as animações de que ele gosta).
 | Texto legível | `domain/texto.js` | `legivel("casa_alto_padrao")` → "Casa de alto padrão"; `noMeio("Rotinas")` → "rotinas", para nome no meio da frase. |
 | Formulário no lugar | `abre_form.js` | `abreForm()` abre o formulário logo abaixo do botão que o chamou, com o cursor no primeiro campo, e fecha no segundo toque. |
 | Abas que rolam | `abas.js` | No celular, traz a aba escolhida para a vista. Vale para todas as telas, sem chamar. |
+| Tabela que não cabe | `tabelas.js` | Mede cada tabela e, se faltar largura, mostra cada linha como cartão; volta a ser tabela quando couber. Vale para todas as telas, sem chamar. A lista do histórico do Zoho fica de fora: ali a pessoa escolhe as colunas. |
 | Tabela de preencher | `tabelaAberta()` em `dom.js` | Linhas com campos que entram e saem; no celular cada linha vira cartão. A tabela só de leitura é `table()`. |
+| Número que muda | `contarAte()` em `movimento.js` | Conta até o valor novo. Se outro valor chegar no meio, vale o último: total de dinheiro nunca para no valor antigo. |
+| Total sempre à vista | `.orc-pilula` em `operacao.css` | No Novo orçamento, no celular e no tablet, o total e a margem acompanham a rolagem até o Resumo aparecer. |
 | Itens marcados | classe `barra-marcados` | A ação para vários itens acompanha a rolagem, logo acima da barra de baixo. |
 | Peça que pode faltar | `h()` e `por()` em `dom.js` | Pulam o vazio. O `append` do navegador escreveria "null" na tela (um teste confere). |
-| Plural e dinheiro | `comNumero()` em `domain/format.js` | "3 pedido(s)" vira "3 pedidos", e o "R$" não se separa do número no fim da linha. O `h()` já faz os dois com os textos do sistema. |
+| Plural, seção e dinheiro | `comNumero()` em `domain/format.js` | "3 pedido(s)" vira "3 pedidos", "sec.5" vira "seção 5", e o "R$" não se separa do número no fim da linha. O `h()` já faz isso com os textos do sistema. |
 | Dia e hora | `formatDateTime()` em `domain/format.js` | O ano só aparece quando não é o atual. |
 | Texto da pessoa | `aoPeDaLetra()` em `dom.js` | O que alguém escreveu ou colou sai palavra por palavra: contrato, termo e proposta montam dentro dele; `pre`, `textarea` e `.zoho-texto` já são assim. |
 
@@ -76,8 +85,8 @@ abertura, antes de tudo. As medidas e cores comuns estão no começo do `orbital
 3. Use `panel`, `table`, `stat`, `stamp` e `painelFicha`; não escreva estilo no JavaScript. A segurança do site bloqueia o
    atributo `style`; o `h()` já trata `style:`, mas prefira uma classe.
 4. Crie a página de teste em `tests/telas/` com dados TESTE, copiando o começo de outra: ela usa `_site.css`, o visual do site inteiro.
-   O teste acusa erro de JavaScript, rolagem para o lado, "null" na tela, palavra partida, botão ou campo fora do quadro, mais de um
-   botão de ouro à vista, aba escolhida escondida e código do sistema no texto.
+   O teste acusa erro de JavaScript, rolagem para o lado, "null" na tela, palavra partida, botão ou campo fora do quadro, número
+   cortado no campo, mais de um botão de ouro à vista, aba escolhida escondida, coluna de tabela escondida para o lado e código do sistema no texto.
 5. Ao publicar, suba o número do `CACHE` em `apps/web/sw.js`: sem isso, com internet lenta, a tela pode misturar arquivo novo com velho.
 
 ## De onde vieram as ideias

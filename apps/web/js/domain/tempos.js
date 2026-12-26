@@ -1,6 +1,7 @@
 // Tempos-padrao de servico (COO): catalogo de atividades por dispositivo e a "composicao" de um
 // orcamento = quantidade de cada dispositivo x minutos das atividades dele. Serve para conferir se as
 // horas cobradas batem com o trabalho real e para orcar mao de obra por ponto. Sem DOM.
+import { numeroDigitado } from "./compras.js";
 
 export const DISPOSITIVOS = [
   ["interruptor", "Interruptor / teclado"], ["ir", "Emissor IR/RF (ar, TV)"], ["cortina", "Módulo de cortina/persiana"],
@@ -131,7 +132,7 @@ export function composicao(linhas, catalogo, opcoes = {}) {
   const faltam = [];
   const fechados = [];
   let total = 0, valorFechado = 0;
-  const valorDe = (c) => { const m = /\d[\d.,]*/.exec(String(c.valor_fechado ?? "")); if (!m) return null; const t = m[0]; const v = Number(t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t); return Number.isFinite(v) && v > 0 ? v : null; };
+  const valorDe = (c) => { const m = /\d[\d.,]*/.exec(String(c.valor_fechado ?? "")); if (!m) return null; const v = Number(numeroDigitado(m[0])); return Number.isFinite(v) && v > 0 ? v : null; };
   for (const it of itens) {
     // servico cobrado por valor fechado (sem tempo): entra como valor, nao como horas
     const fixo = catalogo.find((c) => c.dispositivo === it.dispositivo && valorDe(c) !== null && minutosItem(c) === null && (c.tecnologia === it.tecnologia || c.tecnologia === "na" || it.tecnologia === "na"));

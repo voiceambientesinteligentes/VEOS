@@ -4,21 +4,23 @@
 // conferencia da Politica V1 (MC oficial com provisao de 2%, faixas e alcada de desconto).
 // Destinos: "Salvar como proposta" (Comercial) e "Fechar negociacao" (vira pedido no fluxo:
 // estoque, parcelas, NF e caixa). Nada e enviado ao cliente daqui.
+import { numeroDigitado } from "../../domain/compras.js";
 import { hojeSP } from "../../domain/dia.js";
 import { FONTE_POLITICA, FONTE_SIMPLES, IMPOSTOS_PADRAO, OVERHEAD_PADRAO, SIMPLES_ATE, aliquotaSimples, calculadora, negociacao, paraOrcamentoVeos, paraProposta, somaAliquotas } from "../../domain/precificacao.js";
 import { parseMoneyInput } from "../../domain/controls.js";
 import { comNumero, formatBRL, toScaled } from "../../domain/format.js";
 import { clear, field, h, method, panel, por, stamp, stat, tabelaAberta } from "../dom.js";
 import { renderConsulta } from "./biblioteca.js";
+import { situacaoZoho } from "./zoho_ficha.js";
 import { api } from "../../data/api.js";
 import { parametros } from "../../domain/formulario_cfo.js";
 import { condicaoSugerida } from "../../domain/condicao.js";
 
 const FAIXA = {
-  VERDE: ["Política V1: verde · MC ≥ 35%", "ok"],
-  ACEITAVEL: ["Política V1: aceitável · MC 30–35%", "ok"],
-  ATENCAO: ["Política V1: atenção · MC 25–30%, exige direção", "warn"],
-  "NAO APROVADO": ["Política V1: não aprovado · MC < 25%", "risk"],
+  VERDE: ["Política V1: verde · margem de 35% ou mais", "ok"],
+  ACEITAVEL: ["Política V1: aceitável · margem de 30% a 35%", "ok"],
+  ATENCAO: ["Política V1: atenção · margem de 25% a 30%, exige direção", "warn"],
+  "NAO APROVADO": ["Política V1: não aprovado · margem abaixo de 25%", "risk"],
   "NAO RESOLVIDO": ["Política V1: não resolvido · faltam dados", "neutral"],
 };
 const ALCADA_TOM = { "FLUXO NORMAL": "ok", "AUTONOMIA COMERCIAL": "ok", "NAO RESOLVIDO": "neutral", DIRECAO: "warn", "EXCEPCIONAL - NOVA ANALISE INTEGRAL": "risk", EXTRAORDINARIA: "risk" };
@@ -27,11 +29,9 @@ const ALCADA_TOM = { "FLUXO NORMAL": "ok", "AUTONOMIA COMERCIAL": "ok", "NAO RES
 const brl = (c) => (c === null || c === undefined ? "—" : formatBRL(`${c < 0n ? "-" : ""}${(c < 0n ? -c : c) / 100n}.${String((c < 0n ? -c : c) % 100n).padStart(2, "0")}`));
 const pctH = (h_) => (h_ === null || h_ === undefined ? "—" : `${h_ < 0n ? "-" : ""}${(h_ < 0n ? -h_ : h_) / 100n},${String((h_ < 0n ? -h_ : h_) % 100n).padStart(2, "0")}%`);
 const money = (raw) => { const v = parseMoneyInput(raw); return v === null ? null : toScaled(v, 2); };
-const numero = (raw) => { const s = String(raw ?? "").trim().replace(/\./g, "").replace(",", "."); return /^\d{1,9}(\.\d{1,3})?$/.test(s) ? toScaled(s, 2) : null; };
+const numero = (raw) => { const s = numeroDigitado(raw); return /^\d{1,9}(\.\d{1,3})?$/.test(s) ? toScaled(s, 2) : null; };
 const decimalBR = (v) => { const [i, f = "00"] = String(v).split("."); return `${i.replace(/\B(?=(\d{3})+(?!\d))/g, ".")},${f.padEnd(2, "0").slice(0, 2)}`; };
 const fixo2 = (c) => `${c < 0n ? "-" : ""}${(c < 0n ? -c : c) / 100n}.${String((c < 0n ? -c : c) % 100n).padStart(2, "0")}`;
-const SITUACAO_ZOHO = { draft: "Rascunho", sent: "Enviado", accepted: "Aceito", declined: "Recusado", expired: "Expirado", invoiced: "Faturado" };
-const situacaoZoho = (s) => SITUACAO_ZOHO[s] ?? s;
 const dataBR = (iso) => String(iso ?? "").split("-").reverse().join("/");
 const inp = (id, attrs = {}) => h("input", { class: "input num", id, type: "text", inputmode: "decimal", autocomplete: "off", ...attrs });
 const sel = (id, opcoes, valor) => h("select", { class: "select", id }, opcoes.map(([v, t]) => h("option", { value: v, selected: v === valor }, t)));
@@ -304,7 +304,7 @@ export function telaNegociacao(root, fontes = null) {
       h("ul", { class: "list-plain stack-s" },
         r.alcada.exigencias.map((x) => h("li", null, x)),
         r.ticket.texto ? h("li", null, r.ticket.texto) : null,
-        h("li", { class: "field-hint" }, `MC oficial (Política V1): ${brl(r.mc)} = ${pctH(r.pctH)} · receita líquida ${brl(r.rl)} − custos diretos e adicionais ${brl(r.custos)} − provisão de risco 2% ${brl(r.risco)} (sem overhead).`)),
+        h("li", { class: "field-hint" }, `Margem oficial (Política V1): ${brl(r.mc)} = ${pctH(r.pctH)} · receita líquida ${brl(r.rl)} − custos diretos e adicionais ${brl(r.custos)} − provisão de risco 2% ${brl(r.risco)} (sem overhead).`)),
       method("Fórmulas e fonte",
         "Preço negociado = tabela − desconto. Custo adicional em % incide sobre o preço negociado.",
         "Overhead = custo direto × %. Custo total = direto + overhead + adicionais.",
@@ -395,7 +395,7 @@ export function telaNegociacao(root, fontes = null) {
   // lista de orcamentos do Zoho (esquerda), carregada ao abrir
   function painelOrcamentos() {
     const busca = h("input", { class: "input", id: "zoho-busca", type: "search", autocomplete: "off", placeholder: "Buscar por cliente ou número" });
-    const situacao = sel("zoho-status", [["", "Todos os status"], ["draft", "Rascunho"], ["sent", "Enviado"], ["accepted", "Aceito"], ["declined", "Recusado"], ["expired", "Expirado"]], "");
+    const situacao = sel("zoho-status", [["", "Todas as situações"], ["draft", "Rascunho"], ["sent", "Enviado"], ["accepted", "Aceito"], ["declined", "Recusado"], ["expired", "Expirado"]], "");
     const atualizar = botao("↻", "ghost", { "aria-label": "Atualizar lista", title: "Atualizar" });
     const lista = h("div", { class: "zoho-lista orc-lista", "aria-live": "polite" });
     const somar = h("input", { type: "checkbox", id: "neg-somar" });
@@ -501,7 +501,7 @@ export function telaNegociacao(root, fontes = null) {
       status,
       dados,
       panel({ title: "Ajustes financeiros", subtitle: "Desconto concedido, impostos com nota e custos adicionais (RT, comissão, frete)." },
-        h("div", { class: "form-grid" }, h("div", { class: "field" }, h("span", { class: "field-label" }, "Desconto em"), descModo), field("neg-desc", "Desconto", descValor, "Política V1: até 2% com MC ≥ 32% é autonomia comercial; acima disso, direção.")),
+        h("div", { class: "form-grid" }, h("div", { class: "field" }, h("span", { class: "field-label" }, "Desconto em"), descModo), field("neg-desc", "Desconto", descValor, "Política V1: até 2% com margem de 32% ou mais é autonomia comercial; acima disso, direção.")),
         regime.el,
         h("div", { class: "stack-s" }, h("div", { class: "row" }, h("strong", null, "Impostos (com nota)"), restaurarImp), blocoProd.el, blocoServ.el),
         h("div", { class: "stack-s" }, h("div", { class: "row" }, h("strong", null, "Custos adicionais"), addExtra),
