@@ -56,6 +56,26 @@ export const api = {
   instalacaoSalvar: (id, dados) => request("POST", `instalacoes/${encodeURIComponent(id)}`, dados, { "Idempotency-Key": crypto.randomUUID() }),
   instalacaoAcao: (id, acao, dados = {}) => request("POST", `instalacoes/${encodeURIComponent(id)}/${acao}`, dados, { "Idempotency-Key": crypto.randomUUID() }),
   instalacaoArquivo: (id, dados, conteudo) => enviarAoAcervo(`instalacoes/${encodeURIComponent(id)}`, dados, conteudo),
+  // Conversas (WhatsApp e Instagram)
+  conversas: (desde = "", aberta = "") => request("GET", `conversas?${new URLSearchParams(Object.entries({ desde, aberta }).filter(([, v]) => v))}`),
+  conversa: (id, f = {}) => request("GET", `conversas/${encodeURIComponent(id)}?${new URLSearchParams(f)}`),
+  conversaArquivos: (id) => request("GET", `conversas/${encodeURIComponent(id)}/arquivos`),
+  conversaMensagem: (id) => request("GET", `conversas/mensagem/${encodeURIComponent(id)}`),
+  conversaModelos: () => request("GET", "conversas/modelos"),
+  conversaRespostas: () => request("GET", "conversas/respostas"),
+  conversaRespostaSalvar: (dados) => request("POST", "conversas/respostas", dados, { "Idempotency-Key": crypto.randomUUID() }),
+  conversaRespostaApagar: (id) => request("POST", `conversas/respostas/${encodeURIComponent(id)}/apagar`, {}, { "Idempotency-Key": crypto.randomUUID() }),
+  conversaNova: (dados) => request("POST", "conversas/nova", dados, { "Idempotency-Key": crypto.randomUUID() }),
+  // acao: enviar | reagir | lida | digitando | ajustar | marcar. No envio, repetir com a mesma chave nunca manda duas vezes.
+  conversaAcao: (id, acao, dados = {}, chave = crypto.randomUUID()) => request("POST", `conversas/${encodeURIComponent(id)}/${acao}`, dados, { "Idempotency-Key": chave }),
+  /** Sobe o arquivo direto para o armazenamento privado e devolve o caminho dele. */
+  async conversaArquivo(id, tipo, arquivo) {
+    const mime = (arquivo.type || "application/octet-stream").split(";")[0];
+    const { caminho, url } = await request("POST", `conversas/${encodeURIComponent(id)}/arquivo`, { nome: arquivo.name, tipo, mime, tamanho: arquivo.size }, { "Idempotency-Key": crypto.randomUUID() });
+    const r = await fetch(url, { method: "PUT", headers: { "Content-Type": mime }, body: arquivo }).catch(() => null);
+    if (!r?.ok) throw new ApiError(0, "A conexão caiu durante o envio do arquivo.");
+    return { caminho, mime, tamanho: arquivo.size, nome: arquivo.name };
+  },
   radar: () => request("GET", "radar"),
   varrer: () => request("POST", "radar/varrer", {}, { "Idempotency-Key": crypto.randomUUID() }),
   setor: (id) => request("GET", `setor/${encodeURIComponent(id)}`),

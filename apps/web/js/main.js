@@ -66,6 +66,7 @@ const TELAS = {
   "#/prospeccao": { fn: de("captacao", (m, root) => m.telaProspeccao(root)), titulo: ["Prospecção", "Arquitetos, designers, construtoras e lojas: onde achar, como abordar e o registro do alvo"] },
   "#/modelos": { fn: de("captacao", (m, root) => m.telaModelos(root)), titulo: ["Modelos de e-mail", "Chamadas prontas para arquitetos: cada uma responde a uma dúvida e convida para uma reunião"] },
   "#/whatsapp": { fn: de("captacao", (m, root) => m.telaModelosWhatsapp(root)), titulo: ["Modelos de WhatsApp", "Mensagens curtas para arquitetos, prontas para abrir no WhatsApp"] },
+  "#/conversas": { fn: de("conversas", (m, root, signal) => m.telaConversas(root, eu, signal)), titulo: ["Conversas", "WhatsApp e Instagram da VOICE na mesma tela"], calmo: false, cabeca: false },
   "#/conteudo": { fn: de("captacao", (m, root) => m.telaConteudo(root)), titulo: ["Calendário do Instagram", "Pautas com legenda, roteiro e hashtags; cada post vira conteúdo no Marketing"] },
   "#/crm-veos": { fn: de("crm_veos", "telaCrmVeos"), titulo: ["CRM VEOS", "O CRM que substitui o Zoho e como ele conversa com o VEOS"] },
   "#/manual-dono": { fn: de("manual_dono", "telaManualDono"), titulo: ["Manual do dono", "Como comandar o VEOS: o que pedir, onde e o que sempre volta para você"] },

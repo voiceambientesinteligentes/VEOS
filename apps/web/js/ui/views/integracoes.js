@@ -223,7 +223,7 @@ function painelBrevo(eu) {
 function painelMeta() {
   const corpo = h("div", { class: "stack" });
   const saida = h("div", { role: "status" });
-  const caixa = panel({ title: "Instagram e WhatsApp — Meta", subtitle: "As mensagens e os comentários que chegam no Instagram e no WhatsApp da VOICE entram no VEOS. O VEOS só recebe: não responde nada sozinho." }, corpo, saida);
+  const caixa = panel({ title: "Instagram e WhatsApp — Meta", subtitle: "As mensagens e os comentários que chegam no Instagram e no WhatsApp da VOICE entram na tela Conversas. O VEOS não responde nada sozinho." }, corpo, saida);
 
   async function desenhar(msg) {
     clear(corpo);
@@ -243,17 +243,18 @@ function painelMeta() {
         if (!confirm("Desconectar o Instagram e o WhatsApp? As mensagens novas deixam de entrar no VEOS.")) return;
         try { const r = await api.metaDesconectar(); await desenhar([r.aviso, "warn"]); } catch (e) { clear(saida); saida.append(errorNotice(e.message)); }
       });
-      if (!st.whatsapp.length || !st.instagram.length) {
+      {
         const campo = (rotulo) => h("input", { class: "input", type: "text", inputmode: "numeric", autocomplete: "off", placeholder: rotulo, "aria-label": rotulo });
         const wa = st.whatsapp.length ? null : campo("Identificação da conta do WhatsApp (se souber)");
         const ig = st.instagram.length ? null : campo("Identificação do perfil do Instagram (se souber)");
-        const denovo = h("button", { class: "btn btn-linha", type: "button" }, "Tentar de novo");
+        const rotulo = st.whatsapp.length && st.instagram.length ? "Atualizar a ligação" : "Tentar de novo";
+        const denovo = h("button", { class: "btn btn-linha", type: "button" }, rotulo);
         denovo.addEventListener("click", async () => {
           clear(saida); denovo.disabled = true; denovo.textContent = "Tentando…";
           try {
             const r = await api.metaReconectar({ whatsapp_id: wa?.value.trim() ?? "", instagram_id: ig?.value.trim() ?? "" });
             await desenhar(r.whatsapp.length && r.instagram.length ? ["Instagram e WhatsApp ligados.", "ok"] : ["Ainda falta uma conta: veja o detalhe.", "warn"]);
-          } catch (e) { saida.append(errorNotice(e.message)); denovo.disabled = false; denovo.textContent = "Tentar de novo"; }
+          } catch (e) { saida.append(errorNotice(e.message)); denovo.disabled = false; denovo.textContent = rotulo; }
         });
         corpo.append(...[wa, ig, denovo].filter(Boolean));
       }

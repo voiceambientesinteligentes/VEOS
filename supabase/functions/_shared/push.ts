@@ -49,6 +49,16 @@ async function falhou(i: Inscricao) {
   else await servico(`/rest/v1/push_inscricoes?id=eq.${i.id}`, { method: "PATCH", body: JSON.stringify({ falhas: i.falhas + 1 }) }).catch(() => {});
 }
 
+/** Um aviso para todos os aparelhos inscritos de quem tem um destes papeis (robo de teste fica de fora). */
+export async function avisarPapeis(papeis: string[], aviso: Aviso) {
+  if (!vapid()) return 0;
+  const [testes, membros]: [string[], any[]] = await Promise.all([idsTeste(), servico(`/rest/v1/membros?ativo=is.true&papel=in.(${papeis.join(",")})&select=user_id&limit=100`)]);
+  const ids = membros.map((m) => m.user_id).filter((id) => !testes.includes(id));
+  if (!ids.length) return 0;
+  const inscricoes: Inscricao[] = await servico(`/rest/v1/push_inscricoes?user_id=in.(${ids.join(",")})&select=id,user_id,endpoint,p256dh,auth,falhas&limit=200`);
+  return (await Promise.all(inscricoes.map((i) => enviarPush(i, aviso)))).filter((r) => r === "ok").length;
+}
+
 /** Alertas ALTO/CRITICO ainda nao avisados -> push para quem acessa o setor. */
 export async function avisarAlertasPorPush() {
   if (!vapid()) return { ativo: false };

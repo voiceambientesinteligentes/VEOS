@@ -4,20 +4,21 @@
 import { HttpError, servico, URL_BASE } from "./banco.ts";
 import { segredoAleatorio } from "./cifra.ts";
 import { apagarIntegracao, gravarIntegracao, lerIntegracao } from "./integracoes.ts";
+import { receberNasConversas } from "./conversas.ts";
 import { CAMPOS_META, eventosDaMeta, hmacHex, identidadeDoEvento, VERSAO_GRAPH } from "./dominio/meta.js";
 
 const GRAPH = `https://graph.facebook.com/${VERSAO_GRAPH}`;
 export const URL_WEBHOOK_META = `${URL_BASE}/functions/v1/meta`;
 
 /** Chama a API da Meta. O token vai no cabecalho (nunca na URL) e nunca entra no log. */
-async function graph(token: string, metodo: string, rota: string, params: Record<string, string> = {}, prova?: string): Promise<any> {
-  const p = new URLSearchParams(params);
+export async function graph(token: string, metodo: string, rota: string, params: Record<string, any> = {}, prova?: string, emJson = false): Promise<any> {
+  const p = new URLSearchParams(emJson ? {} : params);
   if (prova) p.set("appsecret_proof", prova);
   const get = metodo === "GET";
   let r: Response;
   try {
-    r = await fetch(`${GRAPH}${rota}${get && p.size ? `?${p}` : ""}`, {
-      method: metodo, headers: { Authorization: `Bearer ${token}` }, body: get ? undefined : p, signal: AbortSignal.timeout(25_000),
+    r = await fetch(`${GRAPH}${rota}${(get || emJson) && p.size ? `?${p}` : ""}`, {
+      method: metodo, headers: { Authorization: `Bearer ${token}`, ...(emJson ? { "Content-Type": "application/json" } : {}) }, body: get ? undefined : emJson ? JSON.stringify(params) : p, signal: AbortSignal.timeout(25_000),
     });
   } catch (e) {
     throw new HttpError(504, `a Meta não respondeu (${(e as Error).name}); tente de novo em instantes`);
@@ -25,9 +26,18 @@ async function graph(token: string, metodo: string, rota: string, params: Record
   const d = await r.json().catch(() => null);
   if (!r.ok || d?.error) {
     console.error("meta", metodo, rota.split("?")[0], r.status, d?.error?.code, d?.error?.error_subcode);
-    throw new HttpError(400, `a Meta recusou: ${String(d?.error?.error_user_msg ?? d?.error?.message ?? `erro ${r.status}`).slice(0, 220)}`);
+    const detalhe = String(d?.error?.error_user_msg ?? d?.error?.error_data?.details ?? d?.error?.message ?? `erro ${r.status}`).slice(0, 220);
+    throw Object.assign(new HttpError(r.status >= 500 ? 504 : 400, `a Meta recusou: ${detalhe}`), { codigo: d?.error?.code, detalhe });
   }
   return d;
+}
+
+export type Credencial = { token: string; prova: string; usuario: string; whatsapp: any[]; instagram: any[]; assinar: (token: string) => Promise<string> };
+/** O que as conversas precisam para falar com a Meta. */
+export async function credencialMeta(): Promise<Credencial> {
+  const d = (await lerIntegracao("meta"))?.dados;
+  if (!d?.token || !d?.segredo) throw new HttpError(409, "o WhatsApp e o Instagram não estão ligados: veja Integrações");
+  return { token: d.token, prova: await hmacHex(d.segredo, d.token), usuario: d.usuario_meta ?? "me", whatsapp: d.whatsapp ?? [], instagram: d.instagram ?? [], assinar: (t) => hmacHex(d.segredo, t) };
 }
 
 /** Confere as chaves, cadastra o webhook e liga as contas de WhatsApp e do Instagram que o token enxerga. */
@@ -90,7 +100,8 @@ export async function conectarMeta(e: { app_id: string; segredo: string; token: 
   const instagram: any[] = [];
   for (const id of [...contasIg].slice(0, 10)) {
     const x = await tentar("perfil do Instagram", async () => {
-      await graph(e.token, "POST", `/${id}/subscribed_apps`, { subscribed_fields: CAMPOS_META.instagram.join(",") }, prova);
+      const assinar = (campos: string[]) => graph(e.token, "POST", `/${id}/subscribed_apps`, { subscribed_fields: campos.join(",") }, prova);
+      await assinar(CAMPOS_META.instagram).catch(() => assinar(CAMPOS_META.instagram.filter((c) => !["message_reactions", "messaging_seen"].includes(c))));
       return { id, usuario: String((await graph(e.token, "GET", `/${id}`, { fields: "username" }, prova))?.username ?? "") };
     });
     if (x) instagram.push(x);
@@ -102,7 +113,7 @@ export async function conectarMeta(e: { app_id: string; segredo: string; token: 
   const ligado = whatsapp.length > 0 || instagram.length > 0;
   const detalhe = avisos.join(" · ").slice(0, 300) || null; // limite da coluna
   const vence = info.expires_at ? new Date(info.expires_at * 1000).toISOString() : null;
-  await gravarIntegracao("meta", { ...dados, whatsapp, instagram, permissoes, vence }, { conta: `app ${e.app_id}`, situacao: ligado ? "conectado" : "erro", detalhe, usuario });
+  await gravarIntegracao("meta", { ...dados, usuario_meta: eu, whatsapp, instagram, permissoes, vence }, { conta: `app ${e.app_id}`, situacao: ligado ? "conectado" : "erro", detalhe, usuario });
   return { conectado: ligado, whatsapp, instagram, permissoes, vence, avisos };
 }
 
@@ -138,6 +149,7 @@ export async function situacaoMeta() {
 export async function gravarEventosMeta(corpo: unknown) {
   const eventos = eventosDaMeta(corpo);
   if (!eventos.length) return 0;
+  await receberNasConversas(eventos);
   const linhas = await Promise.all(eventos.map(async (e: any) => ({
     ...e,
     dados: JSON.stringify(e.dados ?? null).length > 50_000 ? null : e.dados,

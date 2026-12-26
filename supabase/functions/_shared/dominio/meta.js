@@ -8,7 +8,7 @@ export const VERSAO_GRAPH = "v27.0";
 /** O que o VEOS assina no app da Meta, por objeto. */
 export const CAMPOS_META = {
   whatsapp_business_account: ["messages", "message_template_status_update", "account_update", "phone_number_quality_update"],
-  instagram: ["messages", "messaging_postbacks", "comments", "mentions"],
+  instagram: ["messages", "messaging_postbacks", "message_reactions", "messaging_seen", "comments", "mentions"],
 };
 
 export const LINKS_META = {

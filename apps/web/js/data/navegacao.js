@@ -29,7 +29,7 @@ export const SECOES = [
   ] },
   { id: "orbita", rotulo: "Órbita", icone: "orbita", itens: [["#/orbita", "Órbita dos setores"]] },
   { id: "vender", rotulo: "Vender", icone: "vender", papeis: CONTATO, itens: [
-    ["#/funil", "Funil", VENDER], ["#/orcamentos", "Orçamentos", VENDER], ["#/clientes", "Clientes", VENDER], ["#/contato", "Contato rápido", CONTATO], ["#/prospeccao", "Prospecção", VENDER],
+    ["#/funil", "Funil", VENDER], ["#/conversas", "Conversas", DIR], ["#/orcamentos", "Orçamentos", VENDER], ["#/clientes", "Clientes", VENDER], ["#/contato", "Contato rápido", CONTATO], ["#/prospeccao", "Prospecção", VENDER],
     ["#/modelos", "Modelos de e-mail", VENDER], ["#/whatsapp", "Modelos de WhatsApp", VENDER], ["#/conteudo", "Instagram", VENDER], ["#/setor/vendas", "Setor comercial", VENDER],
     ["#/comercial", "Plano comercial", VENDER], ["#/negociacao", "Negociação ao vivo", VENDER], ["#/propostas", "Propostas antigas", VENDER],
   ] },
@@ -64,6 +64,7 @@ export const PALAVRAS = {
   "#/email": "email e-mail emails recebidos caixa de entrada gmail inbox responder codigo amazon catch-all cloudflare",
   "#/mensagens": "email e-mail caixa de saida enviar whatsapp rascunho mensagem aprovar envio",
   "#/modelos": "email e-mail template modelo apresentacao arquiteto",
+  "#/conversas": "whatsapp zap instagram direct dm mensagem conversa responder audio foto manychat atendimento",
   "#/whatsapp": "whatsapp zap mensagem modelo",
   "#/alexa": "alexa amazon email da voice conta cliente roteiro rotinas dispositivos implantacao",
   "#/agenda": "agenda calendario reuniao compromisso visita google",
