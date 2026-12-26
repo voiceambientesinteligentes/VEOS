@@ -19,8 +19,8 @@
 - **Servidor** (`_shared/conversas.ts`, `api/conversas.ts`, migração `20261226150000`): o webhook grava em `conversas` e `conversa_mensagens`; os arquivos vão para o balde privado `conversas`. A chave de cada envio impede mandar duas vezes.
 - **Voz**: o Chrome grava webm, que o WhatsApp recusa; `domain/voz_ogg.js` troca para ogg no aparelho. No Instagram vai em wav.
 - **Limites da Meta**: texto livre só até 24 h depois da última mensagem da pessoa (depois, modelo aprovado no WhatsApp; nada no Instagram); a API não faz ligação nem apaga a mensagem no celular da pessoa; no Instagram, só a reação de coração.
-- **App publicado na Meta** (26/12/2026, 11h20) com a política em `privacidade.html`. Análise do app e vídeo: o painel da Meta diz que a etapa pode ser pulada quando o app é só da própria empresa; falta confirmar com a mensagem de um cliente comum no Instagram.
-- **Falta**: enviar e receber de verdade; criar o número virtual americano da Meta (Etapa 2 do WhatsApp, "Use a display name with a virtual number"; exige aceitar termos e até 5 dias úteis de análise do nome), dar acesso ao usuário do sistema e trocar a conta em Integrações; trocar as chaves pelas definitivas.
+- **App publicado na Meta** (26/12/2026) com a política em `privacidade.html`. O número definitivo, +1 555-337-4153 (virtual, da Meta), está ligado no VEOS no lugar do de teste. Para o VEOS enxergar uma conta nova, o usuário do sistema precisa de acesso à **conta de mensagens** e também à conta do WhatsApp; só a segunda dá "does not exist".
+- **Falta**: enviar e receber de verdade nos dois canais; a Meta liberar o nome do número (até 5 dias úteis); forma de pagamento no WhatsApp para a empresa iniciar conversa; terminar a análise do app no Instagram, em rascunho (vídeo com mensagens reais, declarações do Fernando e envio), que libera os 7 dias de resposta; trocar as chaves pelas definitivas.
 
 ## 26/12/2026 — Órbita nova e abertura escrita
 
