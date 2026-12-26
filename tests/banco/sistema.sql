@@ -4,14 +4,20 @@ begin;
 create temp table resultado (n serial, passo text, ok boolean, detalhe text) on commit drop;
 
 do $$
-declare s jsonb; v jsonb; codigos text[];
+declare s jsonb; v jsonb; codigos text[]; v_tarefas int; v_falhas int;
 begin
   s := public.sistema_saude();
   insert into resultado (passo, ok, detalhe) values ('1. retrato traz banco, tabelas, Zoho, agendamentos, HTTP, varreduras, usuários e alertas',
     (s ->> 'banco_bytes')::bigint > 0 and jsonb_array_length(s -> 'tabelas') > 0 and s ? 'zoho_modulos' and s ? 'agendamentos' and s ? 'http_6h' and s ? 'varreduras' and (s -> 'usuarios' ->> 'membros_ativos')::int >= 1 and jsonb_typeof(s -> 'alertas') = 'array',
     left(s::text, 300));
-  insert into resultado (passo, ok, detalhe) values ('2. agendamentos incluem a sincronização do Zoho e a vigia da saúde',
-    (select count(*) = 2 from jsonb_array_elements(s -> 'agendamentos') x where x ->> 'nome' in ('veos-zoho-sync', 'veos-saude-sistema')), (s -> 'agendamentos')::text);
+  -- a mesma instrucao le o retrato e o historico (mesma foto do banco, mesmo na virada do minuto)
+  insert into resultado (passo, ok, detalhe)
+  select '2. cada agendamento traz a última rodada e as falhas de 24 h iguais às do histórico do pg_cron (a vigia está entre eles)',
+    count(*) = (select count(*) from cron.job) and bool_or(j.jobname = 'veos-saude-sistema')
+      and bool_and((x -> 'ultima' ->> 'inicio')::timestamptz is not distinct from (select max(d.start_time) from cron.job_run_details d where d.jobid = j.jobid))
+      and bool_and((x ->> 'falhas_24h')::int = (select count(*) from cron.job_run_details d where d.jobid = j.jobid and d.status = 'failed' and d.start_time > now() - interval '24 hours')),
+    jsonb_agg(x)::text
+  from jsonb_array_elements(public.sistema_saude() -> 'agendamentos') x join cron.job j on j.jobname = x ->> 'nome';
 
   -- cenario: Zoho conectado, sincronizacao parada ha 1 h e um modulo com erro
   if not exists (select 1 from public.integracoes where id = 'zoho') then
@@ -42,6 +48,14 @@ begin
     exists (select 1 from jsonb_array_elements(s -> 'alertas') x where x ->> 'codigo' = 'SIS_VARREDURA_PARADA'), null);
   insert into resultado (passo, ok, detalhe) values ('8. só o servidor executa (anon e authenticated sem permissão)',
     not has_function_privilege('anon', 'public.sistema_saude(timestamptz)', 'execute') and not has_function_privilege('authenticated', 'public.sistema_vigiar(timestamptz)', 'execute'), null);
+
+  select count(distinct jobid), count(*) filter (where status <> 'succeeded' and end_time > now() - interval '3 days') into v_tarefas, v_falhas from cron.job_run_details;
+  execute (select command from cron.job where jobname = 'veos-limpa-cron');
+  insert into resultado (passo, ok, detalhe)
+  select '9. a limpeza do histórico guarda a última rodada de cada tarefa, as falhas de 3 dias e, das que deram certo, 26 h',
+    count(distinct jobid) = v_tarefas and count(*) filter (where status <> 'succeeded' and end_time > now() - interval '3 days') = v_falhas
+      and count(*) filter (where status = 'succeeded' and end_time < now() - interval '26 hours' and runid not in (select max(runid) from cron.job_run_details group by jobid)) = 0,
+    count(*) || ' rodadas guardadas' from cron.job_run_details;
 end $$;
 
 select n, passo, ok, left(detalhe, 220) as detalhe from resultado order by n;

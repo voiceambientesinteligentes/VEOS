@@ -78,6 +78,13 @@ As 71 telas do menu foram abertas no site publicado, só para ler. O que aparece
 - **Testado**: as 175 telas simuladas em 1366 e 390 px (350 conferências); em 360 px nada cortado; caixa e frase também em 768 e 1024 px (só em Caixa e extrato, em tela estreita, uma categoria comprida usa três linhas); 515 testes do painel e 175 do portal; num navegador de verdade, a lista por mouse, setas, letra, Enter e Esc, o campo com colar e desfazer, e a gaveta do funil. **Não testado**: a voz e o microfone do Fernando e um celular de verdade. Firefox e Safari mostram a caixa de escolha comum.
 - **Banco**: nada mudou.
 
+### Banco mais leve (26/12/2026)
+
+- **Vigia da saúde do sistema** (roda sozinha a cada 10 minutos; é a mesma consulta da tela "Saúde do sistema"): era a consulta mais pesada do banco, 54% do tempo em que ele trabalha (`pg_stat_statements`, desde 30/09). Levava 2,4 s numa hora calma e mais de 8 s com o banco cheio, e aí a tela dava erro 502: foi o que o teste online pegou. No total o banco trabalha só 1% do tempo, então isto não explica lentidão das outras telas.
+- **Banco** (`20261226110000_saude_leve.sql`): `sistema_saude` dá a mesma resposta lendo o histórico das tarefas automáticas uma vez, não 24; dois índices no log do Zoho (1,4 MB). A limpeza desse histórico passa a ser de hora em hora: guarda 26 h das rodadas que deram certo (a tela usa 24 h), 3 dias das que falharam e sempre a última de cada tarefa.
+- **Testado**: resposta antiga e nova comparadas campo a campo na mesma foto do banco (só mudam os tamanhos, pelos índices); com os dados já na memória, de 110 para 20 ms; `tests/banco/sistema.sql` 9/9. O passo 2 desse teste ainda pedia o agendamento do Zoho, desligado em 24/12; agora confere a última rodada e as falhas de cada agendamento, e o passo 9 confere a limpeza.
+- **Voltar atrás**: a função anterior está em `20261001140000_sistema_saude.sql` e a limpeza anterior em `20261109100000_limpeza_cron.sql`.
+
 ## 25/12/2026 (fim da tarde) — Cadastro completo do cliente e backup da casa (Alexa × central)
 
 **Pedido do Fernando**: um checklist para preencher, com o backup da automação guardado para refazer a casa em outra conta se a da Alexa cair, e um cadastro que tenha tudo (planta, orçamento de terceiros...).
