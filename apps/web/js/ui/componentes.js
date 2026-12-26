@@ -10,6 +10,7 @@ import { formatBRL, formatDate } from "../domain/format.js";
 import { alertaDoSistema } from "../domain/sistema.js";
 import { legivel, noMeio, semCodigos } from "../domain/texto.js";
 import { clear, errorNotice, field, h, method, stamp } from "./dom.js";
+import { frase } from "./frase.js";
 import { icone } from "./icones.js";
 
 export const SEV_TOM = { INFO: "ok", MEDIO: "neutral", ALTO: "warn", CRITICO: "risk" };
@@ -156,7 +157,7 @@ function controle(c, valor, id) {
   // o campo type="number" do navegador le "500.000" como 500 e muda sozinho com a roda do mouse: aqui e texto. Quem pode ser negativo (margem) fica com o teclado inteiro
   if (c.tipo === "numero") return h("input", { class: "input num", id, type: "text", inputmode: c.min >= 0 ? (c.inteiro ? "numeric" : "decimal") : null, autocomplete: "off", value: String(v).replace(".", ",") });
   const tipos = { email: "email", telefone: "tel" };
-  return h("input", { class: "input", id, type: tipos[c.tipo] || "text", value: String(v), autocomplete: "off" });
+  return tipos[c.tipo] ? h("input", { class: "input", id, type: tipos[c.tipo], value: String(v), autocomplete: "off" }) : frase({ id, value: v });
 }
 
 function lerControle(c, el, problemas) {
@@ -197,7 +198,7 @@ export function formularioRegistro(setor, tipo, existente, aoSalvar, prefill = n
   // registro em estado final: so a direcao reabre ou altera, explicando o motivo (o servidor confere e guarda no historico).
   // Para os outros papeis o formulario fica so de leitura (aviso no lugar do motivo); libera quando a sessao e da direcao.
   const finalAntes = existente && (tipo.estados_finais ?? []).includes(existente.estado);
-  const motivo = h("input", { class: "input", id: `${pre}-motivo`, maxlength: "500", placeholder: "Por que reabre ou altera um registro em estado final?" });
+  const motivo = frase({ id: `${pre}-motivo`, maxlength: "500", placeholder: "Por que reabre ou altera um registro em estado final?" });
   const campoMotivo = finalAntes ? h("div", { hidden: true }, field(motivo.id, `Motivo para reabrir ou alterar (estava "${legivel(existente.estado)}")`, motivo)) : "";
   const avisoFinal = finalAntes ? h("p", { class: "muted" }, `Estado final ("${legivel(existente.estado)}"): só a direção reabre ou altera este registro. Você pode completar os campos vazios.`) : "";
   const erro = h("div", { role: "alert" });

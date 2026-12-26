@@ -37,10 +37,10 @@ rodar(async (v) => {
   }
   if (caso === "implantacao") {
     tem(v, ["Decisões do fundador", "Base e processo", "Canais de atendimento", "COM-B1", "por Fernando TESTE", "Decisão do fundador"]);
-    if (v.querySelector('input[aria-label="Evidência de COM-B1"]').value !== "Leads TESTE com origem") throw new Error("evidência salva não aparece");
+    if (v.querySelector('[aria-label="Evidência de COM-B1"]').value !== "Leads TESTE com origem") throw new Error("evidência salva não aparece");
     const sel = v.querySelector('select[aria-label="Situação de COM-C1"]');
     sel.value = "feito";
-    v.querySelector('input[aria-label="Evidência de COM-C1"]').value = "WhatsApp Business TESTE configurado";
+    v.querySelector('[aria-label="Evidência de COM-C1"]').value = "WhatsApp Business TESTE configurado";
     sel.closest("li").querySelector("button").click();
     await espera();
     const e = enviados.find((x) => x[0] === "marcar");

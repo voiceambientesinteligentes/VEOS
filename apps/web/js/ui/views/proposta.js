@@ -8,6 +8,7 @@ import { api } from "../../data/api.js";
 import { formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
 import { agruparItens, linhasDoOrcamentoVeos, rascunhosEnvio, telefoneWhatsApp, totaisDoOrcamentoVeos, totaisProposta } from "../../domain/proposta.js";
 import { aoPeDaLetra, clear, errorNotice, field, h, panel, stamp, table } from "../dom.js";
+import { frase } from "../frase.js";
 import { nomeCodigo } from "../nome.js";
 import { botaoCaixaSaida } from "./mensagens.js";
 
@@ -83,7 +84,7 @@ export async function telaProposta(root, id) {
   const canalPadrao = pForm?.canais?.find((x) => x.padrao) ?? null;
   const naAssinatura = canalPadrao && (pForm?.quandoPagaRt ?? "assinatura") === "assinatura" ? (tot.total * (canalPadrao.rt + canalPadrao.comissao)) / 100 : 0;
   const cond = condicaoSugerida({ custoProdutos, total: tot.total, entradaMinima: pForm?.entradaPct ?? 40, validadeDias: pForm?.validadeDias ?? 7, ptax, pagoNaAssinatura: naAssinatura });
-  const campo = (idc, rot, valor = "", attrs = {}, dica) => field(idc, rot, h("input", { class: "input", id: idc, type: "text", autocomplete: "off", value: valor, ...attrs }), dica);
+  const campo = (idc, rot, valor = "", attrs = {}, dica) => field(idc, rot, attrs.type ? h("input", { class: "input", id: idc, value: valor, ...attrs }) : frase({ id: idc, value: valor, ...attrs }), dica);
   const area = (idc, rot, valor = "", dica) => field(idc, rot, h("textarea", { class: "input", id: idc, rows: 4 }, valor), dica);
   const v = (x) => document.getElementById(x)?.value?.trim() ?? "";
   const doc = h("article", { class: "contrato-doc proposta-doc" });
@@ -177,11 +178,11 @@ export async function telaProposta(root, id) {
       campo("pp-titulo", "Título", e.subject || `Automação para ${e.customer_name ?? "o seu ambiente"}`),
       campo("pp-data", "Data", e.date ?? hojeSP(), { type: "date" }),
       campo("pp-validade", "Validade", e.expiry_date ?? cond.validade ?? "", { type: "date" }, "Curta para itens importados (o CDC presume 10 dias se não estiver escrita)."),
-      field("pp-formato", "Formato", h("select", { class: "select", id: "pp-formato" }, h("option", { value: "detalhado" }, "Detalhado (como no Zoho Books): Nº, item, quantidade, valor unitário e total"), h("option", { value: "global" }, "Global: itens com quantidade e totais por grupo")), "O detalhado repete as colunas do orçamento no Books. O global esconde o preço de cada item e mostra os totais de mão de obra e de materiais (o CDC pede os dois separados)."),
-      campo("pp-pag", "Condições de pagamento", (veos && e.payment_terms_label) || cond.texto || (e.payment_terms_label ?? ""), {}, veos && e.payment_terms_label ? "A condição salva no orçamento." : cond.texto ? "Sugerida pelo CFO: sinal cobre o material, etapas, validade e dólar do dia. Ajuste se precisar." : "Preencha conforme a negociação."),
+      field("pp-formato", "Formato", h("select", { class: "select", id: "pp-formato" }, h("option", { value: "detalhado" }, "Detalhado: preço de cada item"), h("option", { value: "global" }, "Global: só os totais")), "O detalhado repete as colunas do orçamento no Books. O global esconde o preço de cada item e mostra os totais de mão de obra e de materiais (o CDC pede os dois separados)."),
       campo("pp-prazo", "Prazo de execução", orcVeos?.prazo_execucao ?? ""),
       campo("pp-contato", "Responsável VOICE", e.salesperson_name ?? ""),
-      campo("pp-emp", "Empresa", "VOICE Ambientes Inteligentes"), campo("pp-cnpj", "CNPJ", "12.323.599/0001-83"), campo("pp-end", "Endereço", "Balneário Camboriú/SC")),
+      campo("pp-emp", "Empresa", "VOICE Ambientes Inteligentes"), campo("pp-cnpj", "CNPJ", "12.323.599/0001-83"), campo("pp-end", "Endereço", "Balneário Camboriú/SC"),
+      campo("pp-pag", "Condições de pagamento", (veos && e.payment_terms_label) || cond.texto || (e.payment_terms_label ?? ""), { class: "input frase larga" }, veos && e.payment_terms_label ? "A condição salva no orçamento." : cond.texto ? "Sugerida pelo CFO: sinal cobre o material, etapas, validade e dólar do dia. Ajuste se precisar." : "Preencha conforme a negociação.")),
     area("pp-intro", "Apresentação (opcional)", ""),
     area("pp-termos", "Termos e observações", [e.notes, e.terms].filter(Boolean).join("\n\n"), veos ? "Vêm da observação do orçamento; ajuste se precisar." : "Vêm das notas e termos do orçamento no Zoho; ajuste se precisar."),
     h("div", { class: "row" }, imprimir));

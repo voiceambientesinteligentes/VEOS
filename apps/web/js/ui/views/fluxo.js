@@ -8,6 +8,7 @@ import { hojeSP as hoje } from "../../domain/dia.js";
 import { parseMoneyInput } from "../../domain/controls.js";
 import { comNumero, formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
 import { aoPeDaLetra, clear, errorNotice, field, h, method, panel, stamp, stat, tabelaAberta, table } from "../dom.js";
+import { frase } from "../frase.js";
 import { nomeCodigo } from "../nome.js";
 import { historicoDaFicha } from "../passos.js";
 import { painelFicha } from "../titulo.js";
@@ -466,7 +467,7 @@ export async function telaContrato(root, id) {
   let cli = null;
   if (p.cliente_zoho_id) { try { cli = (await api.zohoEspelhoRegistro("books", "contacts", p.cliente_zoho_id)).dados; } catch { cli = null; } }
   const end = (e) => (e ? [e.address, e.street2, [e.city, e.state].filter(Boolean).join(" - "), e.zip].filter(Boolean).join(", ") : "");
-  const campo = (idc, rot, valor = "", attrs = {}) => field(idc, rot, h("input", { class: "input", id: idc, type: "text", autocomplete: "off", value: valor, ...attrs }));
+  const campo = (idc, rot, valor = "", attrs = {}) => field(idc, rot, attrs.type ? h("input", { class: "input", id: idc, value: valor, ...attrs }) : frase({ id: idc, value: valor, ...attrs }));
   const clausulas = h("textarea", { class: "input", id: "ct-clausulas", rows: 8, placeholder: "Cole aqui as cláusulas aprovadas (garantia, obrigações das partes, rescisão, foro...)." });
   const doc = h("article", { class: "contrato-doc" });
   const v = (x) => document.getElementById(x)?.value?.trim() ?? "";

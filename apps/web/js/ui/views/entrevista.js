@@ -4,6 +4,7 @@ import { api } from "../../data/api.js";
 import { ROTEIRO, progresso } from "../../domain/entrevista.js";
 import { formatDateTime } from "../../domain/format.js";
 import { clear, errorNotice, h, panel, stamp } from "../dom.js";
+import { frase } from "../frase.js";
 
 const ORIGEM = { chat: "ChatGPT (MCP)", portal: "VEOS (tela)", recuperada: "recuperada de conversa de voz" };
 const CERTEZA_ROTULO = { confirmado: "Tenho certeza", estimado: "É uma estimativa", nao_sei: "Não sei (fica como lacuna)" };
@@ -34,7 +35,7 @@ export async function telaEntrevista(root) {
         const r = porId.get(q.id);
         const resposta = h("textarea", { class: "input", rows: "3", maxlength: "4000", placeholder: "Sua resposta, com as suas palavras" }, r?.resposta ?? "");
         const certeza = h("select", { class: "select" }, ...Object.entries(CERTEZA_ROTULO).map(([v, t]) => h("option", { value: v, selected: (r?.certeza ?? "confirmado") === v }, t)));
-        const obs = h("input", { class: "input", type: "text", maxlength: "500", autocomplete: "off", placeholder: "Ressalva ou contexto (opcional)", value: r?.observacao ?? "" });
+        const obs = frase({ maxlength: "500", placeholder: "Ressalva ou contexto (opcional)", value: r?.observacao });
         const saida = h("div", { role: "status" });
         const salvar = h("button", { class: `btn ${q === daVez ? "btn-primary" : "btn-linha"}`, type: "button" }, r ? "Atualizar resposta" : "Salvar resposta");
         salvar.addEventListener("click", async () => {

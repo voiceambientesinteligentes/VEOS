@@ -54,9 +54,9 @@ try {
   const linhas = pg.locator(".orc-tabela tbody tr");
   assert.equal(await linhas.count(), 2); ok("produto do catálogo e serviço no ambiente Sala de estar");
   // completa o que faltar (sem custo-hora no formulario: preco e custo do servico a mao)
-  const serv = linhas.nth(1).locator("input");
+  const serv = linhas.nth(1).locator(".input");
   await serv.nth(2).fill("220"); await serv.nth(3).fill("90");
-  const prod = linhas.nth(0).locator("input");
+  const prod = linhas.nth(0).locator(".input");
   if (!(await prod.nth(2).inputValue())) await prod.nth(2).fill("900");
   if (!(await prod.nth(3).inputValue())) await prod.nth(3).fill("300");
   await pg.waitForTimeout(300);

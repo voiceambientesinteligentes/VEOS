@@ -48,6 +48,20 @@ function numerosCortados(raiz) {
   return [...raiz.querySelectorAll("input.num")].filter((e) => e.clientWidth && e.value && e.scrollWidth > e.clientWidth + 1).map((e) => `${e.value} (${(e.getAttribute("aria-label") || e.id).slice(0, 40)})`);
 }
 
+/** Caixa de escolha que nao mostra inteiro o que esta escolhido ("Venda ate 31/12/2026 (S") ou que passa de duas linhas (texto comprido demais). */
+function escolhasCortadas(raiz) {
+  return [...raiz.querySelectorAll("select")].filter((e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true })).flatMap((e) => {
+    const c = getComputedStyle(e), linhas = (e.clientHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom)) / parseFloat(c.lineHeight);
+    if (e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1 && linhas < 2.6) return [];
+    return [`${(e.selectedOptions[0]?.text ?? "").slice(0, 60)} [${(e.getAttribute("aria-label") || e.labels?.[0]?.textContent || e.id).trim().slice(0, 40)}] (${e.clientWidth} px, ${linhas.toFixed(1)} linhas)`];
+  });
+}
+
+/** Campo comum que mostra pouco mais da metade do que esta escrito (o texto e uma frase, e o campo dela e o ui/frase.js), ou campo de frase que nao cresceu. */
+function frasesCortadas(raiz) {
+  return [...raiz.querySelectorAll("input:not(.num, [type], [list]), input[type='text']:not(.num, [list]), .frase")].filter((e) => e.clientWidth && e.value && (e.scrollWidth > e.clientWidth * 1.6 || (e.matches(".frase") && e.scrollHeight > e.clientHeight + 2))).map((e) => `${e.value.slice(0, 40)} (${(e.getAttribute("aria-label") || e.labels?.[0]?.textContent || e.id).trim().slice(0, 40)})`);
+}
+
 /** Botoes de ouro a vista na primeira tela: e um por vez (docs/DESENHO.md, regra 2). O que esta fechado ou desligado nao conta. */
 function botoesDeOuro() {
   document.getAnimations().forEach((a) => { if (a instanceof CSSTransition) a.finish(); }); // a cor muda aos poucos: vale a do fim
@@ -117,6 +131,8 @@ export async function rodar(fn, { esperar = 0 } = {}) {
   b.dataset.partidas = palavrasPartidas(document.getElementById("view")).slice(0, 5).join(", ");
   b.dataset.fora = foraDoQuadro(document.getElementById("view")).slice(0, 5).join(", ");
   b.dataset.cortados = numerosCortados(document.getElementById("view")).slice(0, 5).join(", ");
+  b.dataset.frases = frasesCortadas(document.getElementById("view")).slice(0, 5).join(", ");
+  b.dataset.escolhas = escolhasCortadas(document.getElementById("view")).slice(0, 5).join(", ");
   b.dataset.aba = abaEscondida(document.getElementById("view")).join(", ");
   b.dataset.colunas = colunasEscondidas(document.getElementById("view")).slice(0, 3).join("; ");
   const ouro = botoesDeOuro();

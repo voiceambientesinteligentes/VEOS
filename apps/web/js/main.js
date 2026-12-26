@@ -17,6 +17,7 @@ import { esqueleto } from "./ui/esqueleto.js";
 import { abasAVista } from "./ui/abas.js";
 import { acalmar } from "./ui/calma.js";
 import { ligarLuz, transicao } from "./ui/movimento.js";
+import { ligarEscolhas } from "./ui/escolha.js";
 import { ligarLinhas } from "./ui/linhas.js";
 import { tabelasQueCabem } from "./ui/tabelas.js";
 import { nucleoPronto } from "./ui/nucleo.js";
@@ -418,6 +419,7 @@ document.getElementById("busca-botao").addEventListener("click", buscar);
 document.querySelector(".skip-link").addEventListener("click", (e) => { e.preventDefault(); el.main.focus(); });
 ligarLuz(".hj-num, .hj-foco, .stat, .cartao-luz");
 ligarLinhas(el.view);
+ligarEscolhas();
 abasAVista(el.view);
 tabelasQueCabem(el.view);
 // PWA: instalavel no celular; o service worker so guarda os arquivos do site (nunca dados)

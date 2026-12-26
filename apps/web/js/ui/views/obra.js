@@ -8,6 +8,7 @@ import { formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
 import { custoHoras, somaHoras } from "../../domain/obra.js";
 import { legivel } from "../../domain/texto.js";
 import { aoPeDaLetra, clear, errorNotice, field, h, panel, stamp, table } from "../dom.js";
+import { frase } from "../frase.js";
 
 const brl = (v) => (v === null || v === undefined ? "—" : formatBRL(String(v)));
 const qtd = (v) => Number(v ?? 0).toLocaleString("pt-BR", { maximumFractionDigits: 3 });
@@ -89,7 +90,7 @@ export function painelAceite(d, id, recarregar) {
 export async function telaTermoAceite(root, id) {
   const d = await api.fluxoPedido(id);
   const p = d.pedido;
-  const campo = (idc, rot, valor = "", attrs = {}) => field(idc, rot, h("input", { class: "input", id: idc, type: "text", autocomplete: "off", value: valor, ...attrs }));
+  const campo = (idc, rot, valor = "", attrs = {}) => field(idc, rot, attrs.type ? h("input", { class: "input", id: idc, value: valor, ...attrs }) : frase({ id: idc, value: valor, ...attrs }));
   const texto = h("textarea", { class: "input", id: "ta-texto", rows: 6, placeholder: "Cole aqui o texto do termo aprovado (declaração de recebimento, condições de garantia...)." });
   const doc = h("article", { class: "contrato-doc" });
   const v = (x) => document.getElementById(x)?.value?.trim() ?? "";

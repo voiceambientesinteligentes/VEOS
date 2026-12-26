@@ -14,6 +14,7 @@ import { formatBRL, formatDateTime } from "../../domain/format.js";
 import { nomeDispositivo } from "../../domain/tempos.js";
 import { revelar } from "../calma.js";
 import { clear, errorNotice, field, h, method, panel, stamp, stat, table } from "../dom.js";
+import { frase } from "../frase.js";
 import { nomeCodigo } from "../nome.js";
 import { situacaoZoho } from "./zoho_ficha.js";
 
@@ -28,8 +29,8 @@ const linkForm = (texto = "Preencher no Formulário do CFO") => h("a", { href: "
 function controle(c, id, valor) {
   if (c.tipo === "opcao") return h("select", { class: "select", id }, h("option", { value: "" }, "—"), c.opcoes.map(([v, t]) => h("option", { value: v, selected: v === valor }, t)));
   if (c.tipo === "area") return h("textarea", { class: "input", id, rows: 3 }, valor ?? "");
-  const numerico = ["numero", "moeda", "pct"].includes(c.tipo);
-  return h("input", { class: `input${numerico ? " num" : ""}`, id, type: "text", inputmode: numerico ? "decimal" : null, autocomplete: "off", value: valor ?? "", placeholder: c.tipo === "moeda" ? "R$" : c.tipo === "pct" ? "%" : null });
+  if (!NUMERICOS.includes(c.tipo)) return frase({ id, value: valor });
+  return h("input", { class: "input num", id, type: "text", inputmode: "decimal", autocomplete: "off", value: valor ?? "", placeholder: c.tipo === "moeda" ? "R$" : c.tipo === "pct" ? "%" : null });
 }
 const rotulo = (c) => `${c.rotulo}${c.tipo === "pct" && !/%/.test(c.rotulo) ? " (%)" : ""}`;
 

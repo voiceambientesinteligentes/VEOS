@@ -18,6 +18,7 @@ import { composicao } from "../../domain/tempos.js";
 import { legivel, noMeio } from "../../domain/texto.js";
 import { abreForm } from "../abre_form.js";
 import { clear, errorNotice, field, h, method, panel, stamp, stat, table } from "../dom.js";
+import { frase } from "../frase.js";
 import { painelFicha } from "../titulo.js";
 import { contarAte, reduzido } from "../movimento.js";
 import { nomeCodigo } from "../nome.js";
@@ -274,7 +275,8 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
       const somar = () => { soma.textContent = comNumero(`${doAmb.length} item(ns) · ${brl(totais(doAmb.map(([l]) => l)).subtotal)}`); };
       for (const [k, [l, i]] of doAmb.entries()) {
         const ctl = (campo, nome, attrs = {}) => {
-          const el = h("input", { class: `input${campo === "nome" ? "" : " num"}`, type: "text", inputmode: campo === "nome" ? null : "decimal", value: campo === "nome" ? l.nome : (campo === "quantidade" ? qtdBR : valorBR)(l[campo]), "aria-label": nome, title: campo === "nome" ? l.nome : null, ...attrs });
+          const el = campo === "nome" ? frase({ value: l.nome, "aria-label": nome })
+            : h("input", { class: "input num", type: "text", inputmode: "decimal", value: (campo === "quantidade" ? qtdBR : valorBR)(l[campo]), "aria-label": nome, ...attrs });
           el.addEventListener("input", () => { l[campo] = campo === "nome" ? el.value : String(digitado(el.value) ?? el.value); recalcular(); tot.textContent = brl(totalLinha(l)); somar(); });
           return el;
         };
@@ -282,12 +284,12 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
         // so ha para onde mudar quando existe outro ambiente
         const mover = destinos.length > 1 ? h("select", { class: "select select-mini", "aria-label": `Mudar ${l.nome} de ambiente` }, h("option", { value: "" }, "Mudar para…"), destinos.filter((a) => a !== amb).map((a) => h("option", { value: a }, a))) : null;
         const mudar = () => { l.secao = mover.value; chegou = l; desenharLinhas(); recalcular(); };
-        // pelo teclado as setas so passam pelos nomes: a linha muda com Enter ou ao sair do campo
+        // pelo teclado as setas (ou a letra) so passam pelos nomes: a linha muda com Enter ou ao sair do campo. Com a lista aberta, o escolhido nela ja vale
         let passando = false;
         mover?.addEventListener("keydown", (e) => { passando = !(e.altKey || [" ", "F4", "Enter"].includes(e.key)); if (e.key === "Enter" && mover.value) { mudar(); ficarEm(l); } });
         mover?.addEventListener("pointerdown", () => { passando = false; });
         mover?.addEventListener("change", () => { if (!passando && mover.value) { mudar(); ficarEm(l); } });
-        mover?.addEventListener("blur", (e) => { if (passando && mover.value && mover.isConnected) { mudar(); if (e.relatedTarget && !e.relatedTarget.isConnected) ficarEm(l); } });
+        mover?.addEventListener("blur", (e) => { if (mover.contains(e.relatedTarget)) { passando = false; return; } if (passando && mover.value && mover.isConnected) { mudar(); if (e.relatedTarget && !e.relatedTarget.isConnected) ficarEm(l); } });
         const rem = h("button", { class: "btn btn-ghost btn-mini", type: "button", "aria-label": `Remover ${l.nome}` }, "×");
         rem.addEventListener("click", () => { linhas.splice(i, 1); desenharLinhas(); recalcular({ contar: true }); ficarEm((doAmb[k + 1] ?? doAmb[k - 1])?.[0] ?? linhas[0]); });
         const nota = [l.tipo === "servico" ? "Serviço" : null, l._origem, l._antigo !== undefined && Math.abs(Number(l._antigo) - Number(l.preco_unit)) > 0.5 ? `antes: ${brl(l._antigo)}` : null].filter(Boolean).join(" · ");
@@ -351,13 +353,13 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
   // sem canal escolhido o servidor conta o canal mais caro (o principal e o arquiteto, com RT): escolha o canal certo
   const vMaisCaro = ctx.canais.reduce((m, c) => Math.max(m, Number(c.v) || 0), Number(ctx.v) || 0);
   const canal = h("select", { class: "select", id: "orc-canal" },
-    h("option", { value: "" }, ctx.canais.length ? `Canal não informado (conta o mais caro${ctx.p ? `: ${pct(vMaisCaro)}` : ""})` : `Venda direta${ctx.v ? ` (${pct(ctx.v)} sobre o preço)` : ""}`),
+    h("option", { value: "" }, ctx.canais.length ? `Não informado (conta o mais caro${ctx.p ? `: ${pct(vMaisCaro)}` : ""})` : `Venda direta${ctx.v ? ` (${pct(ctx.v)} sobre o preço)` : ""}`),
     ctx.canais.map((c) => h("option", { value: c.nome }, c.v === null || c.v === undefined ? c.nome : `${c.nome} · ${pct(c.v)} (comissão, RT, cartão)`)));
   if (canalInicial && ctx.canais.some((c) => c.nome === canalInicial)) canal.value = canalInicial;
-  const condicao = h("input", { class: "input", id: "orc-condicao", autocomplete: "off", value: condicaoInicial, placeholder: "Ex.: 40% na assinatura, 60% na entrega dos equipamentos" });
+  const condicao = frase({ id: "orc-condicao", class: "input frase larga", value: condicaoInicial, placeholder: "Ex.: 40% na assinatura, 60% na entrega dos equipamentos" });
   const sugerir = h("button", { class: "btn btn-ghost btn-mini", type: "button" }, "Sugestão do CFO");
   const validade = h("input", { class: "input", id: "orc-validade", type: "date", value: validadeInicial });
-  const prazo = h("input", { class: "input", id: "orc-prazo", autocomplete: "off", value: prazoInicial, placeholder: "Ex.: 30 dias após a liberação da obra" });
+  const prazo = frase({ id: "orc-prazo", value: prazoInicial, placeholder: "Ex.: 30 dias após a liberação da obra" });
   const obs = h("textarea", { class: "input", id: "orc-obs", rows: 3 }, observacaoInicial || "Garantia de 12 meses para a instalação e conforme o fabricante para os equipamentos. Infraestrutura elétrica e civil por conta da obra, salvo quando listada.");
   const vCanal = () => (canal.value ? ctx.canais.find((c) => c.nome === canal.value)?.v ?? ctx.v : ctx.canais.length ? vMaisCaro : ctx.v);
   sugerir.addEventListener("click", () => {
@@ -432,7 +434,7 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
         panel({ title: "3. Condições" },
           h("div", { class: "form-grid" }, field("orc-desc", "Desconto", h("div", { class: "orc-desconto" }, descValor, descModo), "Política V1: até 2% com margem de 32% ou mais é do vendedor; acima, direção."),
             field("orc-canal", "Canal de venda", canal, "Comissão e RT entram como custo sobre o preço. Sem canal, a alçada conta o canal mais caro."),
-            field("orc-condicao", "Condição de pagamento", condicao, sugerir), field("orc-validade", "Validade", validade, "Curta para importados (dólar)."), field("orc-prazo", "Prazo de execução", prazo)),
+            field("orc-validade", "Validade", validade, "Curta para importados (dólar)."), field("orc-prazo", "Prazo de execução", prazo), field("orc-condicao", "Condição de pagamento", condicao, sugerir)),
           field("orc-obs", "Observações e garantias (vão para a proposta)", obs))),
       h("div", { class: "stack orc-dir" },
         resumo,

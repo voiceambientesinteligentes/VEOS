@@ -16,7 +16,8 @@ const A = [
   { id: "a2", registro_id: R[1].id, tipo: "ligacao", titulo: "Ligar sobre a proposta", quando: dia(-1, "15:00"), estado: "agendada", responsavel: U, lembrete_min: null },
   { id: "a3", registro_id: R[0].id, tipo: "whatsapp", titulo: "Mandar fotos", quando: dia(-3), estado: "feita", resultado: "enviado", responsavel: U },
 ];
-const vazio = caso === "vazio";
+const vazio = caso === "vazio", reabrir = caso === "reabrir";
+if (reabrir) R.push({ id: "55555555-5555-5555-5555-555555555555", tipo: "oportunidade", titulo: "Negócio perdido TESTE", estado: "perdida", valor: "90000.00", dados: { cliente_nome: "Cliente TESTE" }, atualizado_em: dia(-4) });
 const criados = [];
 Object.assign(api, {
   funil: async () => ({ agora: new Date().toISOString(), registros: vazio ? [] : R, atividades: vazio ? [] : A, pessoas: [{ user_id: U, nome: "Pessoa TESTE", papel: "vendas" }] }),
@@ -25,6 +26,7 @@ Object.assign(api, {
   clientes: async () => ({ clientes: [{ id: "c1", codigo: "CLI-00001", nome: "Cliente TESTE Silva" }] }),
   criarRegistro: async (d) => { criados.push(d); return { id: "44444444-4444-4444-4444-444444444444" }; },
   funilCriarAtividade: async (d) => { criados.push(d); return { id: "a9" }; },
+  alterarRegistro: async (id, d) => { criados.push({ id, ...d }); return {}; },
 });
 
 rodar(async (v) => {
@@ -32,7 +34,7 @@ rodar(async (v) => {
   const exigir = (...xs) => { for (const x of xs) if (!t().includes(x)) throw new Error(`falta: ${x}`); };
   const clicar = (texto) => { const b = [...v.querySelectorAll("button")].find((x) => x.textContent === texto); if (!b) throw new Error(`sem botão ${texto}`); b.click(); };
   const esperar = (ms = 40) => new Promise((r) => setTimeout(r, ms));
-  await telaFunil(v, { user_id: U, papel: "vendas" });
+  await telaFunil(v, { user_id: U, papel: reabrir ? "direcao" : "vendas" });
   if (caso === "vazio") {
     exigir("Nenhum negócio ainda", "+ Adicionar negócio", "valor: sem dados"); // o titulo "Funil comercial" fica no topo da pagina
   } else if (caso === "quadro") {
@@ -47,6 +49,17 @@ rodar(async (v) => {
     [...v.querySelectorAll(".funil-titulo")].find((b) => b.textContent === "Projeto Família TESTE").click();
     await esperar(60);
     exigir("Negócio · Visita", "Atividades", "Mandar fotos", "Resultado: enviado", "Histórico", "estado: Qualificação → Visita", "+ Atividade");
+  } else if (reabrir) {
+    // negocio perdido arrastado para outra etapa: o motivo se escreve no proprio cartao, e clicar no campo nao abre a ficha por cima
+    const cartao = [...v.querySelectorAll(".funil-cartao")].find((c) => c.textContent.includes("Negócio perdido TESTE")), dataTransfer = new DataTransfer();
+    const mouse = (alvo, tipo) => alvo.dispatchEvent(new DragEvent(tipo, { bubbles: true, cancelable: true, dataTransfer }));
+    mouse(cartao, "dragstart"); mouse(v.querySelector('.funil-coluna[aria-label="Proposta"]'), "drop"); mouse(cartao, "dragend");
+    const motivo = cartao.querySelector(".frase");
+    if (!motivo) throw new Error("devia pedir o motivo no próprio cartão");
+    motivo.click(); await esperar(60);
+    if (v.querySelector(".funil-gaveta:not([hidden])")) throw new Error("clicar no campo do motivo abriu a ficha por cima");
+    motivo.value = "Cliente voltou a negociar"; clicar("Reabrir"); await esperar(60);
+    if (criados[0]?.estado !== "proposta" || criados[0].motivo !== "Cliente voltou a negociar") throw new Error(`reabertura errada ${JSON.stringify(criados)}`);
   } else if (caso === "novo-negocio") {
     clicar("+ Adicionar negócio");
     await esperar();

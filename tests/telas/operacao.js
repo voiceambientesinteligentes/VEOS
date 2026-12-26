@@ -62,7 +62,7 @@ rodar(async (v) => {
     if (!/sem custo|Faltam/.test(t())) throw new Error("deveria avisar o item de serviço sem custo");
     // preenche custo e preco do servico
     const linhas = v.querySelectorAll(".orc-tabela tbody tr");
-    const inputs = linhas[1].querySelectorAll("input");
+    const inputs = linhas[1].querySelectorAll(".input");
     inputs[2].value = "200"; inputs[2].dispatchEvent(new Event("input"));
     inputs[3].value = "80"; inputs[3].dispatchEvent(new Event("input"));
     exigir("Margem ", "Alçada");
@@ -89,8 +89,8 @@ rodar(async (v) => {
     const volta = v.querySelector(".orc-desc select"); volta.value = "Geral"; volta.dispatchEvent(new Event("change"));
     if (ambientes() !== "Geral") throw new Error("a linha deveria voltar para o ambiente");
     // "12.500" e doze mil e quinhentos; o campo nao mostra ponto de milhar, para o fim poder ser apagado sem mudar o tamanho do valor
-    const campo = (i, k) => v.querySelectorAll(".orc-tabela tbody tr")[i].querySelectorAll("input")[k], digitar = (i, k, x) => { campo(i, k).value = x; campo(i, k).dispatchEvent(new Event("input")); };
-    const servico = [...v.querySelectorAll(".orc-tabela tbody tr")].findIndex((x) => x.querySelector("input").value.startsWith("Programação"));
+    const campo = (i, k) => v.querySelectorAll(".orc-tabela tbody tr")[i].querySelectorAll(".input")[k], digitar = (i, k, x) => { campo(i, k).value = x; campo(i, k).dispatchEvent(new Event("input")); };
+    const servico = [...v.querySelectorAll(".orc-tabela tbody tr")].findIndex((x) => x.querySelector(".input").value.startsWith("Programação"));
     const totalDa = () => v.querySelectorAll(".orc-tot")[servico].textContent;
     digitar(servico, 1, "1"); digitar(servico, 2, "12.500");
     if (!totalDa().includes("12.500,00")) throw new Error(`"12.500" virou ${totalDa()}`);

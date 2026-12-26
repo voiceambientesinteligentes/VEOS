@@ -17,6 +17,7 @@ import { linhaHistorico } from "../../domain/historico.js";
 import { formatBRL, formatDate } from "../../domain/format.js";
 import { formularioRegistro } from "../componentes.js";
 import { clear, errorNotice, field, h, panel, stamp, stat } from "../dom.js";
+import { frase } from "../frase.js";
 import { icone } from "../icones.js";
 import { comemorar } from "../movimento.js";
 import { voltarFecha } from "../voltar.js";
@@ -166,7 +167,7 @@ export async function telaFunil(root, eu = null, signal = null) {
     const c = {
       cliente: inp("ng-cliente", { list: "ng-clientes", placeholder: "Nome do cliente", value: prefill.cliente ?? "" }),
       imovel: sel("ng-imovel", OPCOES("oportunidade", "tipo_imovel").map((o) => [o, legivel(o)]), "Tipo de imóvel"), fase: sel("ng-fase", OPCOES("oportunidade", "fase_obra").map((o) => [o, legivel(o)]), "Fase da obra"),
-      valor: inp("ng-valor", { inputmode: "decimal", placeholder: "150.000,00" }), passo: inp("ng-passo", { placeholder: "ex.: Visita técnica na obra" }),
+      valor: inp("ng-valor", { inputmode: "decimal", placeholder: "150.000,00" }), passo: frase({ id: "ng-passo", placeholder: "ex.: Visita técnica na obra" }),
       data: inp("ng-data", { type: "date", value: diaSP(new Date(Date.now() + 2 * 86_400_000).toISOString()) }), parceiro: inp("ng-parceiro", { placeholder: "Arquiteto ou designer que indicou", value: prefill.parceiro ?? "" }),
     };
     if (prefill.tipo_imovel) c.imovel.value = prefill.tipo_imovel;
@@ -242,7 +243,7 @@ export async function telaFunil(root, eu = null, signal = null) {
     };
     if (reabrindo) {
       const m2 = motivo ? sel(`mv2-${r.id}`, OPCOES(r.tipo, motivo).map((o) => [o, legivel(o)]), "Qual o motivo?") : null;
-      const t = h("input", { class: "input", id: `rb-${r.id}`, maxlength: "500", placeholder: "Ex.: cliente voltou a negociar" });
+      const t = frase({ id: `rb-${r.id}`, maxlength: "500", placeholder: "Ex.: cliente voltou a negociar" });
       const ok = h("button", { class: "btn btn-primary", type: "button" }, "Reabrir");
       ok.addEventListener("click", () => {
         if ([...t.value.trim()].length < 5) return area.append(errorNotice("Explique o motivo da reabertura."));
@@ -330,7 +331,7 @@ export async function telaFunil(root, eu = null, signal = null) {
           k.valor !== null ? h("p", { class: "funil-valor" }, brl(k.valor)) : null,
           tipo === "lead" && r.dados?.origem ? h("p", { class: "field-hint" }, legivel(r.dados.origem)) : null,
           prox, col.final ? null : h("div", { class: "funil-rodape" }, seletorEtapa(r, area), mais), area);
-        cartao.addEventListener("click", (e) => { if (!e.target.closest("button, select, input, label, a")) abrirFicha(r); });
+        cartao.addEventListener("click", (e) => { if (!e.target.closest("button, select, input, textarea, label, a")) abrirFicha(r); });
         cartao.addEventListener("dragstart", (e) => {
           arrastando = { r, area, de: col.estado };
           e.dataTransfer.effectAllowed = "move";

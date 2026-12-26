@@ -64,6 +64,16 @@ As 71 telas do menu foram abertas no site publicado, só para ler. O que aparece
 - **Testado**: as 173 telas simuladas em 1366 e 390 px (346 conferências), outra vez em 360, 768 e 1024 px; 515 testes do painel e 175 do portal; no Novo orçamento, teclado, mouse e número apagado letra por letra num navegador de verdade; 300 tamanhos de janela sem a tabela ficar trocando. **Não testado**: a voz e o microfone do Fernando e um celular de verdade.
 - **Banco**: nada mudou.
 
+### Quinta rodada (26/12/2026): o que está escrito num campo se lê inteiro
+
+- **Caixa de escolha**: em 31 telas o texto escolhido sumia no fim ("Venda até 31/12/2026 (S"). Agora ele usa duas linhas, e a lista que abre no computador segue o desenho do painel.
+- **Condição de pagamento** (Novo orçamento, Negociação e Proposta), que vai para o cliente: o campo mostrava só o começo da frase; agora cresce e ocupa a largura toda. O mesmo em próximo passo, endereço, nome e descrição de item, contrato, termo de aceite, formulários dos setores e Formulário do CFO (`ui/frase.js`).
+- **Negociação ao vivo**: "Produto" e "Serviço" no lugar de "Prod" e "Serv", e a descrição do custo com espaço.
+- **Funil**: ao reabrir um negócio perdido, o motivo se escreve no próprio cartão, com espaço, e o botão não fica colado no campo.
+- **Escolher arquivo**: o botão segue o desenho do painel, não o cinza do navegador.
+- **O teste de telas também acusa** frase cortada no campo e escolha cortada na caixa; telas novas de teste: `campos.html` e o caso `reabrir` do funil.
+- **Testado**: as 175 telas simuladas em 1366 e 390 px (350 conferências); em 360, 768 e 1024 px nada cortado (só em Caixa e extrato, em tela estreita, uma categoria comprida usa três linhas); 515 testes do painel e 175 do portal; num navegador de verdade, a lista por mouse, setas, letra, Enter e Esc, o campo com colar e desfazer, e a gaveta do funil. **Não testado**: a voz e o microfone do Fernando e um celular de verdade. Firefox e Safari mostram a caixa de escolha comum.
+- **Banco**: nada mudou.
 
 ## 25/12/2026 (fim da tarde) — Cadastro completo do cliente e backup da casa (Alexa × central)
 

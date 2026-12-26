@@ -55,6 +55,8 @@ async function testar([p, hs, w, hgt]) {
   if (attr("partidas")) prob.push(`palavra partida em botão ou etiqueta: ${attr("partidas")}`);
   if (attr("fora")) prob.push(`botão ou campo fora do quadro: ${attr("fora")}`);
   if (attr("cortados")) prob.push(`número cortado no campo: ${attr("cortados")}`);
+  if (attr("frases")) prob.push(`frase cortada no campo: ${attr("frases")}`);
+  if (attr("escolhas")) prob.push(`escolha cortada na caixa: ${attr("escolhas")}`);
   if (attr("ouro")) prob.push(`mais de um botão de ouro à vista: ${attr("ouro")}`);
   if (attr("aba")) prob.push(`aba escolhida fora da vista: ${attr("aba")}`);
   if (attr("colunas")) prob.push(`tabela esconde coluna para o lado: ${attr("colunas")}`);

@@ -55,7 +55,7 @@ function painelMcpRemoto(eu) {
     let est;
     try { est = await api.mcpRemoto(); } catch (e) { corpo.append(errorNotice(e.message)); return; }
     const escopo = h("select", { class: "input", "aria-label": "O que o link pode fazer", disabled: !direcao },
-      h("option", { value: "completo" }, "Consultar e fazer (cadastros de todos os setores, tarefas, pesquisa, e-mail com a sua confirmação)"),
+      h("option", { value: "completo" }, "Consultar e fazer (e-mail só com a sua confirmação)"),
       h("option", { value: "consulta" }, "Só consultar (nada é criado nem alterado)"));
     const rotulo = h("input", { class: "input", type: "text", maxlength: "60", placeholder: "Nome do link (ex.: ChatGPT do celular)", "aria-label": "Nome do link", disabled: !direcao });
     const dias = h("select", { class: "input", "aria-label": "Validade", disabled: !direcao }, [["30", "Vale 30 dias"], ["7", "Vale 7 dias"], ["90", "Vale 90 dias"], ["sem_validade", "Sem validade (vale até você revogar)"]].map(([v, r]) => h("option", { value: v }, r)));

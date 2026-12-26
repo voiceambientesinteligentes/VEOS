@@ -7,6 +7,7 @@ import { CADENCIAS, CANAIS, DONOS_METAS, IMPLANTACAO, SEGMENTOS } from "../../do
 import { formatBRL, formatDate } from "../../domain/format.js";
 import { legivel } from "../../domain/texto.js";
 import { clear, errorNotice, field, h, panel, stamp, stat, table } from "../dom.js";
+import { frase } from "../frase.js";
 import { nomePapel, setorPorId } from "../componentes.js";
 import { telaComercial } from "./painel_dono.js";
 
@@ -85,7 +86,7 @@ export async function telaSetorComercial(root, signal) {
         const e = imp.estados[i.codigo] ?? { estado: "a_fazer" };
         const saida = h("div", { role: "status" });
         const sel = h("select", { class: "select", "aria-label": `Situação de ${i.codigo}` }, Object.entries(ESTADO).map(([k, [r]]) => h("option", { value: k, selected: k === e.estado ? "" : null }, r)));
-        const evid = h("input", { class: "input", type: "text", value: e.evidencia ?? "", placeholder: "O que foi feito (obrigatório para concluir)", "aria-label": `Evidência de ${i.codigo}` });
+        const evid = frase({ value: e.evidencia, placeholder: "O que foi feito (obrigatório para concluir)", "aria-label": `Evidência de ${i.codigo}` });
         const salvar = h("button", { class: "btn btn-ghost btn-mini", type: "button" }, "Salvar");
         const bloqueado = i.decisao && imp.papel !== "direcao";
         if (bloqueado) [sel, evid, salvar].forEach((x) => x.setAttribute("disabled", ""));

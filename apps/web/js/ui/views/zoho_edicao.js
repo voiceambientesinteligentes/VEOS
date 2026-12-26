@@ -5,6 +5,7 @@ import { api } from "../../data/api.js";
 import { numeroDigitado } from "../../domain/compras.js";
 import { parseMoneyInput } from "../../domain/controls.js";
 import { clear, errorNotice, field, h, panel, tabelaAberta } from "../dom.js";
+import { frase } from "../frase.js";
 
 const EDITAVEIS = { books: ["contacts", "items", "estimates"], projects: ["tasks"] };
 export const podeEditar = (produto, modulo) => produto === "crm" || (EDITAVEIS[produto] ?? []).includes(modulo);
@@ -33,9 +34,11 @@ function controle(c, valor) {
   if (c.tipo === "texto_longo") el = h("textarea", { class: "input", id, rows: 4 }, valor);
   else if (c.tipo === "opcao") el = h("select", { class: "select", id }, h("option", { value: "" }, "—"), (c.opcoes ?? []).map((o) => h("option", { value: o, selected: String(valor) === o }, OPCAO_TXT[o] ?? o)));
   else if (c.tipo === "sim_nao") el = h("input", { type: "checkbox", id, checked: valor === true || valor === "true" });
-  else el = h("input", { class: `input${["dinheiro", "numero"].includes(c.tipo) ? " num" : ""}`, id, autocomplete: "off",
-    type: c.tipo === "data" ? "date" : c.tipo === "datahora" ? "datetime-local" : c.tipo === "email" ? "email" : c.tipo === "telefone" ? "tel" : "text",
-    inputmode: ["dinheiro", "numero"].includes(c.tipo) ? "decimal" : null, value: valor });
+  else if (["dinheiro", "numero"].includes(c.tipo)) el = h("input", { class: "input num", id, type: "text", autocomplete: "off", inputmode: "decimal", value: valor });
+  else {
+    const type = { data: "date", datahora: "datetime-local", email: "email", telefone: "tel" }[c.tipo];
+    el = type ? h("input", { class: "input", id, type, autocomplete: "off", value: valor }) : frase({ id, value: valor });
+  }
   return { id, el, ler: () => (c.tipo === "sim_nao" ? el.checked : el.value) };
 }
 
@@ -73,8 +76,8 @@ function editorItens(itensIniciais) {
   const corpo = h("tbody"), tab = tabelaAberta(["Item", "Descrição", "Qtd", "Preço (R$)", "Desconto", ""], corpo);
   const linhas = [];
   function adicionar(it = {}) {
-    const nome = h("input", { class: "input", type: "text", value: it.name ?? "", "aria-label": "Item", readonly: Boolean(it.item_id) });
-    const desc = h("input", { class: "input", type: "text", value: it.description ?? "", "aria-label": "Descrição" });
+    const nome = frase({ value: it.name, "aria-label": "Item", readonly: Boolean(it.item_id) });
+    const desc = h("textarea", { class: "input frase", rows: 1, "aria-label": "Descrição" }, it.description); // pode ter varias linhas: ficam como estao
     const qtd = h("input", { class: "input num", type: "text", inputmode: "decimal", value: String(it.quantity ?? 1).replace(".", ","), "aria-label": "Quantidade" });
     const preco = h("input", { class: "input num", type: "text", inputmode: "decimal", value: it.rate !== undefined ? Number(it.rate).toFixed(2).replace(".", ",") : "", "aria-label": "Preço" });
     const desconto = h("input", { class: "input num", type: "text", value: it.discount ? String(it.discount) : "", "aria-label": "Desconto", placeholder: "ex.: 5%" });

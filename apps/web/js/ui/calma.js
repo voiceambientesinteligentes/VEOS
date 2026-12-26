@@ -94,7 +94,7 @@ export function acalmar(root, { rota, titulo, toque = root, signal }) {
     if (e.target.closest(".calma-abre, .calma-ajuda, .calma-tudo")) return;
     mexeu = true; clique = Date.now();
     const p = e.target.closest(".panel.recolhido");
-    if (p && e.target.closest("button, a, input, select")) por(p, true); // botao de acao no cabecalho
+    if (p && e.target.closest("button, a, input, select, textarea")) por(p, true); // botao de acao no cabecalho
   };
   toque.addEventListener("click", tocou, { capture: true, signal });
   toque.addEventListener("change", tocou, { capture: true, signal });

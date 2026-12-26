@@ -7,6 +7,7 @@ import { formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
 import { custoAquisicao, precoSugerido } from "../../domain/preco.js";
 import { abreForm } from "../abre_form.js";
 import { clear, errorNotice, field, h, method, panel, por, stamp, stat, table } from "../dom.js";
+import { frase } from "../frase.js";
 import { painelFicha } from "../titulo.js";
 import { nomeCodigo } from "../nome.js";
 
@@ -229,7 +230,7 @@ export async function telaProduto(root, id) {
     const d = await api.produto(id);
     const p = d.produto;
     const recarregar = (m) => desenhar(m);
-    const nomeEd = h("input", { class: "input", id: "pd-nome", value: p.nome });
+    const nomeEd = frase({ id: "pd-nome", value: p.nome });
     const marcaEd = h("input", { class: "input", id: "pd-marca", value: p.marca ?? "", maxlength: "120", autocomplete: "off" });
     const modeloEd = h("input", { class: "input", id: "pd-modelo", value: p.modelo ?? "", maxlength: "120", autocomplete: "off" });
     const descEd = h("textarea", { class: "input", id: "pd-desc", rows: 3 }, p.descricao ?? "");

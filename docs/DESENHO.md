@@ -36,6 +36,9 @@ redesenho com liberdade total, com as animações de que ele gosta).
 10. **Número digitado se lê de um jeito só**: `numeroDigitado()` (`domain/compras.js`). "12.500" é doze mil e quinhentos em qualquer campo; "12,5" e
    "12.5" são doze e meio. O campo é de texto com teclado numérico: `type="number"` lê "500.000" como 500 e só serve para dia e parcelas. Onde a
    conta muda enquanto se digita, o campo não mostra ponto de milhar. E a tela mostra o que vai ser gravado: 3 casas na quantidade, 2 no dinheiro.
+11. **O que está escrito num campo se lê inteiro.** Frase (condição de pagamento, próximo passo, endereço, nome de item) vai em `frase()`, que
+   cresce com o texto; a que passa de uma linha quase sempre ganha a classe `larga` e ocupa a largura do formulário. A caixa de escolha usa duas
+   linhas quando precisa: opção que passa disso está comprida demais, e a explicação vai na dica embaixo.
 
 ## As peças
 
@@ -62,6 +65,8 @@ redesenho com liberdade total, com as animações de que ele gosta).
 | Tabela de preencher | `tabelaAberta()` em `dom.js` | Linhas com campos que entram e saem; no celular cada linha vira cartão. A tabela só de leitura é `table()`. |
 | Número que muda | `contarAte()` em `movimento.js` | Conta até o valor novo. Se outro valor chegar no meio, vale o último: total de dinheiro nunca para no valor antigo. |
 | Total sempre à vista | `.orc-pilula` em `operacao.css` | No Novo orçamento, no celular e no tablet, o total e a margem acompanham a rolagem até o Resumo aparecer. |
+| Campo de frase | `frase.js` | Cresce com o texto e junta numa linha o que se cola. Enter salva o formulário, como num campo comum. |
+| Caixa de escolha | `select` comum + `escolha.js` | O CSS cuida da caixa e, no computador, da lista que abre; no celular a lista é a do aparelho. Com ela aberta, Esc e "/" ficam nela. Vale para todas as telas, sem chamar. |
 | Itens marcados | classe `barra-marcados` | A ação para vários itens acompanha a rolagem, logo acima da barra de baixo. |
 | Peça que pode faltar | `h()` e `por()` em `dom.js` | Pulam o vazio. O `append` do navegador escreveria "null" na tela (um teste confere). |
 | Plural, seção e dinheiro | `comNumero()` em `domain/format.js` | "3 pedido(s)" vira "3 pedidos", "sec.5" vira "seção 5", e o "R$" não se separa do número no fim da linha. O `h()` já faz isso com os textos do sistema. |
@@ -86,7 +91,7 @@ abertura, antes de tudo. As medidas e cores comuns estão no começo do `orbital
    atributo `style`; o `h()` já trata `style:`, mas prefira uma classe.
 4. Crie a página de teste em `tests/telas/` com dados TESTE, copiando o começo de outra: ela usa `_site.css`, o visual do site inteiro.
    O teste acusa erro de JavaScript, rolagem para o lado, "null" na tela, palavra partida, botão ou campo fora do quadro, número
-   cortado no campo, mais de um botão de ouro à vista, aba escolhida escondida, coluna de tabela escondida para o lado e código do sistema no texto.
+   ou frase cortada no campo, escolha cortada na caixa, mais de um botão de ouro à vista, aba escolhida escondida, coluna de tabela escondida para o lado e código do sistema no texto.
 5. Ao publicar, suba o número do `CACHE` em `apps/web/sw.js`: sem isso, com internet lenta, a tela pode misturar arquivo novo com velho.
 
 ## De onde vieram as ideias

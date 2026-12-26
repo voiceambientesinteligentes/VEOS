@@ -10,6 +10,7 @@ import { FONTE_POLITICA, FONTE_SIMPLES, IMPOSTOS_PADRAO, OVERHEAD_PADRAO, SIMPLE
 import { parseMoneyInput } from "../../domain/controls.js";
 import { comNumero, formatBRL, toScaled } from "../../domain/format.js";
 import { clear, field, h, method, panel, por, stamp, stat, tabelaAberta } from "../dom.js";
+import { frase } from "../frase.js";
 import { renderConsulta } from "./biblioteca.js";
 import { situacaoZoho } from "./zoho_ficha.js";
 import { api } from "../../data/api.js";
@@ -134,7 +135,7 @@ export function telaNegociacao(root, fontes = null) {
   const cliente = h("input", { class: "input", id: "neg-cliente", type: "text", autocomplete: "off" });
   const tabela = inp("neg-tabela");
   const referencia = h("input", { class: "input", id: "neg-ref", type: "text", autocomplete: "off", placeholder: "Ex.: EST-000123" });
-  const condicao = h("input", { class: "input", id: "neg-condicao", type: "text", autocomplete: "off", placeholder: "Ex.: 30% na assinatura, 70% por fase" });
+  const condicao = frase({ id: "neg-condicao", class: "input frase larga", placeholder: "Ex.: 30% na assinatura, 70% por fase" });
   const descModo = h("div", { class: "segmented", role: "radiogroup", "aria-label": "Desconto em" });
   let modoDesc = "pct";
   for (const [v, t] of [["pct", "%"], ["rs", "R$"]]) {
@@ -159,8 +160,8 @@ export function telaNegociacao(root, fontes = null) {
 
   // linhas de custo: tipo, descricao, qtd (fixa quando vem do orcamento), custo total da linha
   function novoCusto(d = {}) {
-    const tipo = sel(null, [["produto", "Prod"], ["servico", "Serv"]], d.tipo ?? "produto");
-    const desc = h("input", { class: "input", type: "text", "aria-label": "Descrição", autocomplete: "off", value: d.nome ?? "" });
+    const tipo = sel(null, [["produto", "Produto"], ["servico", "Serviço"]], d.tipo ?? "produto");
+    const desc = frase({ "aria-label": "Descrição", value: d.nome });
     const qtd = inp(null, { value: d.qtd ?? "1", "aria-label": "Quantidade", readonly: Boolean(d.fixo) });
     const total = inp(null, { "aria-label": "Custo total da linha (R$)", value: d.total ?? "" });
     const rem = botao("×", "ghost", { "aria-label": "Remover linha" });
@@ -171,7 +172,7 @@ export function telaNegociacao(root, fontes = null) {
     linhasCusto.append(tr);
   }
   function novoExtra(d = {}) {
-    const desc = h("input", { class: "input", type: "text", "aria-label": "Descrição", placeholder: "Ex.: RT do arquiteto, comissão, frete", autocomplete: "off", value: d.descricao ?? "" });
+    const desc = frase({ "aria-label": "Descrição", placeholder: "Ex.: RT do arquiteto, comissão, frete", value: d.descricao });
     const modo = sel(null, [["pct", "% do negociado"], ["rs", "R$"]], d.modo ?? "pct");
     const valor = inp(null, { "aria-label": "Valor", value: d.valor ?? "" });
     const rem = botao("×", "ghost", { "aria-label": "Remover custo adicional" });
@@ -227,7 +228,7 @@ export function telaNegociacao(root, fontes = null) {
     let soma = 0;
     for (const tr of [...linhasExtra.rows]) {
       if (tr.dataset.canal) continue;
-      const [, modo, valor] = tr.querySelectorAll("select, input");
+      const [, modo, valor] = tr.querySelectorAll(".select, .input");
       const x = valor.value.trim() ? (modo.value === "pct" ? numero(valor.value) : money(valor.value)) : 0n;
       if (!x) continue;
       soma += modo.value === "pct" ? Number(x) / 100 : (liquido > 0n ? (Number(x) / Number(liquido)) * 100 : 0);
@@ -239,7 +240,7 @@ export function telaNegociacao(root, fontes = null) {
     const semCusto = [];
     const custos = [], itensPedido = [];
     [...linhasCusto.rows].forEach((tr, i) => {
-      const [tipo, desc, qtd, total] = tr.querySelectorAll("select, input");
+      const [tipo, desc, qtd, total] = tr.querySelectorAll(".select, .input");
       const q = numero(qtd.value);
       if (q === null || q <= 0n) { erros.push(`Custo ${i + 1}: quantidade inválida.`); return; }
       if (!total.value.trim()) { if (desc.value.trim()) semCusto.push(desc.value.trim()); return; }
@@ -249,7 +250,7 @@ export function telaNegociacao(root, fontes = null) {
       itensPedido.push({ item_id: tr.dados.item_id, nome: desc.value.trim() || "Item", tipo: tipo.value, quantidade: String(Number(q) / 100), preco_unit: tr.dados.preco_unit, custo_unit: (Number(t) / 100 / (Number(q) / 100)).toFixed(4) });
     });
     const extras = [...linhasExtra.rows].map((tr, i) => {
-      const [desc, modo, valor] = tr.querySelectorAll("select, input");
+      const [desc, modo, valor] = tr.querySelectorAll(".select, .input");
       const v = valor.value.trim() ? (modo.value === "pct" ? numero(valor.value) : money(valor.value)) : 0n;
       if (v === null) { erros.push(`Custo adicional ${i + 1}: valor inválido.`); return null; }
       return { descricao: desc.value.trim(), modo: modo.value, valor: v };
@@ -493,7 +494,7 @@ export function telaNegociacao(root, fontes = null) {
   const dados = panel({ title: "Dados da negociação" }, origem,
         h("div", { class: "form-grid" },
           field("neg-cliente", "Cliente", cliente), field("neg-tabela", "Preço de venda (R$) — total do orçamento", tabela),
-          field("neg-ref", "Referência (orçamento)", referencia), field("neg-condicao", "Condição de pagamento", condicao, sugerir), field("neg-canal", "Canal de venda", canal, "Lança comissão e RT/indicação do canal como custos adicionais.")));
+          field("neg-ref", "Referência (orçamento)", referencia), field("neg-canal", "Canal de venda", canal, "Lança comissão e RT/indicação do canal como custos adicionais."), field("neg-condicao", "Condição de pagamento", condicao, sugerir)));
   dados.dataset.calma = "aberto";
   root.append(h("div", { class: "negociacao" },
     fontes?.orcamentos ? h("div", { class: "negociacao-esq" }, painelOrcamentos()) : null,

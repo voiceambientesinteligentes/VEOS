@@ -28,7 +28,7 @@ rodar(async (v) => {
   // canal com RT lanca comissao e RT
   const canal = v.querySelector("#neg-canal");
   canal.value = "Com RT/indicação"; canal.dispatchEvent(new Event("change"));
-  if (![...v.querySelectorAll("input")].some((i) => i.value.startsWith("RT / indicação"))) throw new Error("RT não lançada");
+  if (![...v.querySelectorAll(".input")].some((i) => i.value.startsWith("RT / indicação"))) throw new Error("RT não lançada");
   // condicao sugerida pelo CFO
   [...v.querySelectorAll("button")].find((b) => b.textContent === "Condição sugerida pelo CFO").click();
   await espera(200);
