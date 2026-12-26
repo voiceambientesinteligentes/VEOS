@@ -272,7 +272,7 @@ export function montarEntrada({ conversa, enviar, signal }) {
     raiz.classList.toggle("sem-janela", fecha);
     fechada.hidden = !fecha;
     if (!gravando) linha.hidden = fecha;
-    if (fecha) fechada.replaceChildren(h("p", null, canal === "whatsapp" ? (conversa().recebida_em ? "Passaram 24 horas da última mensagem da pessoa." : "Para começar a conversa, a Meta exige um modelo aprovado.") : "Passaram 24 horas. O Instagram libera quando a pessoa escrever de novo."), canal === "whatsapp" ? h("button", { class: "cvs-acao", type: "button", onclick: modelos }, "Enviar modelo") : null);
+    if (fecha) fechada.replaceChildren(...[h("p", null, canal === "whatsapp" ? (conversa().recebida_em ? "Passaram 24 horas da última mensagem da pessoa." : "Para começar a conversa, a Meta exige um modelo aprovado.") : "Passaram 24 horas. O Instagram libera quando a pessoa escrever de novo."), canal === "whatsapp" ? h("button", { class: "cvs-acao", type: "button", onclick: modelos }, "Enviar modelo") : null].filter(Boolean));
     else crescer();
   }
 
