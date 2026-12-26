@@ -1,5 +1,6 @@
 // ORBITA: o VEOS no centro e os setores em volta (refeita em 25/12/2026). Cada setor leva um disco de celulas: douradas =
-// tem algo esperando por voce, cianas = em dia. De tempos em tempos uma luz sai de quem tem pendencia e chega ao nucleo.
+// tem algo esperando por voce, cianas = em dia. Um fio de ouro fosco liga cada setor ao nucleo; em quem tem pendencia ele e mais
+// forte e leva uma luz, que chega ao contorno e corre ate a barra.
 // Arrastar gira, passar por cima para, tocar abre o que precisa ser feito naquele setor.
 // Canvas para a luz; botoes de verdade para os setores (teclado e leitor de tela). Posicoes via el.style, por causa da CSP.
 import { api } from "../../data/api.js";
@@ -10,7 +11,8 @@ import { h } from "../dom.js";
 import { icone } from "../icones.js";
 import { temVoz } from "../microfone.js";
 import { reduzido } from "../movimento.js";
-import { montarNucleo } from "../nucleo.js";
+import { MARCA, montarNucleo } from "../nucleo.js";
+import { simbolo } from "../simbolos.js";
 
 // quem entrega trabalho a quem (acende ao tocar no setor); Direcao e Secretaria falam com todos
 const FLUXOS = {
@@ -19,8 +21,10 @@ const FLUXOS = {
   direcao: ["financas", "vendas", "marketing", "operacoes", "tecnologia", "posvenda", "pessoas", "secretaria"], secretaria: ["direcao", "financas", "vendas", "marketing", "operacoes", "tecnologia", "posvenda", "pessoas"],
 };
 const ORDEM = Object.keys({ direcao: 1, ...FLUXOS });
-const ICONES = { financas: "financeiro", vendas: "vender", operacoes: "operacao" }; // os outros tem o icone com o proprio nome
 const TAU = Math.PI * 2, OURO = "242, 197, 61", CIANO = "110, 200, 212", GRAVES = ["CRITICO", "ALTO"];
+const FIO = "190, 153, 80", FIO_CHEIO = "224, 180, 78"; // fios ate o nucleo: ouro fosco; mais forte em quem tem pendencia
+const RAIO = 0.58; // da esfera, sobre a meia-altura do botao
+const ABRE = 0.5, PONTA = 0.2; // contados do alto, em radianos: ate onde o contorno e aberto, e ate onde o fio encosta na barra
 const suave = (x) => 1 - (1 - Math.max(0, Math.min(1, x))) ** 4;
 
 export async function telaOrbita(root, signal) {
@@ -32,16 +36,17 @@ export async function telaOrbita(root, signal) {
   const palco = h("section", { class: "orb", "aria-label": "Órbita dos setores" }, luz, h("header", { class: "orb-titulo" }, h("h1", null, "Órbita"), resumo), centro, grupo, cartao);
   root.append(palco);
   const ctx = luz.getContext("2d"), movimento = !reduzido();
-  const nucleo = montarNucleo(centro, signal, { raio: 0.62, orbitas: false });
+  const nucleo = montarNucleo(centro, signal, { raio: RAIO, orbitas: false });
   signal.addEventListener("abort", assinar(() => nucleo.estado(estado().pensando ? "pensando" : "repouso")));
   centro.addEventListener("click", () => { if (arrastou) return; if (temVoz) abrirVoz(); else escrever(); });
 
   // ---------------------------------------------------------------- geometria
-  let W = 0, H = 0, nos = [], ativo = null, chegada = 0;
+  let W = 0, H = 0, nos = [], ativo = null, chegada = 0, medalha = 36, largo = 0; // meio medalhao e largura do nucleo
   const aqui = { x: 0, y: 0, rx: 0, ry: 0, k: 1 }, alvo = { ...aqui }; // a orbita desliza quando o cartao abre
   function medir() {
     const dpr = Math.min(1.5, devicePixelRatio || 1), folha = cartao.hidden ? 0 : 1, retrato = palco.clientWidth < 700;
-    W = palco.clientWidth; H = palco.clientHeight;
+    W = palco.clientWidth; H = palco.clientHeight; medalha = (nos[0]?.el.firstChild.offsetWidth || 72) / 2; largo = centro.offsetWidth;
+    for (const n of nos) { n.meia = n.el.lastChild.offsetWidth / 2; n.alta = n.el.lastChild.offsetHeight; }
     luz.width = Math.round(W * dpr); luz.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const lado = folha && !retrato ? cartao.offsetWidth + 24 : 0, baixo = 114 + (folha && retrato ? cartao.offsetHeight : 0), topo = retrato ? 92 : 64;
@@ -49,7 +54,7 @@ export async function telaOrbita(root, signal) {
     alvo.ry = Math.max(70, (H - baixo - topo) / 2 - 34);
     alvo.rx = Math.max(110, Math.min((W - lado) / 2 - (retrato ? 50 : 110), alvo.ry * 2.5, 640));
     alvo.ry = Math.min(alvo.ry, alvo.rx * 1.55);
-    alvo.k = Math.max(100, Math.min(centro.offsetWidth, Math.min(alvo.rx, alvo.ry) * 1.12)) / centro.offsetWidth; // orbita pequena, nucleo pequeno
+    alvo.k = Math.max(100, Math.min(largo, Math.min(alvo.rx, alvo.ry) * 1.12)) / largo; // orbita pequena, nucleo pequeno
     if (!aqui.rx || !movimento) Object.assign(aqui, alvo);
   }
   const olho = new ResizeObserver(medir);
@@ -94,7 +99,7 @@ export async function telaOrbita(root, signal) {
     fechar.addEventListener("click", () => { ativar(null); achar(id).el.focus({ preventScroll: true }); });
     primeiro.addEventListener("click", () => pedir(`O que eu preciso fazer primeiro em ${nome}?`));
     cartao.replaceChildren(
-      h("header", null, h("span", { class: "orb-ico", "aria-hidden": "true" }, icone(ICONES[id] ?? id)), h("div", null, h("h2", null, nome), diretor ? h("p", null, diretor) : null), fechar),
+      h("header", null, h("span", { class: "orb-ico", "aria-hidden": "true" }, simbolo(id)), h("div", null, h("h2", null, nome), diretor ? h("p", null, diretor) : null), fechar),
       !acessivel ? h("p", { class: "orb-nota" }, "Só quem cuida deste setor vê o que está pendente.")
         : pendencias.length ? h("ul", null, pendencias.slice(0, 4).map((p) => h("li", { class: GRAVES.includes(p.sev) ? "is-grave" : null }, h("strong", null, emPalavras(p.titulo)), p.detalhe ? h("small", null, emPalavras(p.detalhe)) : null)), pendencias.length > 4 ? h("li", { class: "orb-resto" }, `e mais ${pendencias.length - 4}`) : null)
           : h("p", { class: "orb-emdia" }, icone("feito"), "Em dia. Nada esperando por você."),
@@ -130,6 +135,22 @@ export async function telaOrbita(root, signal) {
     return m;
   }
 
+  /** Fio de um setor: sai da beira do medalhao e entra de frente no contorno do nucleo. No alto o contorno e aberto (a marca): ali ele
+   *  encosta na ponta da barra. O ponto de encosto muda de lugar deslizando. */
+  function fio(n, dt) {
+    const contorno = largo * 0.5 * RAIO * MARCA.folga * aqui.k, dx = n.x - aqui.x, dy = n.y - aqui.y, longe = Math.hypot(dx, dy) || 1;
+    const alto = Math.atan2(dx, -dy) + 0.3, volta = alto > Math.PI ? alto - TAU : alto, naBarra = Math.abs(volta) < PONTA, ang = naBarra ? 0 : Math.sign(volta) * Math.max(ABRE, Math.abs(volta));
+    const r = naBarra ? MARCA.topo + 0.01 : 1 + MARCA.grosso / 2, alvoX = Math.sin(ang) * r, alvoY = -Math.cos(ang) * r, k = n.ponta && movimento ? 1 - Math.exp(-dt / 130) : 1;
+    n.ponta = n.ponta ? [n.ponta[0] + (alvoX - n.ponta[0]) * k, n.ponta[1] + (alvoY - n.ponta[1]) * k] : [alvoX, alvoY];
+    const b = [aqui.x + n.ponta[0] * contorno, aqui.y + n.ponta[1] * contorno], raio = Math.hypot(...n.ponta) || 1, afasta = contorno * raio + Math.max(0, longe - contorno) * 0.52;
+    const m = [aqui.x + (n.ponta[0] / raio) * afasta, aqui.y + (n.ponta[1] / raio) * afasta], de = [n.x, n.y];
+    // o nome fica do lado de fora: embaixo do medalhao ou, se o fio fosse passar por cima dele (setor no alto), em cima
+    const sobra = n.emCima ? 20 : 8, cruza = m[1] > n.y && [0.1, 0.16, 0.22, 0.28, 0.34, 0.4, 0.46, 0.52].some((u) => { const [x, y] = naCurva(de, m, b, u); return y > n.y + medalha * n.tam && y < n.y + (medalha + 14 + n.alta) * n.tam + sobra && Math.abs(x - n.x) < n.meia * n.tam + sobra; });
+    if (cruza !== n.emCima && n.vindo > 0.9) { n.emCima = cruza; n.el.classList.toggle("nome-em-cima", cruza); if (movimento) n.el.lastChild.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 520, easing: "ease-out" }); }
+    const t0 = Math.min(0.9, (medalha * n.tam) / (2 * Math.hypot(m[0] - n.x, m[1] - n.y) || 1)); // onde a curva cruza a beira do medalhao
+    return { a: naCurva(de, m, b, t0), m: [m[0] + (b[0] - m[0]) * t0, m[1] + (b[1] - m[1]) * t0], b };
+  }
+
   function desenhar(agora, dt) {
     const { x: cx, y: cy, rx, ry } = aqui, tempo = movimento ? agora : 0, aberto = suave(chegada / 1100);
     ctx.clearRect(0, 0, W, H);
@@ -143,12 +164,25 @@ export async function telaOrbita(root, signal) {
       ctx.beginPath(); ctx.ellipse(cx, cy, rx * k * aberto, ry * k * aberto, 0, 0, TAU); ctx.stroke();
     }
     ctx.setLineDash([]);
-    const raioNucleo = centro.offsetWidth * 0.36 * aqui.k, borda = (n) => { const d = Math.hypot(n.x - cx, n.y - cy) || 1; return [cx + ((n.x - cx) / d) * raioNucleo, cy + ((n.y - cy) / d) * raioNucleo]; };
+    // fios: do contorno do nucleo ate cada setor. Foscos, sempre a vista; em quem tem pendencia, mais fortes e respirando
+    ctx.globalCompositeOperation = "source-over"; ctx.lineCap = "round";
+    for (const [i, n] of nos.entries()) {
+      const { a, m, b } = n.fio = fio(n, dt), on = n.id === ativo, cheio = n.pendencias.length > 0, pulso = movimento ? 0.5 + 0.5 * Math.sin(agora * 0.0024 + i * 1.7) : 0.6;
+      const some = ativo && !on && !ligados(ativo).includes(n.id) ? 0.3 : 1, cor = cheio || on ? FIO_CHEIO : FIO, forca = n.vindo * some * (0.78 + 0.22 * n.perto) * (cheio || on ? 0.64 + 0.32 * pulso : 0.54);
+      ctx.beginPath(); ctx.moveTo(...a); ctx.quadraticCurveTo(...m, ...b);
+      if (cheio || on) for (const l of [11, 7, 4]) { ctx.strokeStyle = `rgba(${cor}, ${forca * 0.055})`; ctx.lineWidth = l; ctx.stroke(); }
+      ctx.strokeStyle = `rgba(${cor}, ${forca})`; ctx.lineWidth = cheio || on ? 2 : 1.5; ctx.stroke();
+      ctx.fillStyle = `rgba(${cor}, ${Math.min(1, forca * 1.35)})`;
+      for (const p of [a, b]) { ctx.beginPath(); ctx.arc(...p, cheio || on ? 4 : 3.2, 0, TAU); ctx.fill(); }
+    }
+    // o medalhao de tras e um pouco transparente: nada passa por baixo dele
+    ctx.fillStyle = "#0c0d0f";
+    for (const n of nos) { ctx.beginPath(); ctx.arc(n.x, n.y, medalha * n.tam - 0.5, 0, TAU); ctx.fill(); }
+    ctx.globalCompositeOperation = "lighter";
     // setor tocado: ligado ao nucleo e a quem trabalha com ele
     const foco = ativo && achar(ativo);
     if (foco) {
-      const de = [foco.x, foco.y], pulso = movimento ? 0.5 + 0.5 * Math.sin(agora * 0.004) : 0.5;
-      trilha(de, borda(foco), foco.cor, 0.45 + 0.3 * pulso);
+      const de = [foco.x, foco.y];
       for (const [k, r] of ligados(ativo).entries()) {
         const n = achar(r);
         if (!n) continue;
@@ -160,14 +194,19 @@ export async function telaOrbita(root, signal) {
     if (movimento && !ativo && chegada > proximo) {
       const cheios = nos.filter((n) => n.pendencias.length);
       if (cheios.length) sinais.push({ no: cheios[vezDe++ % cheios.length], t: 0 });
-      proximo = chegada + 2300;
+      proximo = chegada + 1500;
     }
     for (const s of [...sinais]) {
       s.t += dt / 1500;
-      if (s.t >= 1) { sinais.splice(sinais.indexOf(s), 1); nucleo.nivel(0.5); setTimeout(() => nucleo.nivel(null), 220); continue; }
-      const de = [s.no.x, s.no.y], ate = borda(s.no), m = curva(de, ate), t = s.t * s.t * (3 - 2 * s.t);
-      for (let k = 7; k >= 0; k--) { const u = Math.max(0, t - k * 0.022); ctx.fillStyle = `rgba(${OURO}, ${0.5 * (1 - k / 8)})`; ctx.beginPath(); ctx.arc(...naCurva(de, m, ate, u), 1.9 - k * 0.18, 0, TAU); ctx.fill(); }
-      brilho(...naCurva(de, m, ate, t), 12, OURO, 0.95);
+      const { a, m, b } = s.no.fio;
+      if (s.t >= 1) { sinais.splice(sinais.indexOf(s), 1); nucleo.toque(Math.atan2(b[0] - cx, cy - b[1])); nucleo.nivel(0.5); setTimeout(() => nucleo.nivel(null), 220); continue; }
+      const t = s.t * s.t * (3 - 2 * s.t);
+      for (let k = 11; k >= 0; k--) { // o rastro acende o proprio fio
+        const u = Math.max(0, t - k * 0.02), v = Math.max(0, t - (k + 1) * 0.02);
+        ctx.strokeStyle = `rgba(${OURO}, ${0.75 * (1 - k / 12) ** 1.6})`; ctx.lineWidth = 3.2 - k * 0.14; ctx.lineCap = "butt";
+        ctx.beginPath(); ctx.moveTo(...naCurva(a, m, b, v)); ctx.lineTo(...naCurva(a, m, b, u)); ctx.stroke();
+      }
+      brilho(...naCurva(a, m, b, t), 13, OURO, 0.95);
     }
     // celulas: um disco inclinado em volta de cada setor, com fios entre as vizinhas
     for (const n of nos) {
@@ -203,9 +242,9 @@ export async function telaOrbita(root, signal) {
       const a = (i / nos.length) * TAU + rot, perto = (Math.sin(a) + 1) / 2, on = n.id === ativo;
       n.vindo = movimento ? suave((chegada - i * 55) / 950) : 1; // sai do nucleo e entra em orbita
       n.x = aqui.x + aqui.rx * Math.cos(a) * n.vindo; n.y = aqui.y + aqui.ry * Math.sin(a) * n.vindo;
-      n.escala = 0.78 + 0.22 * perto;
+      n.escala = 0.78 + 0.22 * perto; n.perto = perto; n.tam = (on ? 1.12 : n.escala) * (0.4 + 0.6 * n.vindo);
       n.brilho += ((ativo && !on && !ligados(ativo).includes(n.id) ? 0.12 : n.pendencias.length ? 0.95 : 0.55) - n.brilho) * k;
-      n.el.style.transform = `translate(${n.x}px, ${n.y}px) translate(-50%, -32px) scale(${(on ? 1.12 : n.escala) * (0.4 + 0.6 * n.vindo)})`;
+      n.el.style.transform = `translate(${n.x}px, ${n.y}px) translate(-50%, -${medalha}px) scale(${n.tam})`;
       n.el.style.opacity = String(n.vindo * (on ? 1 : 0.6 + 0.4 * perto));
       n.el.style.zIndex = String(on ? 30 : Math.round(perto * 20));
     });
@@ -231,14 +270,15 @@ export async function telaOrbita(root, signal) {
   nos = [...setores].sort((a, b) => peso(a) - peso(b)).map((s) => {
     const { pendencias, acessivel } = atividade[s.id], n = pendencias.length, grave = pendencias.some((p) => GRAVES.includes(p.sev));
     const el = h("button", { class: `orb-no${n ? " tem-aviso" : ""}`, type: "button", "aria-pressed": "false", "aria-label": `${s.nome}${n ? `: ${n} ${n === 1 ? "pendência" : "pendências"}` : ", em dia"}` },
-      h("span", { class: "orb-ico" }, icone(ICONES[s.id] ?? s.id), n ? h("b", { class: grave ? "is-grave" : null }, String(n)) : null), h("span", { class: "orb-nome" }, s.nome));
+      h("span", { class: "orb-ico" }, simbolo(s.id), n ? h("b", { class: grave ? "is-grave" : null }, String(n)) : null), h("span", { class: "orb-nome" }, s.nome));
     el.addEventListener("click", () => { if (!arrastou) ativar(ativo === s.id ? null : s.id); });
     // parado enquanto a pessoa mira nele
     for (const [entra, sai] of [["pointerenter", "pointerleave"], ["focus", "blur"]]) { let dentro = 0; el.addEventListener(entra, () => { parados += 1 - dentro; dentro = 1; }); el.addEventListener(sai, () => { parados -= dentro; dentro = 0; }); }
-    const celulas = Array.from({ length: 15 + Math.min(18, n * 5) }, () => ({ a: Math.random() * TAU, r: 45 + Math.random() * 25, v: (0.00022 + Math.random() * 0.0003), t: 0.8 + Math.random() * 1.3, x: 0, y: 0, f: 1 }));
-    return { id: s.id, nome: s.nome, diretor: diretores.find((d) => d.setor_id === s.id)?.nome, acessivel, pendencias, celulas, cor: n ? OURO : CIANO, el, x: 0, y: 0, escala: 1, brilho: 0, vindo: 0 };
+    const celulas = Array.from({ length: 15 + Math.min(18, n * 5) }, () => ({ a: Math.random() * TAU, r: 50 + Math.random() * 25, v: (0.00022 + Math.random() * 0.0003), t: 0.8 + Math.random() * 1.3, x: 0, y: 0, f: 1 }));
+    return { id: s.id, nome: s.nome, diretor: diretores.find((d) => d.setor_id === s.id)?.nome, acessivel, pendencias, celulas, cor: n ? OURO : CIANO, el, x: 0, y: 0, escala: 1, brilho: 0, vindo: 0, meia: 40, alta: 20, emCima: false };
   });
   grupo.replaceChildren(...nos.map((n) => n.el));
+  medir();
   const cheios = nos.filter((n) => n.pendencias.length).length;
   resumo.textContent = cheios ? `${cheios} ${cheios === 1 ? "setor tem" : "setores têm"} algo para você` : "Todos os setores em dia";
   mover(0);

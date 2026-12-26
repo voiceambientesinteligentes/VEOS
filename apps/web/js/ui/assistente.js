@@ -406,7 +406,7 @@ function montarFlutuante() {
     item("a", "inicio", "Início", { href: "#/ia" }), item("a", "hoje", "Hoje", { href: "#/hoje" }), falarBtn, botao, menu);
   raizFlutuante = h("div", { class: "as-raiz" }, painel, doca);
   document.body.append(raizFlutuante);
-  const nucleo = montarNucleo(falarBtn, null, { raio: 0.7, orbitas: false, brilho: 0.75 });
+  const nucleo = montarNucleo(falarBtn, null, { raio: 0.6, orbitas: false, brilho: 0.75 });
 
   const desenharLista = () => {
     desenharMensagens(lista);

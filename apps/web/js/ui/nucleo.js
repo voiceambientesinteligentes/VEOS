@@ -2,16 +2,23 @@
 // (shader proprio, sem biblioteca). E UMA SO: viaja entre a tela inicial, a doca, o modo voz e o centro da Orbita.
 //   Cor diz quem age: ouro = em repouso e falando com voce; ciano = o VEOS trabalhando (ouvindo e pensando).
 //   repouso   respira devagar            ouvindo  a onda segue a sua voz
-//   pensando  as luzes aceleram no anel  falando  a onda segue a fala do VEOS
+//   pensando  a luz corre no contorno   falando  a onda segue a fala do VEOS
+// O contorno e a barra sao o O da marca VOICE (o botao de ligar): a forma nunca muda, so a luz.
 // Leve de proposito (placa de video simples): um desenho so, resolucao limitada, 30 quadros por segundo em repouso e
 // parado quando a aba ou o desenho saem da tela. Com "movimento reduzido", so um quadro parado por estado. Sem placa de video
 // (o processador faria o desenho e a tela travaria), ou enquanto outra parte da tela esta com ele, a casa vazia mostra o nucleo do
 // CSS (.nucleo-casa em css/orbital.css).
+/** Proporcoes do O da marca (docs/conhecimento/marca), contadas no raio do contorno; folga = contorno sobre o raio da esfera. */
+export const MARCA = { folga: 1.2, grosso: 0.058, vao: 0.395, barra: 0.084, pe: 0, topo: 1.3 };
+const n4 = (x) => x.toFixed(4);
 const VERT = "attribute vec2 a; void main(){ gl_Position = vec4(a, 0.0, 1.0); }";
 
 const FRAG = `precision highp float;
-uniform vec2 uRes; uniform float uT, uE, uC, uP, uR, uO, uB; uniform vec2 uOlhar; uniform vec4 uPts[9];
+uniform vec2 uRes; uniform float uT, uE, uC, uP, uR, uO, uB; uniform vec2 uOlhar, uToque; uniform vec4 uPts[9];
 const vec3 OURO = vec3(1.0, 0.70, 0.14), OURO2 = vec3(1.0, 0.88, 0.52), CIANO = vec3(0.20, 0.74, 0.92), CIANO2 = vec3(0.70, 0.95, 1.0), PEROLA = vec3(0.86, 0.78, 0.70);
+const float FOLGA = ${n4(MARCA.folga)}, GROSSO = ${n4(MARCA.grosso)}, VAO = ${n4(MARCA.vao)}, BARRA = ${n4(MARCA.barra)}, PE = ${n4(MARCA.pe)}, TOPO = ${n4(MARCA.topo)};
+
+float sino(float x){ return exp(-x * x); } // curva de luz que sobe e desce
 
 // ouro -> perola -> ciano: misturar direto passaria pelo verde
 vec3 rampa(float m){ return m < 0.5 ? mix(OURO, PEROLA, m * 2.0) : mix(PEROLA, CIANO, m * 2.0 - 1.0); }
@@ -52,7 +59,7 @@ void main(){
   vec2 beira = abs(p) / vec2(uRes.x / uRes.y, 1.0);
   float moldura = smoothstep(1.0, 0.5, length(beira));
   float margem = smoothstep(1.0, 0.90, max(beira.x, beira.y));
-  cor += tinta * ((0.24 + 0.36 * uE) * exp(-fora * 3.2) + 0.07 * exp(-fora * 1.15)) * uB * moldura * step(R, d);
+  cor += tinta * ((0.24 + 0.36 * uE) * exp(-fora * 3.2) + 0.07 * exp(-fora * 1.15)) * uB * moldura * smoothstep(R - px * 2.5, R - px * 0.5, d);
 
   // orbitas dos setores (o fundo passa por tras da esfera)
   if (uO > 0.001) {
@@ -102,28 +109,38 @@ void main(){
     vec3 escuro = vec3(0.018, 0.021, 0.027);
     cor = mix(cor, escuro + dentro, borda);
     alfa = borda;
-    // a orbita da frente passa por cima da esfera
-    if (uO > 0.001) {
-      vec2 o1 = orbita(p, uR * 1.62, 0.30, -0.30 + uOlhar.x * 0.10);
-      if (o1.y > 0.0) cor += mix(OURO2, CIANO2, uC * 0.8) * smoothstep(px * 1.6, 0.0, o1.x) * 0.42 * uO;
-      for (int i = 0; i < 9; i++) {
-        vec4 k = uPts[i];
-        if (k.w > 0.0) { float dist = length(p - k.xy); cor += mix(CIANO2, OURO2, k.z) * uO * (smoothstep(uR * 0.052, uR * 0.018, dist) + 0.25 * exp(-dist / (uR * 0.085))); }
-      }
-    }
   }
 
-  // anel "liga/desliga" (o O da marca VOICE): aberto no alto em repouso, fecha ao ouvir, gira ao pensar
-  float ang = atan(p.x, p.y);
-  float raioAnel = R * 1.13;
-  float linha = smoothstep(px * 2.2, px * 0.4, abs(d - raioAnel) - px * 0.35);
-  float vao = mix(0.34, 0.0, clamp(uC * 1.4 - uP * 2.0, 0.0, 1.0));
-  float arco = smoothstep(vao - 0.02, vao + 0.05, abs(ang));
+  // o O da marca VOICE (liga/desliga): contorno cheio e fosco, sempre aberto no alto, e a barra mais clara. A forma nao muda:
+  // quem muda e a luz (corre pelo contorno ao pensar, acende com a voz e quando chega algo dos setores)
+  float ang = atan(p.x, p.y), Rm = R * FOLGA, meio = max(Rm * GROSSO, px * 1.4), s = (d - Rm) / meio, larg = max(Rm * BARRA, px * 1.8);
+  float anel = smoothstep(meio + px * 0.7, meio - px * 0.7, abs(d - Rm)) * max(step(p.y, 0.0), smoothstep(-px * 0.7, px * 0.7, abs(p.x) - Rm * VAO));
+  vec3 lado3 = normalize(vec3(p / max(d, 1e-3) * s * 0.9, 1.0));
+  float relevo = 0.42 + 0.50 * max(dot(lado3, normalize(vec3(-0.55, 0.75, 0.55))), 0.0);
   float giro = mod(ang - uT * 2.6, 6.28318) / 6.28318;
-  float cauda = mix(1.0, pow(giro, 2.6) * 1.9, uP);
-  cor += claro * linha * arco * cauda * (0.40 + 0.5 * uE + 0.4 * uP);
-  float haste = smoothstep(px * 1.9, px * 0.3, abs(p.x) - px * 0.35) * smoothstep(raioAnel * 0.90, raioAnel * 0.92, p.y) * smoothstep(raioAnel * 1.10, raioAnel * 1.07, p.y);
-  cor += claro * haste * (1.0 - clamp(uC * 1.6, 0.0, 1.0)) * 0.62;
+  float longe = abs(mod(ang - uToque.x + 3.14159, 6.28318) - 3.14159), onda = uToque.y * 3.6;
+  float chega = uToque.y > 0.0 ? sino((longe - onda) / 0.24) * (1.0 - uToque.y * 0.55) : 0.0;
+  vec3 metal = mix(tinta, claro, 0.42) * relevo * (0.86 - 0.34 * uP) + claro * (0.30 * uE + 1.15 * uP * pow(giro, 3.0) * smoothstep(1.0, 0.97, giro) + 0.85 * chega);
+  cor = mix(cor, metal, anel);
+  alfa = max(alfa, anel);
+  float barra = smoothstep(larg + px * 0.7, larg - px * 0.7, abs(p.x)) * smoothstep(-px * 0.7, px * 0.7, p.y - Rm * PE) * smoothstep(px * 0.7, -px * 0.7, p.y - Rm * TOPO);
+  float topo = uToque.y > 0.0 ? sino((abs(uToque.x) - onda) / 0.34) : 0.0;
+  vec2 fb = vec2(abs(p.x) - larg, max(p.y - Rm * TOPO, Rm * PE - p.y));
+  float perto = length(max(fb, 0.0));
+  cor += claro * exp(-perto / (Rm * 0.075)) * (0.20 + 0.55 * uE + 0.5 * topo) * margem * (1.0 - barra);
+  float miolo = 1.0 - smoothstep(0.15, 1.0, abs(p.x) / larg);
+  cor = mix(cor, mix(claro, vec3(1.0, 0.985, 0.95), 0.45 + 0.45 * miolo) * (1.06 + 0.24 * miolo + 0.3 * uE + 0.4 * topo), barra);
+  alfa = max(alfa, barra);
+  // a orbita da frente passa por cima da esfera e do contorno
+  float coberto = max(step(d, R), max(anel, barra));
+  if (uO > 0.001 && coberto > 0.0) {
+    vec2 o1 = orbita(p, uR * 1.62, 0.30, -0.30 + uOlhar.x * 0.10);
+    if (o1.y > 0.0) cor += mix(OURO2, CIANO2, uC * 0.8) * smoothstep(px * 1.6, 0.0, o1.x) * 0.42 * uO * coberto;
+    for (int i = 0; i < 9; i++) {
+      vec4 k = uPts[i];
+      if (k.w > 0.0) { float dist = length(p - k.xy); cor += mix(CIANO2, OURO2, k.z) * uO * coberto * (smoothstep(uR * 0.052, uR * 0.018, dist) + 0.25 * exp(-dist / (uR * 0.085))); }
+    }
+  }
 
   // granulado minimo contra faixas de cor no preto
   float g = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
@@ -166,7 +183,7 @@ async function ligar() {
   const a = gl.getAttribLocation(p, "a");
   gl.enableVertexAttribArray(a);
   gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-  for (const n of ["uRes", "uT", "uE", "uC", "uP", "uR", "uO", "uB", "uOlhar", "uPts"]) U[n] = gl.getUniformLocation(p, n);
+  for (const n of ["uRes", "uT", "uE", "uC", "uP", "uR", "uO", "uB", "uOlhar", "uToque", "uPts"]) U[n] = gl.getUniformLocation(p, n);
   ligado = true;
   mudarDeCasa();
   return true;
@@ -210,7 +227,8 @@ function pintar(dt) {
   gl.uniform2f(U.uRes, larg, alt);
   gl.uniform1f(U.uT, t % 1000); gl.uniform1f(U.uE, v.e); gl.uniform1f(U.uC, v.c); gl.uniform1f(U.uP, v.p);
   gl.uniform1f(U.uR, casa.raio); gl.uniform1f(U.uO, casa.orbitas ? 1 : 0); gl.uniform1f(U.uB, casa.brilho);
-  gl.uniform2f(U.uOlhar, olhar.x, olhar.y); gl.uniform4fv(U.uPts, pts);
+  if (casa.toque) { casa.toque.t += dt / 900; if (casa.toque.t >= 1) casa.toque = null; }
+  gl.uniform2f(U.uOlhar, olhar.x, olhar.y); gl.uniform4fv(U.uPts, pts); gl.uniform2f(U.uToque, casa.toque?.ang ?? 0, casa.toque?.t ?? 0);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
 // aparelho lento (menos de 24 quadros por segundo por uns 2 s): o desenho fica menor; se nem assim resolver, fica parado
@@ -267,6 +285,8 @@ export function montarNucleo(alvo, signal, { raio = 0.42, orbitas = true, brilho
     estado(n) { casa.nome = ALVOS[n] ? n : "repouso"; if (casa.nome === "repouso" || casa.nome === "pensando") casa.nivel = null; seParado(); },
     /** Volume da voz (0..1) enquanto ouve ou fala; null volta ao movimento proprio do estado. */
     nivel(x) { casa.nivel = x === null ? null : Math.max(0, Math.min(1, x)); },
+    /** Algo chegou no contorno: a luz corre por ele, a partir do ponto (angulo contado do alto, sentido horario), ate a barra. */
+    toque(ang) { casa.toque = { ang, t: 0.001 }; },
     /** Uma luz por setor: 1 = tem algo esperando (dourada), 0 = em dia (ciano). */
     setores(lista) { casa.setores = lista.slice(0, 9); seParado(); },
   };
