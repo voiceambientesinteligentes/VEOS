@@ -31,7 +31,7 @@ async function graph(token: string, metodo: string, rota: string, params: Record
 }
 
 /** Confere as chaves, cadastra o webhook e liga as contas de WhatsApp e do Instagram que o token enxerga. */
-export async function conectarMeta(e: { app_id: string; segredo: string; token: string }, usuario: string | null) {
+export async function conectarMeta(e: { app_id: string; segredo: string; token: string; whatsapp_id?: string; instagram_id?: string }, usuario: string | null) {
   const tokenApp = `${e.app_id}|${e.segredo}`;
   const prova = await hmacHex(e.segredo, e.token);
   const info = (await graph(tokenApp, "POST", "/debug_token", { input_token: e.token, method: "get" }))?.data;
@@ -42,7 +42,7 @@ export async function conectarMeta(e: { app_id: string; segredo: string; token: 
   // a Meta confere o endereco na hora do cadastro: o segredo de verificacao precisa estar gravado antes
   const atual = await lerIntegracao("meta", { semCache: true });
   const verificacao = atual?.dados?.verificacao ?? segredoAleatorio(32);
-  const dados = { ...e, verificacao };
+  const dados = { app_id: e.app_id, segredo: e.segredo, token: e.token, verificacao };
   await gravarIntegracao("meta", dados, { situacao: "aguardando", usuario });
 
   const avisos: string[] = [];
@@ -54,14 +54,24 @@ export async function conectarMeta(e: { app_id: string; segredo: string; token: 
       graph(tokenApp, "POST", `/${e.app_id}/subscriptions`, { object: objeto, callback_url: URL_WEBHOOK_META, verify_token: verificacao, fields: (campos as string[]).join(",") }));
   }
 
-  // contas que o token enxerga: as escolhidas no proprio token; se ele valer para todas, as da empresa
+  // contas que o token enxerga, na ordem: informadas na tela, escolhidas no proprio token, atribuidas ao usuario do
+  // sistema e as da empresa. Token que vale para todas as contas vem SEM target_ids (documentacao do debug_token).
   const doToken = (prefixo: string) => (info.granular_scopes ?? []).filter((g: any) => String(g.scope).startsWith(prefixo)).flatMap((g: any) => g.target_ids ?? []).map(String);
-  const contasWa = new Set<string>(doToken("whatsapp_business")), contasIg = new Set<string>(doToken("instagram_"));
+  const contasWa = new Set<string>(e.whatsapp_id ? [e.whatsapp_id] : doToken("whatsapp_business"));
+  const contasIg = new Set<string>(e.instagram_id ? [e.instagram_id] : doToken("instagram_"));
+  const falhas: string[] = []; // so aparecem se a conta nao for achada por nenhum caminho
+  const listar = async (rota: string, fields: string): Promise<any[]> => {
+    try { return (await graph(e.token, "GET", rota, { fields }, prova))?.data ?? []; } catch (x) { falhas.push(`${rota.split("/").pop()}: ${(x as Error).message}`); return []; }
+  };
+  const eu = /^\d+$/.test(String(info.user_id ?? "")) ? String(info.user_id) : "me";
+  if (!contasWa.size) for (const x of await listar(`/${eu}/assigned_whatsapp_business_accounts`, "id")) contasWa.add(String(x.id));
+  for (const rota of [`/${eu}/assigned_pages`, "/me/accounts"]) {
+    if (!contasIg.size) for (const x of await listar(rota, "instagram_business_account")) if (x?.instagram_business_account?.id) contasIg.add(String(x.instagram_business_account.id));
+  }
   if ((!contasWa.size || !contasIg.size) && permissoes.includes("business_management")) {
-    const empresas = await tentar("empresa", () => graph(e.token, "GET", "/me/businesses", { fields: "id" }, prova));
-    for (const emp of (empresas?.data ?? []).slice(0, 5)) {
-      if (!contasWa.size) (await tentar("contas de WhatsApp da empresa", () => graph(e.token, "GET", `/${emp.id}/owned_whatsapp_business_accounts`, { fields: "id" }, prova)))?.data?.forEach((x: any) => contasWa.add(String(x.id)));
-      if (!contasIg.size) (await tentar("perfis do Instagram da empresa", () => graph(e.token, "GET", `/${emp.id}/instagram_accounts`, { fields: "id" }, prova)))?.data?.forEach((x: any) => contasIg.add(String(x.id)));
+    for (const emp of (await listar("/me/businesses", "id")).slice(0, 5)) {
+      if (!contasWa.size) for (const x of await listar(`/${emp.id}/owned_whatsapp_business_accounts`, "id")) contasWa.add(String(x.id));
+      if (!contasIg.size) for (const x of await listar(`/${emp.id}/instagram_accounts`, "id")) contasIg.add(String(x.id));
     }
   }
 
@@ -74,7 +84,7 @@ export async function conectarMeta(e: { app_id: string; segredo: string; token: 
     });
     if (w) whatsapp.push(w);
   }
-  if (!contasWa.size) avisos.push("WhatsApp: o token não enxerga nenhuma conta (atribua a conta ao usuário do sistema e marque as permissões whatsapp_business)");
+  if (!contasWa.size) avisos.push("WhatsApp: nenhuma conta encontrada");
 
   // Instagram com login unificado: liga o perfil direto, sem passar pela Pagina
   const instagram: any[] = [];
@@ -85,13 +95,22 @@ export async function conectarMeta(e: { app_id: string; segredo: string; token: 
     });
     if (x) instagram.push(x);
   }
-  if (!contasIg.size) avisos.push("Instagram: o token não enxerga nenhum perfil (atribua o perfil ao usuário do sistema e marque as permissões instagram)");
+  if (!contasIg.size) avisos.push("Instagram: nenhum perfil encontrado");
+
+  if (!contasWa.size || !contasIg.size) avisos.push(...falhas);
 
   const ligado = whatsapp.length > 0 || instagram.length > 0;
-  const detalhe = avisos.join(" · ").slice(0, 300) || null;
+  const detalhe = avisos.join(" · ").slice(0, 600) || null;
   const vence = info.expires_at ? new Date(info.expires_at * 1000).toISOString() : null;
   await gravarIntegracao("meta", { ...dados, whatsapp, instagram, permissoes, vence }, { conta: `app ${e.app_id}`, situacao: ligado ? "conectado" : "erro", detalhe, usuario });
   return { conectado: ligado, whatsapp, instagram, permissoes, vence, avisos };
+}
+
+/** Tenta ligar as contas de novo com as chaves ja guardadas (ninguem cola nada outra vez). */
+export async function reconectarMeta(contas: { whatsapp_id?: string; instagram_id?: string }, usuario: string | null) {
+  const d = (await lerIntegracao("meta", { semCache: true }))?.dados;
+  if (!d?.app_id || !d?.segredo || !d?.token) throw new HttpError(409, "as chaves da Meta ainda não foram guardadas: cole as três e clique em Conectar");
+  return await conectarMeta({ app_id: d.app_id, segredo: d.segredo, token: d.token, whatsapp_id: contas.whatsapp_id ?? d.whatsapp?.[0]?.id, instagram_id: contas.instagram_id ?? d.instagram?.[0]?.id }, usuario);
 }
 
 /** Desliga o webhook na Meta e esquece as chaves. As mensagens ja recebidas ficam. */

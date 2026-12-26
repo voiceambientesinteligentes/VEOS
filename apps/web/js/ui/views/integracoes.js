@@ -243,6 +243,20 @@ function painelMeta() {
         if (!confirm("Desconectar o Instagram e o WhatsApp? As mensagens novas deixam de entrar no VEOS.")) return;
         try { const r = await api.metaDesconectar(); await desenhar([r.aviso, "warn"]); } catch (e) { clear(saida); saida.append(errorNotice(e.message)); }
       });
+      if (!st.whatsapp.length || !st.instagram.length) {
+        const campo = (rotulo) => h("input", { class: "input", type: "text", inputmode: "numeric", autocomplete: "off", placeholder: rotulo, "aria-label": rotulo });
+        const wa = st.whatsapp.length ? null : campo("Identificação da conta do WhatsApp (se souber)");
+        const ig = st.instagram.length ? null : campo("Identificação do perfil do Instagram (se souber)");
+        const denovo = h("button", { class: "btn btn-linha", type: "button" }, "Tentar de novo");
+        denovo.addEventListener("click", async () => {
+          clear(saida); denovo.disabled = true; denovo.textContent = "Tentando…";
+          try {
+            const r = await api.metaReconectar({ whatsapp_id: wa?.value.trim() ?? "", instagram_id: ig?.value.trim() ?? "" });
+            await desenhar(r.whatsapp.length && r.instagram.length ? ["Instagram e WhatsApp ligados.", "ok"] : ["Ainda falta uma conta: veja o detalhe.", "warn"]);
+          } catch (e) { saida.append(errorNotice(e.message)); denovo.disabled = false; denovo.textContent = "Tentar de novo"; }
+        });
+        corpo.append(...[wa, ig, denovo].filter(Boolean));
+      }
       corpo.append(h("div", { class: "row" }, trocar, desligar));
       corpo.append(st.eventos.length
         ? table({ head: ["Quando", "Canal", "De", "O quê"], rows: st.eventos.map((e) => [formatDateTime(e.ocorrido_em), CANAL_META[e.canal], e.nome ?? e.contato ?? "—", e.texto ?? `${ROTULO_META[e.tipo]}${e.detalhe ? ` (${e.detalhe})` : ""}`]) })

@@ -180,6 +180,7 @@ export const api = {
   // Instagram e WhatsApp (Meta): so direcao
   metaSituacao: () => request("GET", "meta/situacao"),
   metaConectar: (dados) => request("POST", "meta/conectar", dados, { "Idempotency-Key": crypto.randomUUID() }),
+  metaReconectar: (dados) => request("POST", "meta/reconectar", dados, { "Idempotency-Key": crypto.randomUUID() }),
   metaDesconectar: () => request("POST", "meta/desconectar", {}, { "Idempotency-Key": crypto.randomUUID() }),
   emailPrepararPonte: () => request("POST", "email/preparar-ponte", {}, { "Idempotency-Key": crypto.randomUUID() }),
   emailConectar: (url) => request("POST", "email/conectar", { url }, { "Idempotency-Key": crypto.randomUUID() }),

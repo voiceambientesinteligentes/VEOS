@@ -1,10 +1,11 @@
 // META (Instagram e WhatsApp) na funcao "api". So direcao: mensagens de clientes e chaves da empresa.
 //   GET  /meta/situacao                             conexao, contas ligadas e os ultimos avisos
 //   POST /meta/conectar {app_id, segredo, token}    confere, cadastra o webhook e liga as contas
+//   POST /meta/reconectar {whatsapp_id?, instagram_id?}  tenta de novo com as chaves guardadas
 //   POST /meta/desconectar                          apaga o webhook na Meta e esquece as chaves
 import { HttpError, lerCorpo, type Membro, registrarAcesso } from "../_shared/banco.ts";
 import { registrarAcao } from "../_shared/integracoes.ts";
-import { conectarMeta, desconectarMeta, situacaoMeta } from "../_shared/meta.ts";
+import { conectarMeta, desconectarMeta, reconectarMeta, situacaoMeta } from "../_shared/meta.ts";
 import { idDoAppValido, segredoDoAppValido, tokenMetaValido } from "../_shared/dominio/meta.js";
 import { ehTeste } from "../_shared/teste.ts";
 
@@ -28,6 +29,16 @@ export async function rotearMeta(req: Request, partes: string[], eu: Membro) {
       if (!segredoDoAppValido(segredo)) throw new HttpError(400, "a chave secreta do app tem 32 letras e números");
       if (!tokenMetaValido(token)) throw new HttpError(400, "cole o token inteiro");
       const r = await conectarMeta({ app_id, segredo, token }, eu.user_id);
+      await registrarAcao(eu.user_id, "integracao", `Meta: ${r.whatsapp.length} conta(s) de WhatsApp e ${r.instagram.length} Instagram ligados`, r.conectado, origem);
+      return r;
+    }
+    if (a === "reconectar") {
+      const id = (v: unknown) => {
+        const s = String(v ?? "").trim();
+        if (s && !idDoAppValido(s)) throw new HttpError(400, "a identificação da conta tem só números");
+        return s || undefined;
+      };
+      const r = await reconectarMeta({ whatsapp_id: id(corpo.whatsapp_id), instagram_id: id(corpo.instagram_id) }, eu.user_id);
       await registrarAcao(eu.user_id, "integracao", `Meta: ${r.whatsapp.length} conta(s) de WhatsApp e ${r.instagram.length} Instagram ligados`, r.conectado, origem);
       return r;
     }
