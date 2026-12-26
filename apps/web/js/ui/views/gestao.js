@@ -105,7 +105,7 @@ async function demandas(corpo, eu, recarregar) {
     const ajustar = () => { for (const [etapa, c] of Object.entries(pede)) c.hidden = etapa !== para.value; daNota.firstChild.textContent = ["reaberta", "cancelada"].includes(para.value) ? "Motivo" : "Nota (opcional)"; };
     para.addEventListener("change", ajustar); ajustar();
     const so = (etapa, c) => (etapa === para.value && c.value.trim()) || undefined;
-    const mover = executar(botao("Mover demanda", "primary"), saida, () => api.gestaoTransicao(id, { para: para.value, nota: nota.value.trim() || undefined, evidencia: so("encerrada", evid), bloqueio_motivo: so("bloqueada", motivo), responsavel: so("atribuida", resp) }), async () => { await carregar(); await abrir(id); });
+    const mover = executar(FINAIS.includes(d.estado) ? botao("Reabrir demanda", "linha") : botao("Mover demanda", "primary"), saida, () => api.gestaoTransicao(id, { para: para.value, nota: nota.value.trim() || undefined, evidencia: so("encerrada", evid), bloqueio_motivo: so("bloqueada", motivo), responsavel: so("atribuida", resp) }), async () => { await carregar(); await abrir(id); });
     const comentario = frase({ "aria-label": "Comentário", placeholder: "Comentário. Para chamar uma diretoria: @cfo, @coo, @sec…" });
     const comentar = executar(botao("Comentar"), saida, () => api.gestaoComentar(id, comentario.value), async () => abrir(id));
     clear(detalhe).append(panel({ title: d.titulo, subtitle: `${d.codigo} · ${TIPOS[d.tipo]} · ${SETORES[d.setor_id] ?? d.setor_id} · ${ESTADOS[d.estado]} · prioridade ${PRIORIDADES[d.prioridade]} · prazo ${data(d.prazo)}` },
