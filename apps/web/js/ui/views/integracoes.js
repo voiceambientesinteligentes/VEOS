@@ -245,18 +245,19 @@ function painelMeta() {
       });
       {
         const campo = (rotulo) => h("input", { class: "input", type: "text", inputmode: "numeric", autocomplete: "off", placeholder: rotulo, "aria-label": rotulo });
-        const wa = st.whatsapp.length ? null : campo("Identificação da conta do WhatsApp (se souber)");
+        const wa = campo(st.whatsapp.length ? "Identificação da conta nova do WhatsApp" : "Identificação da conta do WhatsApp (se souber)");
         const ig = st.instagram.length ? null : campo("Identificação do perfil do Instagram (se souber)");
         const rotulo = st.whatsapp.length && st.instagram.length ? "Atualizar a ligação" : "Tentar de novo";
         const denovo = h("button", { class: "btn btn-linha", type: "button" }, rotulo);
         denovo.addEventListener("click", async () => {
           clear(saida); denovo.disabled = true; denovo.textContent = "Tentando…";
           try {
-            const r = await api.metaReconectar({ whatsapp_id: wa?.value.trim() ?? "", instagram_id: ig?.value.trim() ?? "" });
+            const r = await api.metaReconectar({ whatsapp_id: wa.value.trim(), instagram_id: ig?.value.trim() ?? "" });
             await desenhar(r.whatsapp.length && r.instagram.length ? ["Instagram e WhatsApp ligados.", "ok"] : ["Ainda falta uma conta: veja o detalhe.", "warn"]);
           } catch (e) { saida.append(errorNotice(e.message)); denovo.disabled = false; denovo.textContent = rotulo; }
         });
-        corpo.append(...[wa, ig, denovo].filter(Boolean));
+        const trocaWa = st.whatsapp.length ? h("details", null, h("summary", null, "Trocar a conta do WhatsApp"), h("p", { class: "field-hint" }, "Cole a identificação da conta e clique em Atualizar a ligação."), wa) : wa;
+        corpo.append(...[trocaWa, ig, denovo].filter(Boolean));
       }
       corpo.append(h("div", { class: "row" }, trocar, desligar));
       corpo.append(st.eventos.length
