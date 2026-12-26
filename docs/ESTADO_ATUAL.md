@@ -71,7 +71,9 @@ As 71 telas do menu foram abertas no site publicado, só para ler. O que aparece
 - **Negociação ao vivo**: "Produto" e "Serviço" no lugar de "Prod" e "Serv", e a descrição do custo com espaço.
 - **Funil**: ao reabrir um negócio perdido, o motivo se escreve no próprio cartão, com espaço, e o botão não fica colado no campo.
 - **Escolher arquivo**: o botão segue o desenho do painel, não o cinza do navegador.
-- **O teste de telas também acusa** frase cortada no campo e escolha cortada na caixa; telas novas de teste: `campos.html` e o caso `reabrir` do funil.
+- **Dica dentro do campo**: em 22 campos ela sumia no fim ("Buscar por cliente ou núm…"). Ficaram curtas; na Negociação ao vivo a busca ocupa a linha dela.
+- **Demandas**: ao mover, aparece só o que a etapa pede (responsável, por que parou, o que comprova ou o motivo), e a etapa sugerida para "Em andamento" é a revisão. O motivo do bloqueio e a prova do encerramento passam a ficar também no histórico: antes a tela mandava a nota vazia e eles se perdiam.
+- **O teste de telas também acusa** frase cortada no campo, dica cortada e escolha cortada na caixa; casos novos de teste: `campos.html` e `funil.html#reabrir`.
 - **Testado**: as 175 telas simuladas em 1366 e 390 px (350 conferências); em 360, 768 e 1024 px nada cortado (só em Caixa e extrato, em tela estreita, uma categoria comprida usa três linhas); 515 testes do painel e 175 do portal; num navegador de verdade, a lista por mouse, setas, letra, Enter e Esc, o campo com colar e desfazer, e a gaveta do funil. **Não testado**: a voz e o microfone do Fernando e um celular de verdade. Firefox e Safari mostram a caixa de escolha comum.
 - **Banco**: nada mudou.
 

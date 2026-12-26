@@ -38,7 +38,8 @@ redesenho com liberdade total, com as animações de que ele gosta).
    conta muda enquanto se digita, o campo não mostra ponto de milhar. E a tela mostra o que vai ser gravado: 3 casas na quantidade, 2 no dinheiro.
 11. **O que está escrito num campo se lê inteiro.** Frase (condição de pagamento, próximo passo, endereço, nome de item) vai em `frase()`, que
    cresce com o texto; a que passa de uma linha quase sempre ganha a classe `larga` e ocupa a largura do formulário. A caixa de escolha usa duas
-   linhas quando precisa: opção que passa disso está comprida demais, e a explicação vai na dica embaixo.
+   linhas quando precisa: opção que passa disso está comprida demais, e a explicação vai na dica embaixo. A dica de dentro do campo cabe inteira no celular: até umas
+   30 letras. E o formulário mostra só o que a escolha pede (em Demandas, "Por que parou" só aparece ao bloquear).
 
 ## As peças
 
@@ -91,7 +92,7 @@ abertura, antes de tudo. As medidas e cores comuns estão no começo do `orbital
    atributo `style`; o `h()` já trata `style:`, mas prefira uma classe.
 4. Crie a página de teste em `tests/telas/` com dados TESTE, copiando o começo de outra: ela usa `_site.css`, o visual do site inteiro.
    O teste acusa erro de JavaScript, rolagem para o lado, "null" na tela, palavra partida, botão ou campo fora do quadro, número
-   ou frase cortada no campo, escolha cortada na caixa, mais de um botão de ouro à vista, aba escolhida escondida, coluna de tabela escondida para o lado e código do sistema no texto.
+   ou frase cortada no campo, dica cortada, escolha cortada na caixa, mais de um botão de ouro à vista, aba escolhida escondida, coluna de tabela escondida para o lado e código do sistema no texto.
 5. Ao publicar, suba o número do `CACHE` em `apps/web/sw.js`: sem isso, com internet lenta, a tela pode misturar arquivo novo com velho.
 
 ## De onde vieram as ideias

@@ -39,7 +39,7 @@ export function formularioAtividade({ fixo = {}, pessoas = [], registros = [], e
   const amanha = diaSP(new Date(Date.now() + 86_400_000).toISOString());
   const c = {
     tipo: sel("at-tipo", TIPOS_ATIVIDADE),
-    titulo: inp("at-titulo", { placeholder: "ex.: Ligar para confirmar a visita técnica" }),
+    titulo: inp("at-titulo", { placeholder: "Ex.: confirmar a visita" }),
     data: inp("at-data", { type: "date", value: amanha }),
     hora: inp("at-hora", { type: "time", value: "09:00" }),
     lembrete: sel("at-lembrete", LEMBRETES),

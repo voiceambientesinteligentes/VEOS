@@ -6,6 +6,7 @@ import { CATALOGO } from "../../data/catalogo.js";
 import { DICA_EVIDENCIA, ESTADOS, FINAIS, PRIORIDADES, TIPOS, TRANSICOES } from "../../domain/demandas.js";
 import { formatDate, formatDateTime } from "../../domain/format.js";
 import { clear, errorNotice, h, panel, por, stamp, table } from "../dom.js";
+import { frase } from "../frase.js";
 import { nomeCodigo } from "../nome.js";
 
 const SETORES = Object.fromEntries(CATALOGO.map((s) => [s.id, s.nome]));
@@ -95,19 +96,23 @@ async function demandas(corpo, eu, recarregar) {
     const r = await api.gestaoDemanda(id);
     const d = r.demanda;
     const proximos = (TRANSICOES[d.estado] ?? []).map((e) => [e, ESTADOS[e]]);
-    const para = select(proximos, proximos[0]?.[0]);
-    const nota = input({ placeholder: "Nota (obrigatória para reabrir ou cancelar: diga o motivo)" });
-    const evid = input({ placeholder: `Evidência para encerrar: ${DICA_EVIDENCIA[d.tipo]}` });
-    const motivo = input({ placeholder: "Se bloquear: o que impede e quem desbloqueia" });
+    const para = select(proximos, d.estado === "andamento" ? "revisao" : proximos[0]?.[0]);
+    const texto = (maxlength, dica = "") => frase({ class: "input frase larga", maxlength, placeholder: dica.charAt(0).toUpperCase() + dica.slice(1) });
+    const nota = texto("800"), evid = texto("1500", DICA_EVIDENCIA[d.tipo]), motivo = texto("500", "O que impede e quem desbloqueia");
     const resp = select(membros.map((m) => [m.user_id, `${m.nome} (${SETORES[m.papel] ?? m.papel})`]), d.responsavel);
-    const mover = executar(botao("Mover demanda", "primary"), saida, () => api.gestaoTransicao(id, { para: para.value, nota: nota.value, evidencia: evid.value, bloqueio_motivo: motivo.value, responsavel: resp.value }), async () => { await carregar(); await abrir(id); });
-    const comentario = input({ placeholder: "Comentário (cite uma diretoria com @cfo, @coo, @sec...)" });
+    // aparece (e vai) so o que a etapa escolhida pede: validarTransicao(), em domain/demandas.js
+    const pede = { atribuida: campo("Responsável", resp), bloqueada: campo("Por que parou", motivo), encerrada: campo("O que comprova", evid) }, daNota = campo("", nota);
+    const ajustar = () => { for (const [etapa, c] of Object.entries(pede)) c.hidden = etapa !== para.value; daNota.firstChild.textContent = ["reaberta", "cancelada"].includes(para.value) ? "Motivo" : "Nota (opcional)"; };
+    para.addEventListener("change", ajustar); ajustar();
+    const so = (etapa, c) => (etapa === para.value && c.value.trim()) || undefined;
+    const mover = executar(botao("Mover demanda", "primary"), saida, () => api.gestaoTransicao(id, { para: para.value, nota: nota.value.trim() || undefined, evidencia: so("encerrada", evid), bloqueio_motivo: so("bloqueada", motivo), responsavel: so("atribuida", resp) }), async () => { await carregar(); await abrir(id); });
+    const comentario = frase({ "aria-label": "Comentário", placeholder: "Comentário. Para chamar uma diretoria: @cfo, @coo, @sec…" });
     const comentar = executar(botao("Comentar"), saida, () => api.gestaoComentar(id, comentario.value), async () => abrir(id));
     clear(detalhe).append(panel({ title: d.titulo, subtitle: `${d.codigo} · ${TIPOS[d.tipo]} · ${SETORES[d.setor_id] ?? d.setor_id} · ${ESTADOS[d.estado]} · prioridade ${PRIORIDADES[d.prioridade]} · prazo ${data(d.prazo)}` },
       h("p", null, d.descricao ?? "Sem descrição."),
       h("p", { class: "field-hint" }, `Solicitante: ${d.solicitante_nome} · responsável: ${d.responsavel_nome ?? "SEM RESPONSÁVEL"}${d.criterio_de_aceite ? ` · aceite: ${d.criterio_de_aceite}` : ""}${d.bloqueio_motivo ? ` · bloqueio: ${d.bloqueio_motivo}` : ""}${d.evidencia ? ` · evidência: ${d.evidencia}` : ""}`),
       d.excecoes.length ? h("p", null, ...d.excecoes.map((x) => stamp(EXC_ROTULO[x][0], EXC_ROTULO[x][1]))) : null,
-      proximos.length ? h("div", { class: "stack-s" }, h("h3", null, "Mover"), h("div", { class: "row" }, campo("Para", para), campo("Responsável (para atribuir)", resp)), nota, evid, motivo, mover) : null,
+      proximos.length ? h("div", { class: "stack-s" }, h("h3", null, "Mover"), h("div", { class: "form-grid" }, campo("Para", para), Object.values(pede), daNota), mover) : null,
       r.subtarefas.length ? table({ caption: "Subtarefas", head: ["Título", "Estado", "Prazo"], rows: r.subtarefas.map((x) => [nomeCodigo(x.titulo, x.codigo), ESTADOS[x.estado], data(x.prazo)]) }) : null,
       h("details", { class: "method" }, h("summary", null, `Histórico (${r.historico.length})`), h("ul", { class: "list-plain" }, r.historico.map((x) => h("li", null, `${formatDateTime(x.em)} · ${x.nome}: ${ESTADOS[x.de_estado] ?? "—"} → ${ESTADOS[x.para_estado]}${x.nota ? ` — ${x.nota}` : ""}`)))),
       h("div", { class: "stack-s" }, h("h3", null, `Comentários (${r.comentarios.length})`), ...r.comentarios.map((x) => h("p", null, h("strong", null, `${x.nome} · ${formatDateTime(x.em)}: `), x.texto)), comentario, comentar), saida));
@@ -115,7 +120,7 @@ async function demandas(corpo, eu, recarregar) {
   }
 
   // abrir nova demanda
-  const f = { tipo: select(Object.entries(TIPOS), "tarefa"), titulo: input({ placeholder: "Título curto" }), desc: h("textarea", { class: "input", rows: "3", maxlength: "4000", placeholder: "Descrição" }), setor: select(optsSetor(), eu.papel), prio: select(Object.entries(PRIORIDADES), "normal"), prazo: input({ type: "date" }), aceite: input({ placeholder: "Critério de aceite (quando está pronto)" }) };
+  const f = { tipo: select(Object.entries(TIPOS), "tarefa"), titulo: input({ placeholder: "Título curto" }), desc: h("textarea", { class: "input", rows: "3", maxlength: "4000", placeholder: "Descrição" }), setor: select(optsSetor(), eu.papel), prio: select(Object.entries(PRIORIDADES), "normal"), prazo: input({ type: "date" }), aceite: frase({ placeholder: "Quando está pronto" }) };
   const criar = executar(botao("Abrir demanda", "primary"), saida, () => api.gestaoCriarDemanda({ tipo: f.tipo.value, titulo: f.titulo.value, descricao: f.desc.value, setor_id: f.setor.value, prioridade: f.prio.value, prazo: f.prazo.value || null, criterio_de_aceite: f.aceite.value }), recarregar);
   const atualizar = botao("Filtrar");
   atualizar.addEventListener("click", carregar);
@@ -163,7 +168,7 @@ async function metas(corpo, eu, recarregar) {
   const ATUAL = { em_dia: ["Atualizada", "ok"], atrasada: ["Sem atualização", "warn"], sem_revisao: ["Sem revisão", "neutral"] };
   const RES = { no_alvo: ["No alvo", "ok"], atencao: ["Atenção", "warn"], abaixo: ["Abaixo", "risk"], sem_base: ["Sem base", "neutral"] };
   const TEND = { subindo: "subindo", estavel: "estável", caindo: "caindo", sem_base: "sem base (menos de 2 pontos de produção)" };
-  const f = { ref: input({ placeholder: "Identificador da meta (ex.: captacao-escritorios)" }), titulo: input({ placeholder: "Título" }), setor: select(optsSetor(), eu.papel), plan: input({ placeholder: "Planejado (vazio = sem dado)" }), real: input({ placeholder: "Realizado (vazio = sem dado)" }), un: input({ placeholder: "Unidade" }), fonte: input({ placeholder: "Fonte do número (obrigatória)" }), dataRef: input({ type: "date", value: hoje }), conf: select([["alta", "Alta"], ["media", "Média"], ["baixa", "Baixa"]], "media"), exp: h("textarea", { class: "input", rows: "2", placeholder: "Explicação do desvio" }), plano: h("textarea", { class: "input", rows: "2", placeholder: "Plano de ação" }) };
+  const f = { ref: input({ placeholder: "Ex.: captacao-escritorios" }), titulo: input({ placeholder: "Título" }), setor: select(optsSetor(), eu.papel), plan: input({ placeholder: "Planejado (vazio = sem dado)" }), real: input({ placeholder: "Realizado (vazio = sem dado)" }), un: input({ placeholder: "Unidade" }), fonte: input({ placeholder: "Fonte do número (obrigatória)" }), dataRef: input({ type: "date", value: hoje }), conf: select([["alta", "Alta"], ["media", "Média"], ["baixa", "Baixa"]], "media"), exp: h("textarea", { class: "input", rows: "2", placeholder: "Explicação do desvio" }), plano: h("textarea", { class: "input", rows: "2", placeholder: "Plano de ação" }) };
   const gravar = executar(botao("Registrar revisão", "primary"), saida, () => api.gestaoRevisarMeta({ meta_ref: f.ref.value, titulo: f.titulo.value, setor_id: f.setor.value, valor_planejado: f.plan.value, valor_realizado: f.real.value, unidade: f.un.value, fonte: f.fonte.value, data_referencia: f.dataRef.value, confianca: f.conf.value, explicacao: f.exp.value, plano_de_acao: f.plano.value, proposta: true }), recarregar);
   corpo.append(
     panel({ title: "Revisão semanal das metas", subtitle: "Planejado, realizado, fonte, data de referência, confiança e plano de ação. Sem dado aparece como \"sem base\", nunca como zero. Atraso de atualização e resultado ruim são coisas diferentes. Meta PROPOSTA continua separada da vigente." },

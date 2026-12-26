@@ -34,7 +34,7 @@ const campoFoto = (id) => h("input", { class: "input", id, type: "file", accept:
 function formularioNovoProduto(d) {
   const inp = (id, attrs = {}) => h("input", { class: "input", id, type: "text", autocomplete: "off", ...attrs });
   const c = {
-    nome: inp("np-nome", { maxlength: "200", placeholder: "ex.: Sensor de presença de teto Zigbee" }),
+    nome: inp("np-nome", { maxlength: "200", placeholder: "Ex.: Sensor de presença" }),
     marca: inp("np-marca", { maxlength: "120" }), modelo: inp("np-modelo", { maxlength: "120" }),
     tipo: h("select", { class: "select", id: "np-tipo" }, h("option", { value: "produto" }, "Produto"), h("option", { value: "servico" }, "Serviço")),
     unidade: h("select", { class: "select", id: "np-unidade" }, (d.unidades ?? ["un"]).map((u) => h("option", { value: u }, u))),
@@ -86,7 +86,7 @@ function formularioNovoProduto(d) {
 const foto = (url, alt, cls = "produto-foto") => (url ? h("img", { src: url, alt, class: cls, loading: "lazy" }) : h("div", { class: `${cls} produto-sem-foto`, role: "img", "aria-label": "sem foto" }, "sem foto"));
 
 export async function telaProdutos(root) {
-  const busca = h("input", { class: "input", type: "search", placeholder: "Nome, código, marca, modelo ou categoria", "aria-label": "Buscar produto" });
+  const busca = h("input", { class: "input", type: "search", placeholder: "Nome, código, marca ou categoria", "aria-label": "Buscar produto" });
   const sit = h("select", { class: "select", "aria-label": "Situação" }, h("option", { value: "" }, "Todas"), Object.entries(SIT).map(([k, [r]]) => h("option", { value: k }, r)));
   const conteudo = h("div", { class: "stack" });
   const novoArea = h("div");
@@ -363,7 +363,7 @@ export async function telaPendentesProdutos(root) {
           })) : h("p", { class: "field-hint" }, "Nenhum produto com esse nome."));
         }, 300);
       });
-      const motivo = h("input", { class: "input", type: "text", placeholder: "Ex.: item genérico de orçamento (kit de componentes)", "aria-label": `Motivo para dispensar ${it.nome}` });
+      const motivo = h("input", { class: "input", type: "text", placeholder: "Motivo (ex.: item genérico)", "aria-label": `Motivo para dispensar ${it.nome}` });
       const dispensar = h("button", { class: "btn btn-ghost btn-mini", type: "button" }, "Dispensar");
       dispensar.addEventListener("click", () => feito({ acao: "dispensar", motivo: motivo.value }, `${it.nome}: dispensado.`));
       acoes.push(

@@ -202,7 +202,7 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
         cliente.telefone ? h("span", { class: "field-hint" }, formatarTelefone(cliente.telefone)) : null, cliente.cidade ? h("span", { class: "field-hint" }, cliente.cidade) : null, substitui ? null : trocar));
       return;
     }
-    const busca = h("input", { class: "input", type: "search", id: "orc-cli-busca", autocomplete: "off", placeholder: "Buscar cliente pelo nome, telefone ou código" });
+    const busca = h("input", { class: "input", type: "search", id: "orc-cli-busca", autocomplete: "off", placeholder: "Nome, telefone ou código" });
     const res = h("ul", { class: "list-plain orc-cli-lista" });
     const novo = h("button", { class: "btn btn-ghost", type: "button" }, "+ Cadastrar cliente novo");
     const form = h("div");
@@ -309,7 +309,7 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
   }
 
   // ---- catalogo
-  const buscaProd = h("input", { class: "input", type: "search", id: "orc-prod-busca", autocomplete: "off", placeholder: "Buscar no catálogo: interruptor, câmera, access point…" });
+  const buscaProd = h("input", { class: "input", type: "search", id: "orc-prod-busca", autocomplete: "off", placeholder: "Buscar no catálogo: interruptor…" });
   const gradeProd = h("div", { class: "orc-produtos", "aria-live": "polite" });
   let tp;
   async function buscarProdutos() {

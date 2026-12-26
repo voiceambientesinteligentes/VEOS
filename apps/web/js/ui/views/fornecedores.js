@@ -6,6 +6,7 @@ import { CATEGORIAS_FORNECEDOR, formatarDocumento, formatarTelefone, normalizarF
 import { formatBRL, formatDate } from "../../domain/format.js";
 import { abreForm } from "../abre_form.js";
 import { clear, errorNotice, field, h, panel, stat, table } from "../dom.js";
+import { frase } from "../frase.js";
 import { painelFicha } from "../titulo.js";
 import { nomeCodigo } from "../nome.js";
 import { historicoDaFicha } from "../passos.js";
@@ -27,7 +28,7 @@ export function formularioFornecedor(existente, aoSalvar) {
     uf: h("select", { class: "select", id: "fo-uf" }, [h("option", { value: "" }, "—"), ...UFS.map((u) => h("option", { value: u, selected: u === e.uf }, u))]),
     prazo_pagamento_dias: inp("fo-pag", e.prazo_pagamento_dias ?? "", { inputmode: "numeric", placeholder: "ex.: 28" }),
     prazo_entrega_dias: inp("fo-ent", e.prazo_entrega_dias ?? "", { inputmode: "numeric", placeholder: "ex.: 7" }),
-    condicao: inp("fo-cond", e.condicao, { placeholder: "ex.: 30% na compra, saldo em 28 dias; frete CIF" }),
+    condicao: frase({ id: "fo-cond", class: "input frase larga", value: e.condicao, placeholder: "Ex.: 30% na compra, saldo em 28 dias; frete CIF" }),
     observacao: h("textarea", { class: "input", id: "fo-obs", rows: 2 }, e.observacao ?? ""),
   };
   const erro = h("div", { role: "alert" });
@@ -55,7 +56,7 @@ export function formularioFornecedor(existente, aoSalvar) {
 }
 
 export async function telaFornecedores(root) {
-  const busca = h("input", { class: "input", id: "fo-busca", type: "search", autocomplete: "off", placeholder: "Nome, código, CNPJ, telefone ou cidade", "aria-label": "Buscar fornecedor" });
+  const busca = h("input", { class: "input", id: "fo-busca", type: "search", autocomplete: "off", placeholder: "Nome, código, CNPJ ou cidade", "aria-label": "Buscar fornecedor" });
   const lista = h("div", { "aria-live": "polite" });
   const novo = h("div");
   const botaoNovo = h("button", { class: "btn btn-primary", type: "button" }, "+ Novo fornecedor");

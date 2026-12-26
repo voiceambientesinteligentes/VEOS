@@ -98,7 +98,7 @@ export async function telaNovaCompra(root) {
 
   // comprar para o ESTOQUE (sem pedido): produto do catalogo do VEOS, com quantidade e custo; vira conta a pagar e, ao receber,
   // entra no estoque e atualiza o custo (antes so dava para lancar a entrada direto no Estoque, sem conta nem custo)
-  const busca = h("input", { class: "input", id: "nc-busca", type: "search", autocomplete: "off", placeholder: "Nome, marca, modelo ou código PRD" });
+  const busca = h("input", { class: "input", id: "nc-busca", type: "search", autocomplete: "off", placeholder: "Nome, marca, modelo ou código" });
   const achados = h("div", { "aria-live": "polite" });
   let tBusca;
   busca.addEventListener("input", () => {

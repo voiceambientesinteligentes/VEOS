@@ -206,7 +206,7 @@ export async function telaInstalacao(root, id, signal) {
 
   // ---- equipamentos
   function verEquipamentos() {
-    const busca = h("input", { class: "input", type: "search", id: "in-acha", placeholder: "Achar por nome, ambiente, etiqueta ou modelo", "aria-label": "Achar equipamento" }), lista = h("div", { class: "in-lista" }), area = h("div", { class: "da-vez" });
+    const busca = h("input", { class: "input", type: "search", id: "in-acha", placeholder: "Nome, ambiente ou etiqueta", "aria-label": "Achar equipamento" }), lista = h("div", { class: "in-lista" }), area = h("div", { class: "da-vez" });
     const linhas = () => {
       const itens = busca.value.trim() ? localizar(ficha, busca.value) : ficha.itens.map((i, n) => ({ ...i, numero: n + 1 }));
       const grupos = Map.groupBy ? Map.groupBy(itens, (i) => i.ambiente || "Sem ambiente") : itens.reduce((m, i) => m.set(i.ambiente, [...(m.get(i.ambiente) ?? []), i]), new Map());

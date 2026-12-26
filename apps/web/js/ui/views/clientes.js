@@ -28,18 +28,18 @@ export function formularioCliente(existente, aoSalvar, { compacto = false } = {}
   const inp = (id, valor = "", attrs = {}) => h("input", { class: "input", id, type: "text", autocomplete: "off", value: valor ?? "", ...attrs });
   const c = {
     tipo: h("select", { class: "select", id: "cl-tipo" }, h("option", { value: "pf", selected: e.tipo !== "pj" }, "Pessoa física"), h("option", { value: "pj", selected: e.tipo === "pj" }, "Empresa")),
-    nome: inp("cl-nome", e.nome, { placeholder: "Nome completo ou razão social" }),
+    nome: inp("cl-nome", e.nome, { placeholder: "Nome ou razão social" }),
     telefone: inp("cl-telefone", e.telefone ? formatarTelefone(e.telefone) : "", { inputmode: "tel", placeholder: "(47) 99999-9999" }),
     email: inp("cl-email", e.email, { type: "email", placeholder: "nome@email.com" }),
-    documento: inp("cl-documento", e.documento ? formatarDocumento(e.documento) : "", { inputmode: "numeric", placeholder: "CPF ou CNPJ (para contrato e nota)" }),
-    contato_nome: inp("cl-contato", e.contato_nome, { placeholder: "Quem decide / quem fala com a VOICE" }),
+    documento: inp("cl-documento", e.documento ? formatarDocumento(e.documento) : "", { inputmode: "numeric", placeholder: "CPF ou CNPJ" }),
+    contato_nome: inp("cl-contato", e.contato_nome, { placeholder: "Quem fala com a VOICE" }),
     cidade: inp("cl-cidade", e.cidade, { placeholder: "Balneário Camboriú" }),
     uf: h("select", { class: "select", id: "cl-uf" }, opcoes(UFS.map((u) => [u, u]), e.uf ?? (existente ? "" : "SC"))),
     endereco_obra: inp("cl-endereco", e.endereco_obra, { placeholder: "Endereço da obra / do imóvel" }),
     tipo_imovel: h("select", { class: "select", id: "cl-imovel" }, opcoes(TIPOS_IMOVEL, e.tipo_imovel)),
     fase_obra: h("select", { class: "select", id: "cl-fase" }, opcoes(FASES_OBRA, e.fase_obra)),
     origem: h("select", { class: "select", id: "cl-origem" }, opcoes(ORIGENS, e.origem, "Como chegou?")),
-    parceiro: inp("cl-parceiro", e.parceiro, { placeholder: "Arquiteto, designer ou construtora que indicou" }),
+    parceiro: inp("cl-parceiro", e.parceiro, { placeholder: "Arquiteto ou construtora" }),
     observacao: h("textarea", { class: "input", id: "cl-obs", rows: 2 }, e.observacao ?? ""),
   };
   const aceita = h("input", { type: "checkbox", id: "cl-aceita", checked: e.aceita_contato !== false });
@@ -72,7 +72,7 @@ export function formularioCliente(existente, aoSalvar, { compacto = false } = {}
 }
 
 export async function telaClientes(root) {
-  const busca = h("input", { class: "input", id: "cl-busca", type: "search", autocomplete: "off", placeholder: "Nome, código, telefone, e-mail ou cidade", "aria-label": "Buscar cliente" });
+  const busca = h("input", { class: "input", id: "cl-busca", type: "search", autocomplete: "off", placeholder: "Nome, código, telefone ou cidade", "aria-label": "Buscar cliente" });
   const lista = h("div", { "aria-live": "polite" });
   const novo = h("div");
   const botaoNovo = h("button", { class: "btn btn-primary", type: "button" }, "+ Novo cliente");

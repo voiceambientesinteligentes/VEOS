@@ -77,7 +77,7 @@ function painelCampanhas(campanhas, direcao, aoAprovar) {
 }
 
 export async function telaEscritoriosCnpj(root) {
-  const busca = h("input", { class: "input", id: "ec-busca", type: "search", placeholder: "Nome do escritório, bairro ou CNPJ", "aria-label": "Buscar escritório", autocomplete: "off" });
+  const busca = h("input", { class: "input", id: "ec-busca", type: "search", placeholder: "Nome, bairro ou CNPJ", "aria-label": "Buscar escritório", autocomplete: "off" });
   const cidade = h("select", { class: "select", id: "ec-cidade", "aria-label": "Cidade" }, h("option", { value: "" }, "Todas as cidades"));
   const contato = h("select", { class: "select", id: "ec-contato" }, opc([["", "Com ou sem contato"], ["algum", "Com telefone ou e-mail"], ["telefone", "Com telefone"], ["email", "Com e-mail"]], ""));
   const area = h("select", { class: "select", id: "ec-area" }, opc([["", "Arquitetura e interiores"], ["arquitetura", "Só arquitetura"], ["interiores", "Só design de interiores"]], ""));

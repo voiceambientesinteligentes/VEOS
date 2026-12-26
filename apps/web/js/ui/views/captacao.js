@@ -56,7 +56,7 @@ export async function telaContatoRapido(root, eu = null) {
   const fase = h("select", { class: "select", id: "ct-fase" }, opc(FASES_OBRA, "", "Não sei ainda"));
   const cidade = inp("ct-cidade", { placeholder: "Cidade da obra" });
   const interesse = h("textarea", { class: "input", id: "ct-interesse", rows: 2, placeholder: "O que a pessoa quer: automação da casa, Wi-Fi, cinema, segurança…" });
-  const parceiro = inp("ct-parceiro", { placeholder: "Arquiteto/designer que indicou (se houver)" });
+  const parceiro = inp("ct-parceiro", { placeholder: "Arquiteto ou designer" });
   const erro = h("div", { role: "alert" });
   const resultado = h("div", { class: "stack-s", "aria-live": "polite" });
   const botao = h("button", { class: "btn btn-primary", type: "submit" }, "Registrar contato");
@@ -167,7 +167,7 @@ async function guiaProspeccao(root) {
     const vars = { cidade: cidade.value, remetente: remetente.value };
     const campos = { escritorio: h("input", { class: "input", id: "pa-esc", autocomplete: "off" }), contato: h("input", { class: "input", id: "pa-contato", autocomplete: "off", placeholder: "Nome (ou 'a descobrir')" }),
       telefone: h("input", { class: "input", id: "pa-tel", inputmode: "tel", autocomplete: "off" }), email: h("input", { class: "input", id: "pa-email", type: "email", autocomplete: "off" }), endereco: h("input", { class: "input", id: "pa-end", autocomplete: "off", placeholder: "Rua, número e sala" }),
-      projeto: h("input", { class: "input", id: "pa-proj", autocomplete: "off", placeholder: "Projeto que você viu (para personalizar)" }), detalhe: h("input", { class: "input", id: "pa-det", autocomplete: "off", placeholder: "O que gostou nele" }) };
+      projeto: h("input", { class: "input", id: "pa-proj", autocomplete: "off", placeholder: "Ex.: casa na Praia Brava" }), detalhe: h("input", { class: "input", id: "pa-det", autocomplete: "off", placeholder: "O que gostou nele" }) };
     const nivel = h("select", { class: "select", id: "pa-nivel" }, [["A", "A — faz alto padrão com frequência"], ["B", "B — faz alto padrão às vezes"], ["C", "C — potencial a confirmar"]].map(([v, t]) => h("option", { value: v, selected: v === "B" }, t)));
     const msg = h("pre", { class: "rascunho-corpo" });
     // arquitetos: modelos por duvida, cada um com assunto e um unico convite para reuniao curta
@@ -356,7 +356,7 @@ export async function telaModelos(root) {
 // ---------------------------------------------------------------- modelos de WhatsApp para arquitetos
 export async function telaModelosWhatsapp(root) {
   const inp = (id, ph, attrs = {}) => h("input", { class: "input", id, type: "text", autocomplete: "off", placeholder: ph, ...attrs });
-  const campos = { remetente: inp("mw-rem", "Seu nome (ex.: Fernando)"), contato: inp("mw-con", "Nome do arquiteto(a)"), telefone: inp("mw-tel", "(47) 99999-9999", { inputmode: "tel" }), projeto: inp("mw-proj", "Projeto que você viu"), detalhe: inp("mw-det", "O que gostou nele"), assunto: inp("mw-ass", "Assunto do e-mail que você mandou (só para o modelo 'Depois do e-mail')") };
+  const campos = { remetente: inp("mw-rem", "Seu nome (ex.: Fernando)"), contato: inp("mw-con", "Nome do arquiteto(a)"), telefone: inp("mw-tel", "(47) 99999-9999", { inputmode: "tel" }), projeto: inp("mw-proj", "Projeto que você viu"), detalhe: inp("mw-det", "O que gostou nele"), assunto: inp("mw-ass", "Só no modelo Depois do e-mail") };
   const lista = h("div", { class: "stack" });
   function desenhar() {
     const v = { remetente: campos.remetente.value, contato: campos.contato.value, projeto_visto: campos.projeto.value, detalhe: campos.detalhe.value, assunto: campos.assunto.value, cidade: "Balneário Camboriú" };

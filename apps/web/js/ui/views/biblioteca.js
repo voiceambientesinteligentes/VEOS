@@ -190,7 +190,7 @@ function formularioNovo(tipoInicial, eu) {
         field("nv-resp", "Responsável pela execução", entrada("nv-resp", { placeholder: "Ex.: CSO, comprador" })),
         aprova ? field("nv-desde", "Passa a valer em", entrada("nv-desde", { type: "date", value: hoje() })) : null,
         aprova ? field("nv-ate", "Válida até", entrada("nv-ate", { type: "date" })) : null,
-        aprova ? field("nv-rev", "Revisar quando", entrada("nv-rev", { placeholder: "Ex.: a cada 6 meses ou se o ticket médio cair" })) : null,
+        aprova ? field("nv-rev", "Revisar quando", entrada("nv-rev", { placeholder: "Ex.: a cada 6 meses" })) : null,
         t === "excecao" ? field("nv-exc", "Código da regra excepcionada", entrada("nv-exc", { placeholder: "BIB-0001" })) : null) : null,
       ["decisao", "politica", "excecao", "proposta"].includes(t) ? h("div", { class: "form-grid" },
         field("nv-just", `Justificativa${aprova ? " *" : ""}`, area("nv-just")), field("nv-ctx", "Contexto", area("nv-ctx")),

@@ -28,7 +28,7 @@ export function cartaoProcedimento(p, aberto = false) {
 
 export function painelManual(setor, m) {
   const itens = m.procedimentos.map((p, i) => ({ titulo: [p.pedido, ...(p.sinonimos ?? [])].join(" · "), extra: [...(p.passos ?? []), p.entregavel].join(" "), i }));
-  const busca = h("input", { class: "input", type: "search", placeholder: "Ex.: campanha para arquitetos, fluxo de caixa, contratar técnico…", "aria-label": "O que você precisa?" });
+  const busca = h("input", { class: "input", type: "search", placeholder: "Ex.: campanha para arquitetos", "aria-label": "O que você precisa?" });
   const resultado = h("div", { class: "stack-s" });
   const lista = h("div", { class: "stack-s" }, m.procedimentos.map((p) => cartaoProcedimento(p)));
   busca.addEventListener("input", () => {

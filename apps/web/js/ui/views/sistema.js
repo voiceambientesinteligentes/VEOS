@@ -6,6 +6,7 @@ import { alertaDoSistema, formatBytes, haQuanto, nomeAgendamento, quandoRoda, ul
 import { nomeArquivo, paraCSV } from "../../domain/exportar.js";
 import { legivel, noMeio } from "../../domain/texto.js";
 import { clear, errorNotice, field, h, method, panel, stamp, stat, table } from "../dom.js";
+import { frase } from "../frase.js";
 import { CATALOGO } from "../../data/catalogo.js";
 import { FERRAMENTA } from "../../data/ferramentas_ia.js";
 import { emPalavras, SEV_ROTULO, SEV_TOM } from "../componentes.js";
@@ -61,7 +62,7 @@ function painelAgentes(ag, recarregar) {
   const retornoDe = (p) => {
     if (!gerir) return p.retornos?.[0] ? h("p", { class: "field-hint" }, `Retorno da direção: ${rot[p.retornos[0].avaliacao]}${p.retornos[0].motivo ? ` · ${p.retornos[0].motivo}` : ""}`) : null;
     const r = p.retornos?.[0];
-    const motivo = h("input", { class: "input", type: "text", maxlength: "600", autocomplete: "off", placeholder: "Por que? (obrigatório para Errado e Alarme falso; vira proposta de lição)", value: r?.motivo ?? "" });
+    const motivo = frase({ maxlength: "600", placeholder: "Por quê? Obrigatório em Errado e Alarme falso: vira proposta de lição.", value: r?.motivo });
     const mk = (av) => { const b = botao(rot[av]); b.setAttribute("aria-pressed", String(r?.avaliacao === av)); agir(b, async () => { if (av !== "util" && String(motivo.value).trim().length < 10) throw new Error("explique em pelo menos 10 letras para o diretor aprender"); await api.sistemaAgenteRetorno(p.id, { avaliacao: av, motivo: motivo.value }); }); return b; };
     return h("div", { class: "stack-s" }, h("div", { class: "row" }, mk("util"), mk("errado"), mk("alarme_falso")), motivo,
       r ? h("p", { class: "field-hint" }, `Seu retorno: ${rot[r.avaliacao]}${r.motivo ? ` · ${r.motivo}` : ""}`) : null);

@@ -85,12 +85,12 @@ function formularioRemarcar(ev, aoMudar) {
 
 function formularioNovo(aoCriar, diaPadrao) {
   const inp = (id, attrs = {}) => h("input", { class: "input", id, autocomplete: "off", ...attrs });
-  const titulo = inp("ag-titulo", { type: "text", maxlength: "200", placeholder: "ex.: Visita técnica na obra do cliente Lima" });
+  const titulo = inp("ag-titulo", { type: "text", maxlength: "200", placeholder: "Ex.: Visita técnica na obra" });
   const data = inp("ag-data", { type: "date", value: diaPadrao });
   const hora = inp("ag-hora", { type: "time", value: "09:00", step: "300" });
   const duracao = h("select", { class: "select", id: "ag-duracao" }, [["30", "30 min"], ["60", "1 hora"], ["90", "1 h 30"], ["120", "2 horas"], ["180", "3 horas"], ["240", "4 horas"]]
     .map(([v, r]) => h("option", { value: v, selected: v === "60" }, r)));
-  const local = inp("ag-local", { type: "text", maxlength: "200", placeholder: "Endereço ou link da reunião (opcional)" });
+  const local = inp("ag-local", { type: "text", maxlength: "200", placeholder: "Endereço ou link (opcional)" });
   const descricao = h("textarea", { class: "input", id: "ag-desc", rows: 2, maxlength: "2000", placeholder: "Pauta ou observações (opcional)" });
   const erro = h("div", { role: "alert" });
   const botao = h("button", { class: "btn btn-primary", type: "submit" }, "Criar compromisso");

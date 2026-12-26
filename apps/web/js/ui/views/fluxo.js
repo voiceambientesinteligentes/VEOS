@@ -289,7 +289,7 @@ export async function telaEstoque(root, eu) {
       : h("p", { class: "result-empty" }, "Nenhum produto encontrado."));
   }
   busca.addEventListener("input", () => { clearTimeout(t); t = setTimeout(carregar, 300); });
-  busca.placeholder = "Buscar por nome, marca, modelo ou código";
+  busca.placeholder = "Nome, marca, modelo ou código";
   // inventario em lote so para quem a rota aceita (direcao e operacoes); os outros so consultam
   const podeInventario = ["direcao", "operacoes"].includes(eu?.papel);
   root.append(...[panel({ title: "Estoque", subtitle: "Saldo próprio do VEOS: entradas e ajustes aqui; reservas e baixas vêm dos pedidos. (O Zoho não controlava estoque: tudo começa em zero.)", actions: busca }, corpo),
@@ -362,7 +362,7 @@ export async function telaItemEstoque(root, id, eu) {
     const tipo = h("select", { class: "select", id: "mv-tipo" }, h("option", { value: "entrada" }, "Entrada (compra recebida)"), h("option", { value: "ajuste" }, "Ajuste (inventário, perda) ±"));
     const q = inp({ id: "mv-qtd", class: "input num", inputmode: "decimal" });
     const custo = inp({ id: "mv-custo", class: "input num", inputmode: "decimal", value: d.item.compra ? Number(d.item.compra).toFixed(2).replace(".", ",") : "" });
-    const obs = inp({ id: "mv-obs", placeholder: "Nota do fornecedor, motivo do ajuste…" });
+    const obs = frase({ id: "mv-obs", placeholder: "Nota do fornecedor, motivo do ajuste…" });
     const erro = h("div", { role: "alert" });
     const b = botao("Registrar", "primary");
     acao(b, erro, async () => {

@@ -42,7 +42,7 @@ async function caixaTecnologia() {
 
 export async function telaEmail(root) {
   const lista = h("div", { class: "stack-s", "aria-live": "polite" });
-  const busca = h("input", { class: "input", type: "search", placeholder: "Buscar: nome@dominio.com, assunto, “código Amazon”…", "aria-label": "Buscar e-mails recebidos" });
+  const busca = h("input", { class: "input", type: "search", placeholder: "Buscar por e-mail ou assunto", "aria-label": "Buscar e-mails recebidos" });
   const filtro = h("select", { class: "select", "aria-label": "Período" }, FILTROS.map(([v, t]) => h("option", { value: v }, t)));
   let t;
 

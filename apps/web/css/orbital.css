@@ -513,6 +513,10 @@ select.select, select.input { background-color: #141517; }
 .barra-filtro > .input { flex: 1 1 240px; width: auto; max-width: 440px; }
 .barra-filtro > .select { flex: 0 1 210px; width: auto; }
 .barra-filtro > .filtros[open] { flex-basis: 100%; }
+/* Negociacao ao vivo, coluna estreita: a busca ocupa a linha dela e o filtro fica embaixo */
+.orc-filtros { flex-wrap: wrap; }
+.orc-filtros > .input { flex: 1 1 100%; }
+.orc-filtros > .select { flex: 1; }
 /* itens marcados numa lista: a barra acompanha a rolagem, logo acima da barra de baixo */
 .barra-marcados { position: sticky; z-index: 20; bottom: calc(var(--doca-h) + 14px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; width: fit-content; max-width: 100%; margin: 16px auto 0; padding: 12px 14px; border: 1px solid var(--line-2); border-radius: 16px; background: #17181b; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6); }
 .barra-marcados > .select { flex: 1 1 200px; width: auto; }
@@ -579,9 +583,6 @@ details.method[open] > summary { color: var(--text-0); }
   .panel-head > .row > :is(.input, .select) { order: -2; }
   .panel-head > .row > .btn-primary { order: -1; }
   .panel-head > .row:has(> .input) > .btn:not(.btn ~ .btn) { margin-left: 0; }
-  .orc-filtros { flex-wrap: wrap; }
-  .orc-filtros > .input { flex: 1 1 100%; }
-  .orc-filtros > .select { flex: 1; }
   .segmented { flex-wrap: wrap; }
   .segmented .btn { white-space: nowrap; }
   /* o botao do item desce para baixo do texto: sem ele do lado, o texto respira */

@@ -7,6 +7,7 @@ import { ESTADOS_CONTRATO, indicadoresRecorrencia, normalizarContrato, previsaoM
 import { formatBRL, formatDate } from "../../domain/format.js";
 import { abreForm } from "../abre_form.js";
 import { clear, errorNotice, field, h, panel, stamp, stat, table } from "../dom.js";
+import { frase } from "../frase.js";
 import { painelFicha } from "../titulo.js";
 import { nomeCodigo } from "../nome.js";
 import { historicoDaFicha } from "../passos.js";
@@ -18,8 +19,8 @@ const selo = (e) => stamp(rotuloEstado(e), e === "ativo" ? "ok" : e === "suspens
 function formulario(aoSalvar, clientes) {
   const inp = (id, attrs = {}) => h("input", { class: "input", id, type: "text", autocomplete: "off", ...attrs });
   const c = {
-    cliente_nome: inp("ct-cliente", { list: "ct-clientes", placeholder: "Nome do cliente (escolha da lista ou digite)" }),
-    descricao: inp("ct-desc", { placeholder: "ex.: Suporte mensal: atendimento remoto e 1 visita por mês" }),
+    cliente_nome: inp("ct-cliente", { list: "ct-clientes", placeholder: "Escolha da lista ou digite" }),
+    descricao: frase({ id: "ct-desc", placeholder: "Ex.: suporte remoto e 1 visita por mês" }),
     valor_mensal: inp("ct-valor", { inputmode: "decimal", placeholder: "1200,00" }),
     dia_vencimento: inp("ct-dia", { inputmode: "numeric", value: "10" }),
     inicio: inp("ct-inicio", { type: "date", value: hojeSP() }),

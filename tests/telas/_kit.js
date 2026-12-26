@@ -62,6 +62,16 @@ function frasesCortadas(raiz) {
   return [...raiz.querySelectorAll("input:not(.num, [type], [list]), input[type='text']:not(.num, [list]), .frase")].filter((e) => e.clientWidth && e.value && (e.scrollWidth > e.clientWidth * 1.6 || (e.matches(".frase") && e.scrollHeight > e.clientHeight + 2))).map((e) => `${e.value.slice(0, 40)} (${(e.getAttribute("aria-label") || e.labels?.[0]?.textContent || e.id).trim().slice(0, 40)})`);
 }
 
+/** Dica dentro do campo vazio que nao cabe inteira ("Buscar por cliente ou num..."): encurte; explicacao maior vai embaixo do campo. */
+function dicasCortadas(raiz) {
+  return [...raiz.querySelectorAll("input[placeholder], textarea[placeholder]")].filter((e) => !e.value && e.placeholder && e.clientWidth && e.checkVisibility({ opacityProperty: true, visibilityProperty: true })).filter((e) => {
+    e.value = e.placeholder; // mede a dica como se fosse texto e devolve o campo vazio
+    const cortada = e.tagName === "TEXTAREA" ? e.scrollHeight > e.clientHeight + 2 : e.scrollWidth > e.clientWidth + 1;
+    e.value = "";
+    return cortada;
+  }).map((e) => `${e.placeholder.slice(0, 60)} (${e.clientWidth} px)`);
+}
+
 /** Botoes de ouro a vista na primeira tela: e um por vez (docs/DESENHO.md, regra 2). O que esta fechado ou desligado nao conta. */
 function botoesDeOuro() {
   document.getAnimations().forEach((a) => { if (a instanceof CSSTransition) a.finish(); }); // a cor muda aos poucos: vale a do fim
@@ -133,6 +143,7 @@ export async function rodar(fn, { esperar = 0 } = {}) {
   b.dataset.cortados = numerosCortados(document.getElementById("view")).slice(0, 5).join(", ");
   b.dataset.frases = frasesCortadas(document.getElementById("view")).slice(0, 5).join(", ");
   b.dataset.escolhas = escolhasCortadas(document.getElementById("view")).slice(0, 5).join(", ");
+  b.dataset.dicas = dicasCortadas(document.getElementById("view")).slice(0, 5).join(", ");
   b.dataset.aba = abaEscondida(document.getElementById("view")).join(", ");
   b.dataset.colunas = colunasEscondidas(document.getElementById("view")).slice(0, 3).join("; ");
   const ouro = botoesDeOuro();
