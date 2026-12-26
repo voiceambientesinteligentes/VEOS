@@ -1,0 +1,7 @@
+/* Pagina publica da politica de privacidade: independente do painel. */
+body { margin: 0; background: #fff; color: #1b1d21; font: 17px/1.6 system-ui, sans-serif; }
+main { max-width: 42rem; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
+h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 .5rem; }
+h2 { font-size: 1.2rem; margin: 2rem 0 .5rem; }
+p, ul { margin: 0 0 1rem; }
+a { color: #0b57d0; }
