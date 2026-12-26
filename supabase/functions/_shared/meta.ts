@@ -102,6 +102,11 @@ export async function conectarMeta(e: { app_id: string; segredo: string; token: 
     const x = await tentar("perfil do Instagram", async () => {
       const assinar = (campos: string[]) => graph(e.token, "POST", `/${id}/subscribed_apps`, { subscribed_fields: campos.join(",") }, prova);
       await assinar(CAMPOS_META.instagram).catch(() => assinar(CAMPOS_META.instagram.filter((c) => !["message_reactions", "messaging_seen"].includes(c))));
+      // leitura simples dos comentarios: prova a permissao na hora de ligar (a Meta exige uma chamada antes da analise do app)
+      await tentar("comentários do Instagram", async () => {
+        const [post] = (await graph(e.token, "GET", `/${id}/media`, { fields: "id", limit: "1" }, prova))?.data ?? [];
+        if (post) await graph(e.token, "GET", `/${post.id}/comments`, { fields: "id", limit: "1" }, prova);
+      });
       return { id, usuario: String((await graph(e.token, "GET", `/${id}`, { fields: "username" }, prova))?.username ?? "") };
     });
     if (x) instagram.push(x);
