@@ -148,7 +148,7 @@ export function montarEntrada({ conversa, enviar, signal }) {
 
   /** Mostra os arquivos antes de enviar, com legenda. */
   async function previa(arquivos, pedido = null) {
-    if (raiz.classList.contains("sem-janela")) return avisar("Passaram 24 horas da última mensagem da pessoa: não dá para enviar arquivo agora.");
+    if (raiz.classList.contains("sem-janela")) return avisar("O prazo para responder acabou: não dá para enviar arquivo agora.");
     const itens = [];
     for (const f of arquivos.slice(0, 10)) {
       const arq = pedido !== "documento" && f.type.startsWith("image/") ? await prepararFoto(f) : f, dados = { mime: arq.type || "application/octet-stream", tamanho: arq.size };
@@ -264,7 +264,7 @@ export function montarEntrada({ conversa, enviar, signal }) {
   }
   signal.addEventListener("abort", () => { gravando?.cancelar(); gravando = null; fecharMenu(); });
 
-  /** Passadas 24 h, a Meta so aceita modelo (WhatsApp) ou nada (Instagram). comentario = da para responder em particular uma vez. */
+  /** Fora do prazo (24 h no WhatsApp, 7 dias no Instagram), a Meta so aceita modelo (WhatsApp) ou nada (Instagram). comentario = da para responder em particular uma vez. */
   function conferirJanela(comentario = false) {
     const fecha = !janelaAberta(conversa()) && !comentario;
     if (fechadaAgora === fecha) return;
@@ -272,7 +272,7 @@ export function montarEntrada({ conversa, enviar, signal }) {
     raiz.classList.toggle("sem-janela", fecha);
     fechada.hidden = !fecha;
     if (!gravando) linha.hidden = fecha;
-    if (fecha) fechada.replaceChildren(...[h("p", null, canal === "whatsapp" ? (conversa().recebida_em ? "Passaram 24 horas da última mensagem da pessoa." : "Para começar a conversa, a Meta exige um modelo aprovado.") : "Passaram 24 horas. O Instagram libera quando a pessoa escrever de novo."), canal === "whatsapp" ? h("button", { class: "cvs-acao", type: "button", onclick: modelos }, "Enviar modelo") : null].filter(Boolean));
+    if (fecha) fechada.replaceChildren(...[h("p", null, canal === "whatsapp" ? (conversa().recebida_em ? "Passaram 24 horas da última mensagem da pessoa." : "Para começar a conversa, a Meta exige um modelo aprovado.") : "Passaram 7 dias. O Instagram libera quando a pessoa escrever de novo."), canal === "whatsapp" ? h("button", { class: "cvs-acao", type: "button", onclick: modelos }, "Enviar modelo") : null].filter(Boolean));
     else crescer();
   }
 

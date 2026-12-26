@@ -3,7 +3,7 @@
 // deno-lint-ignore-file no-explicit-any
 import { HttpError, SERVICE, servico, URL_BASE } from "./banco.ts";
 import { credencialMeta, graph, type Credencial } from "./meta.ts";
-import { corpoWhatsApp, corposInstagram, MAX_ARQUIVO, mensagemDoEvento, mimeBase, motivoDaMeta, nomeDaConversa, resumoDaMensagem } from "./dominio/conversas.js";
+import { corpoWhatsApp, corposInstagram, janelaLivre, MAX_ARQUIVO, mensagemDoEvento, mimeBase, motivoDaMeta, nomeDaConversa, resumoDaMensagem } from "./dominio/conversas.js";
 import { avisarPapeis } from "./push.ts";
 
 export const PAPEIS_CONVERSAS = ["direcao"];
@@ -131,7 +131,7 @@ export async function enviarPelaMeta(k: any, m: any, respostaA: string | null, c
       const r = await graph(c.token, "POST", `/${k.conta}/messages`, corpoWhatsApp(k.contato, m, respostaA), c.prova, true);
       return { provedor: String(r?.messages?.[0]?.id ?? ""), contato: r?.contacts?.[0]?.wa_id };
     }
-    const corpos = corposInstagram(comentario ? { comment_id: comentario } : { id: k.contato }, m, respostaA);
+    const corpos = corposInstagram(comentario ? { comment_id: comentario } : { id: k.contato }, m, respostaA, !comentario && !janelaLivre(k));
     let primeiro = "";
     for (const corpo of corpos) {
       const r = await peloInstagram(c, (base, token, prova) => graph(token, "POST", `/${base}/messages`, corpo, prova, true)).catch((e) => { if (!primeiro) throw e; console.error("conversas legenda", e.message); return null; });

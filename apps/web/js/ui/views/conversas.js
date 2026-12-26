@@ -1,7 +1,7 @@
 // CONVERSAS: WhatsApp e Instagram na mesma tela, com o desenho do WhatsApp do computador: lista a esquerda, conversa no meio e a
 // ficha do contato a direita. Consulta o servidor de tempo em tempo e troca so o que mudou (um audio tocando nao para).
 import { api } from "../../data/api.js";
-import { EMOJIS_RAPIDOS, ICONE_TIPO, janelaAberta, nomeDaConversa, resumoDaMensagem, telefoneLegivel } from "../../domain/conversas.js";
+import { EMOJIS_RAPIDOS, ICONE_TIPO, janelaAberta, janelaLivre, nomeDaConversa, resumoDaMensagem, telefoneLegivel } from "../../domain/conversas.js";
 import { buscaCliente, montarEntrada } from "../conversa_entrada.js";
 import { avatar, avisar, baixar, balao, botao, cru, fecharMenu, ico, janela, menu, nomeDoDia, pararAudio, quandoNaLista, telaCheia, visto } from "../conversa_pecas.js";
 import { h } from "../dom.js";
@@ -293,7 +293,7 @@ export async function telaConversas(root, _eu, signal) {
     }
     function acoes(m, ancora) {
       if (m.local) return m.situacao === "falhou" ? menu(ancora, [["repetir", "Tentar de novo", () => m.tentar()], ["lixo", "Tirar da tela", () => { ms.delete(m.id); desenhar(); }]]) : undefined;
-      const x = m.midia?.find((y) => y.link), reage = m.provedor_id && !["apagada", "comentario"].includes(m.tipo) && janelaAberta(c());
+      const x = m.midia?.find((y) => y.link), reage = m.provedor_id && !["apagada", "comentario"].includes(m.tipo) && janelaLivre(c());
       const emojis = c().canal === "instagram" ? ["❤️"] : EMOJIS_RAPIDOS; // pela API, o Instagram so recebe o coracao
       menu(ancora, [
         reage && h("div", { class: "cvs-reagir" }, emojis.map((e) => h("button", { type: "button", "aria-label": `Reagir com ${e}`, "aria-pressed": String(m.reacoes?.minha === e), onclick: () => { fecharMenu(); reagir(m, e); } }, e))),
@@ -316,7 +316,7 @@ export async function telaConversas(root, _eu, signal) {
           opcoes.replaceChildren(...(podem.length ? podem.map((k) => h("button", { type: "button", onclick: async () => {
             fecharJanela();
             try { const r = await api.conversaAcao(k.id, "enviar", { encaminhar: m.id }); if (r.mensagem.situacao === "falhou") return avisar(r.mensagem.erro); if (k.id === id) receber([r.mensagem]); avisar("Encaminhada."); agendar(300); } catch (e) { avisar(e.message); }
-          } }, avatar(k), cru("b", {}, nomeDaConversa(k)))) : [h("p", null, "Nenhuma conversa com mensagem nas últimas 24 horas.")]));
+          } }, avatar(k), cru("b", {}, nomeDaConversa(k)))) : [h("p", null, "Nenhuma conversa no prazo para responder.")]));
         };
         campo.addEventListener("input", ver);
         cx.append(campo, opcoes); ver();

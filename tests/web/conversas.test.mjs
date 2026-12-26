@@ -1,7 +1,7 @@
 // Regras das Conversas (domain/conversas.js e domain/voz_ogg.js): janela de 24 h, telefone, arquivos aceitos, traducao do aviso e corpo do envio.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { corpoWhatsApp, corposInstagram, janelaAberta, mensagemDoEvento, modeloParaTela, pedacosDoTexto, preencherModelo, recusaDoArquivo, resumoDaMensagem, soEmoji, telefoneDeEnvio, telefoneLegivel, tipoDeEnvio } from "../../apps/web/js/domain/conversas.js";
+import { corpoWhatsApp, corposInstagram, janelaAberta, janelaLivre, mensagemDoEvento, modeloParaTela, pedacosDoTexto, preencherModelo, recusaDoArquivo, resumoDaMensagem, soEmoji, telefoneDeEnvio, telefoneLegivel, tipoDeEnvio } from "../../apps/web/js/domain/conversas.js";
 import { wav } from "../../apps/web/js/domain/voz_ogg.js";
 
 test("a janela fecha 24 horas depois da ultima mensagem da pessoa", () => {
@@ -9,6 +9,13 @@ test("a janela fecha 24 horas depois da ultima mensagem da pessoa", () => {
   assert.equal(janelaAberta({ recebida_em: "2026-12-25T12:00:01Z" }, agora), true);
   assert.equal(janelaAberta({ recebida_em: "2026-12-25T11:59:59Z" }, agora), false);
   assert.equal(janelaAberta({ recebida_em: null }, agora), false);
+  // Instagram: 7 dias para escrever, 24 h para reagir
+  const tresDias = { canal: "instagram", recebida_em: "2026-12-23T12:00:00Z" };
+  assert.equal(janelaAberta(tresDias, agora), true);
+  assert.equal(janelaLivre(tresDias, agora), false);
+  assert.equal(janelaAberta({ canal: "instagram", recebida_em: "2026-12-19T11:00:00Z" }, agora), false);
+  assert.equal(corposInstagram({ id: "1" }, { tipo: "texto", texto: "oi" }, null, true)[0].tag, "HUMAN_AGENT");
+  assert.equal("tag" in corposInstagram({ id: "1" }, { tipo: "texto", texto: "oi" })[0], false);
 });
 test("telefone sem pais e do Brasil; incompleto nao passa", () => {
   assert.equal(telefoneDeEnvio("(47) 99999-0000"), "5547999990000");

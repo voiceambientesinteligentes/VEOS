@@ -36,7 +36,11 @@ export function tipoDeEnvio(canal, { mime, tamanho }, pedido = null) {
   return recusaDoArquivo(canal, { tipo: natural, mime, tamanho }) && !recusaDoArquivo(canal, { tipo: "documento", mime, tamanho }) ? "documento" : natural;
 }
 
-export const janelaAberta = (c, agora = Date.now()) => Boolean(c?.recebida_em) && agora - Date.parse(c.recebida_em) < JANELA_MS;
+const recebeuHa = (c, prazo, agora) => Boolean(c?.recebida_em) && agora - Date.parse(c.recebida_em) < prazo;
+/** Ate 24 h: vale tudo (reacao, "digitando", mensagem sem etiqueta). */
+export const janelaLivre = (c, agora = Date.now()) => recebeuHa(c, JANELA_MS, agora);
+/** Da para escrever: 24 h no WhatsApp; no Instagram, 7 dias, porque quem responde e uma pessoa (recurso Human Agent da Meta). */
+export const janelaAberta = (c, agora = Date.now()) => recebeuHa(c, c?.canal === "instagram" ? 7 * JANELA_MS : JANELA_MS, agora);
 export const nomeDaConversa = (c) => c.apelido || c.cliente || c.nome || (c.usuario ? `@${c.usuario}` : c.canal === "whatsapp" ? telefoneLegivel(c.contato) : "Pessoa do Instagram");
 
 /** 5547999990000 -> +55 47 99999-0000 */
@@ -141,12 +145,13 @@ export function corpoWhatsApp(para, m, respostaA = null) {
 }
 
 /** Corpos do envio pelo Instagram: ele nao tem legenda, entao o texto vai logo depois do arquivo. */
-export function corposInstagram(destino, m, respostaA = null) {
-  const c = { recipient: destino, ...(respostaA ? { reply_to: { mid: respostaA } } : {}) };
+export function corposInstagram(destino, m, respostaA = null, depoisDe24h = false) {
+  const base = { recipient: destino, ...(depoisDe24h ? { messaging_type: "MESSAGE_TAG", tag: "HUMAN_AGENT" } : {}) };
+  const c = { ...base, ...(respostaA ? { reply_to: { mid: respostaA } } : {}) };
   if (m.tipo === "texto") return [{ ...c, message: { text: m.texto } }];
   const type = { imagem: "image", video: "video", audio: "audio", documento: "file" }[m.tipo];
   if (!type) throw new Error("tipo de mensagem desconhecido");
-  return [{ ...c, message: { attachment: { type, payload: { url: m.midia.link } } } }, ...(m.texto ? [{ recipient: destino, message: { text: m.texto } }] : [])];
+  return [{ ...c, message: { attachment: { type, payload: { url: m.midia.link } } } }, ...(m.texto ? [{ ...base, message: { text: m.texto } }] : [])];
 }
 
 /** Texto do corpo do modelo e os espacos a preencher ({{1}} ou {{nome}}). Modelo com foto, video ou link variavel fica de fora. */

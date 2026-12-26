@@ -10,7 +10,7 @@
 import { HttpError, lerCorpo, type Membro, registrarAcesso, servico } from "../_shared/banco.ts";
 import { buscarArquivos, enderecoParaEnviar, enviarPelaMeta, linksDosArquivos, modelosDoWhatsApp, PAPEIS_CONVERSAS, sinalizar } from "../_shared/conversas.ts";
 import { credencialMeta } from "../_shared/meta.ts";
-import { janelaAberta, LIMITE_TEXTO, mimeBase, modeloParaTela, preencherModelo, recusaDoArquivo, telefoneDeEnvio } from "../_shared/dominio/conversas.js";
+import { janelaAberta, janelaLivre, LIMITE_TEXTO, mimeBase, modeloParaTela, preencherModelo, recusaDoArquivo, telefoneDeEnvio } from "../_shared/dominio/conversas.js";
 import { ehTeste } from "../_shared/teste.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -117,7 +117,7 @@ export async function rotearConversas(req: Request, partes: string[], eu: Membro
   if (b === "reagir") {
     const m = await mensagemDa(c.id, corpo.mensagem), emoji = texto(corpo.emoji, 16);
     if (!m.provedor_id) throw new HttpError(400, "espere a mensagem ser enviada para reagir");
-    if (!janelaAberta(c)) throw new HttpError(400, "Passaram 24 horas desde a última mensagem da pessoa: a reação não chega.");
+    if (!janelaLivre(c)) throw new HttpError(400, "Passaram 24 horas desde a última mensagem da pessoa: a reação não chega.");
     await sinalizar(c, "reacao", m.provedor_id, emoji);
     const { minha: _m, ...outras } = m.reacoes ?? {};
     // no Instagram, pela API, so existe o coracao
@@ -130,7 +130,7 @@ export async function rotearConversas(req: Request, partes: string[], eu: Membro
     return { ok: true };
   }
   if (b === "digitando") {
-    if (janelaAberta(c)) await sinalizar(c, "digitando", await ultimaDele(c.id)).catch(() => {});
+    if (janelaLivre(c)) await sinalizar(c, "digitando", await ultimaDele(c.id)).catch(() => {});
     return { ok: true };
   }
   if (b === "marcar") {
@@ -203,12 +203,15 @@ async function enviar(c: any, corpo: any, chave: string, eu: Membro) {
     m.texto = m.tipo === "local" ? `https://maps.google.com/?q=${extra.latitude},${extra.longitude}` : extra.contatos.map((x: any) => `${x.nome}: ${x.telefones.map((t: string) => `+${t}`).join(", ")}`).join("\n").slice(0, 1000);
     m.tipo = "texto";
   }
-  if (m.tipo !== "modelo" && !janelaAberta(c)) {
+  if (m.tipo !== "modelo" && !janelaLivre(c)) {
     // comentario na publicacao: a Meta aceita UMA resposta em particular, em ate 7 dias
     const [k] = c.canal === "instagram" ? await servico(`/rest/v1/conversa_mensagens?conversa_id=eq.${c.id}&tipo=eq.comentario&ocorrido_em=gt.${new Date(Date.now() - 7 * 86_400_000).toISOString()}&select=id,provedor_id,extra&order=ocorrido_em.desc&limit=1`) : [];
-    if (!k || k.extra?.respondido || m.tipo !== "texto") throw new HttpError(400, c.canal === "whatsapp" ? "Passaram 24 horas desde a última mensagem da pessoa. Envie um modelo aprovado." : "Passaram 24 horas desde a última mensagem da pessoa: o Instagram só libera quando ela escrever de novo.");
-    comentario = k.provedor_id;
-    respondido = () => patch("conversa_mensagens", `id=eq.${k.id}`, { extra: { ...k.extra, respondido: true } });
+    const particular = k && !k.extra?.respondido && m.tipo === "texto";
+    if (!particular && !janelaAberta(c)) throw new HttpError(400, c.canal === "whatsapp" ? "Passaram 24 horas desde a última mensagem da pessoa. Envie um modelo aprovado." : "Passaram 7 dias desde a última mensagem da pessoa: o Instagram só libera quando ela escrever de novo.");
+    if (particular) {
+      comentario = k.provedor_id;
+      respondido = () => patch("conversa_mensagens", `id=eq.${k.id}`, { extra: { ...k.extra, respondido: true } });
+    }
   }
   const citada = corpo.resposta_a ? await mensagemDa(c.id, corpo.resposta_a) : null;
   const linha = { conversa_id: c.id, chave, minha: true, tipo: m.tipo, texto: m.texto, midia, extra, resposta_a: citada?.provedor_id ?? null, situacao: "enviando", autor: eu.user_id };
