@@ -512,6 +512,10 @@ details.method[open] > summary { color: var(--text-0); }
   .tela-acoes .btn-primary { order: 0; }
   .panel-head { flex-wrap: wrap; }
   .panel-head > .row > .input { max-width: none; }
+  /* busca, filtro e o botao principal primeiro; os outros botoes na linha de baixo, todos pela esquerda */
+  .panel-head > .row > :is(.input, .select) { order: -2; }
+  .panel-head > .row > .btn-primary { order: -1; }
+  .panel-head > .row:has(> .input) > .btn:not(.btn ~ .btn) { margin-left: 0; }
   .orc-filtros { flex-wrap: wrap; }
   .orc-filtros > .input { flex: 1 1 100%; }
   .orc-filtros > .select { flex: 1; }

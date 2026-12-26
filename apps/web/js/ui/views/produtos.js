@@ -115,8 +115,8 @@ export async function telaProdutos(root) {
   }
   busca.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => { pagina = 1; desenhar(); }, 300); });
   sit.addEventListener("change", () => { pagina = 1; desenhar(); });
-  root.append(novoArea, panel({ title: "Catálogo de produtos", subtitle: "Catálogo próprio do VEOS. Preço de compra = último preço pago (sem frete e impostos de importação). A busca não depende de acento e procura em nome, marca, modelo, código e categoria.",
-    actions: h("div", { class: "row" }, busca, sit, h("a", { class: "btn btn-ghost", href: "#/produtos/pendentes" }, "Cadastro pendente"), h("a", { class: "btn btn-ghost", href: "#/produtos/revisao" }, "Revisar duplicados"), novoBotao) }, conteudo));
+  root.append(panel({ title: "Catálogo de produtos", subtitle: "Catálogo próprio do VEOS. Preço de compra = último preço pago (sem frete e impostos de importação). A busca não depende de acento e procura em nome, marca, modelo, código e categoria.",
+    actions: h("div", { class: "row" }, busca, sit, h("a", { class: "btn btn-ghost", href: "#/produtos/pendentes" }, "Cadastro pendente"), h("a", { class: "btn btn-ghost", href: "#/produtos/revisao" }, "Revisar duplicados"), novoBotao) }, novoArea, conteudo));
   await desenhar();
   if (new URLSearchParams(location.hash.split("?")[1] ?? "").get("novo") && ultimo?.pode_cadastrar) novoBotao.click();
   root.append(painelCatalogoUnico(desenhar));

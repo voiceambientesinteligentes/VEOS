@@ -24,9 +24,9 @@ test("arquivo exportado e validade da proposta usam o dia do Brasil", () => {
 test("nenhuma tela nem regra calcula o dia de hoje pelo relógio de Londres", () => {
   const raiz = "apps/web/js/";
   const errados = readdirSync(raiz, { recursive: true }).map((f) => String(f).replaceAll("\\", "/")).filter((f) => f.endsWith(".js") && f !== "domain/dia.js")
-    .filter((f) => /new Date\((Date\.now\(\)[^()]*)?\)\s*\.toISOString\(\)\s*\.(slice\(0, ?(7|10)\)|split\("T"\))/.test(readFileSync(raiz + f, "utf8")));
+    .filter((f) => /new Date\((Date\.now\(\)[^()]*)?\)\s*\.toISOString\(\)\s*\.(slice\(0, ?(7|10)\)|split\("T"\))|hoje: new Date\(\)\.toISOString/.test(readFileSync(raiz + f, "utf8")));
   assert.deepEqual(errados, [], "use hojeSP() de js/domain/dia.js");
-  // e as paginas de teste tambem: com o dia de Londres, elas falhavam das 21h a meia-noite
-  const testes = readdirSync("tests/telas").filter((f) => f.endsWith(".js") && /new Date\(\)\.toISOString\(\)\.slice\(0, ?10\)/.test(readFileSync(`tests/telas/${f}`, "utf8")));
+  // e as paginas de teste tambem: com o relogio do computador (no GitHub, o de Londres), elas falhavam das 21h a meia-noite
+  const testes = readdirSync("tests/telas").filter((f) => f.endsWith(".js") && /new Date\(\)\.toISOString\(\)\.slice\(0, ?10\)|getTimezoneOffset/.test(readFileSync(`tests/telas/${f}`, "utf8")));
   assert.deepEqual(testes, [], "use hojeSP() de js/domain/dia.js");
 });

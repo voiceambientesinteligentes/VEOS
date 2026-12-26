@@ -1,10 +1,11 @@
 // Pagina Hoje: prioridades do dia (alertas graves + tarefas vencidas/de hoje) e so os numeros que pedem acao.
 import { api } from "../js/data/api.js";
 import { prioridades, telaHoje } from "../js/ui/views/hoje.js";
+import { hojeSP } from "../js/domain/dia.js";
 import { rodar } from "./_kit.js";
 
 const caso = location.hash.slice(1) || "cheio";
-const hoje = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const hoje = hojeSP();
 const RADAR = caso === "vazio" ? { alertas: [], tarefas: [], setores: [] } : {
   alertas: [{ id: "a1", setor_id: "financas", severidade: "MEDIO", titulo: "Formulário do CFO: 10 valores estimados para ajustar", mensagem: "TESTE" },
     { id: "a2", setor_id: "vendas", severidade: "CRITICO", titulo: "Lead TESTE sem resposta há 2 horas", mensagem: "TESTE" },

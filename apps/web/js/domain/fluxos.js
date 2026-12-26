@@ -77,7 +77,7 @@ export async function historicoContato({ nome, email }, chamar) {
   ]);
   const lista = (x) => (x.ok ? x.dados.mensagens ?? [] : []);
   const out = situacaoDoContato({
-    nome: n, email: e, hoje: new Date().toISOString(),
+    nome: n, email: e, hoje: hojeSP(),
     parceiros: parceiros.ok ? parceiros.dados.registros ?? [] : [],
     mensagens: [...lista(enviadas), ...lista(rascunhos), ...lista(descartadas)],
     recebidos: gmail.ok ? gmail.dados.conversas ?? [] : [],
@@ -235,6 +235,6 @@ export async function contasNoEmail({ dias = 14, max = 20 }, chamar) {
     chamar("GET", `email/caixa${qs({ busca, max: Math.min(40, Number(max) || 20) })}`),
     tentar(() => chamar("GET", "fluxo/contas-pagar?estado=aberta")),
   ]);
-  const candidatos = candidatosContaNoEmail(mail.conversas ?? [], { lancadas: contas.ok ? contas.dados.contas ?? [] : [], hoje: new Date().toISOString() });
+  const candidatos = candidatosContaNoEmail(mail.conversas ?? [], { lancadas: contas.ok ? contas.dados.contas ?? [] : [], hoje: hojeSP() });
   return { busca, total: candidatos.length, candidatos, ...(contas.ok ? {} : { aviso: `Não consegui conferir as contas já lançadas (${contas.erro}).` }), playbook: "conta_a_pagar_do_email", aviso_geral: "Valor e vencimento são DICAS tiradas do trecho: confirme lendo a conversa antes de lançar. Pagar é com o dono." };
 }
