@@ -19,7 +19,7 @@ rodar(async (v) => {
   await espera();
   exige(v, "MCP do VEOS", "ChatGPT e Claude como o dono");
   if (caso === "com") {
-    exige(v, "ChatGPT do celular", "Consulta e cadastro", "veos_radar");
+    exige(v, "ChatGPT do celular", "Consulta e cadastro", "O que pediu", "Radar"); // o nome da ferramenta em palavras
     globalThis.confirm = () => true;
     [...v.querySelectorAll("button")].find((b) => b.textContent === "Revogar").click();
     await espera();

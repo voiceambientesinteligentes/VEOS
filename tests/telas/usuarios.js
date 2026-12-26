@@ -14,7 +14,7 @@ api.sistemaMembros = async () => ({
   papeis: ["direcao", "financas", "operacoes", "tecnologia", "marketing", "vendas", "secretaria", "posvenda", "pessoas"], membros, eu: EU,
   historico: [{ user_id: membros[2].user_id, nome: "Bruno TESTE", acao: "desativado", de: null, para: null, motivo: "TESTE saiu", por: EU, por_nome: "Fernando TESTE", em: "2026-10-01T09:00:00Z" },
     { user_id: membros[1].user_id, nome: "Ana TESTE", acao: "papel", de: "vendas", para: "financas", motivo: null, por: EU, por_nome: "Fernando TESTE", em: "2026-10-01T08:00:00Z" },
-    ...[["sdr", "diretor"], ["diretor", "vendas:diretor"], [null, "tecnico_campo"]].map(([de, para]) => ({ user_id: membros[1].user_id, nome: "Ana TESTE", acao: "cargo", de, para, motivo: null, por: EU, por_nome: "Fernando TESTE", em: "2026-10-01T07:00:00Z" }))],
+    ...[["sdr", "diretor"], ["diretor", "vendas:diretor"], [null, "tecnico_campo"], ["sdr", null]].map(([de, para]) => ({ user_id: membros[1].user_id, nome: "Ana TESTE", acao: "cargo", de, para, motivo: null, por: EU, por_nome: "Fernando TESTE", em: "2026-10-01T07:00:00Z" }))],
 });
 api.sistemaConvidar = async (d) => { enviados.push(["convidar", d]); return { ok: true }; };
 api.sistemaMembro = async (id, d) => { enviados.push([id, d]); return { ok: true }; };
@@ -29,7 +29,7 @@ rodar(async (v) => {
   if (!t.includes("Fundador") || !t.includes("CEO") || !t.includes("Desativado") || !t.includes("MFA exigido")) throw new Error("autoridades/estado ausentes");
   // o codigo "diretor" existe em 9 setores: sem o setor junto, o historico nao pode dizer de qual
   const cargos = [...v.querySelectorAll("tr")].filter((l) => l.textContent.includes("Cargo definido")).map((l) => l.children[3].textContent);
-  if (JSON.stringify(cargos) !== JSON.stringify(["Pré-vendas / prospecção (SDR) → Diretor", "Diretor → Diretor Comercial (CSO)", "Técnico de campo"])) throw new Error(`cargo no historico: ${JSON.stringify(cargos)}`);
+  if (JSON.stringify(cargos) !== JSON.stringify(["Pré-vendas / prospecção (SDR) → Diretor", "Diretor → Diretor Comercial (CSO)", "Técnico de campo", "Pré-vendas / prospecção (SDR) → nenhum"])) throw new Error(`cargo no historico: ${JSON.stringify(cargos)}`);
   if (location.hash === "#convidar") {
     v.querySelector("#conv-nome").value = "Nova TESTE";
     v.querySelector("#conv-email").value = "nova@teste.invalid";

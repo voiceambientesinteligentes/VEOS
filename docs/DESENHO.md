@@ -21,7 +21,8 @@ redesenho com liberdade total, com as animações de que ele gosta).
 4. **Só o primeiro painel nasce aberto.** Explicação fica no "?".
 5. **Sem faixa colorida na lateral e sem moldura à toa.** O estado é uma bolinha ou um selo; a separação é uma linha fina.
 6. **Texto como se fala.** Nada de `casa_alto_padrao` nem sigla de setor na tela: passe por `legivel()`. Dinheiro dentro de um aviso
-   passa por `reais()`: "-R$ 7.962,90", nunca "-7962.90". As duas ficam em `domain/texto.js`.
+   passa por `reais()`: "-R$ 7.962,90", nunca "-7962.90". As duas ficam em `domain/texto.js`. Código citado no meio de uma frase (aviso,
+   parecer da IA, manual) passa por `emPalavras()`. O teste de telas acusa código e data ao contrário em qualquer texto, mesmo em painel fechado.
 7. **Movimento curto e com motivo.** Mostra de onde veio e para onde foi. Tudo para com "movimento reduzido" ligado no aparelho.
 8. **Celular é o mesmo VEOS.** Conferir sempre em 390 px e **como aparelho de toque** (sem mouse aparecem controles que no computador
    ficam escondidos): sem rolagem para o lado, alvo de toque com pelo menos 40 px, campo com letra de 16 px
@@ -45,14 +46,17 @@ redesenho com liberdade total, com as animações de que ele gosta).
 | Linha que abre | `linhas.js` | Tocar em qualquer parte da linha abre a ficha. |
 | Teclado do celular | `teclado.js` | Mede a parte da tela que sobra com o teclado aberto; a conversa e a busca cabem nela (classe `teclado`). |
 | Voltar do Android | `voltar.js` | O que abre por cima da tela (menu, conversa, ficha ao lado) fecha com o botão voltar, sem trocar de tela. |
-| Espera | `esqueleto.js` | O desenho da tela enquanto os dados chegam. |
+| Espera | `esqueleto.js`, `segurarLugar()` em `main.js` | O desenho da tela enquanto os dados chegam. Entra sozinho em qualquer tela que passe de 0,16 s sem nada para mostrar e sai com o primeiro conteúdo. |
+| Histórico de uma ficha | `passos.js` + `domain/historico.js` | Linha do tempo em palavras, o mais novo em cima. Passo novo gravado pelo banco: dê o nome dele em `PASSOS`. |
+| Aviso em palavras | `emPalavras()` em `componentes.js` | Ferramenta, regra viva e tarefa automática pelo nome. Fora das telas (notificação, resumo do dia): `alertaDoSistema()` em `domain/sistema.js`. |
 | Texto legível | `domain/texto.js` | `legivel("casa_alto_padrao")` → "Casa de alto padrão"; `noMeio("Rotinas")` → "rotinas", para nome no meio da frase. |
 | Formulário no lugar | `abre_form.js` | `abreForm()` abre o formulário logo abaixo do botão que o chamou, com o cursor no primeiro campo, e fecha no segundo toque. |
 | Abas que rolam | `abas.js` | No celular, traz a aba escolhida para a vista. Vale para todas as telas, sem chamar. |
 | Tabela de preencher | `tabelaAberta()` em `dom.js` | Linhas com campos que entram e saem; no celular cada linha vira cartão. A tabela só de leitura é `table()`. |
 | Itens marcados | classe `barra-marcados` | A ação para vários itens acompanha a rolagem, logo acima da barra de baixo. |
 | Peça que pode faltar | `h()` e `por()` em `dom.js` | Pulam o vazio. O `append` do navegador escreveria "null" na tela (um teste confere). |
-| Plural | `comNumero()` em `domain/format.js` | "3 pedido(s)" vira "3 pedidos". O `h()` já faz isso com os textos do sistema. |
+| Plural e dinheiro | `comNumero()` em `domain/format.js` | "3 pedido(s)" vira "3 pedidos", e o "R$" não se separa do número no fim da linha. O `h()` já faz os dois com os textos do sistema. |
+| Dia e hora | `formatDateTime()` em `domain/format.js` | O ano só aparece quando não é o atual. |
 | Texto da pessoa | `aoPeDaLetra()` em `dom.js` | O que alguém escreveu ou colou sai palavra por palavra: contrato, termo e proposta montam dentro dele; `pre`, `textarea` e `.zoho-texto` já são assim. |
 
 O `dom.js` e o `format.js` ficam em `apps/portal/web/js/`: valem para o painel e para o portal do cliente.
@@ -73,7 +77,7 @@ abertura, antes de tudo. As medidas e cores comuns estão no começo do `orbital
    atributo `style`; o `h()` já trata `style:`, mas prefira uma classe.
 4. Crie a página de teste em `tests/telas/` com dados TESTE, copiando o começo de outra: ela usa `_site.css`, o visual do site inteiro.
    O teste acusa erro de JavaScript, rolagem para o lado, "null" na tela, palavra partida, botão ou campo fora do quadro, mais de um
-   botão de ouro à vista e aba escolhida escondida.
+   botão de ouro à vista, aba escolhida escondida e código do sistema no texto.
 5. Ao publicar, suba o número do `CACHE` em `apps/web/sw.js`: sem isso, com internet lenta, a tela pode misturar arquivo novo com velho.
 
 ## De onde vieram as ideias

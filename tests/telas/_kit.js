@@ -1,8 +1,12 @@
 // Kit das telas simuladas: roda a tela com a API substituida por dados TESTE e grava o
 // resultado em <body data-*> para o scripts/testar-telas.mjs ler (Edge headless --dump-dom).
 // Confere: tela pronta, erros de JS, rolagem lateral, textos "null"/"undefined"/"NaN", palavra partida em botao, botao ou campo
-// que sai do quadro, mais de um botao de ouro a vista e aba escolhida escondida na faixa que rola.
+// que sai do quadro, mais de um botao de ouro a vista, aba escolhida escondida na faixa que rola e codigo do sistema no texto.
 import { abasAVista } from "../js/ui/abas.js";
+
+// a tela cola o "R$" ao numero com um espaco que nao quebra (ui/dom.js): para quem compara texto, e um espaco comum
+const texto = Object.getOwnPropertyDescriptor(Node.prototype, "textContent");
+Object.defineProperty(Node.prototype, "textContent", { ...texto, get() { return texto.get.call(this)?.replace(/\u00a0/g, " ") ?? null; } });
 
 const erros = [];
 window.addEventListener("error", (e) => erros.push(String(e.message)));
@@ -54,6 +58,17 @@ function abaEscondida(raiz) {
   }).map((aba) => aba.textContent.trim().slice(0, 40));
 }
 
+/** Codigo do banco ou data ao contrario que chegou ao texto ("parcela_recebida", "veos-ia-fila", "2026-12-26"): na tela vai palavra (docs/DESENHO.md,
+ *  regra 6). Vale tambem para o que esta em painel fechado. */
+function codigosNoTexto(raiz) {
+  const achados = new Set(), nos = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
+  while (nos.nextNode()) {
+    if (nos.currentNode.parentElement.closest("pre, code, textarea")) continue;
+    for (const m of nos.currentNode.data.matchAll(/(?<![\w@./:=&?-])(?:[a-z][a-z0-9]*(?:_[a-z0-9]+)+|veos(?:-[a-z]+)+|20\d\d-\d\d-\d\d)(?![\w@/=-]|[.:]\w)/g)) achados.add(m[0]);
+  }
+  return [...achados];
+}
+
 export async function rodar(fn, { esperar = 0 } = {}) {
   const b = document.body;
   abasAVista(document.getElementById("view")); // como no site (js/main.js)
@@ -81,6 +96,7 @@ export async function rodar(fn, { esperar = 0 } = {}) {
   b.dataset.fora = foraDoQuadro(document.getElementById("view")).slice(0, 5).join(", ");
   b.dataset.aba = abaEscondida(document.getElementById("view")).join(", ");
   const ouro = botoesDeOuro();
+  b.dataset.codigos = codigosNoTexto(document.getElementById("view")).slice(0, 8).join(", ");
   b.dataset.ouro = ouro.length > 1 ? ouro.slice(0, 5).join(" / ") : "";
   b.dataset.erros = erros.join(" | ").slice(0, 2000);
   b.dataset.pronto = "1";

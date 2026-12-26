@@ -125,7 +125,7 @@ export async function telaUsuarios(root) {
       panel({ title: "Histórico de acessos", subtitle: "Últimas 60 alterações." },
         table({ caption: "Histórico", head: ["Quando", "Pessoa", "Ação", "Detalhe", "Por"],
           rows: d.historico.map((x) => [formatDateTime(x.em), x.nome, ACOES[x.acao] ?? legivel(x.acao),
-            [x.de ? `${(x.acao === "cargo" ? nomeCargo : nomeSetor)(x.de)} → ` : "", x.para ? (x.acao === "cargo" ? nomeCargo : nomeSetor)(x.para) : "", x.motivo ? `${x.para ? " · " : ""}${x.motivo}` : ""].join("") || "—", x.por_nome]) })),
+            [x.de ? `${(x.acao === "cargo" ? nomeCargo : nomeSetor)(x.de)} → ` : "", x.para ? (x.acao === "cargo" ? nomeCargo : nomeSetor)(x.para) : x.de ? "nenhum" : "", x.motivo ? `${x.de || x.para ? " · " : ""}${x.motivo}` : ""].join("") || "—", x.por_nome]) })),
     ].filter(Boolean));
   }
   await desenhar();

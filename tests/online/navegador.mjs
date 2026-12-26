@@ -38,6 +38,8 @@ const sessao = JSON.stringify({ access_token: tok.access_token, refresh_token: t
 const navegador = await chromium.launch(process.env.CI ? {} : { channel: "msedge" });
 const falhas = [], oks = [];
 const falhasTela = []; // { nome, viewport, t, texto } para repetir uma vez (propagacao do GitHub Pages)
+/** Abre a tela e espera a rede parar. Servidor ocupado: a tela conta como falha e entra na repeticao, em vez de derrubar o teste inteiro. */
+const abrir = (pg, t) => pg.goto(`${SITE}${t}`, { waitUntil: "networkidle" }).then(() => null, (e) => (/Timeout/.test(e.message) ? "não terminou de carregar em 30 s" : e.message.split("\n")[0]));
 async function percorrer(nome, viewport, telas, { extras = true } = {}) {
   const ctx = await navegador.newContext({ viewport, locale: "pt-BR" });
   await ctx.addInitScript((s) => localStorage.setItem("veos.sessao", s), sessao);
@@ -45,10 +47,10 @@ async function percorrer(nome, viewport, telas, { extras = true } = {}) {
   const errosJs = [];
   pg.on("pageerror", (e) => errosJs.push(e.message));
   pg.on("console", (m) => m.type() === "error" && !/Content Security Policy|favicon/.test(m.text()) && errosJs.push(m.text()));
-  await pg.goto(`${SITE}#/orbita`, { waitUntil: "networkidle" });
+  await abrir(pg, "#/orbita");
   for (const t of telas) {
     errosJs.length = 0;
-    await pg.goto(`${SITE}${t}`, { waitUntil: "networkidle" });
+    const demora = await abrir(pg, t);
     await pg.waitForFunction(() => document.querySelector("#view")?.children.length > 0, null, { timeout: 20000 }).catch(() => {});
     await pg.waitForTimeout(400);
     const r = await pg.evaluate(() => ({
@@ -56,7 +58,7 @@ async function percorrer(nome, viewport, telas, { extras = true } = {}) {
       titulo: document.getElementById("view-title")?.textContent ?? "",
       lateral: document.documentElement.scrollWidth > window.innerWidth + 1,
     }));
-    const prob = [];
+    const prob = demora ? [demora] : [];
     if (r.titulo === "Entrar" || /Não foi possível abrir esta tela|Enviar link de acesso/.test(r.titulo + r.texto.slice(0, 200))) prob.push(`não abriu (${r.titulo}: ${r.texto.slice(0, 120).replace(/\s+/g, " ")})`);
     if (/\b(undefined|NaN)\b/.test(r.texto)) prob.push("texto undefined/NaN");
     if (t !== "#/ia" && r.titulo === "IA VEOS") prob.push("rota caiu na tela inicial (tela não publicada?)");

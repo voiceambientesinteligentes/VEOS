@@ -9,6 +9,7 @@ import { avisoRT, avisoVazamento, conferirMensagemExterna } from "../../domain/c
 import { formatDateTime } from "../../domain/format.js";
 import { telefoneWhatsApp } from "../../domain/proposta.js";
 import { textoResumo } from "../../domain/notificacoes.js";
+import { legivel, noMeio } from "../../domain/texto.js";
 import { comecarFechado } from "../calma.js";
 import { clear, errorNotice, field, h, method, panel, stamp } from "../dom.js";
 
@@ -29,7 +30,7 @@ export function travasDoRascunho(m, eu = null) {
   const avisos = [
     t.custo.length ? `${avisoVazamento(t.custo)} Para fora da VOICE, o VEOS não envia assim.` : null,
     t.rt.length ? `${avisoRT(t.rt)}${direcao ? "" : " Peça à direção para enviar."}` : null,
-    c?.fechada ? `A campanha ${c.titulo} está ${c.estado}: esta mensagem não sai mais. Descarte o rascunho.` : null,
+    c?.fechada ? `A campanha ${c.titulo} está ${noMeio(legivel(c.estado))}: esta mensagem não sai mais. Descarte o rascunho.` : null,
     c && !c.fechada && !c.aprovado ? `O material da campanha ${c.titulo} ainda não foi aprovado pela direção (ou mudou depois da aprovação): só sai depois da aprovação.` : null,
   ].filter(Boolean);
   const bloqueia = Boolean(t.custo.length || (t.rt.length && !direcao) || c?.fechada || (c && !c.aprovado));

@@ -57,12 +57,14 @@ export function formatDate(iso) {
   return m ? `${m[3]}/${m[2]}/${m[1]}` : "—";
 }
 
+/** Dia e hora. O ano so aparece quando nao e o atual: um passo do ano passado nao pode parecer deste mes. */
 export function formatDateTime(iso) {
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "—";
   const p = (x) => String(x).padStart(2, "0");
-  return `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  const ano = d.getFullYear() === new Date().getFullYear() ? "" : `/${d.getFullYear()}`;
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)}${ano} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
 export function isNegative(value) {

@@ -4,6 +4,7 @@
 // aparelho que o navegador diz que nao existe mais (404/410) e removido.
 // deno-lint-ignore-file no-explicit-any
 import { servico } from "./banco.ts";
+import { alertaDoSistema } from "./dominio/sistema.js";
 import { idsTeste } from "./teste.ts";
 import { enviarWebPush } from "./webpush.ts";
 
@@ -73,7 +74,7 @@ export async function avisarAlertasPorPush() {
     const meus = reais.filter((a) => podeVer(p as string, a.setor_id));
     if (!meus.length) continue;
     const avisos: Aviso[] = meus.length <= 3
-      ? meus.map((a) => ({ titulo: `VEOS · ${a.severidade === "CRITICO" ? "Crítico" : "Alerta"}`, corpo: String(a.titulo).slice(0, 160), href: `#/setor/${a.setor_id}`, tag: `alerta-${a.id}` }))
+      ? meus.map((a) => ({ titulo: `VEOS · ${a.severidade === "CRITICO" ? "Crítico" : "Alerta"}`, corpo: alertaDoSistema(a.titulo).slice(0, 160), href: `#/setor/${a.setor_id}`, tag: `alerta-${a.id}` }))
       : [{ titulo: "VEOS · alertas novos", corpo: `${meus.length} alertas altos ou críticos novos. Abra o VEOS para ver.`, href: "#/radar", tag: "alertas-resumo" }];
     for (const i of minhas) for (const av of avisos) if ((await enviarPush(i, av)) === "ok") enviados++;
   }

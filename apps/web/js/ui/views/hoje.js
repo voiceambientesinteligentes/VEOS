@@ -5,6 +5,7 @@ import { api } from "../../data/api.js";
 import { CATALOGO } from "../../data/catalogo.js";
 import { hojeSP } from "../../domain/dia.js";
 import { formatBRL } from "../../domain/format.js";
+import { emPalavras } from "../componentes.js";
 import { clear, errorNotice, h } from "../dom.js";
 import { icone } from "../icones.js";
 import { esqueleto } from "../esqueleto.js";
@@ -25,9 +26,9 @@ export function prioridades(radar, hoje = hojeSP(), limite = 7, euId = null, pap
   // direcao e secretaria (que faz a gestao de todos os setores, decisao do Fernando em 23/12/2026) veem tudo
   const recorte = papel && !["direcao", "secretaria"].includes(papel);
   const alertas = (radar?.alertas ?? []).filter((a) => a.severidade !== "INFO" && (!recorte || a.setor_id === papel))
-    .map((a) => ({ tipo: "alerta", id: a.id, titulo: a.titulo, detalhe: a.mensagem, setor: a.setor_id, peso: SEV[a.severidade] ?? 3, sev: a.severidade, href: `#/setor/${a.setor_id}` }));
+    .map((a) => ({ tipo: "alerta", id: a.id, titulo: emPalavras(a.titulo), detalhe: emPalavras(a.mensagem), setor: a.setor_id, peso: SEV[a.severidade] ?? 3, sev: a.severidade, href: `#/setor/${a.setor_id}` }));
   const tarefas = (radar?.tarefas ?? []).filter((t) => (!t.prazo || t.prazo <= hoje) && (!recorte || t.setor_id === papel || (t.responsavel && t.responsavel === euId)))
-    .map((t) => ({ tipo: "tarefa", id: t.id, titulo: t.titulo, detalhe: t.responsavel && t.responsavel === euId ? "Minha agenda" : t.prazo && t.prazo < hoje ? "Atrasada" : "Para hoje", setor: t.setor_id, peso: t.responsavel && t.responsavel === euId ? 1 : t.prazo && t.prazo < hoje ? 1.5 : 2.5, href: `#/setor/${t.setor_id}` }));
+    .map((t) => ({ tipo: "tarefa", id: t.id, titulo: emPalavras(t.titulo), detalhe: t.responsavel && t.responsavel === euId ? "Minha agenda" : t.prazo && t.prazo < hoje ? "Atrasada" : "Para hoje", setor: t.setor_id, peso: t.responsavel && t.responsavel === euId ? 1 : t.prazo && t.prazo < hoje ? 1.5 : 2.5, href: `#/setor/${t.setor_id}` }));
   const todas = [...alertas, ...tarefas].sort((a, b) => a.peso - b.peso);
   return { itens: todas.slice(0, limite), total: todas.length };
 }

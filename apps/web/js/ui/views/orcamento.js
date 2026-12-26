@@ -14,10 +14,12 @@ import { parametros } from "../../domain/formulario_cfo.js";
 import { comNumero, formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
 import { AMBIENTES_SUGERIDOS, analise, linhasDosItens, paraSalvar, precoDoProduto, precoHora, proximoPasso, SERVICOS, SITUACOES, totais, totalLinha, errosOrcamento } from "../../domain/orcamento.js";
 import { composicao } from "../../domain/tempos.js";
+import { legivel, noMeio } from "../../domain/texto.js";
 import { abreForm } from "../abre_form.js";
 import { clear, errorNotice, field, h, method, panel, stamp, stat, table } from "../dom.js";
 import { painelFicha } from "../titulo.js";
 import { nomeCodigo } from "../nome.js";
+import { historicoDaFicha } from "../passos.js";
 import { formularioCliente } from "./clientes.js";
 
 const brl = (v) => (v === null || v === undefined ? "—" : formatBRL(String(Number(v).toFixed(2))));
@@ -457,7 +459,7 @@ export async function telaOrcamentoFicha(root, id) {
       Array.isArray(a.avisos) && a.avisos.length ? h("ul", { class: "list-plain stack-s" }, a.avisos.map((x) => h("li", { class: "field-error" }, `Aviso: ${x}`))) : null,
       blocoAprovacao,
       d.cliente ? h("p", null, "Cliente: ", h("a", { href: `#/clientes/${d.cliente.id}` }, `${d.cliente.nome} (${d.cliente.codigo})`), d.cliente.telefone ? ` · ${formatarTelefone(d.cliente.telefone)}` : "") : null,
-      d.negocio ? h("p", null, "Negócio do funil: ", h("a", { href: "#/funil" }, d.negocio.titulo), ` · ${d.negocio.estado === "ganha" ? "ganho" : d.negocio.estado}`) : null,
+      d.negocio ? h("p", null, "Negócio do funil: ", h("a", { href: "#/funil" }, d.negocio.titulo), ` · ${noMeio(d.negocio.estado === "ganha" ? "Ganho" : legivel(d.negocio.estado))}`) : null,
       o.condicao ? h("p", null, h("strong", null, "Pagamento: "), o.condicao) : null,
       o.motivo_recusa ? h("p", { class: "notice notice-warn" }, `Recusado: ${o.motivo_recusa}`) : null,
       vigente ? acoes : h("p", { class: "notice" }, "Esta versão foi substituída. Abra a versão vigente abaixo."), saida),
@@ -466,6 +468,6 @@ export async function telaOrcamentoFicha(root, id) {
         rows: d.itens.map((i) => [i.secao ?? "Geral", h("span", null, h("strong", null, i.nome), i.descricao ? h("span", { class: "field-hint" }, ` ${i.descricao}`) : null), `${Number(i.quantidade).toLocaleString("pt-BR")} ${i.unidade ?? ""}`, brl(i.preco_unit), brl(Number(i.quantidade) * Number(i.preco_unit)), i.custo_unit === null ? "—" : brl(i.custo_unit)]) })),
     panel({ title: "Versões" }, table({ head: ["Versão", "Situação", "Valor", "Criada"], align: ["", "", "r", ""],
       rows: d.versoes.map((v) => [v.id === id ? `v${v.versao} (esta)` : h("a", { href: `#/orcamentos/${v.id}` }, `v${v.versao}`), situacao(v.estado), brl(v.valor_total), formatDateTime(v.criado_em)]) })),
-    panel({ title: "Histórico" }, h("ul", { class: "list-plain stack-s" }, d.historico.map((x) => h("li", { class: "field-hint" }, `${formatDateTime(x.em)}${x.quem ? ` · ${x.quem}` : ""} · ${{ aprovado_direcao: "aprovado pela direção", devolvido_direcao: "devolvido pela direção", nova_versao: "nova versão" }[x.acao] ?? x.acao}${x.detalhe?.motivo ? `: ${x.detalhe.motivo}` : ""}`)))),
+    panel({ title: "Histórico" }, historicoDaFicha(d.historico)),
   );
 }

@@ -19,17 +19,19 @@ const ITENS = [{ ordem: 1, secao: "Sala", tipo: "produto", nome: "Interruptor in
   { ordem: 2, secao: "Sala", tipo: "servico", nome: "Programação e configuração", quantidade: "10", unidade: "h", preco_unit: "980.00", custo_unit: "80.00" }];
 const FORM = { respostas: { impostos: { dados: { aliquota_produto_pct: "6", aliquota_servico_pct: "6" } } } };
 const salvos = [];
+// o banco manda do mais novo para o mais antigo
+const passos = (...lista) => lista.map(([acao, detalhe], i) => ({ acao, detalhe, em: `2026-11-0${9 - i}T12:00:00Z`, quem: "Fernando TESTE" }));
 Object.assign(api, {
   cfoFormulario: async () => FORM, cfoOrcamentos: async () => ({ rbt12: { valor: 300000 }, orcamentos: [] }),
   cfoFaturamento: async () => ({ rbt12: { valor: 300000 } }), cfoProdutos: async () => ({ produtos: [] }), cfoCambio: async () => ({ serie: [] }),
   produtos: async () => ({ total: PROD.length, produtos: PROD }),
   clientes: async () => ({ clientes: caso === "clientes-vazio" ? [] : [CLI] }),
-  cliente: async () => ({ cliente: CLI, orcamentos: [ORC], pedidos: [{ id: "66666666-6666-6666-6666-666666666666", numero: "PED-00001", estado: "em_execucao", valor_total: "12800.00", criado_em: "2026-11-05T10:00:00Z" }], oportunidades: [{ id: "77777777-7777-7777-7777-777777777777", tipo: "oportunidade", titulo: "Projeto TESTE", estado: "visita", valor: "12800.00", atualizado_em: "2026-11-04T10:00:00Z" }], historico: [{ acao: "criado", detalhe: {}, em: "2026-11-04T10:00:00Z" }],
+  cliente: async () => ({ cliente: CLI, orcamentos: [ORC], pedidos: [{ id: "66666666-6666-6666-6666-666666666666", numero: "PED-00001", estado: "em_execucao", valor_total: "12800.00", criado_em: "2026-11-05T10:00:00Z" }], oportunidades: [{ id: "77777777-7777-7777-7777-777777777777", tipo: "oportunidade", titulo: "Projeto TESTE", estado: "visita", valor: "12800.00", atualizado_em: "2026-11-04T10:00:00Z" }], historico: passos(["cadastro", { campos: ["fase_obra", "internet"] }], ["alterado", { campos: ["telefone", "endereco_obra"] }], ["criado", { nome: CLI.nome, tipo: "pf", telefone: CLI.telefone, origem: "instagram" }]),
     parcelas: [{ id: "p1", pedido_id: "66666666-6666-6666-6666-666666666666", numero: 1, descricao: "Entrada", vencimento: "2026-11-10", valor: "6400.00", estado: "recebida", recebido_em: "2026-11-10", valor_recebido: "6400.00" }],
     contratos: [], atividades: [{ id: "a1", tipo: "visita", titulo: "Visita TESTE", quando: "2030-01-10T13:00:00Z", estado: "agendada" }] }),
   clienteSalvar: async (d) => ({ id: CLI.id, codigo: "CLI-00002", ...d }),
   comercialOrcamentos: async () => ({ orcamentos: [ORC, { ...ORC, id: "55555555-5555-5555-5555-555555555555", numero: "ORV-00008", versao: 1, estado: "aceito", pedido_id: "66666666-6666-6666-6666-666666666666" }] }),
-  comercialOrcamento: async () => ({ orcamento: ORC, itens: ITENS, cliente: CLI, historico: [{ acao: "enviado", detalhe: {}, em: "2026-11-04T12:00:00Z" }], versoes: [{ id: ORC.id, versao: 2, estado: "enviado", valor_total: "12800.00", criado_em: ORC.criado_em }, { id: "x", versao: 1, estado: "substituido", valor_total: "13000.00", criado_em: ORC.criado_em }] }),
+  comercialOrcamento: async () => ({ orcamento: ORC, itens: ITENS, cliente: CLI, historico: passos(["enviado", { de: "rascunho" }], ["aprovado_direcao", { alcada: "DIRECAO", motivo: "cliente antigo TESTE" }], ["nova_versao", { versao: 2, total: "12800.00", alcada: "DIRECAO" }]), versoes: [{ id: ORC.id, versao: 2, estado: "enviado", valor_total: "12800.00", criado_em: ORC.criado_em }, { id: "x", versao: 1, estado: "substituido", valor_total: "13000.00", criado_em: ORC.criado_em }] }),
   comercialOrcamentoCriar: async (p) => { salvos.push(p); return { id: ORC.id, numero: "ORV-00009", versao: 1 }; },
   // fila da direcao (23/12/2026): a direcao ve Aprovar/Devolver; os canais (so nomes) para quem nao ve o CFO
   me: async () => ({ papel: "direcao", nome: "Direção TESTE" }),
@@ -78,7 +80,8 @@ rodar(async (v) => {
     if (!v.querySelector("#cl-nome")) throw new Error("formulário de cliente");
   } else if (caso === "ficha") {
     await telaOrcamentoFicha(v, ORC.id);
-    exigir("ORV-00007 · versão 2", "Enviado ao cliente", "Proposta em PDF e envio", "Cliente aceitou → gerar pedido", "Cliente recusou", "Nova versão (editar)", "v1", "Substituído", "MC (Política V1)");
+    exigir("ORV-00007 · versão 2", "Enviado ao cliente", "Proposta em PDF e envio", "Cliente aceitou → gerar pedido", "Cliente recusou", "Nova versão (editar)", "v1", "Substituído", "MC (Política V1)",
+      "Aprovado pela direção", "motivo: cliente antigo TESTE", "versão 2 · total de R$ 12.800,00 · precisa da direção");
   } else if (caso === "lista") {
     await telaOrcamentos(v, "veos");
     exigir("ORV-00007 v2", "Aceito", "Em aberto", "+ Novo orçamento", "Aguardando a direção (1)", "ORV-00010 v1", "Aprovar", "Devolver", "Alçada");
@@ -100,7 +103,7 @@ rodar(async (v) => {
   } else if (caso === "cliente") {
     await telaCliente(v, CLI.id);
     exigir("Cliente TESTE Silva", "CLI-00001", "+ Novo orçamento", "+ Oportunidade no funil", "ORV-00007", "Abrir WhatsApp", "(47) 99999-8888",
-      "Contas a receber", "PED-00001", "recebida em", "Contratos de suporte", "Nenhum contrato de suporte", "Atividades", "Visita TESTE", "Visita", "+ Atividade");
+      "Contas a receber", "PED-00001", "recebida em", "Contratos de suporte", "Nenhum contrato de suporte", "Atividades", "Visita TESTE", "Visita", "+ Atividade", "Cadastro completado", "fase da obra, internet e Wi-Fi da casa", "telefone, endereço da obra");
     [...v.querySelectorAll("button")].find((b) => b.textContent === "+ Oportunidade no funil").click();
     if (v.querySelector("#f-oportunidade-cliente_ref")?.value !== "CLI-00001") throw new Error("oportunidade não veio ligada ao cliente");
   } else if (caso === "contato") {

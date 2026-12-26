@@ -3,6 +3,7 @@
 import { api } from "../../data/api.js";
 import { hojeSP } from "../../domain/dia.js";
 import { formatDateTime } from "../../domain/format.js";
+import { legivel } from "../../domain/texto.js";
 import { codigoDaPonte, PASSOS_PONTE, urlDaPonteValida } from "../../domain/ponte_google.js";
 import { chaveBrevoValida, ehChaveSmtpBrevo, LINKS_BREVO, PASSOS_BREVO, ROTULO_EVENTO } from "../../domain/brevo.js";
 import { CANAL_META, idDoAppValido, LINKS_META, PASSOS_META, ROTULO_META, segredoDoAppValido, tokenMetaValido } from "../../domain/meta.js";
@@ -58,7 +59,7 @@ function painelMcpRemoto(eu) {
       h("option", { value: "consulta" }, "Só consultar (nada é criado nem alterado)"));
     const rotulo = h("input", { class: "input", type: "text", maxlength: "60", placeholder: "Nome do link (ex.: ChatGPT do celular)", "aria-label": "Nome do link", disabled: !direcao });
     const dias = h("select", { class: "input", "aria-label": "Validade", disabled: !direcao }, [["30", "Vale 30 dias"], ["7", "Vale 7 dias"], ["90", "Vale 90 dias"], ["sem_validade", "Sem validade (vale até você revogar)"]].map(([v, r]) => h("option", { value: v }, r)));
-    const criar = h("button", { class: "btn btn-primary", type: "button", disabled: !direcao }, "Criar link");
+    const criar = h("button", { class: "btn btn-linha", type: "button", disabled: !direcao }, "Criar link");
     criar.addEventListener("click", async () => {
       criar.disabled = true;
       clear(saida);
@@ -90,7 +91,7 @@ function painelMcpRemoto(eu) {
       }))
       : h("p", { class: "field-hint" }, direcao ? "Nenhum link ativo. Crie um abaixo." : "Só a direção cria o link do MCP.");
     const uso = est.chamadas.length
-      ? table({ caption: "Últimas chamadas feitas pelo ChatGPT/Claude", head: ["Quando", "Ferramenta", "Rota", "Resultado"], rows: est.chamadas.slice(0, 12).map((c) => [formatDateTime(c.em), c.ferramenta, c.rota || "—", c.ok ? "ok" : `recusada: ${c.detalhe ?? ""}`]) })
+      ? table({ caption: "Últimas chamadas feitas pelo ChatGPT/Claude", head: ["Quando", "O que pediu", "Resultado"], rows: est.chamadas.slice(0, 12).map((c) => [formatDateTime(c.em), h("span", { title: [c.ferramenta, c.rota].filter(Boolean).join(" · ") }, legivel(String(c.ferramenta).replace(/^veos_/, ""))), c.ok ? "ok" : `recusada: ${c.detalhe ?? ""}`]) })
       : null;
     corpo.append(...[
       lista,
@@ -140,7 +141,7 @@ function painelBrevo(eu) {
 
   function passos() {
     const chave = h("input", { class: "input", type: "password", autocomplete: "off", placeholder: "xkeysib-…", "aria-label": "Chave de API da Brevo", disabled: !direcao });
-    const conectar = h("button", { class: "btn btn-primary", type: "button", disabled: !direcao }, "Conectar");
+    const conectar = h("button", { class: "btn btn-linha", type: "button", disabled: !direcao }, "Conectar");
     conectar.addEventListener("click", async () => {
       clear(saida);
       const v = chave.value.trim();
@@ -163,7 +164,7 @@ function painelBrevo(eu) {
 
   function confirmarCodigo(email) {
     const codigo = h("input", { class: "input", type: "text", inputmode: "numeric", maxlength: "6", autocomplete: "one-time-code", placeholder: "6 números", "aria-label": "Código da Brevo", disabled: !direcao });
-    const ok = h("button", { class: "btn btn-primary", type: "button", disabled: !direcao }, "Confirmar o remetente");
+    const ok = h("button", { class: "btn btn-linha", type: "button", disabled: !direcao }, "Confirmar o remetente");
     ok.addEventListener("click", async () => {
       clear(saida);
       const v = codigo.value.replace(/\D/g, "");
@@ -253,7 +254,7 @@ function painelMeta() {
     const app = h("input", { class: "input", type: "text", inputmode: "numeric", autocomplete: "off", placeholder: "ID do aplicativo", "aria-label": "ID do aplicativo", value: st.app_id ?? "" });
     const segredo = h("input", { class: "input", type: "password", autocomplete: "off", placeholder: "Chave secreta do app", "aria-label": "Chave secreta do app" });
     const token = h("input", { class: "input", type: "password", autocomplete: "off", placeholder: "Token do usuário do sistema", "aria-label": "Token do usuário do sistema" });
-    const conectar = h("button", { class: "btn btn-primary", type: "button" }, "Conectar");
+    const conectar = h("button", { class: "btn btn-linha", type: "button" }, "Conectar");
     conectar.addEventListener("click", async () => {
       clear(saida);
       const d = { app_id: app.value.trim(), segredo: segredo.value.trim(), token: token.value.trim() };
@@ -323,9 +324,9 @@ function painelGmail(eu) {
 
   function passos(trocando) {
     const area = h("div", { class: "stack-s" });
-    const gerar = h("button", { class: "btn btn-primary", type: "button", disabled: !direcao }, trocando ? "Gerar código novo da ponte" : "Gerar o código da ponte");
+    const gerar = h("button", { class: "btn btn-linha", type: "button", disabled: !direcao }, trocando ? "Gerar código novo da ponte" : "Gerar o código da ponte");
     const url = h("input", { class: "input", type: "url", placeholder: "https://script.google.com/macros/s/…/exec", "aria-label": "URL do app da Web", disabled: !direcao });
-    const conectar = h("button", { class: "btn btn-primary", type: "button", disabled: !direcao }, "Conectar");
+    const conectar = h("button", { class: "btn btn-linha", type: "button", disabled: !direcao }, "Conectar");
     gerar.addEventListener("click", async () => {
       if (trocando && !confirm("Gerar um código novo? A ponte atual continua funcionando até você colar a nova e conectar.")) return;
       gerar.disabled = true; clear(saida);
@@ -394,7 +395,7 @@ function painelEntrevista(eu) {
     let est;
     try { est = await api.entrevista(); } catch (e) { corpo.append(errorNotice(e.message)); return; }
     const p = est.progresso, l = est.link;
-    const criar = h("button", { class: `btn ${l ? "btn-ghost" : "btn-primary"}`, type: "button", disabled: !direcao }, l ? "Criar link novo (cancela o atual)" : "Criar link do MCP");
+    const criar = h("button", { class: `btn ${l ? "btn-ghost" : "btn-linha"}`, type: "button", disabled: !direcao }, l ? "Criar link novo (cancela o atual)" : "Criar link do MCP");
     criar.addEventListener("click", async () => {
       if (l && !confirm("Criar um link novo? O link atual para de funcionar.")) return;
       criar.disabled = true;
@@ -455,7 +456,7 @@ export async function telaIntegracoes(root, eu) {
   async function desenhar(aviso) {
     const st = await api.zohoStatus();
     const direcao = eu?.papel === "direcao";
-    const botao = h("button", { class: `btn ${st.conectado ? "btn-ghost" : "btn-primary"}`, type: "button", disabled: !direcao || !st.configurado }, st.conectado ? "Desconectar" : "Conectar Zoho");
+    const botao = h("button", { class: `btn ${st.conectado ? "btn-ghost" : "btn-linha"}`, type: "button", disabled: !direcao || !st.configurado }, st.conectado ? "Desconectar" : "Conectar Zoho");
     const saida = h("div", { role: "status" });
     botao.addEventListener("click", async () => {
       botao.disabled = true;

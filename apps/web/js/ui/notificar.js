@@ -3,6 +3,7 @@
 // lembretes das atividades do funil. O mesmo alerta usa a mesma etiqueta (tag) nos dois caminhos: o navegador nao mostra repetido.
 import { api } from "../data/api.js";
 import { alertasParaAvisar } from "../domain/notificacoes.js";
+import { alertaDoSistema } from "../domain/sistema.js";
 
 const LIGADO = "veos.avisos";
 const VISTOS = "veos.avisos.vistos";
@@ -20,7 +21,7 @@ async function conferir(primeira) {
     gravar(VISTOS, vistos);
     if (primeira) return; // ao ligar/abrir, so marca o que ja existia
     for (const a of novos.slice(0, 3)) {
-      const n = new Notification(`VEOS · ${a.severidade === "CRITICO" ? "Crítico" : "Alerta"}`, { body: a.titulo, tag: `alerta-${a.id}` }); // mesma tag do Web Push
+      const n = new Notification(`VEOS · ${a.severidade === "CRITICO" ? "Crítico" : "Alerta"}`, { body: alertaDoSistema(a.titulo), tag: `alerta-${a.id}` }); // mesma tag do Web Push
       n.onclick = () => { window.focus(); location.hash = `#/setor/${a.setor_id}`; };
     }
   } catch { /* sem rede ou sessao: tenta no proximo ciclo */ }

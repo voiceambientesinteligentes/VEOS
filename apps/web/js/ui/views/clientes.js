@@ -6,7 +6,7 @@ import { CATALOGO } from "../../data/catalogo.js";
 import { FASES_OBRA, formatarDocumento, formatarTelefone, normalizarCliente, ORIGENS, rotulo, TIPOS_IMOVEL, UFS } from "../../domain/clientes.js";
 import { proximoPasso, SITUACOES } from "../../domain/orcamento.js";
 import { telefoneWhatsApp } from "../../domain/proposta.js";
-import { formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
+import { formatBRL, formatDate } from "../../domain/format.js";
 import { formularioRegistro } from "../componentes.js";
 import { formularioAtividade } from "./funil.js";
 import { diaSP, horaSP, rotuloEtapa, rotuloTipoAtividade, SITUACAO_ATIVIDADE, situacaoAtividade } from "../../domain/funil.js";
@@ -17,6 +17,7 @@ import { abreForm } from "../abre_form.js";
 import { clear, errorNotice, field, h, panel, stamp, stat, table } from "../dom.js";
 import { painelFicha } from "../titulo.js";
 import { nomeCodigo } from "../nome.js";
+import { historicoDaFicha } from "../passos.js";
 
 const brl = (v) => formatBRL(String(Number(v ?? 0).toFixed(2)));
 const opcoes = (lista, atual, vazio = "—") => [h("option", { value: "" }, vazio), ...lista.map(([v, t]) => h("option", { value: v, selected: v === atual }, t))];
@@ -150,7 +151,7 @@ export async function telaCliente(root, id) {
         rows: d.orcamentos.map((o) => [h("a", { href: `#/orcamentos/${o.id}` }, `${o.numero} v${o.versao}`), stamp(...(SITUACOES[o.estado] ?? [o.estado, "neutral"])), brl(o.valor_total), o.validade ? formatDate(o.validade) : "—", proximoPasso(o)]) })
         : h("p", { class: "result-empty" }, "Nenhum orçamento ainda.")),
     d.pedidos.length ? panel({ title: "Pedidos" }, table({ head: ["Pedido", "Situação", "Valor", "Criado"], align: ["", "", "r", ""],
-      rows: d.pedidos.map((p) => [h("a", { href: `#/pedidos/${p.id}` }, p.numero), p.estado, brl(p.valor_total), formatDate(p.criado_em)]) })) : null,
+      rows: d.pedidos.map((p) => [h("a", { href: `#/pedidos/${p.id}` }, p.numero), legivel(p.estado), brl(p.valor_total), formatDate(p.criado_em)]) })) : null,
     panel({ title: "Funil do Comercial" }, d.oportunidades.length ? table({ head: ["Negócio", "Etapa", "Valor", "Atualizado"], align: ["", "", "r", ""],
       rows: d.oportunidades.map((r) => [h("a", { href: r.tipo === "lead" ? "#/funil?aba=leads" : "#/funil" }, r.titulo), rotuloEtapa(r.tipo, r.estado), r.valor ? brl(r.valor) : "—", formatDate(r.atualizado_em)]) })
       : h("p", { class: "result-empty" }, "Sem oportunidade aberta. Use \"+ Oportunidade no funil\" para acompanhar visita, projeto e proposta.")),
@@ -165,6 +166,6 @@ export async function telaCliente(root, id) {
       : h("p", { class: "result-empty" }, "Nenhum contrato de suporte com este cliente.")) : null,
     d.posvenda?.length ? panel({ title: "Pós-venda", subtitle: "Chamados, garantias, visitas e pesquisas registrados com o código deste cliente." },
       table({ head: ["Registro", "Tipo", "Estado", "Atualizado"], rows: d.posvenda.map((r) => [h("a", { href: `#/setor/posvenda/registros?registro=${encodeURIComponent(r.id)}` }, r.titulo), legivel(r.tipo), legivel(r.estado), formatDate(r.atualizado_em)]) })) : null,
-    panel({ title: "Histórico do cadastro" }, h("ul", { class: "list-plain stack-s" }, d.historico.map((x) => h("li", { class: "field-hint" }, `${formatDateTime(x.em)}${x.quem ? ` · ${x.quem}` : ""} · ${x.acao}${x.detalhe?.campos ? `: ${x.detalhe.campos.join(", ")}` : ""}`)))),
+    panel({ title: "Histórico do cadastro" }, historicoDaFicha(d.historico)),
   ].filter(Boolean));
 }

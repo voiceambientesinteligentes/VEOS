@@ -2,8 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CATALOGO } from "../../apps/web/js/data/catalogo.js";
-import { legivel, noMeio, reais } from "../../apps/web/js/domain/texto.js";
-import { comNumero } from "../../apps/portal/web/js/domain/format.js";
+import { legivel, noMeio, reais, semCodigos } from "../../apps/web/js/domain/texto.js";
+import { comNumero, formatDateTime } from "../../apps/portal/web/js/domain/format.js";
 
 test("opção guardada vira frase, com acento e ligação; texto já escrito passa igual", () => {
   assert.equal(legivel("casa_alto_padrao"), "Casa de alto padrão");
@@ -36,4 +36,16 @@ test("nenhuma opção ou situação do catálogo aparece com “_” nem com fin
   assert.ok(todas.length > 200);
   const ruins = [...new Set(todas)].filter((x) => /^[a-zP]/.test(x)).map(legivel).filter((x) => /_|\w(cao|coes|sao|soes)\b/.test(x));
   assert.deepEqual(ruins, []);
+});
+test("código citado no meio da frase vira o nome dele; endereço, e-mail, arquivo e nome próprio ficam como estão", () => {
+  assert.equal(semCodigos("Conferi: cliente_novo e tipo_imovel. Pronto.", { cliente_novo: "Cadastro de cliente novo" }), "Conferi: cadastro de cliente novo e tipo de imóvel. Pronto.");
+  assert.equal(semCodigos("parado (regra COM_LEAD_SEM_RESPOSTA)", { COM_LEAD_SEM_RESPOSTA: "Lead novo sem resposta" }), "parado (regra lead novo sem resposta)");
+  for (const igual of ["ALISON_LUISE", "joao_silva@gmail.com", "https://x.com/a_b_c?d_e=1", "foto_da_sala.jpg", "AAAA-MM-DD_tipo_cliente_versão", ""]) assert.equal(semCodigos(igual), igual);
+  assert.equal(semCodigos(null), "");
+});
+test("dia e hora: o ano só aparece quando não é o atual", () => {
+  const ano = new Date().getFullYear();
+  assert.match(formatDateTime(`${ano}-06-15T15:30:00Z`), /^\d\d\/06 \d\d:\d\d$/);
+  assert.match(formatDateTime(`${ano - 1}-06-15T15:30:00Z`), new RegExp(`^\\d\\d/06/${ano - 1} \\d\\d:\\d\\d$`));
+  assert.equal(formatDateTime(null), "—");
 });

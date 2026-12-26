@@ -8,6 +8,7 @@ import { resumir } from "../../domain/diagnostico.js";
 import { curvaItens, gatilhoEstoque, momentoDolar } from "../../domain/estoque_sugerido.js";
 import { numeroBR, parametros } from "../../domain/formulario_cfo.js";
 import { formatBRL, formatDateTime } from "../../domain/format.js";
+import { legivel } from "../../domain/texto.js";
 import { clear, errorNotice, field, h, method, panel, stamp, stat, table } from "../dom.js";
 import { nomeCodigo } from "../nome.js";
 
@@ -60,7 +61,7 @@ function cartaoItem(i, pode, recarregar) {
     h("p", { class: "field-hint" }, `Origem: ${i.origem}`),
     i.estado !== "cancelado" ? h("div", { class: "stack-s" }, nota, h("div", { class: "row" }, botoes, anotar)) : h("div", { class: "row" }, botoes),
     saida,
-    i.historico?.length ? method(`Histórico (${i.historico.length})`, ...i.historico.map((x) => `${formatDateTime(x.em)} · ${x.quem}: ${x.acao === "estado" ? `${x.de} → ${x.para}` : x.acao}${x.nota ? ` — ${x.nota}` : ""}`)) : null);
+    i.historico?.length ? method(`Histórico (${i.historico.length})`, ...i.historico.map((x) => `${formatDateTime(x.em)} · ${x.quem}: ${x.acao === "estado" ? `${legivel(x.de)} → ${legivel(x.para)}` : ({ edicao: "alterou o item", nota: "anotou", criado: "criou o item" })[x.acao] ?? legivel(x.acao)}${x.nota ? ` — ${x.nota}` : ""}`)) : null);
 }
 
 function formNovo(recarregar) {

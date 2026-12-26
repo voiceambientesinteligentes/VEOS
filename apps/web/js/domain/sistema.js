@@ -29,3 +29,27 @@ export function haQuanto(iso, agora = Date.now()) {
 export function ultimaSincronizacao(modulos = []) {
   return modulos.reduce((m, x) => (x.ultima_execucao_em && (!m || x.ultima_execucao_em > m) ? x.ultima_execucao_em : m), null);
 }
+
+// ---------------------------------------------------------------- tarefas automaticas do banco, em palavras
+const AGENDAMENTOS = {
+  "veos-agentes": "Diretores-agentes", "veos-contratos-cobrancas": "Cobranças dos contratos de suporte", "veos-crm-recorrencias": "Recorrências do CRM", "veos-crm-regras-negocios": "Regras dos negócios do CRM",
+  "veos-ia-fila": "Respostas da IA na fila", "veos-limpa-cron": "Limpeza do registro das tarefas automáticas", "veos-limpa-email-eventos": "Limpeza dos avisos de e-mail", "veos-limpa-mcp": "Limpeza das chamadas do ChatGPT e do Claude",
+  "veos-limpa-pesquisa": "Limpeza das pesquisas na web", "veos-recorrentes": "Contas fixas do mês", "veos-saude-sistema": "Vigia da saúde do sistema", "veos-saude-varredura": "Varredura das regras vivas", "veos-zoho-sync": "Sincronização do Zoho",
+};
+/** "veos-ia-fila" -> "Respostas da IA na fila"; tarefa nova, ainda sem nome aqui: "veos-tarefa-nova" -> "tarefa nova". */
+export const nomeAgendamento = (id) => AGENDAMENTOS[id] ?? String(id ?? "").replace(/^veos-/, "").replace(/-/g, " ");
+
+/** Horario do agendador (cron em UTC) em palavras: "*\/10 * * * *" -> "a cada 10 minutos"; "20 6 * * *" -> "todo dia às 3h20" (Brasilia). */
+export function quandoRoda(cron) {
+  const [min, hora, dia, mes, semana] = String(cron ?? "").trim().split(/\s+/);
+  if ([dia, mes, semana].some((x) => x !== "*")) return String(cron ?? "—");
+  if (hora === "*") { const n = min === "*" ? 1 : Number(/^\*\/(\d+)$/.exec(min)?.[1]); return n === 1 ? "a cada minuto" : n ? `a cada ${n} minutos` : `toda hora, aos ${min} min`; }
+  if (!/^\d+$/.test(min) || !/^\d+$/.test(hora)) return String(cron);
+  return `todo dia às ${(Number(hora) + 21) % 24}h${Number(min) ? String(min).padStart(2, "0") : ""}`;
+}
+
+/** Alerta em palavras. Vigia: "Agendamento veos-ia-fila com falhas", "Última mensagem: 1 row" -> o nome da tarefa, sem a resposta do banco.
+ *  Diretor-agente: sai o " · ATENCAO" do fim, que a etiqueta da gravidade ja diz ao lado. */
+export const alertaDoSistema = (texto) => String(texto ?? "").replace(/\bveos(?:-[a-z]+)+\b/g, (id) => (AGENDAMENTOS[id] ? `“${AGENDAMENTOS[id]}”` : id))
+  .replace(/^Agendamento “/, "Tarefa automática “").replace(/\s*Última mensagem: (?:\d+ rows?|DELETE \d+|—)\.?$/, " A última vez rodou bem.")
+  .replace(/ · (?:ATENCAO|CRITICO)$/, "");

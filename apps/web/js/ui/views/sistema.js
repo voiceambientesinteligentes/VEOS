@@ -2,12 +2,13 @@
 // vigia SIS_* usa a cada 10 min (alertas no setor Tecnologia e no Radar).
 import { api } from "../../data/api.js";
 import { formatDateTime } from "../../domain/format.js";
-import { formatBytes, haQuanto, ultimaSincronizacao, usoLimite } from "../../domain/sistema.js";
+import { alertaDoSistema, formatBytes, haQuanto, nomeAgendamento, quandoRoda, ultimaSincronizacao, usoLimite } from "../../domain/sistema.js";
 import { nomeArquivo, paraCSV } from "../../domain/exportar.js";
-import { legivel } from "../../domain/texto.js";
+import { legivel, noMeio } from "../../domain/texto.js";
 import { clear, errorNotice, field, h, method, panel, stamp, stat, table } from "../dom.js";
 import { CATALOGO } from "../../data/catalogo.js";
-import { SEV_ROTULO, SEV_TOM } from "../componentes.js";
+import { FERRAMENTA } from "../../data/ferramentas_ia.js";
+import { emPalavras, SEV_ROTULO, SEV_TOM } from "../componentes.js";
 import { nomeModulo, PRODUTOS } from "./zoho.js";
 
 const ESTADO_SYNC = { desligado: ["Desligado (histórico)", "neutral"], ok: ["Em dia", "ok"], pendente: ["Pendente", "neutral"], listando: ["Lendo lista", "live"], detalhando: ["Lendo detalhes", "live"], erro: ["Erro", "risk"] };
@@ -18,21 +19,28 @@ const VEREDITO_TOM = { OK: ["Conforme", "ok"], ATENCAO: ["Atenção", "warn"], C
 const RADAR_DO_PARECER = { OK: "nenhum alerta", SEM_DADOS: "nenhum alerta (vira pedido de complementação)", ATENCAO: "alerta MÉDIO", CRITICO: "alerta ALTO" };
 const nTokens = (v) => Number(v ?? 0).toLocaleString("pt-BR");
 
-const EVENTOS_AGENTES = ["*", "orcamento.criado", "pedido.criado", "compra.criada", "cliente.criado", "contrato_suporte.criado", "email.problema"];
+const EVENTOS_AGENTES = {
+  "*": "todos os eventos", "orcamento.criado": "orçamento criado", "pedido.criado": "pedido criado", "compra.criada": "compra criada", "cliente.criado": "cliente criado", "contrato_suporte.criado": "contrato de suporte criado",
+  "email.problema": "problema em e-mail",
+};
+const nomeEvento = (e) => EVENTOS_AGENTES[e] ?? noMeio(legivel(String(e ?? "").replace(".", "_")));
+const consultas = (l) => (l ?? []).map((x) => FERRAMENTA[x] ?? noMeio(legivel(x))).join(", ") || "nada";
+/** Quem disparou a varredura das regras: "registro:fulano@..." -> "ao salvar um registro". */
+const ORIGEM = { automatica: "automática", manual: "pedida na tela", registro: "ao salvar um registro" };
 const MODO_ROTULO = { ativo: "Ativo (opina e gera alerta)", observacao: "Só observação (opina, sem alerta)", pausado: "Pausado (não acorda)" };
 
 /** Controle por setor e evento: pausar, reativar ou deixar só em observação. Tudo fica na trilha. */
 function controleDosAgentes(ag, agir, saida) {
   if (!ag.controle && ag.controle !== null) return null;
-  if (ag.controle === null) return h("p", { class: "field-hint" }, "Controle por setor e evento: disponível depois que a migração dos agentes (20261222100000) for aplicada. Hoje todos os diretores estão ativos.");
+  if (ag.controle === null) return h("p", { class: "field-hint" }, "Controle por setor e evento: disponível depois da atualização do banco. Hoje todos os diretores estão ativos.");
   const setor = h("select", { class: "select" }, ...Object.entries(DIRETOR).map(([id, nome]) => h("option", { value: id }, nome)));
-  const evento = h("select", { class: "select" }, ...EVENTOS_AGENTES.map((e) => h("option", { value: e }, e === "*" ? "todos os eventos" : e)));
+  const evento = h("select", { class: "select" }, ...Object.entries(EVENTOS_AGENTES).map(([e, nome]) => h("option", { value: e }, nome)));
   const modo = h("select", { class: "select" }, ...Object.entries(MODO_ROTULO).map(([v, t]) => h("option", { value: v }, t)));
   const motivo = h("input", { class: "input", type: "text", maxlength: "300", autocomplete: "off", placeholder: "Motivo (opcional)" });
   const aplicar = h("button", { class: "btn btn-ghost", type: "button" }, "Aplicar");
   agir(aplicar, async () => { await api.sistemaAgenteControle({ setor_id: setor.value, evento_tipo: evento.value, modo: modo.value, motivo: motivo.value }); });
   return h("div", { class: "stack-s" }, h("h3", null, `Controle dos agentes (${ag.controle.filter((c) => c.modo !== "ativo").length} fora do modo ativo)`),
-    ag.controle.length ? h("ul", { class: "list-plain" }, ag.controle.map((c) => h("li", null, `${DIRETOR[c.setor_id] ?? c.setor_id} · ${c.evento_tipo === "*" ? "todos os eventos" : c.evento_tipo}: ${MODO_ROTULO[c.modo] ?? c.modo}${c.motivo ? ` — ${c.motivo}` : ""}`))) : h("p", { class: "result-empty" }, "Todos os diretores estão ativos."),
+    ag.controle.length ? h("ul", { class: "list-plain" }, ag.controle.map((c) => h("li", null, `${DIRETOR[c.setor_id] ?? c.setor_id} · ${nomeEvento(c.evento_tipo)}: ${MODO_ROTULO[c.modo] ?? c.modo}${c.motivo ? ` — ${c.motivo}` : ""}`))) : h("p", { class: "result-empty" }, "Todos os diretores estão ativos."),
     h("div", { class: "row" }, setor, evento, modo), motivo, aplicar);
 }
 
@@ -79,19 +87,19 @@ function painelAgentes(ag, recarregar) {
       ? h("div", { class: "stack-s" }, h("h3", null, "Últimos pareceres dados sozinhos (avalie para eles aprenderem)"), ...ag.pareceres.map((p) => {
         const [r, tom] = VEREDITO_TOM[p.veredito] ?? [p.veredito, "neutral"];
         return h("details", { class: "method" },
-          h("summary", null, `${formatDateTime(p.criado_em)} · ${DIRETOR[p.setor_id] ?? p.setor_id} · ${p.evento?.tipo ?? ""} ${p.evento?.dados?.numero ?? p.evento?.dados?.codigo ?? ""} · `, stamp(r, tom), p.retornos?.length ? ` · ${rot[p.retornos[0].avaliacao]}` : ""),
+          h("summary", null, `${formatDateTime(p.criado_em)} · ${DIRETOR[p.setor_id] ?? p.setor_id} · ${[p.evento?.tipo ? nomeEvento(p.evento.tipo) : "", p.evento?.dados?.numero ?? p.evento?.dados?.codigo ?? ""].filter(Boolean).join(" ")} · `, stamp(r, tom), p.retornos?.length ? ` · ${rot[p.retornos[0].avaliacao]}` : ""),
           h("p", { class: "field-hint" }, `${p.motor ?? ""} · ${nTokens((p.uso?.entrada ?? 0) + (p.uso?.saida ?? 0))} tokens · opinião de IA, não decisão${p.ambiente && p.ambiente !== "producao" ? ` · ambiente: ${p.ambiente}` : ""}${p.modo === "observacao" ? " · só observação (sem alerta)" : ""}`),
           h("p", { class: "field-hint" }, `Gravidade do parecer: ${r}. No Radar vira: ${RADAR_DO_PARECER[p.veredito] ?? "nenhum alerta"} (são escalas diferentes: o parecer é a opinião do diretor; o Radar é a fila de atenção do setor).`),
           p.evidencia?.requer_revisao ? h("p", { class: "notice notice-warn" }, `Conclusão bloqueada para revisão: ${(p.evidencia.motivos_de_ajuste ?? []).join("; ")}`) : null,
           p.evidencia ? h("details", { class: "method" }, h("summary", null, "Evidência (como chegou a este parecer)"),
             h("ul", { class: "list-plain stack-s" },
               h("li", null, `Regra: ${p.evidencia.regra_versao} · diretor: ${DIRETOR[p.evidencia.diretor] ?? p.evidencia.diretor}`),
-              h("li", null, `Consultou: ${(p.evidencia.campos_utilizados ?? []).join(", ") || "nada"}`),
-              h("li", null, `Cálculo reproduzível com: ${(p.evidencia.calculo_reproduzivel ?? []).join(", ") || "nada"}`),
+              h("li", null, `Consultou: ${consultas(p.evidencia.campos_utilizados)}`),
+              h("li", null, `Cálculo reproduzível com: ${consultas(p.evidencia.calculo_reproduzivel)}`),
               p.evidencia.lacunas?.length ? h("li", null, `Lacunas: ${p.evidencia.lacunas.join(" · ")}`) : null,
               p.evidencia.risco || p.evidencia.acao_sugerida ? h("li", null, `Risco: ${p.evidencia.risco ?? "—"} · ação sugerida: ${p.evidencia.acao_sugerida ?? "—"} · responsável: ${p.evidencia.responsavel_sugerido ?? "—"} · prazo: ${p.evidencia.prazo_sugerido ?? "—"}`) : null,
               h("li", null, `Decisão humana: ${p.evidencia.separacao?.decisao_humana ?? "—"}`))) : null,
-          h("pre", { class: "texto-pre" }, p.texto), retornoDe(p));
+          h("pre", { class: "texto-pre" }, emPalavras(p.texto)), retornoDe(p));
       }))
       : h("p", { class: "result-empty" }, "Nenhum parecer ainda: o próximo orçamento ou pedido novo acorda os diretores."),
     gerir ? controleDosAgentes(ag, agir, saida) : null,
@@ -138,7 +146,7 @@ export async function telaSaude(root) {
         s.alertas.length
           ? h("ul", { class: "list-plain stack-s" }, s.alertas.map((a) => h("li", { class: `alerta alerta-${a.severidade.toLowerCase()}` },
             h("div", { class: "alerta-topo" }, stamp(SEV_ROTULO[a.severidade] ?? a.severidade, SEV_TOM[a.severidade])),
-            h("p", { class: "alerta-titulo" }, a.titulo), h("p", { class: "alerta-texto" }, a.mensagem))))
+            h("p", { class: "alerta-titulo" }, alertaDoSistema(a.titulo)), h("p", { class: "alerta-texto" }, alertaDoSistema(a.mensagem)))))
           : h("p", { class: "notice notice-ok" }, "Tudo funcionando: nenhum alerta de banco, arquivos, sincronização, agendamentos ou varredura.")),
       h("div", { class: "grid-4" },
         stat("Banco de dados", `${formatBytes(s.banco_bytes)}`, h("span", null, stamp(`${banco.pct}% de ${formatBytes(s.limites.banco_bytes)}`, banco.tom))),
@@ -159,21 +167,21 @@ export async function telaSaude(root) {
           ? h("details", { class: "method" }, h("summary", null, `Últimos erros registrados (${s.zoho_erros.length})`),
             h("ul", { class: "list-plain stack-s" }, s.zoho_erros.map((e) => h("li", null, h("strong", null, formatDateTime(e.em)), ` · ${(e.erros || []).join(" · ")}`))))
           : null),
-      panel({ title: "Agendamentos", subtitle: "Tarefas automáticas do banco (pg_cron)." },
+      panel({ title: "Tarefas automáticas", subtitle: "O que o banco faz sozinho, com o horário de Brasília." },
         table({
-          caption: "Agendamentos",
-          head: ["Nome", "Quando", "Situação", "Última execução", "Falhas 24 h"],
+          caption: "Tarefas automáticas",
+          head: ["Tarefa", "Quando", "Situação", "Última vez", "Falhas em 24 h"],
           rows: s.agendamentos.map((j) => {
             const [rot, tom] = j.ultima ? STATUS_CRON[j.ultima.status] ?? [j.ultima.status, "neutral"] : ["Ainda não rodou", "neutral"];
-            return [j.nome, j.quando, j.ativo ? stamp(rot, tom) : stamp("Desligado", "risk"), j.ultima ? haQuanto(j.ultima.inicio, agora) : "—", String(j.falhas_24h)];
+            return [nomeAgendamento(j.nome), quandoRoda(j.quando), j.ativo ? stamp(rot, tom) : stamp("Desligado", "risk"), j.ultima ? haQuanto(j.ultima.inicio, agora) : "—", String(j.falhas_24h)];
           }),
         }),
-        h("p", { class: "field-hint" }, `Chamadas HTTP do agendador nas últimas 6 h: ${s.http_6h.total}, com ${s.http_6h.falhas} falha(s).`)),
+        h("p", { class: "field-hint" }, `Chamadas feitas por essas tarefas nas últimas 6 h: ${s.http_6h.total}, com ${s.http_6h.falhas} falha(s).`)),
       panel({ title: "Maiores tabelas", subtitle: "Onde o espaço do banco está sendo usado." },
-        table({ caption: "Tabelas", head: ["Tabela", "Tamanho", "Linhas (aprox.)"], align: ["", "r", "r"], rows: s.tabelas.map((t) => [t.tabela, formatBytes(t.bytes), String(t.linhas)]) })),
+        table({ caption: "Tabelas", head: ["Tabela", "Tamanho", "Linhas (aprox.)"], align: ["", "r", "r"], rows: s.tabelas.map((t) => [legivel(t.tabela), formatBytes(t.bytes), Number(t.linhas).toLocaleString("pt-BR")]) })),
       panel({ title: "Varreduras das regras vivas" },
         s.varreduras.length
-          ? table({ caption: "Últimas varreduras", head: ["Quando", "Origem", "Novos", "Resolvidos", "Ativos"], rows: s.varreduras.map((v) => [formatDateTime(v.em), v.origem, String(v.novos), String(v.resolvidos), String(v.ativos)]) })
+          ? table({ caption: "Últimas varreduras", head: ["Quando", "Origem", "Novos", "Resolvidos", "Ativos"], rows: s.varreduras.map((v) => [formatDateTime(v.em), ORIGEM[String(v.origem).split(":")[0]] ?? legivel(v.origem), String(v.novos), String(v.resolvidos), String(v.ativos)]) })
           : h("p", { class: "result-empty" }, "Nenhuma varredura registrada."),
         method("Limites e fontes", "Limites do plano gratuito do Supabase: banco 500 MB e arquivos 1 GB (supabase.com/pricing, conferido em 01/10/2026).",
           "Alertas: banco ou arquivos acima de 80%; sincronização do Zoho sem rodar há mais de 15 minutos; módulo do Zoho com erro; agendamento com falha ou desligado; 3 ou mais chamadas do agendador falhando em 6 h; nenhuma varredura em 26 h.",
@@ -254,7 +262,7 @@ const RECURSO = (r) => {
   if (LISTA[r]) return LISTA[r];
   if (FICHA[tipo]) return h("a", { href: `#/${FICHA[tipo][1]}/${resto}` }, FICHA[tipo][0]);
   if (tipo === "zoho") { const [produto, modulo] = partes[0] === "estimate" ? ["books", "estimates"] : partes[0].split("."); return h("a", { href: `#/zoho/${produto}/${modulo}/${partes[1]}` }, `Ficha do Zoho: ${nomeModulo(produto, modulo)}`); }
-  if (tipo === "exportar") return `Exportação: ${legivel(resto).toLowerCase()}`;
+  if (tipo === "exportar") return `Exportação: ${noMeio(legivel(resto))}`;
   if (tipo === "cliente-arquivo") return "Arquivo de cliente";
   if (tipo === "instalacao") return `Instalação ${resto}`;
   if (tipo === "caixa") return `Caixa: ${resto}`;

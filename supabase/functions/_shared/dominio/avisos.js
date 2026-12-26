@@ -7,13 +7,15 @@
 // Cada aviso tem uma `chave` estavel; quem chama guarda as chaves ja vistas para nao repetir. Sem sigla de setor no texto
 // (regra do Fernando de 23/12/2026: nao mostrar quem responde).
 
+import { alertaDoSistema } from "./sistema.js";
+
 const resumo = (t, n = 140) => { const s = String(t ?? "").replace(/\s+/g, " ").trim(); return s.length > n ? `${s.slice(0, n - 1)}…` : s; };
 
 export function avisosNovos({ alertas = [], tarefas = [], perguntas = [], vistos = new Set(), hoje, euId = null, agora = Date.now() } = {}) {
   const lista = [];
   for (const a of alertas) {
     if (!["CRITICO", "ALTO"].includes(a.severidade)) continue;
-    lista.push({ chave: a.chave ?? a.id, tipo: "alerta", texto: `${a.severidade === "CRITICO" ? "Crítico" : "Alerta"}: ${a.titulo}`, href: `#/setor/${a.setor_id}` });
+    lista.push({ chave: a.chave ?? a.id, tipo: "alerta", texto: `${a.severidade === "CRITICO" ? "Crítico" : "Alerta"}: ${alertaDoSistema(a.titulo)}`, href: `#/setor/${a.setor_id}` });
   }
   for (const t of tarefas) {
     // e-mail enviado pelo VEOS: resposta (vigia das respostas), pedido para sair, e-mail que voltou ou marcado como spam

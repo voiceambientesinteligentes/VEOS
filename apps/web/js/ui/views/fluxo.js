@@ -8,6 +8,7 @@ import { parseMoneyInput } from "../../domain/controls.js";
 import { comNumero, formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
 import { aoPeDaLetra, clear, errorNotice, field, h, method, panel, stamp, stat, tabelaAberta, table } from "../dom.js";
 import { nomeCodigo } from "../nome.js";
+import { historicoDaFicha } from "../passos.js";
 import { painelFicha } from "../titulo.js";
 import { barrasMensais } from "../grafico.js";
 import { perguntarBaixa, perguntarEstorno } from "../baixa.js";
@@ -106,8 +107,7 @@ export async function telaPedido(root, id, eu) {
       painelParcelas(d, id, eu, () => api.fluxoPedido(id).then((x) => { d = x; desenhar("Parcelas atualizadas."); })),
       painelNotas(d, id, eu, (r) => { d = r; desenhar("Nota fiscal registrada."); }),
       painelAnexos(d, id, () => api.fluxoPedido(id).then((x) => { d = x; desenhar("Anexo enviado."); })),
-      panel({ title: "Histórico", subtitle: "Não pode ser alterado nem apagado." },
-        h("ul", { class: "list-plain stack-s" }, d.historico.map((x) => h("li", null, h("strong", null, x.acao.replace("_", " ")), ` · ${formatDateTime(x.em)}`, Object.keys(x.detalhe ?? {}).length ? h("span", { class: "field-hint" }, ` · ${Object.entries(x.detalhe).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.map((f) => (f && typeof f === "object" ? `${f.nome ?? ""} ${f.falta ? `(falta ${qtd(f.falta)})` : ""}`.trim() : f)).join(", ") || "nenhuma" : v}`).join(" · ")}`) : null)))),
+      panel({ title: "Histórico", subtitle: "Não pode ser alterado nem apagado." }, historicoDaFicha(d.historico)),
     ].filter(Boolean));
   };
   desenhar();

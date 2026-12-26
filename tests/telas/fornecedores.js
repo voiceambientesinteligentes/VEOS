@@ -10,7 +10,8 @@ const salvos = [];
 Object.assign(api, {
   fornecedores: async () => ({ fornecedores: caso === "lista-vazia" ? [] : [F] }),
   fornecedor: async () => ({ fornecedor: F, compras: [{ id: "c1", numero: "COM-00001", estado: "recebida", valor_total: "5000.00", previsao_entrega: "2026-11-12", criado_em: "2026-11-05T10:00:00Z" }],
-    contas: [{ id: "k1", numero: "CP-1", descricao: "Compra COM-00001 parcela 1", vencimento: "2026-12-03", valor: "3500.00", estado: "aberta" }], historico: [{ acao: "criado", detalhe: {}, em: "2026-11-05T10:00:00Z" }] }),
+    contas: [{ id: "k1", numero: "CP-1", descricao: "Compra COM-00001 parcela 1", vencimento: "2026-12-03", valor: "3500.00", estado: "aberta" }], historico: [["alterado", { campos: ["prazo_pagamento_dias", "condicao"] }, 6], ["criado", { nome: F.nome, documento: F.documento, categoria: F.categoria }, 5]]
+      .map(([acao, detalhe, d]) => ({ acao, detalhe, em: `2026-11-0${d}T10:00:00Z`, quem: "Fernando TESTE" })) }),
   fornecedorSalvar: async (d, id) => { salvos.push({ d, id }); return { id: F.id, codigo: "FOR-00002" }; },
 });
 
@@ -25,6 +26,7 @@ rodar(async (v) => {
     exigir("Nenhum fornecedor cadastrado ainda.");
   } else if (caso === "ficha") {
     await telaFornecedor(v, F.id);
+    exigir("Dados alterados", "prazo de pagamento, condição de pagamento");
     exigir("FOR-00001", "12.323.599/0001-83", "(47) 3333-4444", "COM-00001", "A pagar (em aberto)", "R$", "Compra COM-00001 parcela 1", "Prazo de pagamento");
   } else if (caso === "novo") {
     await telaFornecedores(v);

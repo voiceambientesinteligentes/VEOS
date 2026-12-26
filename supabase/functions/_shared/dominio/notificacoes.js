@@ -1,6 +1,8 @@
 // GERADO por scripts/gerar-catalogo.mjs a partir de apps/web/js/domain/notificacoes.js - nao editar a mao.
 // Notificacoes (sem DOM): texto do resumo do dia e escolha dos alertas que viram aviso no navegador.
 
+import { alertaDoSistema } from "./sistema.js";
+
 const SEV = { CRITICO: "crítico", ALTO: "alto", MEDIO: "atenção", INFO: "info" };
 const dataBR = (iso) => String(iso).slice(0, 10).split("-").reverse().join("/");
 
@@ -16,7 +18,7 @@ export function textoResumo(resumos, nomes = {}) {
     if (r.tarefas_hoje) partes.push(`${r.tarefas_hoje} para hoje`);
     if (r.mensagens_rascunho) partes.push(`${r.mensagens_rascunho} mensagem(ns) para enviar`);
     linhas.push(`${nomes[r.setor] ?? r.setor}: ${partes.join(", ")}.`);
-    for (const a of r.alertas_novos_24h.slice(0, 3)) linhas.push(`  • [${SEV[a.severidade] ?? a.severidade}] ${a.titulo}`);
+    for (const a of r.alertas_novos_24h.slice(0, 3)) linhas.push(`  • [${SEV[a.severidade] ?? a.severidade}] ${alertaDoSistema(a.titulo)}`);
     for (const t of r.tarefas_atrasadas.slice(0, 3)) linhas.push(`  • atrasada desde ${dataBR(t.prazo)}: ${t.titulo}`);
   }
   return `Resumo do dia ${resumos[0] ? dataBR(resumos[0].data) : ""} · VEOS\n\n${linhas.join("\n")}`;

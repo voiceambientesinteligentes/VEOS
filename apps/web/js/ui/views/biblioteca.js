@@ -6,11 +6,13 @@ import { api } from "../../data/api.js";
 import { CATALOGO } from "../../data/catalogo.js";
 import { hojeSP as hoje } from "../../domain/dia.js";
 import { formatDate, formatDateTime } from "../../domain/format.js";
+import { legivel } from "../../domain/texto.js";
 import { abreForm } from "../abre_form.js";
 import { clear, errorNotice, field, h, method, panel, por, stamp, table } from "../dom.js";
 import { painelFicha } from "../titulo.js";
 import { icone } from "../icones.js";
 import { nomeCodigo } from "../nome.js";
+import { historicoDaFicha } from "../passos.js";
 
 export const TIPOS = { preferencia: "Preferência", ideia: "Ideia", proposta: "Proposta", decisao: "Decisão", politica: "Política", excecao: "Exceção", incidente: "Erro / incidente", aprendizado: "Aprendizado", referencia: "Pesquisa / referência" };
 const ESTADOS = {
@@ -296,9 +298,7 @@ export async function telaRegistroBiblioteca(root, id, eu) {
       d.pareceres.length ? h("ul", { class: "list-plain stack-s" }, d.pareceres.map((p) => itemParecer(p, d.eu))) : h("p", { class: "result-empty" }, "Nenhum parecer pedido.")),
     d.versoes.length > 1 ? panel({ title: "Versões" }, table({ head: ["Versão", "Código", "Situação", "Registrada", "Vale desde"], rows: d.versoes.map((x) => [`v${x.versao}`, x.id === r.id ? h("strong", null, x.codigo) : h("a", { href: `#/biblioteca/r/${x.id}` }, x.codigo), est(x.estado), formatDate(x.registrado_em), x.vigente_desde ? formatDate(x.vigente_desde) : "—"]) })) : null,
     panel({ title: "Histórico", subtitle: "Permanente: não pode ser alterado nem apagado." },
-      h("ul", { class: "list-plain stack-s" }, d.historico.map((x) => h("li", null, h("strong", null, x.acao.replace(/_/g, " ")), ` · ${formatDateTime(x.em)} · ${x.membro?.nome ?? "—"}`,
-        x.de_estado || x.para_estado ? ` · ${ESTADOS[x.de_estado]?.[0] ?? x.de_estado ?? ""} → ${ESTADOS[x.para_estado]?.[0] ?? x.para_estado ?? ""}` : "",
-        Object.entries(x.detalhe ?? {}).filter(([, val]) => val).length ? h("span", { class: "field-hint" }, ` · ${Object.entries(x.detalhe).filter(([, val]) => val).map(([k, val]) => `${k}: ${val}`).join(" · ")}`) : null)))));
+      historicoDaFicha(d.historico.map((x) => ({ ...x, quem: x.membro?.nome })), { setor: nomeSetor, tipo: (x) => TIPOS[x] ?? legivel(x), estado: (x) => ESTADOS[x]?.[0] ?? legivel(x) })));
   void fechado; void eu; void recarregar;
 }
 

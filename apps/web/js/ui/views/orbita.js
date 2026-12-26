@@ -5,6 +5,7 @@
 import { api } from "../../data/api.js";
 import { atividadeDoRadar } from "../../domain/orbita_avisos.js";
 import { abrirVoz, assinar, escrever, estado, pedir } from "../assistente.js";
+import { emPalavras } from "../componentes.js";
 import { h } from "../dom.js";
 import { icone } from "../icones.js";
 import { temVoz } from "../microfone.js";
@@ -95,7 +96,7 @@ export async function telaOrbita(root, signal) {
     cartao.replaceChildren(
       h("header", null, h("span", { class: "orb-ico", "aria-hidden": "true" }, icone(ICONES[id] ?? id)), h("div", null, h("h2", null, nome), diretor ? h("p", null, diretor) : null), fechar),
       !acessivel ? h("p", { class: "orb-nota" }, "Só quem cuida deste setor vê o que está pendente.")
-        : pendencias.length ? h("ul", null, pendencias.slice(0, 4).map((p) => h("li", { class: GRAVES.includes(p.sev) ? "is-grave" : null }, h("strong", null, p.titulo), p.detalhe ? h("small", null, p.detalhe) : null)), pendencias.length > 4 ? h("li", { class: "orb-resto" }, `e mais ${pendencias.length - 4}`) : null)
+        : pendencias.length ? h("ul", null, pendencias.slice(0, 4).map((p) => h("li", { class: GRAVES.includes(p.sev) ? "is-grave" : null }, h("strong", null, emPalavras(p.titulo)), p.detalhe ? h("small", null, emPalavras(p.detalhe)) : null)), pendencias.length > 4 ? h("li", { class: "orb-resto" }, `e mais ${pendencias.length - 4}`) : null)
           : h("p", { class: "orb-emdia" }, icone("feito"), "Em dia. Nada esperando por você."),
       h("div", { class: "orb-acoes" }, h("a", { class: "btn btn-primary", href: `#/setor/${id}` }, `Abrir ${nome}`), acessivel && pendencias.length ? primeiro : null),
       h("div", { class: "orb-liga" }, h("small", null, "Trabalha com"), ligados(id).filter(achar).map((r) => { const b = h("button", { type: "button" }, achar(r).nome); b.addEventListener("click", () => ativar(r)); return b; })));

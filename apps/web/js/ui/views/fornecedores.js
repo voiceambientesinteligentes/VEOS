@@ -3,11 +3,12 @@
 // o fornecedor daqui. Cadastro proprio do VEOS (o modulo de contatos do Zoho nao e mais espelhado desde 21/12/2026).
 import { api } from "../../data/api.js";
 import { CATEGORIAS_FORNECEDOR, formatarDocumento, formatarTelefone, normalizarFornecedor, rotuloCategoria, UFS } from "../../domain/fornecedores.js";
-import { formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
+import { formatBRL, formatDate } from "../../domain/format.js";
 import { abreForm } from "../abre_form.js";
 import { clear, errorNotice, field, h, panel, stat, table } from "../dom.js";
 import { painelFicha } from "../titulo.js";
 import { nomeCodigo } from "../nome.js";
+import { historicoDaFicha } from "../passos.js";
 import { seloCompra, seloConta } from "./compras.js";
 
 const brl = (v) => formatBRL(String(Number(v ?? 0).toFixed(2)));
@@ -106,5 +107,5 @@ export async function telaFornecedor(root, id) {
       : h("p", { class: "result-empty" }, "Nenhuma compra com este fornecedor.")),
     panel({ title: "Contas a pagar" }, d.contas.length ? table({ head: ["Descrição", "Vencimento", "Valor", "Situação"], align: ["", "", "r", ""],
       rows: d.contas.map((k) => [k.descricao, formatDate(k.vencimento), brl(k.valor), seloConta(k.estado)]) }) : h("p", { class: "result-empty" }, "Nenhuma conta a pagar.")),
-    panel({ title: "Histórico do cadastro" }, h("ul", { class: "list-plain stack-s" }, d.historico.map((x) => h("li", { class: "field-hint" }, `${formatDateTime(x.em)}${x.quem ? ` · ${x.quem}` : ""} · ${x.acao}${x.detalhe?.campos ? `: ${x.detalhe.campos.join(", ")}` : ""}`)))));
+    panel({ title: "Histórico do cadastro" }, historicoDaFicha(d.historico)));
 }

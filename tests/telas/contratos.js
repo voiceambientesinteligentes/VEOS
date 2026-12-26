@@ -15,7 +15,8 @@ const COB = [
 const salvos = [];
 Object.assign(api, {
   contratosSuporte: async () => ({ contratos: caso === "lista-vazia" ? [] : [C], cobrancas: caso === "lista-vazia" ? [] : COB }),
-  contratoSuporte: async () => ({ contrato: C, cobrancas: COB, historico: [{ acao: "criado", detalhe: {}, em: "2026-01-01T10:00:00Z" }] }),
+  contratoSuporte: async () => ({ contrato: C, cobrancas: COB, historico: [["recebida", { competencia: "2026-09-01", valor: "1200.00", data: "2026-09-10" }], ["ativo", { campos: ["estado"], motivo: null }],
+    ["suspenso", { campos: ["estado"], motivo: "viagem TESTE" }], ["criado", { cliente_nome: C.cliente_nome, valor_mensal: "1200.00", dia_vencimento: 10, inicio: "2026-01-10" }]].map(([acao, detalhe], i) => ({ acao, detalhe, em: `2026-0${9 - i}-10T10:00:00Z`, quem: "Fernando TESTE" })) }),
   contratoSuporteSalvar: async (d) => { salvos.push(d); return { id: C.id, codigo: "SUP-00002" }; },
   clientes: async () => ({ clientes: [{ id: "99999999-9999-9999-9999-999999999999", nome: "Cliente TESTE Silva" }] }),
 });
@@ -32,6 +33,7 @@ rodar(async (v) => {
     if (v.textContent.includes("R$ 0,00")) throw new Error("sem contrato não pode mostrar R$ 0,00");
   } else if (caso === "ficha") {
     await telaContrato(v, C.id);
+    exigir("Mensalidade recebida", "mês 09/2026 · R$ 1.200,00 · em 10/09/2026", "motivo: viagem TESTE");
     exigir("SUP-00001", "Cobranças mensais", "atrasada", "a receber", "recebida em", "Marcar recebida", "Suspender", "Reajustar valor", "Encerrar");
   } else if (caso === "novo") {
     await telaContratos(v);

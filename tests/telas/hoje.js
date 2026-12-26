@@ -7,7 +7,7 @@ import { rodar } from "./_kit.js";
 const caso = location.hash.slice(1) || "cheio";
 const hoje = hojeSP();
 const RADAR = caso === "vazio" ? { alertas: [], tarefas: [], setores: [] } : {
-  alertas: [{ id: "a1", setor_id: "financas", severidade: "MEDIO", titulo: "Formulário do CFO: 10 valores estimados para ajustar", mensagem: "TESTE" },
+  alertas: [{ id: "a1", setor_id: "tecnologia", severidade: "MEDIO", titulo: "Agendamento veos-ia-fila com falhas", mensagem: "3 falha(s) nas últimas 24 h. Última mensagem: 1 row" }, // como a vigia grava
     { id: "a2", setor_id: "vendas", severidade: "CRITICO", titulo: "Lead TESTE sem resposta há 2 horas", mensagem: "TESTE" },
     { id: "a3", setor_id: "marketing", severidade: "INFO", titulo: "Info TESTE que não aparece", mensagem: "TESTE" }],
   tarefas: [{ id: "t1", setor_id: "financas", titulo: "Revisar a produtividade TESTE", prazo: hoje }, { id: "t2", setor_id: "vendas", titulo: "Tarefa TESTE futura", prazo: "2099-01-01" },
@@ -31,6 +31,7 @@ rodar(async (v) => {
   if (caso === "vazio") { if (!t.includes("Tudo em dia.") || v.querySelector(".hj-num")) throw new Error("vazio: sem numeros zerados"); return; }
   const itens = [...v.querySelectorAll(".hj-item strong")].map((e) => e.textContent);
   if (itens[0] !== "Lead TESTE sem resposta há 2 horas") throw new Error(`crítico primeiro: ${itens}`);
+  if (!itens.includes("Tarefa automática “Respostas da IA na fila” com falhas")) throw new Error(`aviso em palavras: ${itens}`);
   if (itens.includes("Info TESTE que não aparece") || itens.includes("Tarefa TESTE futura")) throw new Error("info e tarefa futura não entram");
   if (itens.length !== 4) throw new Error(`4 prioridades: ${itens}`);
   if (!t.includes("Aguardando a direção") || !t.includes("Mensagens a enviar")) throw new Error("fila da direção e caixa de saída no Hoje");

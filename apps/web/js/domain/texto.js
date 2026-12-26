@@ -21,6 +21,7 @@ const FRASES = {
   acompanhamento_30_dias: "Acompanhamento de 30 dias", acompanhamento_90_dias: "Acompanhamento de 90 dias", pos_entrega_30_dias: "30 dias depois da entrega", pos_chamado: "Depois do chamado", pos_incidente: "Depois do incidente",
   pre_admissao: "Pré-admissão", follow_up_concluido: "Follow-up concluído", asbuilt_entregue: "As built entregue", asbuilt_pendente: "As built pendente",
   aguardando_direcao: "Aguardando a direção", avulso_faturavel: "Avulso (faturável)", ate_2_autonomia: "Até 2% (autonomia)", acima_2_ate_5_direcao: "Acima de 2% até 5% (direção)", acima_5_analise_integral: "Acima de 5% (análise integral)",
+  tipo_imovel: "Tipo de imóvel", fase_obra: "Fase da obra", endereco_obra: "Endereço da obra", nome_cliente: "Nome do cliente", nome_contato: "Nome do contato", data_proximo_passo: "Data do próximo passo", forma_pagamento: "Forma de pagamento",
 };
 const PALAVRAS = {
   acao: "ação", admissao: "admissão", analise: "análise", ampliacao: "ampliação", apresentacao: "apresentação", aprovacao: "aprovação", arquitetonico: "arquitetônico", atencao: "atenção", audio: "áudio", autorizacao: "autorização",
@@ -30,6 +31,12 @@ const PALAVRAS = {
   necessario: "necessário", negociacao: "negociação", orcamento: "orçamento", padrao: "padrão", peca: "peça", preco: "preço", producao: "produção", prospeccao: "prospecção", qualificacao: "qualificação", regiao: "região", relatorio: "relatório",
   renovacao: "renovação", requisicao: "requisição", revisao: "revisão", seguranca: "segurança", so: "só", substituido: "substituído", tecnico: "técnico", transito: "trânsito", valido: "válido", verificacao: "verificação", video: "vídeo",
   whatsapp: "WhatsApp", wifi: "Wi-Fi", youtube: "YouTube", aceitavel: "aceitável", responsavel: "responsável", imovel: "imóvel", proximo: "próximo", titulo: "título", periodo: "período", preventiva: "preventiva",
+  bancarios: "bancários", cadencia: "cadência", cadencias: "cadências", catalogo: "catálogo", clausula: "cláusula", cnpj: "CNPJ", codigo: "código", comissao: "comissão", condicao: "condição", conteudo: "conteúdo", cpf: "CPF", crm: "CRM", decisao: "decisão",
+  descricao: "descrição", diario: "diário", endereco: "endereço", escritorios: "escritórios", estrategia: "estratégia", excecao: "exceção", exportacao: "exportação", formulario: "formulário",
+  gestao: "gestão", historico: "histórico", hipotese: "hipótese", ia: "IA", implantacao: "implantação", importacao: "importação", inicio: "início", instalacoes: "instalações", limitacoes: "limitações", mao: "mão", mcp: "MCP", memoria: "memória",
+  mes: "mês", numero: "número", observacao: "observação", orcamentos: "orçamentos", pagina: "página", politica: "política", posicao: "posição", precos: "preços", previsao: "previsão", publico: "público",
+  recomendacao: "recomendação", referencia: "referência", rt: "RT", saida: "saída", saude: "saúde", senior: "sênior", servico: "serviço", servicos: "serviços", sincronizacao: "sincronização", situacao: "situação", solucao: "solução", substituida: "substituída",
+  tecnica: "técnica", ultimo: "último", uf: "UF", usuario: "usuário", veos: "VEOS", versao: "versão", voce: "você", zoho: "Zoho",
 };
 
 /** Dinheiro como se le: -7962.9 -> "-R$ 7.962,90". */
@@ -53,4 +60,11 @@ export function legivel(v) {
   if (!/^[a-z0-9]+(_[a-z0-9]+)*$/.test(s)) return s;
   const frase = s.split("_").map((p) => PALAVRAS[p] ?? p).join(" ");
   return frase.charAt(0).toUpperCase() + frase.slice(1);
+}
+
+/** Texto corrido que cita um codigo ("ferramenta funil_comercial"): o codigo vira o nome dele (nomes) ou palavras. Codigo em maiusculas
+ *  ("COM_LEAD_SEM_RESPOSTA") so muda se tiver nome: pode ser o nome de alguem. Endereco, e-mail e arquivo ficam como estao. */
+export function semCodigos(texto, nomes = {}) {
+  return String(texto ?? "").replace(/(?<![\w@./:=&?-])(?:[a-z][a-z0-9]*(?:_[a-z0-9]+)+|[A-Z][A-Z0-9]*(?:_[A-Z][A-Z0-9]*)+)(?![\w@/=-]|[.:]\w)/g,
+    (c) => (nomes[c] ? noMeio(nomes[c]) : /[a-z]/.test(c) ? noMeio(legivel(c)) : c));
 }

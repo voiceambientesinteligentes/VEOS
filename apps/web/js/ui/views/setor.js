@@ -4,7 +4,7 @@
 import { api } from "../../data/api.js";
 import { hojeSP } from "../../domain/dia.js";
 import { formatBRL, formatDate } from "../../domain/format.js";
-import { cartaoAlerta, descreverSentinela, formularioRegistro, linhaTarefa, nomePapel, setorPorId, SEV_ROTULO, SEV_TOM } from "../componentes.js";
+import { cartaoAlerta, descreverSentinela, emPalavras, formularioRegistro, linhaTarefa, nomePapel, setorPorId, SEV_ROTULO, SEV_TOM } from "../componentes.js";
 import { clear, errorNotice, h, panel, por, stamp, table } from "../dom.js";
 import { painelEquipeSetor } from "./estrutura.js";
 import { calcularIndicadoresSetor } from "../../domain/indicadores_setor.js";
@@ -175,7 +175,7 @@ export async function telaSetor(root, id, signal, aba = "painel") {
         const alertas = res.alertas_do_registro || [];
         if (alertas.length) {
           corpo.prepend(panel({ title: "O setor reagiu a este registro" },
-            h("ul", { class: "list-plain stack-s" }, alertas.map((a) => h("li", null, stamp(SEV_ROTULO[a.severidade], SEV_TOM[a.severidade]), " ", h("strong", null, a.titulo), h("p", { class: "field-hint" }, a.mensagem))))));
+            h("ul", { class: "list-plain stack-s" }, alertas.map((a) => h("li", null, stamp(SEV_ROTULO[a.severidade], SEV_TOM[a.severidade]), " ", h("strong", null, emPalavras(a.titulo)), h("p", { class: "field-hint" }, emPalavras(a.mensagem)))))));
         }
       };
       por(clear(area),

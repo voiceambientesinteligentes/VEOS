@@ -37,6 +37,19 @@ Todas as telas foram olhadas de novo no site publicado e nas páginas de teste. 
 - **Testado**: as 336 telas simuladas (computador e celular), outra vez em 360 px e com o relógio do GitHub; 501 testes do painel e 175 do portal; um robô tocou em cada botão das telas (824 toques: nunca dois de ouro, nenhum erro); os PDFs da proposta, do contrato e do termo. **Não testado**: a voz e o microfone do Fernando e um celular de verdade.
 - **Banco**: nada mudou.
 
+### Terceira rodada (26/12/2026): palavras no lugar de códigos
+
+As 71 telas do menu foram abertas no site publicado, só para ler. O que apareceu e foi corrigido:
+
+- **Histórico das fichas** (pedido, compra, cliente, fornecedor, contrato, orçamento e Biblioteca) mostrava o código e os dados como o banco grava. Virou uma linha do tempo em palavras, o mais novo em cima: "Parcela recebida · parcela 1 · R$ 1.000,00 · faltaram R$ 500,00, na parcela 4". O do pedido agora diz também quem fez.
+- **Tela em branco ao abrir** (até 2,3 s em Mensagens a enviar): o desenho de espera entra em 0,16 s, em todas as telas.
+- **Avisos** na Hoje, na Órbita, nos setores e na notificação do celular dizem o nome da tarefa automática, da regra e da ferramenta. Em Saúde do sistema, as tarefas automáticas têm nome e horário de Brasília.
+- **Manual do dono**: cada tela citada tem o botão "Abrir". **Integrações**: nenhum botão de ouro, porque ali tudo é ajuste.
+- **Data de outro ano** aparece com o ano; o "R$" não fica mais sozinho no fim da linha.
+- **O teste de telas também acusa** código do sistema e data ao contrário no texto. O teste do site publicado repete a tela lenta, em vez de parar tudo.
+- **Testado**: as 336 telas simuladas (computador e celular), outra vez em 360 px e com o relógio do GitHub; 509 testes do painel e 175 do portal; as 71 telas do menu com o servidor atrasado de propósito (nunca mais de 0,2 s em branco). **Não testado**: a voz e o microfone do Fernando e um celular de verdade.
+- **Banco**: nada mudou.
+
 
 ## 25/12/2026 (fim da tarde) — Cadastro completo do cliente e backup da casa (Alexa × central)
 

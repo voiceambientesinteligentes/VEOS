@@ -11,6 +11,7 @@ import { projetos } from "../../domain/estoque_sugerido.js";
 import { custoNoBrasil, FAIXAS, faixa, faturamentoMinimo, fatorProduto, margem, precoPolitica, variacaoDolar } from "../../domain/formacao_preco.js";
 import { comCompatibilidade, estimadosQueFicam, numeroBR, parametros, progresso, SECOES, SUGESTOES_TEMPOS, temTextoExtra, valoresEstimados } from "../../domain/formulario_cfo.js";
 import { formatBRL, formatDateTime } from "../../domain/format.js";
+import { nomeDispositivo } from "../../domain/tempos.js";
 import { revelar } from "../calma.js";
 import { clear, errorNotice, field, h, method, panel, stamp, stat, table } from "../dom.js";
 import { nomeCodigo } from "../nome.js";
@@ -425,11 +426,11 @@ function painelRecentes(orcamentos, p, params, simulado) {
       tabelaCorrecao(o, base),
       h("div", { class: "row" }, h("a", { class: "btn btn-ghost", href: `#/diretores?setor=financas&pergunta=${encodeURIComponent(`Analise o orçamento ${o.numero}: veja os erros e refaça com os valores corretos.`)}` }, "Perguntar à IA sobre este orçamento")),
       a.produtos.abaixo.length ? method(`Produtos abaixo de 30% (${a.produtos.abaixo.length})`, ...a.produtos.abaixo.map((i) => `${i.nome}: cobrado ${brl(i.preco)}, custo ${brl(i.custo)}, margem ${i.mc === null ? "—" : pct(i.mc)} → preço mínimo ${brl(i.meta)}`)) : null,
-      method("Como as horas foram calculadas", ...a.mo.linhas.map((l) => `${l.dispositivo}${l.tecnologia !== "na" ? ` (${l.tecnologia === "sem_fio" ? "sem fio" : "cabeado"})` : ""} × ${l.qtd}: ${l.minUnit} min cada (${l.atividades.join(" + ")})`),
+      method("Como as horas foram calculadas", ...a.mo.linhas.map((l) => `${nomeDispositivo(l.dispositivo)}${l.tecnologia !== "na" ? ` (${l.tecnologia === "sem_fio" ? "sem fio" : "cabeado"})` : ""} × ${l.qtd}: ${l.minUnit} min cada (${l.atividades.join(" + ")})`),
         a.mo.premissas.cenas ? `Cenas: ${a.mo.premissas.cenas} (hipótese: uma por interruptor)` : null,
         `+ ${pct(a.mo.premissas.comissionamento)} de testes/comissionamento, + ${String(a.mo.premissas.entrega).replace(".", ",")} h de entrega, ÷ produtividade ${pct(a.mo.premissas.produtividade)}`,
         a.mo.metrosRede ? `Cabo de rede: ${a.mo.metrosRede} m ÷ ${p.metrosPorPonto} m por ponto` : null,
-        a.mo.faltam.length ? `Sem tempo no catálogo: ${a.mo.faltam.map((f) => `${f.dispositivo} × ${f.qtd}`).join(", ")}` : null));
+        a.mo.faltam.length ? `Sem tempo no catálogo: ${a.mo.faltam.map((f) => `${nomeDispositivo(f.dispositivo)} × ${f.qtd}`).join("; ")}` : null));
   }
   function desenhar() {
     base.v = (p.canais.find((c) => c.nome === canal.value) ?? { v: params.v }).v;

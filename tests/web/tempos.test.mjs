@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { classificar, composicao, converterAntigos, minutos } from "../../apps/web/js/domain/tempos.js";
+import { classificar, composicao, converterAntigos, minutos, nomeDispositivo } from "../../apps/web/js/domain/tempos.js";
 import { comCompatibilidade, numeroBR, parametros, temTextoExtra } from "../../apps/web/js/domain/formulario_cfo.js";
 
 test("tempo escrito do jeito do fundador", () => {
@@ -89,4 +89,10 @@ test("serviço a valor fechado entra como valor, não como horas", () => {
   assert.equal(r.valorFechado, 500);
   assert.equal(r.minutos, 0);
   assert.equal(r.faltam.length, 0);
+});
+
+test("dispositivo aparece pelo nome, nunca pelo código do catálogo", () => {
+  assert.equal(nomeDispositivo("cabo_rede"), "Cabo de rede");
+  assert.equal(nomeDispositivo("caixa_som"), "Caixa de som embutida");
+  assert.equal(nomeDispositivo("algo novo"), "algo novo");
 });

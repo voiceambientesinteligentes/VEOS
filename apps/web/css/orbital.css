@@ -223,7 +223,7 @@ body { background: var(--bg-0); }
 .ia2 { padding: 0 var(--s4); background: radial-gradient(56% 46% at 50% 34%, rgba(242, 197, 61, 0.05), transparent 72%); }
 .ia2-coluna { max-width: 760px; }
 .ia2-coluna:not(.ia2-com-conversa) { justify-content: center; padding-bottom: 5vh; }
-.ia2-orbe { width: min(64vh, 92vw, 640px); height: auto; aspect-ratio: 1.24; flex: none; margin: 0 auto -34px; padding: 0; border: 0; border-radius: 50%; background: none; overflow: visible; mix-blend-mode: normal; -webkit-mask-image: none; mask-image: none; cursor: pointer; view-transition-name: nucleo; transition: transform var(--dur-3) var(--ease); }
+.ia2-orbe { width: min(64vh, 92vw, 640px); height: auto; min-height: 0; aspect-ratio: 1.24; flex: none; margin: 0 auto -34px; padding: 0; border: 0; border-radius: 50%; background: none; overflow: visible; mix-blend-mode: normal; -webkit-mask-image: none; mask-image: none; cursor: pointer; view-transition-name: nucleo; transition: transform var(--dur-3) var(--ease); }
 .ia2-orbe:hover { transform: scale(1.025); }
 .ia2-orbe:active { transform: scale(0.985); }
 .ia2-orbe:focus-visible { box-shadow: none; outline: 1px solid var(--line-2); outline-offset: -20px; }
@@ -327,7 +327,6 @@ body { background: var(--bg-0); }
 .esq-linha i:first-of-type { width: 46%; height: 14px; }
 .esq-linha i:last-of-type { width: 72%; }
 .esq-linha:nth-of-type(odd) i:last-of-type { width: 58%; }
-.esqueleto:has(+ .stack > *) { display: none; }
 @keyframes esqueleto { to { background-position: -50% 0; } }
 
 /* ---------------- pecas de todas as telas */
@@ -438,6 +437,17 @@ summary > .stamp { margin-left: 8px; }
 .panel li.panel-tight:first-child { padding-top: 4px; border-top: 0; }
 .panel li.panel-tight:last-child { padding-bottom: 4px; }
 .list-plain:has(> li.panel, > li > .notice), .produtos-grade.list-plain, .funil-gaveta .list-plain { padding-left: 0; list-style: none; }
+/* historico de uma ficha (js/ui/passos.js): os passos numa linha do tempo; o mais novo fica aceso */
+.trilha { display: grid; margin: 0; padding: 0; list-style: none; font-size: var(--fs-s); }
+.trilha li { position: relative; padding: 0 0 18px 24px; }
+.trilha li::before { content: ""; position: absolute; top: 0.52em; left: 2px; width: 7px; height: 7px; border-radius: 50%; background: var(--text-3, #5b5a58); }
+.trilha li::after { content: ""; position: absolute; top: 1.35em; bottom: -0.2em; left: 5px; width: 1px; background: var(--line-2); }
+.trilha li:last-child { padding-bottom: 0; }
+.trilha li:last-child::after { display: none; }
+.trilha .agora::before { background: var(--text-0); box-shadow: 0 0 0 4px rgba(232, 230, 228, 0.12); }
+.trilha strong { margin-right: 6px; color: var(--text-0); font-weight: 600; }
+.trilha-quando { display: inline-block; font-size: var(--fs-xs); color: var(--text-2); }
+.trilha p { margin: 3px 0 0; color: var(--text-1); overflow-wrap: anywhere; }
 /* barra da lista: buscar e filtrar numa linha so; o botao de criar no canto */
 .panel-head > .row:has(> .input, > .select) { flex: 1; gap: 10px; }
 .panel-head:has(> .row > .input) { flex-wrap: wrap; }

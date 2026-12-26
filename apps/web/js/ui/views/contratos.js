@@ -3,11 +3,12 @@
 import { api } from "../../data/api.js";
 import { hojeSP } from "../../domain/dia.js";
 import { ESTADOS_CONTRATO, indicadoresRecorrencia, normalizarContrato, previsaoMensal, rotuloMes } from "../../domain/contratos.js";
-import { formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
+import { formatBRL, formatDate } from "../../domain/format.js";
 import { abreForm } from "../abre_form.js";
 import { clear, errorNotice, field, h, panel, stamp, stat, table } from "../dom.js";
 import { painelFicha } from "../titulo.js";
 import { nomeCodigo } from "../nome.js";
+import { historicoDaFicha } from "../passos.js";
 
 const brl = (v) => formatBRL(String(Number(v ?? 0).toFixed(2)));
 const rotuloEstado = (e) => ESTADOS_CONTRATO.find(([k]) => k === e)?.[1] ?? e;
@@ -132,5 +133,5 @@ export async function telaContrato(root, id) {
       c.cliente_id ? h("p", null, h("a", { href: `#/clientes/${c.cliente_id}` }, "Abrir a ficha do cliente")) : null),
     area,
     panel({ title: "Cobranças mensais", subtitle: "As abertas aparecem na previsão de caixa de 13 semanas." }, d.cobrancas.length ? table({ head: ["Mês", "Vencimento", "Valor", "Situação", ""], align: ["", "", "r", "", ""], rows: linhas }) : h("p", { class: "result-empty" }, "Sem cobranças geradas.")),
-    panel({ title: "Histórico do contrato" }, h("ul", { class: "list-plain stack-s" }, d.historico.map((x) => h("li", { class: "field-hint" }, `${formatDateTime(x.em)}${x.quem ? ` · ${x.quem}` : ""} · ${x.acao}${x.detalhe?.campos ? `: ${x.detalhe.campos.join(", ")}` : ""}${x.detalhe?.competencia ? ` · ${String(x.detalhe.competencia).slice(0, 7)}` : ""}`)))));
+    panel({ title: "Histórico do contrato" }, historicoDaFicha(d.historico)));
 }

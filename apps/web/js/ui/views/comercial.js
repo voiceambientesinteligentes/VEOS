@@ -7,8 +7,10 @@ import { CADENCIAS, CANAIS, DONOS_METAS, IMPLANTACAO, SEGMENTOS } from "../../do
 import { formatBRL, formatDate } from "../../domain/format.js";
 import { legivel } from "../../domain/texto.js";
 import { clear, errorNotice, field, h, panel, stamp, stat, table } from "../dom.js";
+import { nomePapel, setorPorId } from "../componentes.js";
 import { telaComercial } from "./painel_dono.js";
 
+const COMERCIAL = setorPorId.vendas;
 const brl = (v) => (v === null || v === undefined ? "—" : formatBRL(String(Number(v).toFixed(2))));
 const pct = (v) => (v === null || v === undefined ? "—" : `${String(v).replace(".", ",")}%`);
 const NOME = Object.fromEntries(CATALOGO.map((s) => [s.id, s.nome]));
@@ -132,7 +134,7 @@ export async function telaSetorComercial(root, signal) {
           ? table({ head: ["Registro", "Cadência", "Desde", "Toques", "Próximo", "Rascunhos"], align: ["", "", "", "r", "", "r"],
             rows: cad.em_cadencia.map((r) => [r.titulo, r.cadencia_nome, formatDate(r.desde), `${r.feitos} feito(s) · ${r.abertos} aberto(s) de ${r.toques}`, r.proximo ? `${formatDate(r.proximo.prazo)}` : "—", String(r.rascunhos)]) })
           : h("p", { class: "result-empty" }, "Nenhum registro em cadência. As cadências começam quando um lead, proposta, parceiro ou venda é registrado no setor Comercial (a partir de 07/10/2026).")),
-      ...CADENCIAS.map((c) => panel({ title: c.nome, subtitle: `Começa quando: ${legivel(c.gatilho.tipo)} em "${legivel(c.gatilho.estado)}"${c.gatilho.origem ? ` (origem ${legivel(c.gatilho.origem)})` : ""} · responsável: ${c.papel}. ${c.porque}` },
+      ...CADENCIAS.map((c) => panel({ title: c.nome, subtitle: `Começa quando: ${legivel(c.gatilho.tipo)} em "${legivel(c.gatilho.estado)}"${c.gatilho.origem ? ` (origem ${legivel(c.gatilho.origem)})` : ""} · responsável: ${nomePapel(COMERCIAL, c.papel)}. ${c.porque}` },
         table({ head: ["Dia", "Canal", "O que fazer", "Rascunho"], align: ["r", "", "", ""],
           rows: c.passos.map((p) => [`D+${p.dia}`, CANAL[p.canal] ?? p.canal, p.acao, p.texto || p.modelo ? "sim" : "—"]) }))),
       panel({ title: "Quem pediu para não receber mensagens", subtitle: "LGPD e boas práticas (BIB-0107): pedido de saída vale na hora; o contato some das cadências." },

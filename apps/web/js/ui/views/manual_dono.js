@@ -15,5 +15,6 @@ export function telaManualDono(root) {
         h("div", { class: "stack-s" },
           linha("Para que serve", j.serve), linha("Como pedir", j.como),
           j.frases.length ? h("div", null, h("p", { class: "manual-rotulo" }, "Frases de exemplo:"), h("ul", null, j.frases.map((f) => h("li", null, f)))) : null,
-          linha("O VEOS faz sozinho", j.sozinho), linha("Volta para você", j.volta))))));
+          linha("O VEOS faz sozinho", j.sozinho), linha("Volta para você", j.volta),
+          j.rota ? h("div", { class: "row" }, h("a", { class: "btn btn-linha", href: j.rota }, "Abrir")) : null)))));
 }

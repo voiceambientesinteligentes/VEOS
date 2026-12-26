@@ -16,7 +16,8 @@ Object.assign(api, {
   comprasCriar: async (d) => { enviados.push(d); return { id: COM, numero: "COM-00009" }; },
   compra: async () => ({ compra: COMPRA, itens: [{ id: "i1", ordem: 1, item_id: "900", nome: "Central TESTE", quantidade: "5", recebido: "3", custo_unit: "480" }],
     contas: [{ id: "k1", numero: 1, vencimento: "2026-10-01", valor: "1200", estado: "paga" }, { id: "k2", numero: 2, vencimento: "2026-11-10", valor: "1200", estado: "aberta" }],
-    historico: [{ acao: "criada", detalhe: {}, em: "2026-09-20T10:00:00Z", membro: { nome: "Fernando TESTE" } }] }),
+    historico: [["criada", { total: 2400, itens: 1 }], ["recebimento", { itens: [{ ordem: 1, quantidade: "3" }] }], ["paga", { data: "2026-10-01", valor: 1000, valor_conta: 1200, modo: "parcial", saldo: 200, conta_saldo: "k3" }]]
+      .map(([acao, detalhe], i) => ({ acao, detalhe, em: `2026-09-${20 + i * 5}T10:00:00Z`, quem: "Fernando TESTE" })) }),
   compraAcao: async (id, acao, d) => { enviados.push([acao, d]); return { estado: "recebida", reservas_completadas: ["PED-00001"] }; },
   contasPagar: async (estado) => ({ contas: estado === "aberta" ? [
     { id: "k2", descricao: "COM-00002 parcela 2", fornecedor: "Fornecedor TESTE", categoria: "compra", vencimento: "2026-09-01", valor: "1200", estado: "aberta", compra_id: COM, compra: { id: COM, numero: "COM-00002" }, pedido: null },
@@ -60,6 +61,8 @@ rodar(async (v) => {
   }
   if (caso === "detalhe") {
     await telaCompra(v, COM);
+    const passos = [...v.querySelectorAll(".trilha li")].map((x) => x.textContent); // a API manda do primeiro para o ultimo; na tela, o mais novo em cima
+    if (!passos[0]?.startsWith("Conta paga") || !passos[0].includes("a conta era de R$ 1.200,00 · faltaram R$ 200,00, em uma conta nova") || !passos[2]?.includes("total de R$ 2.400,00 · 1 item")) throw new Error(`histórico: ${JSON.stringify(passos)}`);
     const b = [...v.querySelectorAll("button")].find((x) => x.textContent === "Registrar recebimento");
     b.click();
     await espera();

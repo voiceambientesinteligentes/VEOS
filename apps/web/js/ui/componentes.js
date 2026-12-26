@@ -2,16 +2,21 @@
 // tarefa, descricao de sentinela e formulario gerado pelo catalogo.
 import { api } from "../data/api.js";
 import { CATALOGO } from "../data/catalogo.js";
+import { FERRAMENTA } from "../data/ferramentas_ia.js";
 import { hojeSP } from "../domain/dia.js";
 import { parseMoneyInput } from "../domain/controls.js";
 import { formatBRL, formatDate } from "../domain/format.js";
-import { legivel, noMeio } from "../domain/texto.js";
+import { alertaDoSistema } from "../domain/sistema.js";
+import { legivel, noMeio, semCodigos } from "../domain/texto.js";
 import { clear, errorNotice, field, h, method, stamp } from "./dom.js";
 import { icone } from "./icones.js";
 
 export const SEV_TOM = { INFO: "ok", MEDIO: "neutral", ALTO: "warn", CRITICO: "risk" };
 export const SEV_ROTULO = { INFO: "Info", MEDIO: "Atenção", ALTO: "Alto", CRITICO: "Crítico" };
 export const setorPorId = Object.fromEntries(CATALOGO.map((s) => [s.id, s]));
+// ferramentas dos diretores e regras vivas pelo nome: "Conferi: cliente_novo" -> "Conferi: cadastro de cliente novo"
+const NOMES = { ...Object.fromEntries(CATALOGO.flatMap((s) => (s.sentinelas ?? []).map((x) => [x.id, x.titulo]))), ...FERRAMENTA };
+export const emPalavras = (texto) => semCodigos(alertaDoSistema(texto), NOMES);
 export const nomePapel = (setor, papel) => (papel === setor?.sigla ? setor.diretor.titulo : setor?.equipe.find((p) => p.papel === papel)?.nome ?? papel ?? "—");
 
 // ---------------------------------------------------------------- alerta
@@ -49,7 +54,7 @@ function rascunho(r, alerta) {
     acoes.push(h("a", { class: "btn btn-ghost", href: `https://wa.me/?text=${encodeURIComponent(r.corpo)}`, target: "_blank", rel: "noopener noreferrer" }, "Abrir no WhatsApp"));
   }
   return h("details", { class: "rascunho" },
-    h("summary", null, `Rascunho de ${r.tipo === "email" ? "e-mail" : r.tipo}${r.assunto ? `: ${r.assunto}` : ""}`),
+    h("summary", null, `Rascunho de ${noMeio(legivel(r.tipo))}${r.assunto ? `: ${r.assunto}` : ""}`),
     h("pre", { class: "rascunho-corpo" }, texto),
     h("div", { class: "row" }, acoes),
     h("p", { class: "field-hint" }, "Revise antes de enviar. O VEOS não envia nada sozinho."));
@@ -69,17 +74,17 @@ export function cartaoAlerta(a, { aoDispensar } = {}) {
     }
   });
   // quem avisar e de que regra veio: uteis para conferir, mas nao para decidir. Ficam atras de "De onde veio"
-  const origem = [(a.notificar || []).length ? `Avisar: ${a.notificar.join(", ")}` : null, a.fonte ? `Fonte: ${a.fonte}` : null].filter(Boolean);
+  const origem = [(a.notificar || []).length ? `Avisar: ${a.notificar.map((x) => setorPorId[x]?.nome ?? nomePapel(setor, x)).join(", ")}` : null, a.fonte ? `Fonte: ${a.fonte}` : null].filter(Boolean);
   return h("li", { class: `alerta alerta-${(a.severidade || "").toLowerCase()}` },
     h("div", { class: "alerta-topo" },
       stamp(SEV_ROTULO[a.severidade] || a.severidade, SEV_TOM[a.severidade]),
       setor ? h("a", { class: "alerta-setor", href: `#/setor/${setor.id}` }, setor.nome) : null,
       h("span", { class: "alerta-quando" }, a.atualizado_em ? formatDate(a.atualizado_em) : "")),
-    h("p", { class: "alerta-titulo" }, a.titulo),
-    h("p", { class: "alerta-texto" }, a.mensagem),
+    h("p", { class: "alerta-titulo" }, emPalavras(a.titulo)),
+    h("p", { class: "alerta-texto" }, emPalavras(a.mensagem)),
     (a.rascunhos || []).map((r) => rascunho(r, a)),
     h("div", { class: "row alerta-rodape" },
-      a.severidade === "INFO" ? null : h("a", { class: "btn btn-mini", href: `#/ia?pedido=${encodeURIComponent(`Me ajude a resolver: ${a.titulo}`)}` }, icone("ia"), "Resolver com o VEOS"),
+      a.severidade === "INFO" ? null : h("a", { class: "btn btn-mini", href: `#/ia?pedido=${encodeURIComponent(`Me ajude a resolver: ${emPalavras(a.titulo)}`)}` }, icone("ia"), "Resolver com o VEOS"),
       dispensar, origem.length ? method("De onde veio", ...origem) : null));
 }
 
@@ -102,7 +107,7 @@ export function linhaTarefa(t, { aoConcluir } = {}) {
   });
   return h("li", { class: `tarefa${atrasada ? " is-atrasada" : ""}` },
     h("div", { class: "tarefa-texto" },
-      h("span", { class: "tarefa-titulo" }, t.titulo),
+      h("span", { class: "tarefa-titulo" }, emPalavras(t.titulo)),
       h("span", { class: "field-hint" }, h("span", { class: "tarefa-quando" }, quando), [setor?.nome, t.papel ? nomePapel(setor, t.papel) : null].filter(Boolean).map((x) => ` · ${x}`))),
     feita);
 }

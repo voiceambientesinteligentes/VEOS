@@ -3,7 +3,7 @@
 // Politica com imposto, comissao e indicacao), mao de obra (horas cobradas x horas calculadas pela
 // composicao dos equipamentos com os tempos-padrao) e margem total. Sem DOM.
 import { margem, precoPolitica } from "./formacao_preco.js";
-import { composicao, minutosItem } from "./tempos.js";
+import { composicao, minutosItem, nomeDispositivo } from "./tempos.js";
 
 const r2 = (v) => Math.round(v * 100) / 100;
 const r1 = (v) => Math.round(v * 10) / 10;
@@ -79,7 +79,7 @@ export function analisarOrcamento(o, p, catalogo = []) {
   if (outros.length) pontos.push("Há linhas sem cadastro de item (valor global): não dá para conferir custo.");
   if (mo.diferencaHoras !== null && Math.abs(mo.diferencaHoras) > Math.max(2, horasReais * 0.25)) pontos.push(mo.diferencaHoras > 0 ? `Horas cobradas ${r1(mo.diferencaHoras)} h acima do calculado: confira se há serviço fora do catálogo (ou risco de perder a venda no preço).` : `Horas cobradas ${r1(-mo.diferencaHoras)} h abaixo do calculado: risco de trabalhar de graça.`);
   if (horasCobradas === 0 && horasReais > 1) pontos.push(`Mão de obra sem horas no orçamento: pelo catálogo seriam ${r1(horasReais)} h.`);
-  if (comp.faltam.length) pontos.push(`Sem tempo no catálogo para: ${comp.faltam.map((f) => f.dispositivo).join(", ")}.`);
+  if (comp.faltam.length) pontos.push(`Sem tempo no catálogo para: ${comp.faltam.map((f) => nomeDispositivo(f.dispositivo)).join("; ")}.`);
   if (serv.some((l) => !/^h(r|ora)s?$/i.test(String(l.unidade ?? "").trim()))) pontos.push("Há serviço cobrado por unidade/caixa sem horas: difícil comparar com o custo.");
   return { numero: o.numero, cliente: o.cliente, data: o.data, status: o.status, total: r2(total), produtos, mo, mcTotal, pontos, temImposto };
 }

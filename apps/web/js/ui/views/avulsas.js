@@ -2,6 +2,8 @@
 // carregar so ao abrir).
 import { api } from "../../data/api.js";
 import { formatBRL, formatDateTime } from "../../domain/format.js";
+import { noMeio } from "../../domain/texto.js";
+import { SEV_ROTULO } from "../componentes.js";
 import { h, panel, stamp, table } from "../dom.js";
 import { renderVigia } from "./cfo_vigia.js";
 import { telaPainel } from "./painel.js";
@@ -28,7 +30,7 @@ export async function telaHistorico(root) {
   const linhas = orcamentos.map((o) => {
     const [rotulo, tom] = SITUACAO[o.avisos[0]?.situacao] || ["—", "neutral"];
     const pior = ["CRITICO", "ALTO", "MEDIO", "INFO"].find((s) => o.avisos.some((a) => a.severidade === s));
-    return [formatDateTime(o.criado_em), o.codigo, formatBRL(String(o.valor_total_informado)), stamp(rotulo, tom), `${o.avisos.length}${pior ? ` (pior: ${pior})` : ""}`];
+    return [formatDateTime(o.criado_em), o.codigo, formatBRL(String(o.valor_total_informado)), stamp(rotulo, tom), `${o.avisos.length}${pior ? ` (pior: ${noMeio(SEV_ROTULO[pior])})` : ""}`];
   });
   root.append(panel({ title: "Orçamentos registrados", subtitle: "Últimos 20. O histórico de avisos não pode ser alterado nem apagado." },
     linhas.length

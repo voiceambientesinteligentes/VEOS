@@ -246,6 +246,21 @@ function voltarAoPonto(root, y, signal) {
   signal.addEventListener("abort", parar);
 }
 
+/** Enquanto a tela nao tem nada para mostrar (nem que ja tenha criado as caixas vazias), o esqueleto segura o lugar; ele sai com o
+ *  primeiro conteudo. Devolve a funcao que o tira. */
+function segurarLugar(root, signal) {
+  const espera = esqueleto(5, "Abrindo…"), vazia = () => !root.innerText.trim() && !root.querySelector("canvas, img, input, select, textarea");
+  let olho;
+  const tirar = () => { clearTimeout(hora); olho?.disconnect(); espera.remove(); }, hora = setTimeout(() => {
+    if (signal.aborted || !vazia()) return;
+    root.before(espera);
+    olho = new MutationObserver(() => { if (!vazia()) tirar(); });
+    olho.observe(root, { childList: true, subtree: true, characterData: true });
+  }, 160);
+  signal.addEventListener("abort", tirar);
+  return tirar;
+}
+
 async function navegar() {
   if (!eu) return;
   const tela = resolver(location.hash), y = pontos.get(passo()) ?? 0, veio = tocado?.href === location.hash && tela.cabeca !== false ? tocado : null;
@@ -256,8 +271,8 @@ async function navegar() {
   if (tela.fn.arquivo && !modulos.has(tela.fn.arquivo)) await Promise.race([carregar(tela.fn.arquivo).catch(() => {}), pausa(180)]);
   await cenario;
   if (signal.aborted) return;
-  const root = h("div", { class: "stack view-enter entrando" }), espera = esqueleto(5, "Abrindo…");
-  let abrindo, mostrar;
+  const root = h("div", { class: "stack view-enter entrando" });
+  let abrindo, tirarEspera;
   el.titulo.style.viewTransitionName = "";
   if (veio) veio.a.style.viewTransitionName = "ficha";
   await transicao(() => {
@@ -273,7 +288,7 @@ async function navegar() {
     if (!el.abertura.isConnected) el.main.focus({ preventScroll: true });
     abrindo = (async () => tela.fn(root, signal))(); // o que a tela desenha na hora ja entra na passagem
     abrindo.catch(() => {}); // o erro e tratado logo abaixo
-    mostrar = setTimeout(() => { if (!root.childElementCount) root.before(espera); }, 160);
+    tirarEspera = segurarLugar(root, signal);
     pronto();
   });
   voltarAoPonto(root, y, signal);
@@ -284,7 +299,7 @@ async function navegar() {
     const deNovo = h("button", { class: "btn", type: "button" }, icone("repetir"), "Tentar de novo");
     deNovo.addEventListener("click", () => (e instanceof FalhaDeCodigo ? location.reload() : navegar()));
     root.append(h("div", { class: "tela-falhou" }, errorNotice(`Não foi possível abrir esta tela: ${e.message}`), deNovo));
-  } finally { clearTimeout(mostrar); espera.remove(); }
+  } finally { setTimeout(() => tirarEspera?.(), 12_000); } // a tela que busca os dados por conta propria ainda pode estar vazia
   if (signal.aborted) return;
   signal.addEventListener("abort", enableMotion(root));
   setTimeout(() => root.classList.remove("entrando"), 900); // dai em diante, o que a tela redesenha troca no lugar

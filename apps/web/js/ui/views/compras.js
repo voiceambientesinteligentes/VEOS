@@ -8,6 +8,7 @@ import { formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
 import { dividirParcelas, numeroDigitado, totalCompra } from "../../domain/compras.js";
 import { clear, errorNotice, field, h, method, panel, stamp, stat, tabelaAberta, table } from "../dom.js";
 import { nomeCodigo } from "../nome.js";
+import { historicoDaFicha } from "../passos.js";
 import { painelFicha } from "../titulo.js";
 import { perguntarBaixa, perguntarEstorno } from "../baixa.js";
 
@@ -228,8 +229,7 @@ export async function telaCompra(root, id) {
       panel({ title: "Parcelas a pagar", subtitle: "Pagamento registrado em Contas a pagar." },
         table({ caption: "Parcelas", head: ["#", "Vencimento", "Valor", "Situação"], align: ["", "", "r", ""],
           rows: d.contas.map((k) => [String(k.numero), formatDate(k.vencimento), brl(k.valor), seloConta(k.estado)]) })),
-      panel({ title: "Histórico", subtitle: "Não pode ser alterado." },
-        h("ul", { class: "list-plain stack-s" }, d.historico.map((x) => h("li", null, h("strong", null, x.acao), ` · ${formatDateTime(x.em)}${x.quem ? ` · ${x.quem}` : ""}`)))),
+      panel({ title: "Histórico", subtitle: "Não pode ser alterado." }, historicoDaFicha(d.historico)),
     ].filter(Boolean));
   };
   await desenhar();

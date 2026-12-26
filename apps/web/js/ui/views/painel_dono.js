@@ -6,6 +6,7 @@ import { api } from "../../data/api.js";
 import { CATALOGO } from "../../data/catalogo.js";
 import { hojeSP } from "../../domain/dia.js";
 import { funilNecessario, itensReferencia, margemPorReal, MODELOS_OBRA, mixPraticado, oQueFalta, pontoEquilibrio, saidasMensais, showroom, simularObra } from "../../domain/equilibrio.js";
+import { nomeDispositivo } from "../../domain/tempos.js";
 import { projetos } from "../../domain/estoque_sugerido.js";
 import { impostosSimulados } from "../../domain/cfo_cenarios.js";
 import { comCompatibilidade, numeroBR, parametros } from "../../domain/formulario_cfo.js";
@@ -132,7 +133,7 @@ export async function telaPainelDono(root) {
         })())),
       ...obras.map((o) => method(`Itens da simulação: ${o.modelo}`, table({ head: ["Item (o mais usado nos seus orçamentos)", "Qtd", "Custo", "Preço (Política 35%)", "Total"], align: ["", "r", "r", "r", "r"], rows: o.linhas.map((l) => [l.nome, String(l.qtd), brl(l.custo), brl(l.preco), brl(l.total)]) }),
         `Mão de obra: ${n1(o.horas)} h pelos seus tempos (com testes, entrega e produtividade ${pct(base.produtividade)}) × ${brl(base.precoHora)}/h (o que você cobra hoje).`,
-        o.faltam.length ? `Sem item de referência para: ${o.faltam.join(", ")}.` : null)),
+        o.faltam.length ? `Sem item de referência para: ${o.faltam.map(nomeDispositivo).join("; ")}.` : null)),
       h("p", { class: "field-hint" }, "Simulação com quantidades típicas de alto padrão; produtos no preço mínimo da Política (35%) e a hora no valor que você já pratica. Use a Negociação ao Vivo para um projeto real."));
   }
 

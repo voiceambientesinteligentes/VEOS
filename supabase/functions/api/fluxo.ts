@@ -21,7 +21,7 @@
 //   POST /fluxo/pedidos/:id/rt            {rt_pct, comissao_pct, rt_favorecido?, comissao_favorecido?, rt_quando?}
 //   GET  /fluxo/rt-padrao                 RT/comissao padrao do Formulario do CFO (canais)
 //   /fluxo/compras, /fluxo/contas-pagar, /fluxo/caixa -> compras, contas a pagar e previsao (ver compras.ts)
-import { HttpError, lerCorpo, type Membro, registrarAcesso, SERVICE, servico, URL_BASE } from "../_shared/banco.ts";
+import { comQuem, HttpError, lerCorpo, type Membro, registrarAcesso, SERVICE, servico, URL_BASE } from "../_shared/banco.ts";
 import { ehTeste, filtroAutor, idsTeste } from "../_shared/teste.ts";
 import { alcadaConferida, exigirAlcada, parametrosPolitica, visivel } from "./comercial.ts";
 import { CATALOGO } from "../_shared/setores/catalogo.ts";
@@ -137,7 +137,7 @@ async function pedidoCompleto(id: string) {
     servico(`/rest/v1/pedido_itens?pedido_id=eq.${id}&select=*&order=ordem`),
     servico(`/rest/v1/parcelas?pedido_id=eq.${id}&select=*&order=numero`),
     servico(`/rest/v1/notas_fiscais?pedido_id=eq.${id}&select=*&order=emitida_em`),
-    servico(`/rest/v1/pedidos_historico?pedido_id=eq.${id}&select=acao,detalhe,em,usuario&order=id`),
+    servico(`/rest/v1/pedidos_historico?pedido_id=eq.${id}&select=acao,detalhe,em,usuario&order=id`).then(comQuem),
     servico(`/rest/v1/pedido_anexos?pedido_id=eq.${id}&select=id,nome,tipo,tamanho,enviado_em&order=enviado_em`),
   ]);
   if (!pedido) throw new HttpError(404, "pedido inexistente");

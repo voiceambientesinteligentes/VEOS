@@ -32,7 +32,10 @@ Object.assign(api, {
   resumo: async () => ({ resumos: RESUMOS }),
   radar: async () => ({ setores: ["financas", "vendas"], ultima_varredura: { em: "2026-10-01T06:17:00Z", origem: "automatica" }, tarefas: [],
     alertas: [{ id: "a1", chave: "FLX_PARCELA_VENCIDA:1", setor_id: "financas", sentinela: "FLX_PARCELA_VENCIDA", severidade: "ALTO", titulo: "Parcela vencida TESTE", mensagem: "Cliente TESTE", fonte: "Fluxo", notificar: [],
-      rascunhos: [{ tipo: "whatsapp", assunto: "", corpo: "Olá TESTE" }], atualizado_em: "2026-10-01T10:00:00Z" }] }),
+      rascunhos: [{ tipo: "whatsapp", assunto: "", corpo: "Olá TESTE" }], atualizado_em: "2026-10-01T10:00:00Z" },
+    // aviso de diretor-agente como o banco guarda: cita ferramenta, regra e cargo pelo codigo
+    { id: "a2", chave: "agente:vendas:1", setor_id: "vendas", sentinela: "agente_ia", severidade: "MEDIO", titulo: "Diretora TESTE (IA): cliente criado CLI-00001 · ATENCAO", mensagem: "Conferi: funil_comercial. Regra COM_LEAD_SEM_RESPOSTA: falta o tipo_imovel.",
+      fonte: "Parecer do agente de IA; opinião, não decisão", notificar: ["sdr", "financas"], rascunhos: [], atualizado_em: "2026-10-01T10:00:00Z" }] }),
 });
 window.confirm = () => true;
 window.prompt = () => "TESTE motivo";
@@ -76,6 +79,7 @@ rodar(async (v) => {
   if (caso === "radar") {
     await telaRadar(v, new AbortController().signal);
     if (!v.textContent.includes("Resumo do dia") || !v.textContent.includes("1 atrasada")) throw new Error("resumo ausente");
+    if (!v.textContent.includes("cliente criado CLI-00001Conferi: funil comercial. Regra lead novo sem resposta: falta o tipo de imóvel.") || !v.textContent.includes("Avisar: Pré-vendas / prospecção (SDR), Financeiro")) throw new Error(`aviso em palavras: ${[...v.querySelectorAll(".alerta")].at(-1)?.textContent}`);
     const b = [...v.querySelectorAll("button")].find((x) => x.textContent === "Levar à caixa de saída");
     b.click();
     await espera();

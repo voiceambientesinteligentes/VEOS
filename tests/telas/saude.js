@@ -26,6 +26,7 @@ api.sistemaSaude = async () => ({
   alertas: problemas ? [
     { codigo: "SIS_ZOHO_SYNC_PARADO", chave: "SIS_ZOHO_SYNC_PARADO", severidade: "ALTO", titulo: "Sincronização do Zoho parada", mensagem: "A última sincronização foi em 01/10/2026 07:00." },
     { codigo: "SIS_BANCO_LIMITE", chave: "SIS_BANCO_LIMITE", severidade: "ALTO", titulo: "Banco perto do limite do plano gratuito", mensagem: "O banco usa 450 MB de 500 MB." },
+    { codigo: "SIS_AGENDAMENTO", chave: "SIS_AGENDAMENTO:veos-ia-fila", severidade: "MEDIO", titulo: "Agendamento veos-ia-fila com falhas", mensagem: "3 falha(s) nas últimas 24 h. Última mensagem: 1 row" },
   ] : [],
 });
 
@@ -34,4 +35,5 @@ rodar(async (v) => {
   const t = v.textContent;
   if (problemas ? !t.includes("Sincronização do Zoho parada") : !t.includes("Tudo funcionando")) throw new Error("situação errada");
   if (!t.includes("8% de 500,0 MB") && !problemas) throw new Error("uso do banco errado");
+  if (/veos-[a-z]|\d rows?\b/.test(t) || !t.includes("a cada 10 minutos") || (problemas && !t.includes("Tarefa automática “Respostas da IA na fila” com falhas"))) throw new Error("nome do agendador ou horário em código");
 });

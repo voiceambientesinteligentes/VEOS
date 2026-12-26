@@ -32,7 +32,7 @@
 
 ## Hoje
 
-*Onde:* #/hoje (menu Hoje)
+*Onde:* menu Hoje
 
 - **Para que serve:** A lista do dia: o que precisa de você agora.
 - **Como pedir:** Toque em Hoje na barra de baixo ou diga “meu dia”. A primeira coisa a fazer vem em destaque; as outras, em lista: toque em Feito, em Abrir ou em “Resolver com o VEOS”. Do lado ficam só os números que pedem ação (orçamentos a aprovar, mensagens a enviar, clientes a responder).
@@ -41,7 +41,7 @@
 
 ## Alertas e tarefas
 
-*Onde:* #/radar (Hoje → Alertas e tarefas)
+*Onde:* Hoje → Alertas e tarefas
 
 - **Para que serve:** Lista completa do que o VEOS vigia em todos os setores (prazos, leads sem resposta, vencimentos).
 - **Como pedir:** Abra a tela e trate do mais grave para o menos grave; cada alerta leva ao setor.
@@ -52,7 +52,7 @@
 
 ## Aguardando a direção
 
-*Onde:* #/orcamentos (painel no topo) e card no Hoje
+*Onde:* Vender → Orçamentos (no topo) e no Hoje
 
 - **Para que serve:** Orçamento fora da alçada comercial (desconto, custo, canal) espera a sua decisão antes de ir ao cliente.
 - **Como pedir:** Em Orçamentos, no painel “Aguardando a direção”: Aprovar (com observação opcional) ou Devolver (com o motivo do que mudar). Você recebe tarefa e aviso no celular.
@@ -61,7 +61,7 @@
 
 ## Perguntar aos diretores
 
-*Onde:* #/diretores (Empresa)
+*Onde:* Empresa → Perguntar aos diretores
 
 - **Para que serve:** Conversa com um diretor específico (CFO, CSO, CMO, COO, CIO, CXO, CHRO, SEC, CEO) e histórico das respostas.
 - **Como pedir:** Escolha o setor e escreva. A conversa continua no mesmo fio. Aqui também aparecem as perguntas que a IA do chat fez em seu nome.
@@ -73,7 +73,7 @@
 
 ## Órbita
 
-*Onde:* #/orbita (menu Órbita)
+*Onde:* menu Órbita
 
 - **Para que serve:** Ver a empresa inteira de uma vez: os nove setores em volta do VEOS, cada um com o número do que está pendente.
 - **Como pedir:** Toque num setor: ele vem para a frente e mostra o que espera por você. “O que fazer primeiro?” leva a pergunta para a IA; “Abrir” entra no setor.
@@ -87,7 +87,7 @@
 *Onde:* em todas as telas
 
 - **Para que serve:** O mesmo cérebro da IA VEOS sem sair da tela em que você está.
-- **Como pedir:** Toque na esfera do meio para falar, ou em Conversa para escrever. O selo vermelho mostra avisos novos e respostas. Início, Hoje e Menu ficam na mesma barra. Rolando a página, ela encolhe e fica só a esfera.
+- **Como pedir:** Toque na esfera do meio para falar, ou em Conversa para escrever. Nos dois aparecem três pedidos prontos da tela aberta (na ficha de um cliente, “Tudo sobre” ele): tocar já pergunta. O selo vermelho mostra avisos novos e respostas. Início, Hoje e Menu ficam na mesma barra. Rolando a página, ela encolhe e fica só a esfera.
 - **Frases de exemplo:**
   - “abrir o funil”
   - “Prepare uma mensagem para o cliente Silva sobre a visita de quinta.”
@@ -120,7 +120,7 @@
 
 ## Mensagens a enviar (Caixa de saída)
 
-*Onde:* #/mensagens (Hoje) e card no Hoje
+*Onde:* Hoje → Mensagens a enviar
 
 - **Para que serve:** Tudo o que o VEOS ou a IA preparou para fora da VOICE fica aqui até você mandar.
 - **Como pedir:** Leia, ajuste e toque em Enviar (sai pelo e-mail da VOICE) ou abra no e-mail/WhatsApp e marque como enviada. Descarte o que não serve.
@@ -131,7 +131,7 @@
 
 ## Gestão de e-mail
 
-*Onde:* #/email (menu Hoje)
+*Onde:* Hoje → Gestão de e-mail
 
 - **Para que serve:** Ver os e-mails recebidos no Gmail da VOICE (qualquer endereço @voiceambientesinteligentes.com chega ali, menos tecnologia@), os pedidos de melhoria que chegaram em tecnologia@ e ir para caixa de saída, modelos, clientes e conexão.
 - **Como pedir:** Abra a tela, filtre (2 dias, 7 dias, não lidos) ou busque por endereço, assunto ou “código Amazon”. Toque num e-mail para ler e em “Pedir resposta à IA” para a IA preparar a resposta (você confirma o envio). Quer mudar algo no VEOS? Escreva do Gmail da VOICE para tecnologia@voiceambientesinteligentes.com, com foto ou arquivo se precisar (até uns 10 MB): fica guardado no VEOS, fora do Gmail, e o Claude lê quando você pedir.
@@ -145,7 +145,7 @@
 
 ## CRM VEOS (ligado ao VEOS)
 
-*Onde:* Ajustes → CRM VEOS (#/crm-veos)
+*Onde:* Ajustes → CRM VEOS
 
 - **Para que serve:** O CRM que substitui o Zoho (Books, CRM e Projects). Cliente e orçamento passam sozinhos entre o VEOS e o CRM.
 - **Como pedir:** Cadastre o cliente e faça o orçamento no VEOS (ou peça à IA): eles aparecem no CRM como Conta, Contato, Orçamento e Negócio na etapa certa. O que for criado na tela do CRM também aparece no VEOS.
@@ -156,7 +156,7 @@
 
 ## Resultado do ano
 
-*Onde:* #/visao (diga “resultado do ano passado”)
+*Onde:* Financeiro → Visão geral, ou diga “resultado do ano passado”
 
 - **Para que serve:** Ver um ano fechado ou o atual: vendas fechadas, ticket médio, margem bruta estimada, conversão e a comparação com o ano anterior.
 - **Como pedir:** Diga “abrir o resultado de 2025” ou toque no ano no alto da Visão geral. Para outro intervalo, peça à IA: “vendas de março a junho”.

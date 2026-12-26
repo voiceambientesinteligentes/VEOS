@@ -8,9 +8,13 @@ const PED = "11111111-1111-1111-1111-111111111111";
 const enviados = [];
 const pedido = { id: PED, numero: "PED-00001", cliente_nome: "Cliente TESTE", orcamento_numero: "EST-1", estado: "entregue", valor_total: "5000", custo_total: "2500",
   criado_em: "2026-09-20T10:00:00Z", entregue_em: "2026-09-28T10:00:00Z", projeto_zoho_id: "P1", aceite_em: caso === "aceito" ? "2026-09-30" : null, garantia_ate: caso === "aceito" ? "2027-09-30" : null };
+// a API do pedido manda do primeiro passo para o ultimo
+const HISTORICO = [["criado", { orcamento: "ORV-00007", total: "5000.00" }], ["confirmado", { faltas: [{ nome: "Central TESTE", falta: "2" }] }], ["parcelas", { quantidade: 2, soma: "5000.00" }],
+  ["parcela_recebida", { numero: 1, valor: "2000.00", data: "2026-09-23", valor_parcela: "2500.00", modo: "parcial", saldo: "500.00", parcela_saldo: 3 }], ["rt_definida", { rt_pct: "10.00", comissao_pct: "0", rt_quando: "assinatura" }],
+  ["nota_fiscal", { tipo: "NF-e", numero: "123", valor: "3000.00", total_nf: "3000.00" }], ["entregue", null]].map(([acao, detalhe], i) => ({ acao, detalhe, em: `2026-09-${20 + i}T10:00:00Z`, quem: "Fernando TESTE" }));
 Object.assign(api, {
   fluxoPedido: async () => ({ pedido, itens: [{ item_id: "900", nome: "Central TESTE", tipo: "produto", quantidade: 5, preco_unit: 1000, custo_unit: 500, reservado_pedido: 0, estoque: { fisico: 0, reservado: 0 } }],
-    parcelas: [], notas: [], historico: [], anexos: [], compras: [], aprendizado: caso === "aceito" ? { id: "44444444-4444-4444-4444-444444444444", codigo: "BIB-0098", estado: "hipotese" } : null,
+    parcelas: [], notas: [], historico: HISTORICO, anexos: [], compras: [], aprendizado: caso === "aceito" ? { id: "44444444-4444-4444-4444-444444444444", codigo: "BIB-0098", estado: "hipotese" } : null,
     margem: { receita: "5000.00", custo_orcado: "2500.00", margem_orcada_pct: "50.00", custo_real: { materiais_comprados: "2400.00", materiais_estoque: "0.00", outras_despesas: "150.00", mao_de_obra: "325.00", total: "2875.00" },
       margem_realizada: "2125.00", margem_realizada_pct: "42.50", desvio_pp: null, completo: false, lacunas: ["horas lançadas sem custo/hora"], estado: "entregue" },
     caixa: { recebido: "R$ 0,00", compromissos: "R$ 0,00", posicao: "R$ 0,00", exposicao: "R$ 0,00", pct: "0,00%", gatilho: "NAO ACIONADO", contas: 0, fonte: "Política V1.1" },
@@ -50,6 +54,8 @@ rodar(async (v) => {
   if (!t.includes("1/2 tarefas concluídas") || !t.includes("8,50 h lançadas") || !t.includes("incompleto (há lançamento sem custo/hora)")) throw new Error("obra/horas incompletas");
   if (caso === "aceito" && (!t.includes("Garantia até 30/09/2027") || !t.includes("BIB-0098"))) throw new Error("garantia/aprendizado ausente");
   if (!t.includes("Margem: orçada × realizada") || !t.includes("42,50%") || !t.includes("Lacunas: horas lançadas sem custo/hora")) throw new Error("margem ausente");
+  const passos = [...v.querySelectorAll(".trilha li")].map((x) => x.textContent);
+  if (!passos[0]?.startsWith("Entregue") || !v.querySelector(".trilha li.agora")?.textContent.startsWith("Entregue") || !passos[3]?.includes("faltaram R$ 500,00, na parcela 3") || !passos[6]?.includes("do orçamento ORV-00007 · total de R$ 5.000,00")) throw new Error(`histórico: ${JSON.stringify(passos)}`);
   if (caso === "margem") {
     [...v.querySelectorAll("button")].find((b) => b.textContent === "Registrar aprendizado na Biblioteca").click();
     await espera();

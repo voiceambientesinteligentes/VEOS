@@ -9,6 +9,7 @@ import { FERRAMENTA } from "../../data/ferramentas_ia.js";
 import { pedidoDeAcao } from "../../domain/comandos.js";
 import { agruparConversas, blocosDaResposta, SUGESTOES } from "../../domain/conversa.js";
 import { formatDateTime } from "../../domain/format.js";
+import { legivel, noMeio } from "../../domain/texto.js";
 import { clear, errorNotice, h, method } from "../dom.js";
 
 const SETOR = Object.fromEntries(CATALOGO.map((s) => [s.id, s]));
@@ -132,7 +133,7 @@ export async function telaDiretores(root) {
     if (r.procedimento) detalhes.push(`Procedimento do manual: ${r.procedimento}`);
     for (const f of r.fontes ?? []) detalhes.push(f.url ? h("a", { href: f.url, target: "_blank", rel: "noopener noreferrer" }, f.titulo ?? f.url) : `Fonte: ${f.titulo ?? ""}${f.natureza ? ` (${f.natureza})` : ""}`);
     for (const x of ex) {
-      const usadas = (x.passos ?? []).map((st) => `${FERRAMENTA[st.ferramenta] ?? st.ferramenta}${st.ok ? "" : " (falhou)"}`);
+      const usadas = (x.passos ?? []).map((st) => `${FERRAMENTA[st.ferramenta] ?? noMeio(legivel(st.ferramenta))}${st.ok ? "" : " (falhou)"}`);
       detalhes.push(`${x.provedor} · ${x.modelo}: ${x.ok ? "respondeu" : `falhou (${x.erro ?? "erro"})`} · ${usadas.length ? `dados consultados: ${usadas.join(", ")}` : "não consultou dados do VEOS"} · ${Math.round((x.ms ?? 0) / 1000)} s`);
     }
     return h("div", { class: "cv-msg cv-dele" }, h("span", { class: "cv-sigla cv-avatar" }, s?.sigla ?? "?"),

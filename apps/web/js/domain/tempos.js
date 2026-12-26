@@ -79,6 +79,10 @@ const REGRAS_ITEM = [
   [/projetor/, "projetor"], [/camera/, "camera"], [/\bnvr\b|gravador/, "nvr"], [/fita de led|perfil de led/, "led"], [/pelicula/, "pelicula"],
 ];
 const sem_fio = (s) => !/cabead|knx|com fio/.test(s);
+const NOMES_DISPOSITIVO = new Map([...DISPOSITIVOS, ["ap_cabo", "Cabo do access point"], ["cabo_rede", "Cabo de rede"], ["coax", "Cabo coaxial"], ["injetor", "Injetor PoE"]]);
+/** "ponto_rede" -> "Ponto de rede (cabo + tomada)": na tela vai o nome, o codigo e so do catalogo de tempos. */
+export const nomeDispositivo = (d) => NOMES_DISPOSITIVO.get(d) ?? d;
+const nomeAtividade = (a) => (ATIVIDADES.find(([k]) => k === a)?.[1] ?? a).split(" (")[0].toLowerCase(); // "instalacao" -> "instalação física"
 
 /** Dispositivo de um item de orcamento pelo nome (null se nao reconhecido). Cabos viram "cabo_rede"/"coax". */
 export function classificarItem(nome) {
@@ -138,7 +142,7 @@ export function composicao(linhas, catalogo, opcoes = {}) {
     if (!atividades.length) { faltam.push(it); continue; }
     const minUnit = atividades.reduce((a, c) => a + minutosItem(c), 0);
     total += minUnit * it.qtd;
-    linhasComp.push({ ...it, atividades: atividades.map((c) => `${c.atividade} ${minutosItem(c)} min`), minUnit, minTotal: minUnit * it.qtd });
+    linhasComp.push({ ...it, atividades: atividades.map((c) => `${nomeAtividade(c.atividade)} ${minutosItem(c)} min`), minUnit, minTotal: minUnit * it.qtd });
   }
   const horasCobradas = linhas.filter((l) => l.tipo === "service" && /^h(r|ora)s?$/i.test(String(l.unidade ?? "").trim())).reduce((a, l) => a + (Number(l.qtd) || 0), 0);
   return { linhas: linhasComp, faltam, fechados, valorFechado: Math.round(valorFechado * 100) / 100, minutos: total, horas: Math.round((total / 60) * 10) / 10, horasCobradas, metrosRede, metrosCoax, metrosPorPonto };
