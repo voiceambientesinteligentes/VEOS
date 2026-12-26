@@ -4,9 +4,7 @@
 //     diretor certo (CFO, CSO, CMO...) pelo MOTOR DE IA do servidor, na mesma conversa por diretor
 //     (o motor le as trocas anteriores). Resposta = opiniao do diretor, rotulada; nunca decisao.
 //   - Avisos: alertas ALTO/CRITICO novos do Radar entram no chat como mensagem do VEOS (selo no botao).
-//   - Voz: fala a resposta com a voz pt-BR mais humana do aparelho (no Edge: Thalita, Francisca, Antonio "Natural"),
-//     no tom natural dela, frase por frase. A escolha antiga (chave "nomevoz") foi trocada por "nomevoz2" em 22/12/2026
-//     para que todos passem a ouvir a voz natural; quem quiser outra escolhe de novo na tela IA VEOS.
+//   - A resposta chega calada. Embaixo de cada uma fica o botao "Ouvir" (ui/fala.js); so a "Conversa continua" do modo voz fala sozinha.
 //   - Pedido para FAZER ("ache 3 arquitetos e mande nossa apresentacao", "abra um chamado", "cadastre o lead"): o
 //     diretor executa com as ferramentas do VEOS (cadastra, cria tarefa, pesquisa, prepara e-mails). Os e-mails
 //     preparados aparecem como cartoes com "Enviar": quem envia e a pessoa (clique ou "confirmo"/"pode enviar").
@@ -19,14 +17,15 @@ import { confirmacaoDeEnvio, interpretar } from "../domain/comandos.js";
 import { blocosDaResposta } from "../domain/conversa.js";
 import { avisosNovos } from "../domain/avisos.js";
 import { comNumero } from "../domain/format.js";
-import { ajusteDaVoz, dividirEmFrases, melhorVoz, ordenarVozes, textoParaFala } from "../domain/voz.js";
+import { falaDaResposta } from "../domain/voz.js";
 import { clear, h } from "./dom.js";
+import { assinarFala, botaoOuvir, falar, faseDaFala, pararFala } from "./fala.js";
 import { icone } from "./icones.js";
 import { temVoz } from "./microfone.js";
 import { montarNucleo } from "./nucleo.js";
 import { voltarFecha } from "./voltar.js";
 
-const K = { msgs: "veos.assistente.msgs", conversas: "veos.assistente.conversas", vistos: "veos.assistente.vistos", voz: "veos.assistente.voz", nomeVoz: "veos.assistente.nomevoz2", naoLidas: "veos.assistente.naolidas" };
+const K = { msgs: "veos.assistente.msgs", conversas: "veos.assistente.conversas", vistos: "veos.assistente.vistos", naoLidas: "veos.assistente.naolidas" };
 const ler = (k, p) => { try { return JSON.parse(localStorage.getItem(k) ?? "null") ?? p; } catch { return p; } };
 const gravar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sem armazenamento */ } };
 const SETOR_DA_SIGLA = Object.fromEntries(CATALOGO.map((s) => [s.sigla, s.id]));
@@ -41,64 +40,14 @@ let pensando = null; // { setor, desde }
 let naoLidas = ler(K.naoLidas, 0);
 const avisar = () => { gravar(K.msgs, msgs.slice(-60)); gravar(K.naoLidas, naoLidas); for (const f of ouvintes) f(); };
 let abrindoAte = 0; // pediu uma tela: a frase "Abrindo..." termina ja na tela nova
-export const estado = () => ({ msgs, pensando, naoLidas, voz: ler(K.voz, true), abrindoTela: Date.now() < abrindoAte });
+export const estado = () => ({ msgs, pensando, naoLidas, abrindoTela: Date.now() < abrindoAte });
 export function assinar(f) { ouvintes.add(f); return () => ouvintes.delete(f); }
 export function marcarLidas() { if (naoLidas) { naoLidas = 0; avisar(); } }
-export function limparConversa() { msgs = []; gravar(K.conversas, {}); avisar(); }
+export function limparConversa() { pararFala(); msgs = []; gravar(K.conversas, {}); avisar(); }
 // alguem esta com a conversa na tela? Resposta que chega com tudo fechado vira aviso na doca
 let vendo = 0;
 export function estouVendo() { vendo += 1; let vale = true; return () => { if (vale) { vale = false; vendo -= 1; } }; }
-function adicionar(m, contaNaoLida = false) { msgs.push({ id: crypto.randomUUID(), em: new Date().toISOString(), ...m }); if (contaNaoLida) naoLidas += 1; avisar(); }
-
-// ---------------------------------------------------------------- voz (a mais humana do aparelho; regras em domain/voz.js)
-export const vozLigada = () => ler(K.voz, true);
-export function ligarVoz(v) { gravar(K.voz, Boolean(v)); if (!v && "speechSynthesis" in window) speechSynthesis.cancel(); avisar(); }
-/** Vozes em português do aparelho, da mais humana para a menos. */
-export function vozesDisponiveis() {
-  if (!("speechSynthesis" in window)) return [];
-  return ordenarVozes(speechSynthesis.getVoices());
-}
-/** Voz escolhida pela pessoa (se ainda existir no aparelho) ou a mais humana. */
-export function escolherVoz(lista = vozesDisponiveis(), preferida = ler(K.nomeVoz, null)) {
-  return melhorVoz(lista, preferida);
-}
-export function definirVoz(nome) { gravar(K.nomeVoz, nome); }
-// quem desenha a fala (nucleo da tela inicial, da doca e do modo voz) assina aqui: { falando, palavra }
-const ouvintesFala = new Set();
-let falando = false;
-export function assinarFala(f) { ouvintesFala.add(f); return () => ouvintesFala.delete(f); }
-const avisarFala = (v, palavra = false) => { falando = v; for (const f of ouvintesFala) f({ falando: v, palavra }); };
-export function pararFala() { if ("speechSynthesis" in window) speechSynthesis.cancel(); if (falando) avisarFala(false); }
-/** Trecho falado: so o essencial (resumo), sem avisos tecnicos, ate ~420 caracteres. */
-export function trechoParaFalar(texto) {
-  const b = blocosDaResposta(texto).filter((x) => ["paragrafo", "lista"].includes(x.tipo));
-  const t = b.map((x) => (x.tipo === "lista" ? x.itens.slice(0, 3).join(". ") : x.texto)).join(" ").replace(/\s+/g, " ").trim();
-  if (t.length <= 420) return t;
-  const corte = t.slice(0, 420);
-  return `${corte.slice(0, Math.max(corte.lastIndexOf(". "), 200) + 1)} O restante está na tela.`;
-}
-/** Fala frase por frase (soa mais natural e a voz online do Chrome nao para no meio). `forcar` = amostra, mesmo com a voz desligada. */
-export function falar(texto, { forcar = false, voz: nomeVoz = null } = {}) {
-  if ((!forcar && !vozLigada()) || !("speechSynthesis" in window) || !texto) return;
-  speechSynthesis.cancel();
-  const lista = vozesDisponiveis();
-  const voz = nomeVoz ? melhorVoz(lista, nomeVoz) : escolherVoz(lista);
-  const { rate, pitch } = ajusteDaVoz(voz);
-  const frases = dividirEmFrases(textoParaFala(comNumero(String(texto)))); // a voz diz o mesmo que a tela: "3 pedidos"
-  frases.forEach((f, i) => {
-    const u = new SpeechSynthesisUtterance(f);
-    if (voz) u.voice = voz;
-    u.lang = voz?.lang ?? "pt-BR";
-    u.rate = rate;
-    u.pitch = pitch;
-    if (i === 0) u.onstart = () => avisarFala(true);
-    u.onboundary = () => avisarFala(true, true); // vozes do aparelho avisam cada palavra
-    if (i === frases.length - 1) u.onend = () => avisarFala(false);
-    u.onerror = () => avisarFala(false);
-    speechSynthesis.speak(u);
-  });
-}
-if ("speechSynthesis" in window) speechSynthesis.addEventListener?.("voiceschanged", () => avisar());
+function adicionar(m, contaNaoLida = false) { const nova = { id: crypto.randomUUID(), em: new Date().toISOString(), ...m }; msgs.push(nova); if (contaNaoLida) naoLidas += 1; avisar(); return nova; }
 
 // ---------------------------------------------------------------- conversa com os diretores
 const tratamento = () => (eu?.nome ? String(eu.nome).split(" ")[0] : "");
@@ -172,24 +121,24 @@ async function rascunhosDaPergunta(perguntaId) {
   } catch { return []; }
 }
 
-/** Envia o que a pessoa falou/digitou. Devolve quando a resposta chega (ou falha). */
-export async function enviar(texto) {
+/** Envia o que a pessoa falou/digitou. Devolve quando a resposta chega (ou falha). A resposta fica calada, a nao ser que emVoz() diga que sim. */
+export async function enviar(texto, { emVoz = () => false } = {}) {
   const t = String(texto ?? "").trim();
   if (!t || pensando) return;
+  const dizer = (m, fala = m.texto) => { if (emVoz()) falar(fala, { id: m.id }); };
   adicionar({ de: "eu", texto: t });
   // "confirmo" / "pode enviar" com e-mails preparados na tela: envia todos (a confirmacao e da pessoa)
   const comPendentes = confirmacaoDeEnvio(t) ? ultimaComPendentes() : null;
   if (comPendentes) {
     const st = await situacaoDoEmail(true);
-    if (!st.envio) { adicionar({ de: "veos", texto: "O VEOS ainda não tem por onde enviar e-mail. Conecte a Brevo ou o Gmail em Integrações (uns 5 minutos) ou abra cada e-mail no seu programa de e-mail pelo botão do cartão.", href: "#/integracoes" }); return; }
+    if (!st.envio) { dizer(adicionar({ de: "veos", texto: "O VEOS ainda não tem por onde enviar e-mail. Conecte a Brevo ou o Gmail em Integrações (uns 5 minutos) ou abra cada e-mail no seu programa de e-mail pelo botão do cartão.", href: "#/integracoes" })); return; }
     const n = pendentes(comPendentes).length;
     pensando = { setor: comPendentes.setor ?? "direcao", desde: Date.now(), envio: true, pelo: st.envio.pelo };
     avisar();
     try {
       const r = await enviarTodos(comPendentes.id, "voz");
       const fala = r.falha ? `Enviei ${r.ok} de ${n} e-mails ${st.envio.pelo}. ${r.falha} não saiu: veja o motivo no cartão.` : `Pronto${tratamento() ? `, ${tratamento()}` : ""}. Enviei ${r.ok} e-mail${r.ok === 1 ? "" : "s"} ${st.envio.pelo}. ${st.conectado ? "Aviso quando alguém responder." : "As respostas chegam no seu Gmail."}`;
-      adicionar({ de: "veos", texto: fala });
-      falar(fala);
+      dizer(adicionar({ de: "veos", texto: fala }));
     } finally { pensando = null; avisar(); }
     return;
   }
@@ -197,8 +146,7 @@ export async function enviar(texto) {
   if (r.rota) {
     const fala = `Certo${tratamento() ? `, ${tratamento()}` : ""}. ${r.fala}`;
     abrindoAte = Date.now() + 4000;
-    adicionar({ de: "veos", texto: fala });
-    falar(fala);
+    dizer(adicionar({ de: "veos", texto: fala }));
     // pediu a tela em que ja esta: abre de novo (e o modo voz se recolhe)
     setTimeout(() => { if (location.hash === r.rota) dispatchEvent(new Event("hashchange")); else location.hash = r.rota; }, 700);
     return;
@@ -220,24 +168,24 @@ export async function enviar(texto) {
     gravar(K.vistos, [...ler(K.vistos, []), `p:${res.id}`].slice(-500));
     gravar(K.conversas, conversas);
     if (res.ia !== "analisando") {
-      adicionar({ de: "veos", texto: "Sem motor de IA ligado no servidor agora: a pergunta ficou na fila do Claude Code e a resposta aparece em Perguntar aos diretores.", href: "#/diretores" });
+      dizer(adicionar({ de: "veos", texto: "Sem motor de IA ligado no servidor agora: a pergunta ficou na fila do Claude Code e a resposta aparece em Perguntar aos diretores.", href: "#/diretores" }));
       return;
     }
     const fim = await aguardarResposta(res.id, setor);
     if (fim.ok) {
-      adicionar({ de: "diretor", setor, texto: fim.resposta.resposta, motor: fim.resposta.motor, conversa: conversas[setor], acao: Boolean(r.acao) }, !vendo);
+      const m = adicionar({ de: "diretor", setor, texto: fim.resposta.resposta, motor: fim.resposta.motor, conversa: conversas[setor], acao: Boolean(r.acao) }, !vendo);
       // e-mails que o diretor preparou nesta resposta: cartoes com "Enviar" (a pessoa confirma)
       const itens = await rascunhosDaPergunta(res.id);
       if (itens.length) {
         const st = await situacaoDoEmail(true);
         adicionar({ de: "acoes", setor, pergunta: res.id, itens, envio: st.envio ?? null }, !vendo);
-        falar(`${trechoParaFalar(fim.resposta.resposta)} Preparei ${itens.length} e-mail${itens.length === 1 ? "" : "s"}. ${st.envio ? `Diga confirmo para enviar ${st.envio.pelo}, ou toque em Enviar.` : "Para eu enviar, conecte a Brevo ou o Gmail em Integrações."}`);
-      } else falar(trechoParaFalar(fim.resposta.resposta));
+        dizer(m, `${falaDaResposta(m.texto)} Preparei ${itens.length} e-mail${itens.length === 1 ? "" : "s"}. ${st.envio ? `Diga confirmo para enviar ${st.envio.pelo}, ou toque em Enviar.` : "Para eu enviar, conecte a Brevo ou o Gmail em Integrações."}`);
+      } else dizer(m, falaDaResposta(m.texto));
     } else {
-      adicionar({ de: "veos", texto: `Não consegui responder agora: ${fim.erro}.`, href: `#/diretores?conversa=${conversas[setor]}` });
+      dizer(adicionar({ de: "veos", texto: `Não consegui responder agora: ${fim.erro}.`, href: `#/diretores?conversa=${conversas[setor]}` }));
     }
   } catch (e) {
-    adicionar({ de: "veos", texto: e.status === 409 ? "Ainda estou respondendo a mensagem anterior. Aguarde um instante." : `Não consegui enviar: ${e.message}` });
+    dizer(adicionar({ de: "veos", texto: e.status === 409 ? "Ainda estou respondendo a mensagem anterior. Aguarde um instante." : `Não consegui enviar: ${e.message}` }));
   } finally {
     pensando = null;
     avisar();
@@ -303,10 +251,10 @@ function cartoesDeEmail(m) {
 
 const orbe = () => h("span", { class: "as-avatar nucleo-mini", "aria-hidden": "true" });
 const botaoPequeno = (nome, rotulo, fazer) => { const b = h("button", { class: "as-mini", type: "button", "aria-label": rotulo, title: rotulo }, icone(nome)); b.addEventListener("click", () => fazer(b)); return b; };
-/** Copiar e ouvir uma resposta. */
-const acoesDaResposta = (texto) => h("div", { class: "as-resposta-acoes" },
-  botaoPequeno("copiar", "Copiar a resposta", async (b) => { try { await navigator.clipboard.writeText(texto); b.replaceChildren(icone("feito")); setTimeout(() => b.replaceChildren(icone("copiar")), 1600); } catch { b.title = "O navegador não deixou copiar"; } }),
-  "speechSynthesis" in window ? botaoPequeno("som", "Ouvir a resposta", () => (falando ? pararFala() : falar(trechoParaFalar(texto), { forcar: true }))) : null);
+/** Ouvir e copiar uma resposta. */
+const acoesDaResposta = ({ id, de, texto }) => h("div", { class: "as-resposta-acoes" },
+  botaoOuvir(de === "diretor" ? falaDaResposta(texto) || texto : texto, id),
+  botaoPequeno("copiar", "Copiar a resposta", async (b) => { try { await navigator.clipboard.writeText(texto); b.replaceChildren(icone("feito")); setTimeout(() => b.replaceChildren(icone("copiar")), 1600); } catch { b.title = "O navegador não deixou copiar"; } }));
 
 /** "Pensando": o que esta acontecendo e, se demorar, ha quanto tempo (sem inventar progresso). */
 export function textoPensando(p) {
@@ -333,7 +281,7 @@ export function desenharMensagens(alvo, { desde = "", pensando: comLinha = true 
       h("div", { class: "as-corpo" },
         m.de === "diretor" ? textoFormatado(m.texto) : h("p", null, m.texto),
         m.href ? h("a", { href: m.href, class: "as-link" }, "Abrir") : null,
-        m.de === "diretor" ? acoesDaResposta(m.texto) : null)));
+        acoesDaResposta(m))));
   }
   if (st.pensando && comLinha) por("pensando", linhaPensando(st.pensando));
   jaVistas.set(alvo, agora);
@@ -391,10 +339,9 @@ function montarFlutuante() {
   const lista = h("div", { class: "as-lista", "aria-live": "polite" });
   const { form, campo } = caixaDeEntrada({ placeholder: "Peça, pergunte ou abra uma tela…" });
   const fechar = h("button", { class: "as-botao", type: "button", "aria-label": "Fechar a conversa" }, icone("fechar"));
-  const vozBtn = h("button", { class: "as-botao", type: "button", "aria-label": "Voz" }, icone("som"));
   const painel = h("section", { class: "as-painel", role: "dialog", tabindex: "-1", "aria-label": "Conversa com o VEOS" },
     h("header", { class: "as-topo" }, orbe(), h("strong", { class: "as-topo-texto" }, "VEOS"),
-      h("a", { class: "as-botao", href: "#/ia", "aria-label": "Abrir em tela cheia", title: "Tela cheia" }, icone("expandir")), vozBtn, fechar),
+      h("a", { class: "as-botao", href: "#/ia", "aria-label": "Abrir em tela cheia", title: "Tela cheia" }, icone("expandir")), fechar),
     lista, h("footer", { class: "as-rodape" }, form));
 
   const selo = h("span", { class: "as-selo", hidden: true });
@@ -434,7 +381,6 @@ function montarFlutuante() {
   fechar.addEventListener("click", () => { abrir(false); botao.focus(); });
   falarBtn.addEventListener("click", () => (temVoz ? abrirVoz() : abrir(true, null, true)));
   menu.addEventListener("click", () => document.getElementById("menu-toggle")?.click());
-  vozBtn.addEventListener("click", () => ligarVoz(!vozLigada()));
   addEventListener("veos:escrever", (e) => { if (!raizFlutuante.hidden) abrir(true, e.detail, true); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && raizFlutuante.classList.contains("aberto")) { abrir(false); botao.focus(); } });
   lista.addEventListener("click", (e) => { if (e.target.closest("a")) abrir(false); });
@@ -445,13 +391,12 @@ function montarFlutuante() {
   addEventListener("scroll", () => { const d = scrollY - y; if (Math.abs(d) < 24) return; y = scrollY; doca.classList.toggle("mini", d > 0 && scrollY > 160); }, { passive: true });
   doca.addEventListener("focusin", () => doca.classList.remove("mini"));
 
-  const desenharNucleo = () => { const st = estado(); nucleo.estado(falando ? "falando" : st.pensando ? "pensando" : "repouso"); };
-  assinarFala(desenharNucleo);
+  const desenharNucleo = () => nucleo.estado(faseDaFala() === "falando" ? "falando" : estado().pensando ? "pensando" : "repouso");
+  assinarFala(({ nivel }) => { if (nivel === null) desenharNucleo(); nucleo.nivel(nivel); });
   assinar(() => {
     const st = estado();
     selo.hidden = !st.naoLidas; selo.textContent = String(Math.min(st.naoLidas, 99));
     botao.setAttribute("aria-label", st.naoLidas ? `Conversa com o VEOS, ${st.naoLidas} sem ler` : "Conversa com o VEOS");
-    vozBtn.classList.toggle("desligado", !st.voz); vozBtn.title = st.voz ? "Voz ligada (toque para desligar)" : "Voz desligada (toque para ligar)";
     if (raizFlutuante.classList.contains("aberto")) { marcarLidas(); desenharLista(); }
     desenharNucleo();
   });

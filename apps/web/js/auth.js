@@ -99,6 +99,9 @@ export async function sair() {
   }
 }
 
+/** Preferencia da pessoa guardada na conta dela: vale em todos os aparelhos (volta em api.me). */
+export const guardarNaConta = (dados) => authUsuario("PUT", "user", { data: dados });
+
 // ---------------------------------------------------------------- MFA (TOTP, app autenticador)
 async function authUsuario(method, path, body) {
   const t = await token();

@@ -30,7 +30,7 @@ const nav = await chromium.launch(process.env.CI ? {} : { channel: "msedge" });
 const ok = (t) => console.log(`ok  ${t}`);
 try {
   const ctx = await nav.newContext({ viewport: { width: 1440, height: 900 }, locale: "pt-BR" });
-  await ctx.addInitScript((s) => { localStorage.setItem("veos.sessao", s); localStorage.setItem("veos.assistente.voz", "false"); }, sessao);
+  await ctx.addInitScript((s) => { localStorage.setItem("veos.sessao", s); }, sessao);
   const pg = await ctx.newPage();
   const erros = [];
   pg.on("pageerror", (e) => erros.push(e.message));

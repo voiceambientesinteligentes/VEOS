@@ -1,9 +1,9 @@
 /* ORBITA (refeita em 25/12/2026): o nucleo no centro e os setores em volta, na tela inteira. O desenho da luz e no canvas
-   (js/ui/views/orbita.js); aqui ficam os setores, o cartao e o titulo. Ouro = tem algo esperando por voce; ciano = em dia. */
+   (js/ui/views/orbita.js); aqui ficam os setores, o cartao e o titulo. Ouro = tem algo esperando por voce; azul da VOICE = em dia. */
 body[data-rota="orbita"] .topbar { background: none; border-color: transparent; }
 body[data-rota="orbita"] .topbar-onde { visibility: hidden; } /* o titulo esta no palco */
 body[data-rota="orbita"] .content { max-width: none; padding: 0; }
-.orb { position: relative; height: calc(100dvh - var(--topbar-h)); min-height: 520px; overflow: hidden; background: radial-gradient(48% 56% at 50% 44%, rgba(242, 197, 61, 0.05), transparent 72%); touch-action: pan-y; user-select: none; cursor: grab; }
+.orb { position: relative; height: calc(100dvh - var(--topbar-h)); min-height: 520px; overflow: hidden; background: radial-gradient(34% 46% at 60% 56%, rgba(20, 132, 240, 0.085), transparent 72%), radial-gradient(48% 56% at 47% 42%, rgba(242, 197, 61, 0.055), transparent 72%); touch-action: pan-y; user-select: none; cursor: grab; }
 .orb.girando, .orb.girando * { cursor: grabbing; }
 .orb-luz { position: absolute; inset: 0; width: 100%; height: 100%; }
 .orb-titulo { position: absolute; left: 32px; top: 20px; z-index: 32; pointer-events: none; }

@@ -65,7 +65,7 @@
 .ia2-opcoes { position: absolute; top: 52px; right: var(--s4); z-index: 20; display: grid; gap: 10px; width: min(300px, calc(100vw - 32px)); padding: 12px; background: var(--bg-3); border: 1px solid var(--line-2); border-radius: 14px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55); }
 .ia2-opcoes[hidden], .ia2-exemplos[hidden], .ia2-continuar[hidden] { display: none; }
 .ia2-opcoes hr { width: 100%; margin: 0; border: 0; border-top: 1px solid var(--line); }
-.ia2-opcoes .row { flex-wrap: nowrap; }
+.ia2-opcoes label { margin-bottom: -4px; padding: 0 8px; color: var(--text-2); font-size: 0.85rem; }
 .ia2-opcoes .ia2-nota { text-align: left; }
 .ia2-item { min-height: 40px; padding: 0 8px; border: 0; border-radius: 8px; background: none; color: var(--text-0); font: inherit; text-align: left; cursor: pointer; }
 .ia2-item:hover { background: var(--bg-4); }

@@ -253,7 +253,6 @@
 .as-botao:hover:not(:disabled) { background: var(--bg-3); color: var(--text-0); }
 .as-botao:disabled { opacity: 0.4; cursor: default; }
 .as-botao .ico { width: 19px; height: 19px; }
-.as-botao.desligado { opacity: 0.45; }
 .as-enviar { background: var(--gold); color: var(--gold-ink); }
 .as-enviar:hover:not(:disabled) { background: var(--gold-2); color: var(--gold-ink); }
 .as-mic.ouvindo { background: rgba(224, 132, 118, 0.18); color: var(--risk); animation: as-pulso 1.2s infinite; }
@@ -284,8 +283,6 @@
 /* ---------------- Tela IA VEOS (estilo app de conversa com IA) */
 .ia2 { display: flex; flex-direction: column; min-height: calc(100vh - var(--topbar-h) - 64px); }
 .ia2-orbe { position: relative; width: 52px; height: 52px; flex: none; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 50%, rgba(242, 197, 61, 0.18), #050608 70%); border: 1px solid var(--gold-line); }
-.ia2-voz { max-width: 220px; padding: 6px 8px; font-size: 0.85rem; }
-.ia2-opcao { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 0.85rem; }
 .ia2-coluna { flex: 1; display: flex; flex-direction: column; width: 100%; max-width: 780px; margin: 0 auto; min-height: 0; }
 .ia2-lista { flex: 1; display: flex; flex-direction: column; gap: 22px; padding: 26px 4px; font-size: 1rem; }
 .ia2-coluna:not(.ia2-com-conversa) .ia2-lista { justify-content: center; }

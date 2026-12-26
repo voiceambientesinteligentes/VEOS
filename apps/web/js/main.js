@@ -12,6 +12,7 @@ import { abaDaRota, itensDeBusca, menuDoPerfil, NOVOS, secaoDaRota } from "./dat
 import { icone } from "./ui/icones.js";
 import { abrirVoz, arrumarDoca, iniciarAssistente, pararAssistente, pedir } from "./ui/assistente.js";
 import { renderIA } from "./ui/views/ia.js"; // a tela inicial abre junto com o VEOS
+import { vozDaConta } from "./ui/fala.js";
 import { telaCodigo, telaEntrar } from "./ui/entrada.js";
 import { esqueleto } from "./ui/esqueleto.js";
 import { abasAVista } from "./ui/abas.js";
@@ -375,6 +376,7 @@ async function iniciar(mensagem) {
     if (minha !== vez) return;
   }
   guardarPerfil(perfil);
+  vozDaConta(perfil.voz);
   if (guardado && guardado.user_id === perfil.user_id && guardado.papel === perfil.papel && guardado.nome === perfil.nome) { eu = perfil; return; }
   comecar(perfil);
 }

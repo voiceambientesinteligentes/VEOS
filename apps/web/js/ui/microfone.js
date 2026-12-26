@@ -18,6 +18,14 @@ const MOTIVOS = {
 };
 export const motivoDoErro = (codigo) => MOTIVOS[codigo] ?? "Não consegui ouvir agora.";
 
+/** Volume (0..1) do som que passa por um AnalyserNode: a fala da pessoa aqui, a do VEOS em ui/fala.js. */
+export function volumeDe(ouvido, amostra) {
+  ouvido.getByteTimeDomainData(amostra);
+  let soma = 0;
+  for (const a of amostra) soma += ((a - 128) / 128) ** 2;
+  return Math.min(1, Math.max(0, Math.sqrt(soma / amostra.length) * 5.5 - 0.04));
+}
+
 /** Volume da fala em 0..1. Devolve a funcao que desliga (e solta o microfone). */
 async function medirVolume(aoNivel) {
   if (celular() || !navigator.mediaDevices?.getUserMedia) return null;
@@ -28,13 +36,7 @@ async function medirVolume(aoNivel) {
   ouvido.fftSize = 512;
   audio.createMediaStreamSource(fluxo).connect(ouvido);
   let quadro = 0;
-  const ler = () => {
-    ouvido.getByteTimeDomainData(amostra);
-    let soma = 0;
-    for (const a of amostra) soma += ((a - 128) / 128) ** 2;
-    aoNivel(Math.min(1, Math.max(0, Math.sqrt(soma / amostra.length) * 5.5 - 0.04)));
-    quadro = requestAnimationFrame(ler);
-  };
+  const ler = () => { aoNivel(volumeDe(ouvido, amostra)); quadro = requestAnimationFrame(ler); };
   ler();
   return () => { cancelAnimationFrame(quadro); fluxo.getTracks().forEach((t) => t.stop()); audio.close().catch(() => {}); };
 }

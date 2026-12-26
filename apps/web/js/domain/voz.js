@@ -1,13 +1,23 @@
-// VOZ DO VEOS (sem DOM): escolhe a voz mais humana do navegador e prepara o texto para soar natural.
-// Grátis e sem servidor: usa as vozes do próprio navegador (Web Speech API).
-//   - Microsoft Edge (Windows, Mac, Android): vozes neurais "Online (Natural)" — Thalita multilíngue, Francisca, Antônio.
-//     São as mais humanas disponíveis de graça (conferido em 22/12/2026 no Edge deste computador).
-//   - Chrome: "Google português do Brasil" (online) é a melhor; "Microsoft Daniel/Maria" são as antigas, robóticas.
-//   - iPhone/Mac: Luciana/Felipe (melhores na versão "Aprimorada"/"Premium" baixada nos Ajustes do aparelho).
-// Avaliadas e descartadas (22/12/2026): Gemini TTS (cota grátis de poucas chamadas por dia e modelos "preview" sendo
-// desligados), Google Cloud TTS (exige cartão e cobra acima da cota), Kokoro/Piper no navegador (download de ~90 MB e
-// sotaque menos natural em português) e o serviço "Ler em voz alta" do Edge chamado pelo servidor (não é oficial).
+// VOZ DO VEOS (sem DOM): as vozes para escolher, o que se fala de uma resposta e o texto pronto para soar natural.
+// A voz natural vem do servidor (Gemini TTS, nivel gratuito: supabase/functions/api/voz.ts). Quando a cota do dia acaba ou falta
+// internet, fala a voz mais humana do proprio aparelho (Web Speech API): no Edge, as "Online (Natural)"; no Chrome, "Google
+// portugues do Brasil"; no iPhone e no Mac, Luciana e Felipe.
+import { blocosDaResposta } from "./conversa.js";
 
+/** As vozes que o Fernando ouviu em 26/12/2026, com o mesmo numero da pagina de escolha. O id e o nome da voz no Google. */
+export const VOZES = [
+  { id: "Sulafat", numero: 1, jeito: "Acolhedora", grupo: "Femininas" },
+  { id: "Aoede", numero: 2, jeito: "Leve", grupo: "Femininas" },
+  { id: "Kore", numero: 3, jeito: "Firme", grupo: "Femininas" },
+  { id: "Charon", numero: 4, jeito: "Séria", grupo: "Masculinas" },
+  { id: "Achird", numero: 5, jeito: "Amigável", grupo: "Masculinas" },
+  { id: "Algieba", numero: 6, jeito: "Macia", grupo: "Masculinas" },
+];
+export const DO_APARELHO = "aparelho";
+/** A voz pedida, se existir; senao a primeira da lista. */
+export const vozValida = (id) => (id === DO_APARELHO || VOZES.some((v) => v.id === id) ? id : VOZES[0].id);
+
+// ---------------------------------------------------------------- a voz do aparelho (reserva)
 const sem = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const ANTIGAS = /microsoft (daniel|maria|heloisa)\b|espeak|\bcompact\b/;
 
@@ -36,25 +46,25 @@ export function ordenarVozes(vozes = []) {
     .sort((a, b) => b.n - a.n || a.i - b.i).map((x) => x.v);
 }
 
-/** A voz a usar: a escolhida pela pessoa (se ainda existir) ou a mais humana do aparelho. */
-export function melhorVoz(vozes = [], preferida = null) {
-  const lista = ordenarVozes(vozes);
-  return lista.find((v) => v.name === preferida) ?? lista[0] ?? null;
-}
+/** A voz mais humana do aparelho (null = nenhuma em portugues). */
+export const melhorVoz = (vozes = []) => ordenarVozes(vozes)[0] ?? null;
 
-/** Nome curto para a lista: "Thalita multilíngue · natural". */
-export function rotuloVoz(v) {
-  if (!v?.name) return "Voz do sistema";
-  const nome = v.name.replace(/^(Microsoft|Google)\s+/, "").replace(/\s*Online \(Natural\)/i, "").replace(/\s*-\s*Portugu[eê]s?e? \((Brazil|Brasil|Portugal)\)$/i, "").replace(/\s*\(Portugu.*\)$/i, "").trim();
-  const extra = [ehNatural(v) ? "natural" : ANTIGAS.test(sem(v.name)) ? "robótica" : null, ehBrasil(v) ? null : "Portugal"].filter(Boolean);
-  return `${nome || v.name}${extra.length ? ` · ${extra.join(" · ")}` : ""}`;
-}
-
-/** Dica quando o aparelho só tem vozes robóticas (null quando já há voz natural). */
-export function dicaVoz(vozes = []) {
-  const lista = ordenarVozes(vozes);
-  if (lista.some(ehNatural)) return null;
-  return "Para uma voz mais humana, de graça: abra o VEOS no Microsoft Edge (vozes Thalita, Francisca e Antônio). No iPhone, baixe a voz Luciana Aprimorada em Ajustes › Acessibilidade › Conteúdo Falado.";
+// ---------------------------------------------------------------- o que se fala
+const LIMITE_FALA = 1200; // uns 80 segundos
+/**
+ * O que se fala de uma resposta: tudo o que se le nela, menos titulo de secao ("RESUMO") e nota tecnica. Item de lista ganha ponto no
+ * fim, para a voz respirar. Comprida demais: vai ate o fim de uma frase e diz onde esta o resto.
+ */
+export function falaDaResposta(texto) {
+  const partes = blocosDaResposta(texto).flatMap((b) => {
+    if (b.tipo === "lista") return b.itens;
+    if (b.tipo === "titulo") return b.texto === b.texto.toUpperCase() ? [] : [`${b.texto}:`];
+    return b.tipo === "paragrafo" ? [b.texto] : [];
+  });
+  const t = partes.map((x) => (/[.!?…:]$/.test(x) ? x : `${x.replace(/[;,]$/, "")}.`)).join(" ").replace(/\s+/g, " ").trim();
+  if (t.length <= LIMITE_FALA) return t;
+  const corte = t.slice(0, LIMITE_FALA);
+  return `${corte.slice(0, Math.max(corte.lastIndexOf(". "), LIMITE_FALA / 2) + 1)} O restante está na tela.`;
 }
 
 const ABREVIACOES = [
@@ -70,7 +80,7 @@ export function textoParaFala(texto) {
     .replace(/^\s{0,3}#{1,6}\s*/gm, "").replace(/^\s*[-*•]\s+/gm, "").replace(/[*_~]{1,3}([^*_~\n]+)[*_~]{1,3}/g, "$1");
   t = t.replace(/(\p{L})\((?:s|es|is|ns|ões|as?|os?)\)/giu, "$1"); // "bem-vindo(a)" se fala "bem-vindo"; "3 pedido(s)" ja chega "3 pedidos" (falar)
   t = t.replace(/\p{Extended_Pictographic}|️|‍/gu, "");
-  t = t.replace(/\s*(→|->|=>)\s*/g, " para ").replace(/\s*[·|•]\s*/g, ", ").replace(/\s+—\s+|\s+–\s+/g, ", ");
+  t = t.replace(/\s*(→|->|=>)\s*/g, " para ").replace(/\s*<=?\s*(?=[-\d]|R\$)/g, " menor que ").replace(/\s*>=?\s*(?=[-\d]|R\$)/g, " maior que ").replace(/\s*[·|•]\s*/g, ", ").replace(/\s+—\s+|\s+–\s+/g, ", ");
   for (const [re, por] of ABREVIACOES) t = t.replace(re, por);
   t = t.replace(/(\d)\s*%/g, "$1 por cento").replace(/\s+/g, " ").replace(/\s+([,.;:!?])/g, "$1").replace(/,\s*,/g, ",").trim();
   return t;
@@ -80,7 +90,7 @@ export function textoParaFala(texto) {
 export function dividirEmFrases(texto, max = 220) {
   const t = String(texto ?? "").trim();
   if (!t) return [];
-  const frases = t.match(/[^.!?…]+(?:[.!?…]+["”']?|$)/g)?.map((s) => s.trim()).filter(Boolean) ?? [t];
+  const frases = t.match(/.+?(?:[.!?…]+["”']?(?=\s|$)|$)/gs).map((s) => s.trim()).filter(Boolean); // o ponto de "8.420,00" nao acaba a frase
   const saida = [];
   for (const f of frases) {
     if (f.length <= max) { saida.push(f); continue; }
@@ -102,3 +112,18 @@ export function ajusteDaVoz(v) {
 }
 
 export const AMOSTRA_VOZ = "Oi! Eu sou o VEOS, o assistente da VOICE. Hoje você tem três atividades no funil e um orçamento esperando resposta. Quer que eu te lembre às quatro da tarde?";
+
+// ---------------------------------------------------------------- o som que chega do servidor
+export const TAXA_DA_VOZ = 24_000; // amostras por segundo, um canal, 16 bits
+/** Transforma os bytes que chegam em ondas de -1 a 1. Cada amostra tem 2 bytes e um pedaco da rede pode acabar no meio dela. */
+export function lerSom() {
+  let sobra = new Uint8Array(0);
+  return (bytes) => {
+    const b = new Uint8Array(sobra.length + bytes.length);
+    b.set(sobra); b.set(bytes, sobra.length);
+    const n = b.length >> 1, v = new DataView(b.buffer), onda = new Float32Array(n);
+    for (let i = 0; i < n; i++) onda[i] = v.getInt16(i * 2, true) / 32768;
+    sobra = b.slice(n * 2);
+    return onda;
+  };
+}

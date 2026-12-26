@@ -11,6 +11,7 @@ tudo o que apareceu foi corrigido e publicado (ver docs/ESTADO_ATUAL.md, seção
 
 - Regras, peças e como criar uma tela: `docs/DESENHO.md`. O que mudou: ESTADO_ATUAL, primeira seção.
 - **Falta ver com ele**: o modo voz com o microfone e a voz dele (aqui a fala foi simulada) e a opinião dele depois de usar.
+- 26/12/2026: a resposta chega calada, com o botão "Ouvir" e voz natural (cota grátis por dia: ver "Voz" em `docs/ARQUITETURA.md`). O próximo assunto dele é a habilidade da IA.
 - Se ele pedir para voltar atrás em alguma parte, cada peça é um arquivo (`docs/DESENHO.md` tem a tabela); o desenho anterior está no commit `fc5c340`.
 
 ## 25/12/2026 (fim da sessão) — Claude no claude.ai usando o VEOS: PROVADO

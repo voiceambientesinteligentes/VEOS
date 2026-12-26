@@ -79,7 +79,8 @@ Obs.: "texto livre" = campo digitado por pessoa (assunto, observação, título,
 3. **Histórico**: até 6 trocas anteriores, incluindo respostas do diretor com números e códigos. Sem filtro.
 4. **Lições** (`licoes_agentes.texto`) e retornos do fundador: texto livre digitado; entram no prompt.
 5. **Enunciado do evento**: número e valor (`brl(...)`) e `d.codigo` (cliente). Baixo risco.
-6. **Rastros locais**: `ia_execucoes.passos` guarda os ARGUMENTOS de cada chamada de ferramenta; `perguntas_diretores`/`respostas_diretores` guardam texto e resposta integrais; `pareceres_agentes.evidencia` guarda o evento e as ferramentas. Isso é armazenamento do próprio VEOS (não é provedor), mas segue as mesmas classes (seção 6).
+6. **Resposta falada** (IMPLEMENTADO em 26/12/2026, `api/voz.ts`): só quando a pessoa toca em "Ouvir" ou usa a "Conversa contínua", o texto da resposta vai ao Gemini TTS (nível gratuito). Passa por `minimizarTexto` (sem e-mail, telefone, CPF e CNPJ) e vai com `store: false`; nomes e valores escritos na resposta vão.
+7. **Rastros locais**: `ia_execucoes.passos` guarda os ARGUMENTOS de cada chamada de ferramenta; `perguntas_diretores`/`respostas_diretores` guardam texto e resposta integrais; `pareceres_agentes.evidencia` guarda o evento e as ferramentas. Isso é armazenamento do próprio VEOS (não é provedor), mas segue as mesmas classes (seção 6).
 
 ## 5. Lista permitida de campos por classe (PROPOSTA para implementação)
 

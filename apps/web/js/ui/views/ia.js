@@ -1,11 +1,12 @@
 // IA VEOS: a TELA INICIAL do VEOS. So a conversa (24/12/2026, pedido do Fernando): o nucleo, a saudacao, o campo com
-// microfone e uma linha do que espera por ele. O resto (voz, exemplos, nova conversa) fica no botao "..."; as telas, no menu.
+// microfone e uma linha do que espera por ele. O resto (nova conversa, exemplos, a voz das respostas) fica no botao "..."; as telas, no menu.
 // O nucleo e o botao de falar (25/12/2026): tocar nele abre o modo voz. As nove luzes em orbita sao os setores: dourada =
 // tem algo esperando naquele setor. Mesmo cerebro da conversa da doca (ui/assistente.js).
-import { abrirVoz, assinar, assinarFala, caixaDeEntrada, definirVoz, desenharMensagens, escolherVoz, estado, estouVendo, falar, ligarVoz, limparConversa, pararFala, vozesDisponiveis, vozLigada } from "../assistente.js";
+import { abrirVoz, assinar, caixaDeEntrada, desenharMensagens, estado, estouVendo, limparConversa } from "../assistente.js";
 import { api } from "../../data/api.js";
-import { AMOSTRA_VOZ, dicaVoz, rotuloVoz } from "../../domain/voz.js";
+import { AMOSTRA_VOZ, DO_APARELHO, VOZES } from "../../domain/voz.js";
 import { h } from "../dom.js";
+import { assinarFala, botaoOuvir, escolherVoz, falar, faseDaFala, pararFala, vozEscolhida } from "../fala.js";
 import { icone } from "../icones.js";
 import { temVoz } from "../microfone.js";
 import { montarNucleo } from "../nucleo.js";
@@ -52,31 +53,17 @@ export function renderIA(root, signal, eu = {}) {
   if (pedidoDaUrl) campo.value = pedidoDaUrl;
   orbe.addEventListener("click", () => (temVoz ? abrirVoz() : campo.focus()));
 
-  // ---- botao "...": voz, exemplos e nova conversa
-  const seletor = h("select", { class: "select ia2-voz", id: "ia2-voz", "aria-label": "Voz do VEOS" });
-  const vozBox = h("label", { class: "ia2-opcao" }, h("input", { type: "checkbox", checked: vozLigada() }), "Responder em voz");
-  vozBox.firstChild.addEventListener("change", (e) => ligarVoz(e.target.checked));
-  const ouvir = h("button", { class: "btn btn-ghost btn-mini", type: "button", title: "Ouvir uma amostra da voz escolhida" }, "Ouvir");
-  ouvir.addEventListener("click", () => falar(AMOSTRA_VOZ, { forcar: true, voz: seletor.value || null }));
-  const dica = h("p", { class: "ia2-nota", hidden: true });
-  seletor.addEventListener("change", () => { definirVoz(seletor.value); falar(AMOSTRA_VOZ, { forcar: true, voz: seletor.value || null }); });
-  const preencherVozes = () => {
-    const vs = vozesDisponiveis();
-    const atual = escolherVoz(vs);
-    seletor.replaceChildren(...(vs.length ? vs : [{ name: "", lang: "" }]).map((v) => h("option", { value: v.name, selected: v.name === atual?.name }, rotuloVoz(v))));
-    seletor.disabled = !vs.length;
-    ouvir.disabled = !vs.length;
-    const d = vs.length ? dicaVoz(vs) : null;
-    dica.textContent = d ?? "";
-    dica.hidden = !d;
-  };
+  // ---- botao "...": nova conversa, exemplos e a voz das respostas (trocar ja toca a amostra; vale em todos os aparelhos da pessoa)
+  const seletor = h("select", { class: "select", id: "ia2-voz" }, ["Femininas", "Masculinas"].map((g) => h("optgroup", { label: g }, VOZES.filter((v) => v.grupo === g).map((v) => h("option", { value: v.id }, `${v.numero} · ${v.jeito}`)))),
+    h("hr"), h("option", { value: DO_APARELHO }, "Voz do aparelho"));
+  seletor.addEventListener("change", () => { escolherVoz(seletor.value); falar(AMOSTRA_VOZ, { id: "amostra" }); });
   const exemplos = h("div", { class: "ia2-exemplos", hidden: true }, painelCapacidades(campo));
   const verExemplos = h("button", { class: "ia2-item", type: "button" }, "O que posso pedir");
   const novo = h("button", { class: "ia2-item", type: "button" }, "Nova conversa");
-  const opcoes = h("div", { class: "ia2-opcoes", id: "ia2-opcoes", hidden: true }, novo, verExemplos, h("hr"), vozBox, h("div", { class: "row" }, seletor, ouvir), dica,
+  const opcoes = h("div", { class: "ia2-opcoes", id: "ia2-opcoes", hidden: true }, novo, verExemplos, h("hr"), h("label", { for: "ia2-voz" }, "Voz das respostas"), seletor, botaoOuvir(AMOSTRA_VOZ, "amostra"),
     h("p", { class: "ia2-nota" }, "A voz é reconhecida pelo navegador; o VEOS não grava áudio."));
   const mais = h("button", { class: "as-botao ia2-mais", type: "button", "aria-label": "Opções da conversa", "aria-expanded": "false", "aria-controls": "ia2-opcoes" }, icone("pontos"));
-  const abrirOpcoes = (v) => { opcoes.hidden = !v; mais.setAttribute("aria-expanded", String(v)); };
+  const abrirOpcoes = (v) => { opcoes.hidden = !v; mais.setAttribute("aria-expanded", String(v)); if (v) seletor.value = vozEscolhida(); };
   mais.addEventListener("click", (e) => { e.stopPropagation(); abrirOpcoes(opcoes.hidden); });
   document.addEventListener("click", (e) => { if (!opcoes.contains(e.target)) abrirOpcoes(false); }, { signal });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !opcoes.hidden) { abrirOpcoes(false); mais.focus(); } }, { signal });
@@ -95,8 +82,7 @@ export function renderIA(root, signal, eu = {}) {
   root.append(h("section", { class: "ia2", "aria-label": "IA VEOS" }, mais, opcoes, coluna));
 
   const nucleo = montarNucleo(orbe, signal, { raio: 0.46 });
-  let falando = false;
-  const pintarNucleo = () => nucleo.estado(falando ? "falando" : estado().pensando ? "pensando" : "repouso");
+  const pintarNucleo = () => nucleo.estado(faseDaFala() === "falando" ? "falando" : estado().pensando ? "pensando" : "repouso");
 
   function desenhar() {
     const st = estado();
@@ -113,11 +99,9 @@ export function renderIA(root, signal, eu = {}) {
     if (form.parentElement !== rodape) { rodape.replaceChildren(form); campo.focus(); }
     rodape.scrollIntoView?.({ block: "end" });
   }
-  const soltar = [estouVendo(), assinar(desenhar), assinarFala((f) => { falando = f.falando; pintarNucleo(); if (f.palavra) nucleo.nivel(0.8); })];
+  const soltar = [estouVendo(), assinar(desenhar), assinarFala(({ nivel }) => { if (nivel === null) pintarNucleo(); nucleo.nivel(nivel); })];
   desenhar();
   linhaDoAgora(agora, eu, signal, nucleo);
-  preencherVozes();
-  if ("speechSynthesis" in window) speechSynthesis.addEventListener?.("voiceschanged", preencherVozes, { signal });
   addEventListener("veos:escrever", (e) => { if (e.detail) { campo.value = e.detail; campo.dispatchEvent(new Event("input")); } campo.focus(); }, { signal });
   if (matchMedia("(pointer: fine)").matches) campo.focus(); // no celular o teclado cobriria a tela
   signal.addEventListener("abort", () => { soltar.forEach((f) => f()); if (!estado().abrindoTela) pararFala(); });

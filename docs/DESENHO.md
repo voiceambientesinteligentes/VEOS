@@ -12,8 +12,9 @@ redesenho com liberdade total, com as animações de que ele gosta).
 
 ## As regras
 
-1. **A cor diz quem age.** Ouro = o que VOCÊ faz (o botão principal, o que espera por você). Ciano = o que o VEOS está fazendo
-   (ouvindo, pensando) ou o que está em ordem. O que está selecionado fica branco/cinza (`--marca`). Vermelho só para o que é grave.
+1. **A cor diz quem age.** Ouro = o que VOCÊ faz (o botão principal, o que espera por você). Azul da VOICE = o que o VEOS está fazendo
+   (ouvindo, pensando, falando) ou o que está em ordem. O que está selecionado fica branco/cinza (`--marca`). Vermelho só para o que é grave.
+   O azul é o do logotipo (`#049CD0`), clareado para ler no preto: nas telas use `--cyan` (o nome é antigo; o ciano saiu em 26/12/2026).
 2. **Um botão de ouro por vez.** Os outros são cinza. Numa lista, a ação de cada item é `btn-linha` (só o contorno). Quando um
    formulário ou uma ficha abre, a vez passa para ele (classe `da-vez`) e o ouro de fora fica cinza. Aba ou opção escolhida é branca,
    nunca ouro. O teste de telas confere.
@@ -48,7 +49,8 @@ redesenho com liberdade total, com as animações de que ele gosta).
 | Núcleo | `nucleo.js` | A esfera viva dentro do "O" da marca VOICE (o botão de ligar: contorno aberto no alto e a barra mais clara). É uma só: vai da tela inicial para a barra de baixo, o modo voz e o centro da Órbita. As proporções estão em `MARCA`; a forma nunca muda, só a luz. |
 | Abertura | `index.html` + `css/abertura.css` | O logo e o nome VEOS se escrevem (contorno, barra, a esfera acende, V-E-O-S) e o logo vira o núcleo da primeira tela. Dura 1,9 s; a primeira tela espera a escrita acabar (`escrita()` em `main.js`), com limite de tempo. |
 | Símbolos dos setores | `simbolos.js` | Um desenho por setor, em dois tons, para o medalhão da Órbita (Phosphor, licença MIT em `icons/LICENSE-Phosphor.txt`). |
-| Modo voz | `modo_voz.js`, `microfone.js` | Tela cheia ao falar (tocar no núcleo ou Ctrl + Espaço). Mostra o que entendeu e o que está fazendo. |
+| Modo voz | `modo_voz.js`, `microfone.js` | Tela cheia ao falar (tocar no núcleo ou Ctrl + Espaço). Mostra o que entendeu e o que está fazendo. Só com "Conversa contínua" ligada ele responde falando e volta a ouvir sozinho. |
+| Fala | `fala.js` + `domain/voz.js` | **O VEOS não fala sozinho.** `botaoOuvir(texto, id)` põe o "Ouvir" embaixo de um texto (o mesmo botão para) e `falar()` fala. A voz é natural, vem do servidor e começa a tocar enquanto o resto ainda chega; sem ela, fala a voz do aparelho e o botão avisa. Quem desenha a fala usa `assinarFala()`, que traz o volume de verdade. |
 | Barra de baixo ("doca") e conversa | `assistente.js` | Início, Hoje, falar, Conversa e Menu, em todas as telas. Encolhe ao rolar. |
 | Pedidos prontos da tela | `data/sugestoes.js` | Três exemplos que mudam com a tela aberta, no modo voz e na conversa; numa ficha, o primeiro é "Tudo sobre <nome>". Tocar pede na hora: ali só entram perguntas e "abrir tela" (um teste confere). |
 | Menu e abas | `moldura.js` | O menu mostra as áreas e as telas de cada uma. As abas do topo são as telas da área atual. |
@@ -89,8 +91,10 @@ O logo está desenhado em quatro lugares que precisam combinar: `nucleo.js` (o d
 vídeo), a abertura no `index.html` e a marca do menu. A esfera da abertura é uma foto do núcleo (`icons/nucleo.webp`): se a esfera mudar, tire outra
 com `node scripts/foto-nucleo.mjs`, senão o logo dá um salto ao virar o núcleo.
 
+O logo é ouro em cima e azul embaixo à direita, no contorno e na esfera. Quando o VEOS ouve ou pensa, o azul toma tudo; falando ou parado, volta o ouro.
+
 Órbita: um fio de ouro fosco liga cada setor ao centro, sempre à vista e suave. Em quem tem pendência o fio é mais forte, respira e manda a luz até o
-contorno, que acende. Nenhum fio passa por cima de um nome (o nome sobe quando precisa).
+contorno, que acende e abre uma onda azul. Nenhum fio passa por cima de um nome (o nome sobe quando precisa).
 
 ## Para criar uma tela nova
 

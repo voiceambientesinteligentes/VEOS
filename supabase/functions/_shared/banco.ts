@@ -12,7 +12,7 @@ export class HttpError extends Error {
   }
 }
 
-export type Membro = { user_id: string; nome: string; papel: string; email: string };
+export type Membro = { user_id: string; nome: string; papel: string; email: string; voz?: string | null };
 
 export async function servico(path: string, init: RequestInit = {}) {
   const r = await fetch(`${URL_BASE}${path}`, {

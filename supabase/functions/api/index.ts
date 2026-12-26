@@ -16,6 +16,7 @@
 //   /api/radar, /setor, /registros, /tarefas, /alertas -> setores vivos (ver setores.ts)
 //   /api/instalacoes/... -> imoveis e dossie tecnico das instalacoes; /api/bancada/... = estacao do tecnico (ver instalacoes.ts)
 //   /api/prospeccao/... -> escritorios de arquitetura/interiores pelos dados abertos do CNPJ (ver prospeccao.ts)
+//   POST /api/voz        -> a resposta falada com voz natural: devolve som, nao JSON (ver voz.ts)
 // Escritas exigem header Idempotency-Key (repetir nao duplica).
 // Identidade: token do Supabase Auth validado no servidor + cadastro ativo em `membros`.
 // Nunca confia em papel/setor enviado pelo cliente.
@@ -68,7 +69,7 @@ async function membro(req: Request): Promise<Membro> {
   const { exige_mfa, ...m } = rows[0];
   const aal = lerClaims(token).aal ?? "aal1";
   if (exige_mfa && aal !== "aal2") throw new HttpError(403, "mfa_necessario");
-  return { ...m, email: user.email as string, aal, exige_mfa };
+  return { ...m, email: user.email as string, aal, exige_mfa, voz: user.user_metadata?.voz ?? null }; // voz: a que a pessoa escolheu ouvir
 }
 
 // bancada/...: acesso temporario de UMA instalacao (cabecalho X-Bancada), sem login de pessoa (ver instalacoes.ts)
@@ -80,7 +81,10 @@ Deno.serve(async (req) => {
   if (!URL_BASE || !ANON || !SERVICE) return json(req, 500, { erro: "configuracao do servidor incompleta" });
   const rota = new URL(req.url).pathname.replace(/^.*\/api\/?/, "").replace(/\/$/, "");
   try {
-    return json(req, 200, await rotear(req, rota));
+    const r = await rotear(req, rota);
+    if (!(r instanceof Response)) return json(req, 200, r);
+    for (const [k, v] of Object.entries(cors(req))) r.headers.set(k, v);
+    return r;
   } catch (e) {
     if (e instanceof HttpError) return json(req, e.status, { erro: e.message });
     if (e instanceof RegraError) return json(req, 400, { erro: e.message });

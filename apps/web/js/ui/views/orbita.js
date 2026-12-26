@@ -1,6 +1,6 @@
 // ORBITA: o VEOS no centro e os setores em volta (refeita em 25/12/2026). Cada setor leva um disco de celulas: douradas =
-// tem algo esperando por voce, cianas = em dia. Um fio de ouro fosco liga cada setor ao nucleo; em quem tem pendencia ele e mais
-// forte e leva uma luz, que chega ao contorno e corre ate a barra.
+// tem algo esperando por voce, azuis = em dia. Um fio de ouro fosco liga cada setor ao nucleo; em quem tem pendencia ele e mais
+// forte e leva uma luz, que chega ao contorno, corre ate a barra e abre uma onda no azul da VOICE.
 // Arrastar gira, passar por cima para, tocar abre o que precisa ser feito naquele setor.
 // Canvas para a luz; botoes de verdade para os setores (teclado e leitor de tela). Posicoes via el.style, por causa da CSP.
 import { api } from "../../data/api.js";
@@ -8,6 +8,7 @@ import { atividadeDoRadar } from "../../domain/orbita_avisos.js";
 import { abrirVoz, assinar, escrever, estado, pedir } from "../assistente.js";
 import { emPalavras } from "../componentes.js";
 import { h } from "../dom.js";
+import { assinarFala, faseDaFala } from "../fala.js";
 import { icone } from "../icones.js";
 import { temVoz } from "../microfone.js";
 import { reduzido } from "../movimento.js";
@@ -21,7 +22,7 @@ const FLUXOS = {
   direcao: ["financas", "vendas", "marketing", "operacoes", "tecnologia", "posvenda", "pessoas", "secretaria"], secretaria: ["direcao", "financas", "vendas", "marketing", "operacoes", "tecnologia", "posvenda", "pessoas"],
 };
 const ORDEM = Object.keys({ direcao: 1, ...FLUXOS });
-const TAU = Math.PI * 2, OURO = "242, 197, 61", CIANO = "110, 200, 212", GRAVES = ["CRITICO", "ALTO"];
+const TAU = Math.PI * 2, OURO = "242, 197, 61", AZUL = "52, 166, 240", AZUL_CLARO = "128, 206, 255", GRAVES = ["CRITICO", "ALTO"];
 const FIO = "190, 153, 80", FIO_CHEIO = "224, 180, 78"; // fios ate o nucleo: ouro fosco; mais forte em quem tem pendencia
 const RAIO = 0.58; // da esfera, sobre a meia-altura do botao
 const ABRE = 0.5, PONTA = 0.2; // contados do alto, em radianos: ate onde o contorno e aberto, e ate onde o fio encosta na barra
@@ -37,7 +38,9 @@ export async function telaOrbita(root, signal) {
   root.append(palco);
   const ctx = luz.getContext("2d"), movimento = !reduzido();
   const nucleo = montarNucleo(centro, signal, { raio: RAIO, orbitas: false });
-  signal.addEventListener("abort", assinar(() => nucleo.estado(estado().pensando ? "pensando" : "repouso")));
+  const pintarNucleo = () => nucleo.estado(faseDaFala() === "falando" ? "falando" : estado().pensando ? "pensando" : "repouso");
+  signal.addEventListener("abort", assinar(pintarNucleo));
+  signal.addEventListener("abort", assinarFala(({ nivel }) => { if (nivel === null) pintarNucleo(); nucleo.nivel(nivel); }));
   centro.addEventListener("click", () => { if (arrastou) return; if (temVoz) abrirVoz(); else escrever(); });
 
   // ---------------------------------------------------------------- geometria
@@ -117,8 +120,8 @@ export async function telaOrbita(root, signal) {
   }, { signal });
 
   // ---------------------------------------------------------------- luz
-  const poeira = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), r: 0.4 + Math.random() * 0.9, f: Math.random() * TAU }));
-  const sinais = []; // luzes a caminho do nucleo
+  const poeira = Array.from({ length: 90 }, (_, i) => ({ x: Math.random(), y: Math.random(), r: 0.4 + Math.random() * 0.9, f: Math.random() * TAU, cor: i % 3 ? "200, 200, 196" : AZUL_CLARO }));
+  const sinais = [], ondas = []; // luzes a caminho do nucleo; ondas azuis de quem chegou
   let proximo = 2200, vezDe = 0;
   function brilho(x, y, r, cor, a = 1) {
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
@@ -155,15 +158,27 @@ export async function telaOrbita(root, signal) {
     const { x: cx, y: cy, rx, ry } = aqui, tempo = movimento ? agora : 0, aberto = suave(chegada / 1100);
     ctx.clearRect(0, 0, W, H);
     ctx.globalCompositeOperation = "lighter";
-    for (const p of poeira) { ctx.fillStyle = `rgba(200, 200, 196, ${0.13 + 0.1 * Math.sin(tempo * 0.0012 + p.f)})`; ctx.beginPath(); ctx.arc(p.x * W, p.y * H, p.r, 0, TAU); ctx.fill(); }
+    for (const p of poeira) { ctx.fillStyle = `rgba(${p.cor}, ${0.13 + 0.1 * Math.sin(tempo * 0.0012 + p.f)})`; ctx.beginPath(); ctx.arc(p.x * W, p.y * H, p.r, 0, TAU); ctx.fill(); }
     // aneis: a frente (embaixo) mais acesa que o fundo
     const anel = ctx.createLinearGradient(0, cy - ry, 0, cy + ry);
     anel.addColorStop(0, `rgba(${OURO}, ${0.1 * aberto})`); anel.addColorStop(1, `rgba(${OURO}, ${0.5 * aberto})`);
-    for (const [k, cor, traco, largura] of [[1, anel, [], 1.1], [0.66, `rgba(${CIANO}, ${0.2 * aberto})`, [2, 9], 1], [1.24, `rgba(${OURO}, ${0.1 * aberto})`, [1, 11], 1]]) {
+    for (const [k, cor, traco, largura] of [[1, anel, [], 1.1], [0.66, `rgba(${AZUL}, ${0.5 * aberto})`, [2, 8], 1.2], [1.24, `rgba(${OURO}, ${0.1 * aberto})`, [1, 11], 1]]) {
       ctx.strokeStyle = cor; ctx.lineWidth = largura; ctx.setLineDash(traco); ctx.lineDashOffset = -tempo * 0.006;
       ctx.beginPath(); ctx.ellipse(cx, cy, rx * k * aberto, ry * k * aberto, 0, 0, TAU); ctx.stroke();
     }
     ctx.setLineDash([]);
+    // o azul da marca: duas luzes dao a volta na orbita de dentro, e cada sinal que chega abre uma onda a partir do contorno
+    for (const lado of [0, Math.PI]) for (let k = 14; k >= 0; k--) {
+      const a = tempo * 0.00034 + lado - k * 0.022, forca = (1 - k / 15) ** 2 * aberto * (0.6 + 0.4 * Math.sin(a)), x = cx + Math.cos(a) * rx * 0.66 * aberto, y = cy + Math.sin(a) * ry * 0.66 * aberto;
+      if (!k) { brilho(x, y, 9, AZUL, 0.8 * forca); continue; }
+      ctx.fillStyle = `rgba(${AZUL}, ${0.7 * forca})`; ctx.beginPath(); ctx.arc(x, y, 1.5 - k * 0.06, 0, TAU); ctx.fill();
+    }
+    for (const o of [...ondas]) {
+      o.t += dt / 1700;
+      if (o.t >= 1) { ondas.splice(ondas.indexOf(o), 1); continue; }
+      const raio = largo * 0.5 * RAIO * MARCA.folga * aqui.k * (1.03 + 0.95 * (1 - (1 - o.t) ** 2.4)), forca = 0.62 * (1 - o.t) ** 1.7;
+      for (const [l, f] of [[9, 0.12], [1.6, 1]]) { ctx.strokeStyle = `rgba(${l > 2 ? AZUL : AZUL_CLARO}, ${forca * f})`; ctx.lineWidth = l; ctx.beginPath(); ctx.arc(cx, cy, raio, 0, TAU); ctx.stroke(); }
+    }
     // fios: do contorno do nucleo ate cada setor. Foscos, sempre a vista; em quem tem pendencia, mais fortes e respirando
     ctx.globalCompositeOperation = "source-over"; ctx.lineCap = "round";
     for (const [i, n] of nos.entries()) {
@@ -186,8 +201,8 @@ export async function telaOrbita(root, signal) {
       for (const [k, r] of ligados(ativo).entries()) {
         const n = achar(r);
         if (!n) continue;
-        const ate = [n.x, n.y], m = trilha(de, ate, CIANO, 0.3);
-        if (movimento) brilho(...naCurva(de, m, ate, (agora * 0.00042 + k * 0.19) % 1), 9, CIANO, 0.9);
+        const ate = [n.x, n.y], m = trilha(de, ate, AZUL, 0.42);
+        if (movimento) brilho(...naCurva(de, m, ate, (agora * 0.00042 + k * 0.19) % 1), 9, AZUL, 0.9);
       }
     }
     // o que espera por voce chega ao nucleo
@@ -199,7 +214,7 @@ export async function telaOrbita(root, signal) {
     for (const s of [...sinais]) {
       s.t += dt / 1500;
       const { a, m, b } = s.no.fio;
-      if (s.t >= 1) { sinais.splice(sinais.indexOf(s), 1); nucleo.toque(Math.atan2(b[0] - cx, cy - b[1])); nucleo.nivel(0.5); setTimeout(() => nucleo.nivel(null), 220); continue; }
+      if (s.t >= 1) { sinais.splice(sinais.indexOf(s), 1); ondas.push({ t: 0 }); nucleo.toque(Math.atan2(b[0] - cx, cy - b[1])); nucleo.nivel(0.5); setTimeout(() => nucleo.nivel(null), 220); continue; }
       const t = s.t * s.t * (3 - 2 * s.t);
       for (let k = 11; k >= 0; k--) { // o rastro acende o proprio fio
         const u = Math.max(0, t - k * 0.02), v = Math.max(0, t - (k + 1) * 0.02);
@@ -275,7 +290,7 @@ export async function telaOrbita(root, signal) {
     // parado enquanto a pessoa mira nele
     for (const [entra, sai] of [["pointerenter", "pointerleave"], ["focus", "blur"]]) { let dentro = 0; el.addEventListener(entra, () => { parados += 1 - dentro; dentro = 1; }); el.addEventListener(sai, () => { parados -= dentro; dentro = 0; }); }
     const celulas = Array.from({ length: 15 + Math.min(18, n * 5) }, () => ({ a: Math.random() * TAU, r: 50 + Math.random() * 25, v: (0.00022 + Math.random() * 0.0003), t: 0.8 + Math.random() * 1.3, x: 0, y: 0, f: 1 }));
-    return { id: s.id, nome: s.nome, diretor: diretores.find((d) => d.setor_id === s.id)?.nome, acessivel, pendencias, celulas, cor: n ? OURO : CIANO, el, x: 0, y: 0, escala: 1, brilho: 0, vindo: 0, meia: 40, alta: 20, emCima: false };
+    return { id: s.id, nome: s.nome, diretor: diretores.find((d) => d.setor_id === s.id)?.nome, acessivel, pendencias, celulas, cor: n ? OURO : AZUL, el, x: 0, y: 0, escala: 1, brilho: 0, vindo: 0, meia: 40, alta: 20, emCima: false };
   });
   grupo.replaceChildren(...nos.map((n) => n.el));
   medir();

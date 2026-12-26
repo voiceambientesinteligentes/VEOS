@@ -1,6 +1,7 @@
 // NUCLEO VEOS: a presenca visual do VEOS (25/12/2026). Uma esfera viva com os nove setores em orbita, em WebGL puro
 // (shader proprio, sem biblioteca). E UMA SO: viaja entre a tela inicial, a doca, o modo voz e o centro da Orbita.
-//   Cor diz quem age: ouro = em repouso e falando com voce; ciano = o VEOS trabalhando (ouvindo e pensando).
+//   Cores da VOICE: o ouro manda e o azul da logo (o O, #049CD0) acende o lado de baixo. Quando o VEOS trabalha (ouvindo e
+//   pensando), o azul toma tudo; em repouso e falando com voce, volta o ouro.
 //   repouso   respira devagar            ouvindo  a onda segue a sua voz
 //   pensando  a luz corre no contorno   falando  a onda segue a fala do VEOS
 // O contorno e a barra sao o O da marca VOICE (o botao de ligar): a forma nunca muda, so a luz.
@@ -15,13 +16,13 @@ const VERT = "attribute vec2 a; void main(){ gl_Position = vec4(a, 0.0, 1.0); }"
 
 const FRAG = `precision highp float;
 uniform vec2 uRes; uniform float uT, uE, uC, uP, uR, uO, uB; uniform vec2 uOlhar, uToque; uniform vec4 uPts[9];
-const vec3 OURO = vec3(1.0, 0.70, 0.14), OURO2 = vec3(1.0, 0.88, 0.52), CIANO = vec3(0.20, 0.74, 0.92), CIANO2 = vec3(0.70, 0.95, 1.0), PEROLA = vec3(0.86, 0.78, 0.70);
+const vec3 OURO = vec3(1.0, 0.70, 0.14), OURO2 = vec3(1.0, 0.88, 0.52), AZUL = vec3(0.01, 0.58, 0.98), AZUL2 = vec3(0.50, 0.86, 1.0), PEROLA = vec3(0.86, 0.78, 0.70);
 const float FOLGA = ${n4(MARCA.folga)}, GROSSO = ${n4(MARCA.grosso)}, VAO = ${n4(MARCA.vao)}, BARRA = ${n4(MARCA.barra)}, PE = ${n4(MARCA.pe)}, TOPO = ${n4(MARCA.topo)};
 
 float sino(float x){ return exp(-x * x); } // curva de luz que sobe e desce
 
-// ouro -> perola -> ciano: misturar direto passaria pelo verde
-vec3 rampa(float m){ return m < 0.5 ? mix(OURO, PEROLA, m * 2.0) : mix(PEROLA, CIANO, m * 2.0 - 1.0); }
+// ouro -> perola -> azul: misturar direto passaria pelo verde
+vec3 rampa(float m){ return m < 0.5 ? mix(OURO, PEROLA, m * 2.0) : mix(PEROLA, AZUL, m * 2.0 - 1.0); }
 
 // seda de luz: senos com o dominio dobrado (sem textura, barato)
 float seda(vec3 q, float t){
@@ -49,17 +50,17 @@ void main(){
   vec3 cor = vec3(0.0);
   float alfa = 0.0;
 
-  // tinta do momento: ouro de um lado, ciano do outro; ouvindo e pensando puxam tudo para o ciano
+  // tinta do momento: ouro, com o azul da marca embaixo a direita; ouvindo e pensando puxam tudo para o azul
   float lado = clamp(0.5 + 0.5 * dot(p / max(R, 1e-3), normalize(vec2(0.8, -0.6))), 0.0, 1.0);
-  float mistura = clamp(lado * (0.72 + 0.28 * uC) + uC * 0.62 - 0.10, 0.0, 1.0);
-  vec3 tinta = rampa(mistura), claro = mix(OURO2, CIANO2, smoothstep(0.15, 0.85, mistura));
+  float mistura = clamp(smoothstep(0.46, 0.98, lado) + uC * 0.94, 0.0, 1.0), azul = smoothstep(0.55, 1.0, mistura);
+  vec3 tinta = rampa(mistura), claro = mix(OURO2, AZUL2, smoothstep(0.15, 0.85, mistura));
 
   // brilho em volta (some antes da beira do desenho, sem deixar caixa)
   float fora = max(d - R, 0.0) / R;
   vec2 beira = abs(p) / vec2(uRes.x / uRes.y, 1.0);
   float moldura = smoothstep(1.0, 0.5, length(beira));
   float margem = smoothstep(1.0, 0.90, max(beira.x, beira.y));
-  cor += tinta * ((0.24 + 0.36 * uE) * exp(-fora * 3.2) + 0.07 * exp(-fora * 1.15)) * uB * moldura * smoothstep(R - px * 2.5, R - px * 0.5, d);
+  cor += tinta * (1.0 + 0.55 * azul) * ((0.24 + 0.36 * uE) * exp(-fora * 3.2) + 0.07 * exp(-fora * 1.15)) * uB * moldura * smoothstep(R - px * 2.5, R - px * 0.5, d);
 
   // orbitas dos setores (o fundo passa por tras da esfera)
   if (uO > 0.001) {
@@ -67,14 +68,14 @@ void main(){
     vec2 o2 = orbita(p, uR * 2.04, 0.24, 0.22 + uOlhar.x * 0.08);
     float v1 = (o1.y > 0.0 || d > R) ? 1.0 : 0.0, v2 = (o2.y > 0.0 || d > R) ? 1.0 : 0.0;
     float f1 = 0.30 + 0.34 * smoothstep(-0.4, 0.4, o1.y), f2 = 0.16 + 0.24 * smoothstep(-0.4, 0.4, o2.y);
-    cor += mix(OURO, CIANO, uC * 0.8) * smoothstep(px * 1.6, 0.0, o1.x) * f1 * v1 * uO;
-    cor += mix(CIANO, CIANO2, 0.2) * smoothstep(px * 1.5, 0.0, o2.x) * f2 * v2 * uO;
+    cor += mix(OURO, AZUL, uC * 0.8) * smoothstep(px * 1.6, 0.0, o1.x) * f1 * v1 * uO;
+    cor += mix(AZUL, AZUL2, 0.2) * smoothstep(px * 1.5, 0.0, o2.x) * f2 * v2 * uO;
     for (int i = 0; i < 9; i++) {
       vec4 k = uPts[i];
       float atras = (k.w < 0.0 && d < R) ? 0.0 : 1.0;
       float dist = length(p - k.xy);
       float fundo = 0.45 + 0.55 * smoothstep(-1.0, 1.0, k.w);
-      vec3 luz = mix(mix(CIANO, CIANO2, 0.35), OURO2, k.z);
+      vec3 luz = mix(mix(AZUL, AZUL2, 0.35), OURO2, k.z);
       cor += luz * atras * uO * fundo * (smoothstep(uR * 0.052, uR * 0.018, dist) + 0.30 * margem * (0.5 + k.z) * exp(-dist / (uR * 0.085)));
     }
   }
@@ -120,7 +121,7 @@ void main(){
   float giro = mod(ang - uT * 2.6, 6.28318) / 6.28318;
   float longe = abs(mod(ang - uToque.x + 3.14159, 6.28318) - 3.14159), onda = uToque.y * 3.6;
   float chega = uToque.y > 0.0 ? sino((longe - onda) / 0.24) * (1.0 - uToque.y * 0.55) : 0.0;
-  vec3 metal = mix(tinta, claro, 0.42) * relevo * (0.86 - 0.34 * uP) + claro * (0.30 * uE + 1.15 * uP * pow(giro, 3.0) * smoothstep(1.0, 0.97, giro) + 0.85 * chega);
+  vec3 metal = mix(tinta, claro, 0.42 - 0.10 * azul) * relevo * (1.0 + 0.34 * azul) * (0.86 - 0.34 * uP) + claro * (0.30 * uE + 1.15 * uP * pow(giro, 3.0) * smoothstep(1.0, 0.97, giro) + 0.85 * chega);
   cor = mix(cor, metal, anel);
   alfa = max(alfa, anel);
   float barra = smoothstep(larg + px * 0.7, larg - px * 0.7, abs(p.x)) * smoothstep(-px * 0.7, px * 0.7, p.y - Rm * PE) * smoothstep(px * 0.7, -px * 0.7, p.y - Rm * TOPO);
@@ -135,10 +136,10 @@ void main(){
   float coberto = max(step(d, R), max(anel, barra));
   if (uO > 0.001 && coberto > 0.0) {
     vec2 o1 = orbita(p, uR * 1.62, 0.30, -0.30 + uOlhar.x * 0.10);
-    if (o1.y > 0.0) cor += mix(OURO2, CIANO2, uC * 0.8) * smoothstep(px * 1.6, 0.0, o1.x) * 0.42 * uO * coberto;
+    if (o1.y > 0.0) cor += mix(OURO2, AZUL2, uC * 0.8) * smoothstep(px * 1.6, 0.0, o1.x) * 0.42 * uO * coberto;
     for (int i = 0; i < 9; i++) {
       vec4 k = uPts[i];
-      if (k.w > 0.0) { float dist = length(p - k.xy); cor += mix(CIANO2, OURO2, k.z) * uO * coberto * (smoothstep(uR * 0.052, uR * 0.018, dist) + 0.25 * exp(-dist / (uR * 0.085))); }
+      if (k.w > 0.0) { float dist = length(p - k.xy); cor += mix(AZUL2, OURO2, k.z) * uO * coberto * (smoothstep(uR * 0.052, uR * 0.018, dist) + 0.25 * exp(-dist / (uR * 0.085))); }
     }
   }
 
@@ -287,7 +288,7 @@ export function montarNucleo(alvo, signal, { raio = 0.42, orbitas = true, brilho
     nivel(x) { casa.nivel = x === null ? null : Math.max(0, Math.min(1, x)); },
     /** Algo chegou no contorno: a luz corre por ele, a partir do ponto (angulo contado do alto, sentido horario), ate a barra. */
     toque(ang) { casa.toque = { ang, t: 0.001 }; },
-    /** Uma luz por setor: 1 = tem algo esperando (dourada), 0 = em dia (ciano). */
+    /** Uma luz por setor: 1 = tem algo esperando (dourada), 0 = em dia (azul). */
     setores(lista) { casa.setores = lista.slice(0, 9); seParado(); },
   };
 }

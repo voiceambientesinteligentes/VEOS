@@ -2,6 +2,10 @@
 
 Atualize este arquivo ao fim de cada sessão: última ação, resultado e próximo passo.
 
+## 26/12/2026 — Azul da VOICE, resposta calada e voz natural
+- Última ação: publicado (ver ESTADO_ATUAL, primeira seção). A voz 1 ficou como padrão porque ele não disse o número.
+- **Próximo passo:** ele disse "depois a gente vai trabalhar na habilidade da IA": esperar o pedido. Falta a opinião dele sobre a voz e o uso no celular.
+
 ## 25/12/2026 (noite) — Desenho novo do painel
 - Última ação: redesenho publicado (ver ESTADO_ATUAL, primeira seção, e `docs/DESENHO.md`).
 - **Próximo passo:** ouvir o Fernando depois de usar. O que ele ainda não viu funcionando com a voz e o microfone dele: o modo voz em tela cheia.

@@ -11,7 +11,7 @@ export class ApiError extends Error {
 }
 
 const semRede = () => { throw new ApiError(0, "Sem conexão com o servidor. Confira a internet e tente de novo."); };
-async function request(method, rota, body, headers = {}) {
+async function chamar(method, rota, body, headers = {}) {
   const t = await token().catch(semRede);
   if (!t) throw new ApiError(401, "Sessão expirada. Entre novamente.");
   const r = await fetch(`${SUPABASE_URL}/functions/v1/api/${rota}`, {
@@ -19,10 +19,10 @@ async function request(method, rota, body, headers = {}) {
     headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${t}`, "Content-Type": "application/json", ...headers },
     body: body === undefined ? undefined : JSON.stringify(body),
   }).catch(semRede);
-  const dados = await r.json().catch(() => ({}));
-  if (!r.ok) throw new ApiError(r.status, dados.erro || `Erro ${r.status}`);
-  return dados;
+  if (!r.ok) throw new ApiError(r.status, (await r.json().catch(() => ({}))).erro || `Erro ${r.status}`);
+  return r;
 }
+const request = async (...pedido) => (await chamar(...pedido)).json().catch(() => ({}));
 
 /** Envia ao acervo privado: pergunta se o conteudo ja existe, sobe so se faltar e pede a conferencia do servidor. */
 async function enviarAoAcervo(base, dados, conteudo) {
@@ -43,6 +43,8 @@ const codigoTeste = () => {
 
 export const api = {
   me: () => request("GET", "me"),
+  /** O texto falado com voz natural. Devolve a resposta aberta: o som chega aos poucos (ui/fala.js). */
+  voz: (texto, voz) => chamar("POST", "voz", { texto, voz }),
   setores: () => request("GET", "setores"),
   painel: (periodo = {}) => { const q = new URLSearchParams(Object.entries(periodo).filter(([, v]) => v)).toString(); return request("GET", q ? `painel?${q}` : "painel"); },
   orcamentos: () => request("GET", "orcamentos"),

@@ -70,6 +70,10 @@ Regras, peças e como criar uma tela nova: **[DESENHO.md](DESENHO.md)**.
 ### Voz
 - Reconhecimento de fala do **navegador** (pt-BR; Chrome/Edge): `ui/microfone.js`, com a tela em `ui/modo_voz.js`. O áudio pode ir ao fornecedor do navegador; o VEOS não grava áudio. Sem reconhecimento de fala, a mesma conversa funciona por texto.
 - Pedidos simples ("abrir o funil") são resolvidos na hora, sem IA (`domain/comandos.js`, `domain/intencoes.js`); o resto vai para a IA do servidor.
+- A resposta chega escrita e calada. O VEOS só fala quando a pessoa toca em "Ouvir" ou liga a "Conversa contínua" do modo voz (`ui/fala.js`).
+- **Voz natural**: `POST /api/voz` (`api/voz.ts`, `_shared/ia/fala.ts`) manda o texto ao Gemini TTS, no nível gratuito, e devolve o som aos poucos (PCM, 24 kHz). Nada fica guardado no VEOS e o pedido vai com `store: false`. E-mail, telefone, CPF e CNPJ não saem: a voz diz "que está na tela".
+- **Cota gratuita** (vista no AI Studio em 26/12/2026): 10 falas por dia e 3 por minuto em cada modelo. São quatro modelos em fila, umas 40 falas por dia; dois deles o Google desliga em 30/01/2027 e ficam umas 20. Sem cota, sem internet ou sem a chave, fala a voz do próprio aparelho.
+- A voz escolhida fica no aparelho e na conta da pessoa (`user_metadata.voz` do Supabase Auth): vale no computador e no celular.
 - `Permissions-Policy`: microfone liberado só para o próprio site (`microphone=(self)`).
 
 ## MCP

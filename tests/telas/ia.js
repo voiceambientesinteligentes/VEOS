@@ -1,13 +1,16 @@
 // IA VEOS + assistente: pergunta vai ao diretor certo pelo motor (perguntarDiretor), "analisando…",
 // resposta formatada; continuação na mesma conversa; pedido de tela abre a tela; avisos do Radar no chat.
+// A resposta chega CALADA: só o botão "Ouvir" (e a amostra da voz) fala; sem cota, quem fala é a voz do aparelho.
 import { api } from "../js/data/api.js";
 import { rodar } from "./_kit.js";
 
 const caso = location.hash.slice(1) || "pergunta";
 localStorage.clear();
 if (caso === "antiga") { localStorage.setItem("veos.assistente.msgs", JSON.stringify([{ id: "x", em: new Date(Date.now() - 86_400_000).toISOString(), de: "eu", texto: "pergunta de ontem" }])); }
-const { renderIA } = await import("../js/ui/views/ia.js"), { enviar, estado, falar, iniciarAssistente, limparConversa } = await import("../js/ui/assistente.js"), ditas = [];
-if (window.speechSynthesis) window.speechSynthesis.speak = (u) => ditas.push(u.text);
+const { renderIA } = await import("../js/ui/views/ia.js"), { enviar, estado, iniciarAssistente, limparConversa } = await import("../js/ui/assistente.js");
+const { falar } = await import("../js/ui/fala.js"), ditas = [], pedidosDeVoz = [], temFala = "speechSynthesis" in window;
+if (temFala) speechSynthesis.speak = (u) => { if (u.text.trim()) ditas.push(u.text); u.onstart?.(); };
+api.voz = async (texto, voz) => { pedidosDeVoz.push({ texto, voz }); throw new Error("sem cota (teste)"); };
 const enviados = [];
 let respondida = false;
 api.perguntarDiretor = async (d) => { enviados.push(d); return { id: `p${enviados.length}`, conversa_id: d.conversa_id ?? "c1", estado: "pendente", ia: "analisando" }; };
@@ -37,6 +40,11 @@ rodar(async (v) => {
     if (v.querySelector(".ia2-agora").textContent !== "1 para fazer hoje2 orçamentos para aprovar1 mensagem para confirmar") throw new Error(`linha do agora: ${v.querySelector(".ia2-agora").textContent}`);
     v.querySelector(".ia2-mais").click();
     if (v.querySelector(".ia2-opcoes").hidden) throw new Error("opções");
+    const vozes = v.querySelector("#ia2-voz");
+    if (vozes.options.length !== 7 || vozes.selectedOptions[0].text !== "1 · Acolhedora") throw new Error(`vozes: ${vozes.selectedOptions[0]?.text}`);
+    vozes.value = "Charon"; vozes.dispatchEvent(new Event("change"));
+    await espera(60);
+    if (pedidosDeVoz[0]?.voz !== "Charon" || localStorage.getItem("veos.fala.voz") !== "Charon") throw new Error("escolher a voz já toca a amostra e fica guardado");
     [...v.querySelectorAll(".ia2-item")].find((b) => b.textContent === "O que posso pedir").click();
     if (v.querySelector(".ia2-exemplos").hidden || !v.querySelector(".ia2-opcoes").hidden) throw new Error("exemplos");
     v.querySelector(".ia2-cap-item").click();
@@ -50,12 +58,12 @@ rodar(async (v) => {
     return;
   }
   if (caso === "tela") {
-    if (window.speechSynthesis) {
-      falar("Você tem 3 pedido(s) atrasado(s) e 1 conta(s) a pagar.", { forcar: true });
-      if (ditas.join(" ") !== "Você tem 3 pedidos atrasados e 1 conta a pagar.") throw new Error(`a voz disse: ${ditas.join(" ")}`);
-    }
+    falar("Você tem 3 pedido(s) atrasado(s) e 1 conta(s) a pagar.");
+    await espera(60);
+    const certo = "Você tem 3 pedidos atrasados e 1 conta a pagar.";
+    if (pedidosDeVoz[0]?.texto !== certo || (temFala && ditas.join(" ") !== certo)) throw new Error(`a voz disse: ${pedidosDeVoz[0]?.texto} / ${ditas.join(" ")}`);
     await enviar("abrir o radar");
-    if (!v.textContent.includes("Abrindo o radar")) throw new Error("pedido de tela");
+    if (!v.textContent.includes("Abrindo o radar") || pedidosDeVoz.length !== 1) throw new Error("pedido de tela abre calado");
     if (enviados.length) throw new Error("pedido de tela não vai ao motor");
     return;
   }
@@ -68,6 +76,17 @@ rodar(async (v) => {
   await espera(4500);
   if (!v.textContent.includes("Comece pelos escritórios de arquitetura TESTE") || !v.querySelector(".as-texto ul li")) throw new Error("resposta formatada");
   if (v.textContent.includes("IA · ação") || v.querySelector(".as-autor")) throw new Error("regra do dono (23/12): sem rótulo nem nome de quem responde");
+  // regra do dono (26/12): a resposta não fala sozinha; "Ouvir" fala e o mesmo botão para
+  if (pedidosDeVoz.length || ditas.length) throw new Error("a resposta falou sem ninguém pedir");
+  const ouvir = v.querySelector(".as-msg:last-child .as-ouvir");
+  if (ouvir?.textContent !== "Ouvir") throw new Error("botão Ouvir embaixo da resposta");
+  ouvir.click();
+  if (ouvir.textContent !== "Preparando") throw new Error(`tocou em Ouvir: ${ouvir.textContent}`);
+  await espera(60);
+  if (pedidosDeVoz[0]?.texto !== "Comece pelos escritórios de arquitetura TESTE. Café técnico. Caderno técnico.") throw new Error(`leu: ${pedidosDeVoz[0]?.texto}`);
+  if (temFala && ouvir.textContent !== "Parar (voz do aparelho)") throw new Error(`falando: ${ouvir.textContent}`);
+  ouvir.click();
+  if (ouvir.textContent !== "Ouvir") throw new Error("o mesmo botão para");
   // continuação: mesma conversa do CMO
   await enviar("detalhe a campanha de instagram");
   if (enviados[1]?.conversa_id !== "c1") throw new Error(`continuação na mesma conversa: ${JSON.stringify(enviados[1])}`);
