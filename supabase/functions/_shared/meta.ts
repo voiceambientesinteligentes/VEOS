@@ -100,7 +100,7 @@ export async function conectarMeta(e: { app_id: string; segredo: string; token: 
   if (!contasWa.size || !contasIg.size) avisos.push(...falhas);
 
   const ligado = whatsapp.length > 0 || instagram.length > 0;
-  const detalhe = avisos.join(" · ").slice(0, 600) || null;
+  const detalhe = avisos.join(" · ").slice(0, 300) || null; // limite da coluna
   const vence = info.expires_at ? new Date(info.expires_at * 1000).toISOString() : null;
   await gravarIntegracao("meta", { ...dados, whatsapp, instagram, permissoes, vence }, { conta: `app ${e.app_id}`, situacao: ligado ? "conectado" : "erro", detalhe, usuario });
   return { conectado: ligado, whatsapp, instagram, permissoes, vence, avisos };
