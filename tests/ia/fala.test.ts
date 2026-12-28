@@ -53,6 +53,7 @@ test("fala: os modelos antigos mandam tudo de uma vez, com ou sem cabeçalho de 
   assert.deepEqual(await ouvir(r.som), [11, 12]);
   assert.match(pedidos[2].url, /gemini-3\.1-flash-tts-preview:generateContent$/);
   assert.equal(pedidos[2].corpo.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName, "Sulafat");
+  assert.match(pedidos[2].corpo.contents[0].parts[0].text, /^Leia em voz alta.*\nOi, Fernando TESTE\.$/s);
 });
 
 test("fala: todos no limite é diferente de defeito (a tela diz a coisa certa)", async () => {
@@ -60,9 +61,11 @@ test("fala: todos no limite é diferente de defeito (a tela diz a coisa certa)",
   await assert.rejects(gerarFala(PEDIDO, rede(cheio(), new Error("rede caiu"), cheio(), new Response("{}", { status: 404 })).f, modelos("defeito")), { semCota: false });
 });
 
-test("fala: modelo que responde sem som passa a vez; falha no meio entrega o que já saiu", async () => {
+test("fala: modelo que responde sem som passa a vez; falha no meio entrega o que já saiu e avisa a tela, que não guarda a metade", async () => {
   const quebra = `data: ${JSON.stringify({ error: { message: "interrompido TESTE" } })}\n\n`, { f } = rede(sse("data: [DONE]\n\n"), sse(evento(1, 2) + quebra + evento(3, 4)));
   const { modelo, som } = await gerarFala(PEDIDO, f, modelos("sem som"));
   assert.match(modelo, /lite/);
-  assert.deepEqual(await ouvir(som), [1, 2]);
+  const leitor = som.getReader();
+  assert.deepEqual([...(await leitor.read()).value!], [1, 2]);
+  await assert.rejects(leitor.read(), /interrompido TESTE/);
 });

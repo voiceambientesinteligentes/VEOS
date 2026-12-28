@@ -53,18 +53,22 @@ export const melhorVoz = (vozes = []) => ordenarVozes(vozes)[0] ?? null;
 const LIMITE_FALA = 1200; // uns 80 segundos
 /**
  * O que se fala de uma resposta: tudo o que se le nela, menos titulo de secao ("RESUMO") e nota tecnica. Item de lista ganha ponto no
- * fim, para a voz respirar. Comprida demais: vai ate o fim de uma frase e diz onde esta o resto.
+ * fim, para a voz respirar. Comprida demais: vai ate o fim de uma frase e diz onde esta o resto. A ressalva do VEOS tambem e falada
+ * ("nada foi executado", "nao consultou nenhum dado", valores a conferir): quem so ouve nao pode ficar com a afirmacao sem ela.
  */
 export function falaDaResposta(texto) {
-  const partes = blocosDaResposta(texto).flatMap((b) => {
+  const blocos = blocosDaResposta(texto);
+  const partes = blocos.flatMap((b) => {
     if (b.tipo === "lista") return b.itens;
     if (b.tipo === "titulo") return b.texto === b.texto.toUpperCase() ? [] : [`${b.texto}:`];
+    if (b.tipo === "aviso") return [b.texto.replace(/^[^:]*:\s*/, "Atenção: ").replace(/\.\s.*$/s, ".")]; // a primeira frase basta
     return b.tipo === "paragrafo" ? [b.texto] : [];
   });
+  const conferir = blocos.some((b) => b.tipo === "conferencia") ? " Há valores a conferir na tela." : "";
   const t = partes.map((x) => (/[.!?…:]$/.test(x) ? x : `${x.replace(/[;,]$/, "")}.`)).join(" ").replace(/\s+/g, " ").trim();
-  if (t.length <= LIMITE_FALA) return t;
+  if (t.length <= LIMITE_FALA) return t + conferir;
   const corte = t.slice(0, LIMITE_FALA);
-  return `${corte.slice(0, Math.max(corte.lastIndexOf(". "), LIMITE_FALA / 2) + 1)} O restante está na tela.`;
+  return `${corte.slice(0, Math.max(corte.lastIndexOf(". "), LIMITE_FALA / 2) + 1)} O restante está na tela.${conferir}`;
 }
 
 const ABREVIACOES = [

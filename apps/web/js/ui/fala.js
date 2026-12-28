@@ -10,7 +10,7 @@ import { ajusteDaVoz, dividirEmFrases, DO_APARELHO, lerSom, melhorVoz, TAXA_DA_V
 import { h } from "./dom.js";
 import { volumeDe } from "./microfone.js";
 
-const ESPERA = 20_000; // sem som novo neste tempo: desiste
+const ESPERA = 20_000, NO_MEIO = 8_000; // sem som novo neste tempo (antes de comecar; ja falando): desiste
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---------------------------------------------------------------- a voz escolhida (vale em todos os aparelhos da pessoa)
@@ -27,6 +27,10 @@ const ouvintes = new Set();
 /** Quem desenha a fala (o nucleo) assina aqui: { fase: "preparando" | "falando" | null, nivel: 0..1 | null }. */
 export function assinarFala(f) { ouvintes.add(f); return () => ouvintes.delete(f); }
 export const faseDaFala = () => atual?.fase ?? null;
+/** "Conversa continua" do modo voz: as respostas sao faladas e o microfone reabre sozinho. */
+const CONTINUA = "veos.voz.continua";
+export const conversaContinua = () => localStorage.getItem(CONTINUA) === "1";
+export const guardarContinua = (liga) => localStorage.setItem(CONTINUA, liga ? "1" : "0");
 function avisar(nivel = null) {
   for (const b of document.querySelectorAll("[data-fala]")) pintar(b, nivel);
   for (const f of ouvintes) f({ fase: faseDaFala(), nivel });
@@ -63,7 +67,7 @@ const comecou = (vez) => { if (vez === atual && vez.fase !== "falando") { vez.fa
 let saida = null, medidor = null, solta = false;
 /** Abre a saida de som. So vale dentro do toque da pessoa: depois dele o navegador (o iPhone, sobretudo) nao deixa mais tocar. */
 export function destravarFala() {
-  if (!solta && "speechSynthesis" in window) { solta = true; const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); }
+  if (!solta && "speechSynthesis" in window && navigator.userActivation?.isActive !== false) { solta = true; const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); }
   try {
     if (!saida) { saida = new AudioContext({ sampleRate: TAXA_DA_VOZ }); medidor = saida.createAnalyser(); medidor.fftSize = 512; medidor.connect(saida.destination); }
   } catch { return false; } // navegador sem saida de som: fica a voz do aparelho
@@ -73,13 +77,13 @@ export function destravarFala() {
 /** No iPhone com a chave no silencioso o som da pagina nao sai: quem tocou em Ouvir quer ouvir ("playback"). Depois volta ao normal ("auto"). */
 const tipoDeSom = (tipo) => { if (navigator.audioSession) navigator.audioSession.type = tipo; };
 
-const guardados = new Map(); // as ultimas falas desta visita: { ondas, segundos, fim, erro, chegou() }
+const guardados = new Map(); // as ultimas falas desta visita: { chave, ondas, segundos, fim, erro, chegou() }
 function buscar(dito, voz) {
   const chave = `${voz}|${dito}`;
   if (guardados.has(chave)) return guardados.get(chave);
-  const som = { ondas: [], segundos: 0, fim: false, erro: null, chegou() {} };
+  const som = { chave, ondas: [], segundos: 0, fim: false, erro: null, chegou() {} };
   guardados.set(chave, som);
-  if (guardados.size > 5) guardados.delete(guardados.keys().next().value);
+  if (guardados.size > 8) guardados.delete(guardados.keys().next().value); // cabem as seis amostras: comparar as vozes gasta uma vez so
   (async () => {
     const leitor = (await api.voz(dito, voz)).body.getReader(), ler = lerSom();
     for (;;) {
@@ -105,7 +109,7 @@ async function comVozNatural(vez, dito, voz) {
       // no comeco junta um pouco antes de soltar, para nao engasgar
       if (i === som.ondas.length || (!i && som.segundos < 0.4 && !som.fim)) {
         if (som.fim) break;
-        if (Date.now() - novidade > ESPERA) { som.erro ??= new Error("demorou"); break; }
+        if (Date.now() - novidade > (i ? NO_MEIO : ESPERA)) { som.erro ??= new Error("demorou"); guardados.delete(som.chave); break; }
         await Promise.race([new Promise((r) => { som.chegou = r; }), pausa(1000)]);
         continue;
       }
@@ -124,7 +128,12 @@ async function comVozNatural(vez, dito, voz) {
       comecou(vez);
     }
     if (!i && vez === atual) throw som.erro ?? new Error("sem som");
-    while (vez === atual && saida.currentTime < ate) await pausa(60);
+    // espera a ultima onda sair. Uma ligacao ou a Siri param o relogio do som: tenta retomar e, se ele nao andar, encerra a vez
+    for (let antes = -1, parado = 0; vez === atual && saida.currentTime < ate && parado < 100; await pausa(60)) {
+      parado = saida.currentTime === antes ? parado + 1 : 0;
+      antes = saida.currentTime;
+      if (parado === 50) saida.resume().catch(() => {});
+    }
   } finally {
     clearInterval(nivel);
     if (!atual || atual === vez) { tipoDeSom("auto"); saida.suspend().catch(() => {}); }
@@ -145,12 +154,13 @@ async function comVozDoAparelho(vez, dito) {
     frases.forEach((frase, i) => {
       const u = new SpeechSynthesisUtterance(frase);
       if (voz) u.voice = voz;
-      Object.assign(u, { lang: voz?.lang ?? "pt-BR", rate, pitch, onstart: () => comecou(vez), onboundary: () => { forca = 0.9; }, onerror: acabou });
-      if (i === frases.length - 1) u.onend = acabou;
+      Object.assign(u, { lang: voz?.lang ?? "pt-BR", rate, pitch, onstart: () => comecou(vez), onboundary: () => { forca = 0.9; } });
+      if (i === frases.length - 1) u.onend = u.onerror = acabou; // frase do meio que falhou: as outras ainda estao na fila
       speechSynthesis.speak(u);
     });
   });
   clearInterval(embalo);
+  if (vez === atual) speechSynthesis.cancel(); // acabou o prazo: nada fica na fila para falar depois
 }
 
 // ---------------------------------------------------------------- o botao

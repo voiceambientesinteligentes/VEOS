@@ -19,7 +19,7 @@ import { avisosNovos } from "../domain/avisos.js";
 import { comNumero } from "../domain/format.js";
 import { falaDaResposta } from "../domain/voz.js";
 import { clear, h } from "./dom.js";
-import { assinarFala, botaoOuvir, falar, faseDaFala, pararFala } from "./fala.js";
+import { assinarFala, botaoOuvir, conversaContinua, destravarFala, falar, faseDaFala, pararFala } from "./fala.js";
 import { icone } from "./icones.js";
 import { temVoz } from "./microfone.js";
 import { montarNucleo } from "./nucleo.js";
@@ -121,11 +121,15 @@ async function rascunhosDaPergunta(perguntaId) {
   } catch { return []; }
 }
 
-/** Envia o que a pessoa falou/digitou. Devolve quando a resposta chega (ou falha). A resposta fica calada, a nao ser que emVoz() diga que sim. */
-export async function enviar(texto, { emVoz = () => false } = {}) {
+let falaSozinho = () => false;
+/** O modo voz aberto diz quando a resposta e falada sem toque (a "Conversa continua"), de onde quer que a pergunta tenha saido. */
+export function responderFalando(quando) { falaSozinho = quando; return () => { if (falaSozinho === quando) falaSozinho = () => false; }; }
+
+/** Envia o que a pessoa falou/digitou. Devolve quando a resposta chega (ou falha). Fora da "Conversa continua" a resposta fica calada. */
+export async function enviar(texto) {
   const t = String(texto ?? "").trim();
   if (!t || pensando) return;
-  const dizer = (m, fala = m.texto) => { if (emVoz()) falar(fala, { id: m.id }); };
+  const dizer = (m, fala = m.texto) => { if (falaSozinho()) falar(fala, { id: m.id }); };
   adicionar({ de: "eu", texto: t });
   // "confirmo" / "pode enviar" com e-mails preparados na tela: envia todos (a confirmacao e da pessoa)
   const comPendentes = confirmacaoDeEnvio(t) ? ultimaComPendentes() : null;
@@ -267,16 +271,29 @@ function linhaPensando(p) {
   return h("div", { class: "as-msg as-ia" }, orbe(), h("div", { class: "as-corpo as-pensando" }, t));
 }
 
+/** Leva a conversa ao que acabou de chegar: a pergunta sobe e a resposta se le desde o comeco; se for curta, a conversa para no fim. */
+function irAoQueChegou(alvo, caixa, behavior) {
+  const ultima = alvo.lastElementChild, topo = (e) => e.getBoundingClientRect().top;
+  if (!ultima) return;
+  const pergunta = [...alvo.querySelectorAll(".as-eu")].at(-1), perto = pergunta && topo(ultima) - topo(pergunta) < caixa.clientHeight / 2;
+  const folga = caixa === alvo ? topo(alvo) + 18 : 124; // na tela inicial, abaixo do nucleo preso no alto
+  caixa.scrollTo({ top: caixa.scrollTop + topo(perto ? pergunta : ultima) - folga, behavior });
+}
+
 const jaVistas = new WeakMap(); // so a mensagem nova entra com movimento
-export function desenharMensagens(alvo, { desde = "", pensando: comLinha = true } = {}) {
+/** Desenha a conversa. Sem mensagem nova (ou so um aviso do Radar) a rolagem nao sai de onde a pessoa esta lendo. */
+export function desenharMensagens(alvo, { desde = "", pensando: comLinha = true, abrindo = false } = {}) {
   const st = estado(), antes = jaVistas.get(alvo), agora = new Set();
-  const por = (id, el) => { agora.add(id); if (antes && !antes.has(id)) el.classList.add("nova"); alvo.append(el); };
+  const caixa = getComputedStyle(alvo).overflowY === "auto" ? alvo : document.scrollingElement; // na tela inicial quem rola e a pagina
+  const noFim = caixa.scrollHeight - caixa.scrollTop - caixa.clientHeight < 40;
+  let chegou = abrindo || !antes;
+  const por = (id, el, aviso = false) => { agora.add(id); if (antes && !antes.has(id)) { el.classList.add("nova"); chegou ||= !aviso; } alvo.append(el); };
   clear(alvo);
   for (const m of st.msgs) {
     if (desde && m.em < desde) continue;
     if (m.de === "eu") { por(m.id, h("div", { class: "as-msg as-eu" }, h("div", { class: "as-balao" }, m.texto))); continue; }
     if (m.de === "acoes") { por(m.id, h("div", { class: "as-msg as-ia as-msg-acoes" }, h("span", { class: "as-avatar", "aria-hidden": "true" }, icone("carta")), h("div", { class: "as-corpo" }, cartoesDeEmail(m)))); continue; }
-    if (m.de === "aviso") { por(m.id, h("div", { class: "as-msg as-aviso" }, h("span", { class: "as-avatar as-avatar-aviso", "aria-hidden": "true" }, "!"), h("div", { class: "as-corpo" }, h("p", null, m.texto), m.href ? h("a", { href: m.href, class: "as-link" }, "Abrir") : null))); continue; }
+    if (m.de === "aviso") { por(m.id, h("div", { class: "as-msg as-aviso" }, h("span", { class: "as-avatar as-avatar-aviso", "aria-hidden": "true" }, "!"), h("div", { class: "as-corpo" }, h("p", null, m.texto), m.href ? h("a", { href: m.href, class: "as-link" }, "Abrir") : null)), true); continue; }
     por(m.id, h("div", { class: `as-msg as-ia${m.de === "diretor" ? "" : " as-veos"}` }, orbe(),
       h("div", { class: "as-corpo" },
         m.de === "diretor" ? textoFormatado(m.texto) : h("p", null, m.texto),
@@ -285,12 +302,12 @@ export function desenharMensagens(alvo, { desde = "", pensando: comLinha = true 
   }
   if (st.pensando && comLinha) por("pensando", linhaPensando(st.pensando));
   jaVistas.set(alvo, agora);
-  alvo.scrollTop = alvo.scrollHeight;
+  if (chegou) irAoQueChegou(alvo, caixa, abrindo || !antes ? "instant" : "auto"); else if (noFim) caixa.scrollTop = caixa.scrollHeight;
 }
 
 // ---------------------------------------------------------------- entrada (texto; o microfone abre o modo voz)
-/** Modo voz em tela cheia (carregado so quando usado). */
-export const abrirVoz = () => import("./modo_voz.js").then((m) => m.abrirModoVoz()).catch(() => escrever());
+/** Modo voz em tela cheia (carregado so quando usado). O som e liberado ja aqui: depois da espera pelo arquivo o toque nao vale mais. */
+export function abrirVoz() { if (conversaContinua()) destravarFala(); return import("./modo_voz.js").then((m) => m.abrirModoVoz()).catch(() => escrever()); }
 /** Poe o cursor na caixa de texto que estiver na tela (inicio ou conversa da doca), com o texto pronto para ajustar. */
 export function escrever(texto = "") { dispatchEvent(new CustomEvent("veos:escrever", { detail: texto })); }
 /** Entrega um pedido ao VEOS e mostra a conversa (busca global). Com uma resposta a caminho, o texto espera na caixa. */
@@ -355,8 +372,8 @@ function montarFlutuante() {
   document.body.append(raizFlutuante);
   const nucleo = montarNucleo(falarBtn, null, { raio: 0.6, orbitas: false, brilho: 0.75 });
 
-  const desenharLista = () => {
-    desenharMensagens(lista);
+  const desenharLista = (abrindo = false) => {
+    desenharMensagens(lista, { abrindo });
     const st = estado(), ultima = st.msgs.filter((m) => m.de !== "aviso").at(-1), vazia = !st.msgs.length;
     if (st.pensando || (ultima && Date.now() - Date.parse(ultima.em) < PARADA)) return;
     lista.append(h("div", { class: `as-sugestoes${vazia ? " so" : ""}` }, vazia ? orbe() : null, h("p", null, "Nesta tela você pode pedir"), botoesDeSugestao("as-sugestao")));
@@ -371,18 +388,19 @@ function montarFlutuante() {
     botao.setAttribute("aria-expanded", String(v));
     parar?.(); parar = v ? estouVendo() : null;
     if (!v) return;
-    marcarLidas(); desenharLista();
+    marcarLidas(); desenharLista(true);
     if (texto) { campo.value = texto; campo.dispatchEvent(new Event("input")); }
     // no celular o teclado cobriria a conversa: ele so abre para quem pediu para escrever
     setTimeout(() => (escrever || matchMedia("(pointer: fine)").matches ? campo : painel).focus({ preventScroll: true }), 50);
   };
-  botao.addEventListener("click", () => abrir(!raizFlutuante.classList.contains("aberto")));
-  voltarFecha(raizFlutuante, () => raizFlutuante.classList.contains("aberto"), () => abrir(false));
-  fechar.addEventListener("click", () => { abrir(false); botao.focus(); });
+  const aberta = () => raizFlutuante.classList.contains("aberto"), recolher = () => { abrir(false); pararFala(); }; // fechou: a voz para junto
+  botao.addEventListener("click", () => (aberta() ? recolher() : abrir(true)));
+  voltarFecha(raizFlutuante, aberta, recolher);
+  fechar.addEventListener("click", () => { recolher(); botao.focus(); });
   falarBtn.addEventListener("click", () => (temVoz ? abrirVoz() : abrir(true, null, true)));
   menu.addEventListener("click", () => document.getElementById("menu-toggle")?.click());
   addEventListener("veos:escrever", (e) => { if (!raizFlutuante.hidden) abrir(true, e.detail, true); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && raizFlutuante.classList.contains("aberto")) { abrir(false); botao.focus(); } });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && aberta()) { recolher(); botao.focus(); } });
   lista.addEventListener("click", (e) => { if (e.target.closest("a")) abrir(false); });
   window.addEventListener("hashchange", () => abrir(false)); // mudou de tela (link ou pedido de tela): a conversa se recolhe
 
@@ -397,7 +415,7 @@ function montarFlutuante() {
     const st = estado();
     selo.hidden = !st.naoLidas; selo.textContent = String(Math.min(st.naoLidas, 99));
     botao.setAttribute("aria-label", st.naoLidas ? `Conversa com o VEOS, ${st.naoLidas} sem ler` : "Conversa com o VEOS");
-    if (raizFlutuante.classList.contains("aberto")) { marcarLidas(); desenharLista(); }
+    if (aberta()) { marcarLidas(); desenharLista(); }
     desenharNucleo();
   });
   avisar();

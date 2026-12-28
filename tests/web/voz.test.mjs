@@ -46,6 +46,13 @@ test("voz: fala tudo o que se lê na resposta, sem título de seção nem nota t
   assert.ok(!f.includes("RESUMO"), f);
   assert.match(f, /Comece pelos escritórios\. .*Café técnico\. Caderno técnico\.$/);
 });
+test("voz: a ressalva que está na tela também é falada, antes da afirmação; a longa explicação dela fica na tela", () => {
+  const nada = falaDaResposta('ATENÇÃO (conferência do VEOS): nada foi executado no VEOS nesta resposta. Nenhum registro foi criado; peça "Cadastre…".\n\nCadastrei o lead TESTE.');
+  assert.equal(nada, "Atenção: nada foi executado no VEOS nesta resposta. Cadastrei o lead TESTE.");
+  const valor = "\n\nConferência automática do VEOS: este valor não veio de uma ferramenta de cálculo e precisa ser conferido: 45.000,00.";
+  assert.equal(falaDaResposta(`O faturamento foi R$ 45.000,00.${valor}`), "O faturamento foi R$ 45.000,00. Há valores a conferir na tela.");
+  assert.match(falaDaResposta("Esta é uma frase de tamanho comum. ".repeat(80) + valor), /O restante está na tela\. Há valores a conferir na tela\.$/);
+});
 test("voz: resposta comprida para no fim de uma frase e diz onde está o resto", () => {
   const f = falaDaResposta("Esta é uma frase de tamanho comum. ".repeat(80));
   assert.match(f, /comum\. O restante está na tela\.$/);

@@ -7,9 +7,13 @@
 - **Azul**: o contorno e a esfera do centro são ouro em cima e azul embaixo. Na abertura, a barra acende um clarão azul e o "O" sai azul, como no logotipo. Na Órbita, quem está em dia tem luzes azuis, e cada luz que chega ao centro abre uma onda azul. O ciano antigo saiu do sistema: agora existe um azul só (`--cyan`, no começo do `orbital.css`).
 - **Resposta calada**: em todo lugar onde a IA responde (tela inicial, conversa da barra de baixo e modo voz) a resposta chega escrita, com "Ouvir" embaixo; o mesmo botão para. Saiu a opção "Responder em voz". Só a "Conversa contínua" do modo voz fala sozinha, porque ali ele está sem as mãos.
 - **Voz natural** (`ui/fala.js`, `api/voz.ts`, `_shared/ia/fala.ts`): Gemini TTS no nível gratuito, seis vozes (três femininas, três masculinas). Começa a tocar enquanto o resto ainda chega. Umas 40 falas por dia; a partir de 30/01/2027, umas 20 (o Google desliga dois dos quatro modelos). Acabou a cota ou a internet, fala a voz do aparelho e o botão diz isso. Ouvir de novo a mesma resposta não gasta.
-- **Defeito antigo corrigido**: a voz do aparelho partia "R$ 8.420,00" em duas frases ("8." e "420,00").
+- **A resposta aparece sozinha**: numa conversa comprida, a tela inicial ficava parada no começo e a resposta chegava abaixo da parte visível (defeito antigo, que a voz disfarçava). Agora a conversa vai até o que chegou, o menu e o "⋯" ficam sempre à mão e "O que posso pedir" abre também no meio de uma conversa.
+- **A voz não esconde ressalva**: quando a tela diz "nada foi executado", "não consultou nenhum dado" ou que há valor a conferir, a voz também diz.
+- **Conversa contínua**: a resposta fica na tela até ele começar a falar, e a pergunta que ele escreveu antes de abrir a tela de voz também é respondida falando. Fechar a conversa da barra de baixo cala a voz.
+- **Defeitos antigos corrigidos**: a voz do aparelho partia "R$ 8.420,00" em duas frases ("8." e "420,00"); celular escrito "(47) 9 9999-1234", ou sem o DDD, passava sem máscara para a IA.
 - **Banco**: nada mudou. A voz escolhida fica nos dados da conta dele no Supabase Auth.
-- **Não testado** (combinado: só quando ele pedir): a bateria completa neste computador; celular de verdade, Safari e Firefox; e como a voz soa, que só ele pode dizer. Conferi com som simulado: chega calada, ouvir, parar, repetir sem gastar, conversa contínua, troca de voz e a reserva do aparelho, em 1440 × 900 e 390 × 844.
+- **Conferido no ar** (sem som, no Chrome dele): a voz natural começa de 1,2 a 2,6 s depois do toque; com nove pedidos juntos, o segundo modelo entrou no lugar do primeiro.
+- **Não testado** (combinado: só quando ele pedir): celular de verdade, Safari e Firefox; e como a voz soa, que só ele pode dizer. Com som simulado, em 1440 × 900 e 390 × 844, conferi: chega calada, ouvir, parar, repetir sem gastar, conversa contínua, troca de voz, a reserva do aparelho, fala que cai no meio e conversa comprida.
 
 ## 26/12/2026 — Conversas: WhatsApp e Instagram na mesma tela
 

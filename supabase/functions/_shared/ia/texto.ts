@@ -65,7 +65,7 @@ export function semContato(t: unknown) {
     .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "[e-mail]")
     .replace(/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g, "[documento]")
     .replace(/\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/g, "[documento]")
-    .replace(/(\+?55\s?)?\(?\d{2}\)?\s?9?\d{4}[-\s]?\d{4}\b/g, "[telefone]");
+    .replace(/(\+?55\s?)?\(?\d{2}\)?\s?(9\s?)?\d{4}[-\s]?\d{4}\b/g, "[telefone]");
 }
 
 /** A tela mostra texto simples (white-space: pre-line): tira negrito, titulos e crases do Markdown. */

@@ -6,7 +6,7 @@ import { abrirVoz, assinar, caixaDeEntrada, desenharMensagens, estado, estouVend
 import { api } from "../../data/api.js";
 import { AMOSTRA_VOZ, DO_APARELHO, VOZES } from "../../domain/voz.js";
 import { h } from "../dom.js";
-import { assinarFala, botaoOuvir, escolherVoz, falar, faseDaFala, pararFala, vozEscolhida } from "../fala.js";
+import { assinarFala, botaoOuvir, destravarFala, escolherVoz, falar, faseDaFala, pararFala, vozEscolhida } from "../fala.js";
 import { icone } from "../icones.js";
 import { temVoz } from "../microfone.js";
 import { montarNucleo } from "../nucleo.js";
@@ -64,12 +64,21 @@ export function renderIA(root, signal, eu = {}) {
     h("p", { class: "ia2-nota" }, "A voz é reconhecida pelo navegador; o VEOS não grava áudio."));
   const mais = h("button", { class: "as-botao ia2-mais", type: "button", "aria-label": "Opções da conversa", "aria-expanded": "false", "aria-controls": "ia2-opcoes" }, icone("pontos"));
   const abrirOpcoes = (v) => { opcoes.hidden = !v; mais.setAttribute("aria-expanded", String(v)); if (v) seletor.value = vozEscolhida(); };
-  mais.addEventListener("click", (e) => { e.stopPropagation(); abrirOpcoes(opcoes.hidden); });
+  mais.addEventListener("click", (e) => { e.stopPropagation(); destravarFala(); abrirOpcoes(opcoes.hidden); }); // no iPhone, escolher na lista nao vale como toque para tocar som
   document.addEventListener("click", (e) => { if (!opcoes.contains(e.target)) abrirOpcoes(false); }, { signal });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !opcoes.hidden) { abrirOpcoes(false); mais.focus(); } }, { signal });
-  novo.addEventListener("click", () => { limparConversa(); desde = new Date().toISOString(); abrirOpcoes(false); desenhar(); campo.focus(); });
-  verExemplos.addEventListener("click", () => { exemplos.hidden = !exemplos.hidden; abrirOpcoes(false); if (!exemplos.hidden) exemplos.scrollIntoView?.({ block: "nearest", behavior: "smooth" }); });
+  novo.addEventListener("click", () => { limparConversa(); desde = new Date().toISOString(); exemplos.hidden = true; abrirOpcoes(false); desenhar(); campo.focus(); });
+  verExemplos.addEventListener("click", () => {
+    const mostrar = exemplos.hidden || !exemplos.isConnected;
+    exemplos.hidden = !mostrar;
+    abrirOpcoes(false);
+    if (!mostrar) return;
+    const conversando = !vazio.isConnected;
+    if (conversando) lista.append(exemplos); // embaixo da ultima mensagem
+    exemplos.scrollIntoView?.({ block: conversando ? "start" : "nearest", behavior: "smooth" });
+  });
 
+  const mouse = matchMedia("(pointer: fine)").matches; // no celular o teclado cobriria a tela: so abre para quem ja estava escrevendo
   // conversa recente continua na tela; parada ha mais de 30 min, a tela abre limpa
   const ultima = estado().msgs.filter((m) => m.de !== "aviso").at(-1);
   let desde = ultima && Date.now() - Date.parse(ultima.em) < PAUSA ? "" : new Date().toISOString();
@@ -93,16 +102,16 @@ export function renderIA(root, signal, eu = {}) {
       if (vazio.parentElement !== lista) lista.replaceChildren(vazio);
       rodape.replaceChildren();
       if (form.parentElement !== vazio) vazio.insertBefore(form, agora);
+      if (exemplos.parentElement !== vazio) vazio.append(exemplos);
       return;
     }
+    if (form.parentElement !== rodape) { const digitava = document.activeElement === campo; rodape.replaceChildren(form); if (digitava || mouse) campo.focus({ preventScroll: true }); }
     desenharMensagens(lista, { desde });
-    if (form.parentElement !== rodape) { rodape.replaceChildren(form); campo.focus(); }
-    rodape.scrollIntoView?.({ block: "end" });
   }
   const soltar = [estouVendo(), assinar(desenhar), assinarFala(({ nivel }) => { if (nivel === null) pintarNucleo(); nucleo.nivel(nivel); })];
   desenhar();
   linhaDoAgora(agora, eu, signal, nucleo);
   addEventListener("veos:escrever", (e) => { if (e.detail) { campo.value = e.detail; campo.dispatchEvent(new Event("input")); } campo.focus(); }, { signal });
-  if (matchMedia("(pointer: fine)").matches) campo.focus(); // no celular o teclado cobriria a tela
+  if (mouse) campo.focus({ preventScroll: true });
   signal.addEventListener("abort", () => { soltar.forEach((f) => f()); if (!estado().abrindoTela) pararFala(); });
 }

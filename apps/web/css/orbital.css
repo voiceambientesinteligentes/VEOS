@@ -258,6 +258,11 @@ body { background: var(--bg-0); }
 .ia2 .as-entrada-g:focus-within { border-color: rgba(232, 230, 228, 0.34); }
 .ia2 .as-campo:not(:placeholder-shown) ~ .as-acoes .as-mic { display: none; }
 .ia2-com-conversa .ia2-orbe { position: sticky; top: 6px; z-index: 4; height: auto; width: 128px; margin: 6px auto 0; }
+/* conversa comprida: o texto some antes de passar por baixo do nucleo, e o menu e as opcoes continuam a mao */
+.ia2-com-conversa::before { content: ""; position: sticky; top: 0; z-index: 3; flex: none; height: 132px; margin: 0 -16px -132px; background: linear-gradient(var(--bg-0) 72%, transparent); pointer-events: none; }
+.tela-inicio .topbar, .ia2-mais, .ia2-opcoes { position: fixed; }
+.ia2-opcoes { max-height: calc(100dvh - 64px); overflow-y: auto; }
+.ia2-com-conversa .ia2-exemplos { scroll-margin-top: 124px; }
 .ia2-cap-aba[aria-pressed="true"] { border-color: transparent; background: var(--marca); }
 .ia2-cap-item:hover { border-color: var(--line-2); }
 

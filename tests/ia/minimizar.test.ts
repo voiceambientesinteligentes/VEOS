@@ -8,6 +8,11 @@ test("mascara e-mail, telefone, CPF, CNPJ e segredos dentro de textos livres", (
   assert.ok(!/@|99999|123\.456|12\.345|sk-abcdef/.test(t), t);
 });
 
+test("telefone escrito de qualquer jeito sai mascarado; valor, data e código ficam", () => {
+  for (const f of ["(47) 9 9999-1234", "47 9 9999-1234", "+55 47 9 9999-1234", "47 99999-1234", "47999991234", "(47) 3333-1234", "99999-1234", "9 9999-1234"]) assert.equal(minimizarTexto(`Ligue para ${f} hoje.`), "Ligue para [telefone] hoje.", f);
+  for (const f of ["R$ 8.420,00", "26/12/2026", "ORV-2026-0012", "CEP 88301-000", "9 de 12 itens", "149.348,23"]) assert.equal(minimizarTexto(f), f);
+});
+
 test("omite campos pessoais e percorre listas aninhadas sem perder os campos de negócio", () => {
   const o = minimizar({ numero: "ORV-1", total: 500, email: "a@b.co", cliente: { codigo: "CLI-1", telefone: "47999991234" }, itens: [{ nome: "Cabo", obs: "falar com joao@x.com" }] }) as any;
   assert.equal(o.numero, "ORV-1");

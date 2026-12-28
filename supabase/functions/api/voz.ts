@@ -1,9 +1,10 @@
 // VOZ DO VEOS na funcao "api": a pessoa tocou em "Ouvir" numa resposta.
 //   POST /voz {texto, voz}  ->  o som (PCM de 16 bits, 24 kHz, um canal), que sai enquanto o resto ainda esta sendo gerado
+//   Com "modelo" (um dos MODELOS) usa so aquele: serve para conferir um deles sem gastar a cota dos outros.
 // Nada fica guardado aqui: o som so passa. Sem cota ou sem chave, a tela fala com a voz do proprio aparelho.
 import { HttpError, lerCorpo, type Membro } from "../_shared/banco.ts";
 import { VOZES } from "../_shared/dominio/voz.js";
-import { FalaErro, gerarFala } from "../_shared/ia/fala.ts";
+import { FalaErro, gerarFala, MODELOS } from "../_shared/ia/fala.ts";
 import { minimizarTexto } from "../_shared/ia/minimizar.ts";
 import { provedores } from "../_shared/ia/motor.ts";
 import { ehTeste } from "../_shared/teste.ts";
@@ -20,9 +21,9 @@ export async function rotearVoz(req: Request, eu: Membro) {
   if (ehTeste(eu)) throw new HttpError(429, "usuário de teste não gasta a cota da voz");
   const chave = provedores().find((p) => p.id === "gemini")?.chave; // so existe enquanto a chave for do nivel gratuito
   if (!chave) throw new HttpError(503, "a voz natural não está ligada no servidor");
-  const { id: voz } = VOZES.find((v: { id: string }) => v.id === corpo.voz) ?? VOZES[0];
+  const { id: voz } = VOZES.find((v: { id: string }) => v.id === corpo.voz) ?? VOZES[0], so = MODELOS.filter((m) => m.id === corpo.modelo);
   try {
-    const { modelo, som } = await gerarFala({ texto, voz, chave });
+    const { modelo, som } = await gerarFala({ texto, voz, chave }, fetch, so.length ? so : MODELOS);
     return new Response(som, { headers: { "Content-Type": "application/octet-stream", "Cache-Control": "no-store", "X-Voz-Modelo": modelo, "Access-Control-Expose-Headers": "X-Voz-Modelo" } });
   } catch (e) {
     console.error("voz", (e as Error).message);

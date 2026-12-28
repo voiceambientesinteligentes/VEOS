@@ -6,6 +6,7 @@ import { rodar } from "./_kit.js";
 
 const caso = location.hash.slice(1) || "pergunta";
 localStorage.clear();
+if (caso === "comprida") { localStorage.setItem("veos.assistente.msgs", JSON.stringify(Array.from({ length: 14 }, (_, i) => ({ id: `c${i}`, em: new Date(Date.now() - (15 - i) * 20_000).toISOString(), de: i % 2 ? "diretor" : "eu", setor: "direcao", texto: i % 2 ? "Três coisas pedem você TESTE:\n• Uma\n• Duas\n• Três" : `Pergunta TESTE ${i / 2 + 1}` })))); }
 if (caso === "antiga") { localStorage.setItem("veos.assistente.msgs", JSON.stringify([{ id: "x", em: new Date(Date.now() - 86_400_000).toISOString(), de: "eu", texto: "pergunta de ontem" }])); }
 const { renderIA } = await import("../js/ui/views/ia.js"), { enviar, estado, iniciarAssistente, limparConversa } = await import("../js/ui/assistente.js");
 const { falar } = await import("../js/ui/fala.js"), ditas = [], pedidosDeVoz = [], temFala = "speechSynthesis" in window;
@@ -33,8 +34,10 @@ rodar(async (v) => {
     return;
   }
   renderIA(v, new AbortController().signal, { nome: "Fernando TESTE", papel: "direcao" });
-  if (!/(Bom dia|Boa tarde|Boa noite), Fernando/.test(v.textContent)) throw new Error("saudação");
-  if (!v.querySelector(".as-mic") || !v.querySelector(".ia2-exemplos").hidden || !v.querySelector(".ia2-opcoes").hidden) throw new Error("tela inicial: só o campo e o microfone");
+  if (caso !== "comprida") { // as outras abrem limpas
+    if (!/(Bom dia|Boa tarde|Boa noite), Fernando/.test(v.textContent)) throw new Error("saudação");
+    if (!v.querySelector(".as-mic") || !v.querySelector(".ia2-exemplos").hidden || !v.querySelector(".ia2-opcoes").hidden) throw new Error("tela inicial: só o campo e o microfone");
+  }
   if (caso === "inicio") {
     await espera(60);
     if (v.querySelector(".ia2-agora").textContent !== "1 para fazer hoje2 orçamentos para aprovar1 mensagem para confirmar") throw new Error(`linha do agora: ${v.querySelector(".ia2-agora").textContent}`);
@@ -49,6 +52,29 @@ rodar(async (v) => {
     if (v.querySelector(".ia2-exemplos").hidden || !v.querySelector(".ia2-opcoes").hidden) throw new Error("exemplos");
     v.querySelector(".ia2-cap-item").click();
     if (!v.querySelector(".as-campo").value) throw new Error("exemplo vai para a caixa");
+    return;
+  }
+  if (caso === "comprida") {
+    // regra da resposta calada (26/12): o que chega tem de aparecer sozinho na tela, com o menu e as opções à mão
+    const aVista = (quando) => {
+      const m = v.querySelector(".ia2-lista > :last-child").getBoundingClientRect(), rodape = v.querySelector(".ia2-rodape").getBoundingClientRect();
+      if (m.top < 0 || m.bottom > rodape.top + 24) throw new Error(`${quando}: a última mensagem ficou fora da vista (${Math.round(m.top)} a ${Math.round(m.bottom)}, campo em ${Math.round(rodape.top)})`);
+    };
+    document.documentElement.style.scrollBehavior = "auto"; // sem animação: mede já no lugar final
+    await espera(60);
+    aVista("ao abrir");
+    if (v.querySelector(".ia2-mais").getBoundingClientRect().top < 0) throw new Error("o botão das opções saiu da tela");
+    const chega = enviar("prepare uma campanha para arquitetos no instagram");
+    await espera(60);
+    if (!v.querySelector(".ia2-lista > :last-child .as-pensando")) throw new Error("pensando…");
+    aVista("ao enviar");
+    await chega;
+    await espera(60);
+    aVista("na resposta");
+    v.querySelector(".ia2-mais").click();
+    [...v.querySelectorAll(".ia2-item")].find((b) => b.textContent === "O que posso pedir").click();
+    if (!v.querySelector(".ia2-lista .ia2-exemplos")?.checkVisibility()) throw new Error("exemplos no meio de uma conversa");
+    limparConversa();
     return;
   }
   if (caso === "antiga") {

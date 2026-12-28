@@ -64,10 +64,11 @@ const novo = (id: string): Modelo => ({
     generation_config: { speech_config: [{ voice: p.voz, language: "pt-BR" }] },
   }),
 });
+/** Estes tratam o texto como pedido, nao como roteiro: sem a ordem de ler, as vezes respondem em vez de falar. */
 const antigo = (id: string): Modelo => ({
   id, espera: 25_000, url: `${BASE}/models/${id}:generateContent`, ler: inteiro,
   corpo: (p) => ({
-    contents: [{ role: "user", parts: [{ text: p.texto }] }],
+    contents: [{ role: "user", parts: [{ text: `Leia em voz alta, em português do Brasil, com naturalidade:\n${p.texto}` }] }],
     generationConfig: { responseModalities: ["AUDIO"], speechConfig: { languageCode: "pt-BR", voiceConfig: { prebuiltVoiceConfig: { voiceName: p.voz } } } },
   }),
 });
@@ -108,17 +109,21 @@ export async function gerarFala(p: Pedido, f: typeof fetch = fetch, modelos = MO
   throw new FalaErro(falhas.join(" | "), semCota);
 }
 
-/** Entrega o som conforme ele chega. Quem ouvia foi embora: para de gerar. Falhou no meio: acaba ali, com o que ja saiu. */
+/** Entrega o som conforme ele chega. Quem ouvia foi embora: para de gerar. Falhou ou emperrou no meio: a tela fica sabendo (toca o que
+ *  ja veio e, na proxima vez, pede de novo em vez de repetir a metade). */
 function correr(primeiro: Uint8Array, pedacos: AsyncGenerator<Uint8Array>, corte: AbortController): ReadableStream<Uint8Array> {
   return new ReadableStream({
     start(c) { c.enqueue(primeiro); },
     async pull(c) {
+      const relogio = setTimeout(() => corte.abort(), 15_000);
       try {
         const { value, done } = await pedacos.next();
         if (done) c.close(); else c.enqueue(value);
       } catch (e) {
         console.error("fala interrompida", (e as Error).message);
-        c.close();
+        c.error(e);
+      } finally {
+        clearTimeout(relogio);
       }
     },
     cancel() { corte.abort(); },
