@@ -4,7 +4,7 @@ begin;
 create temp table resultado (n serial, passo text, ok boolean, detalhe text) on commit drop;
 
 do $$
-declare s jsonb; v jsonb; codigos text[]; v_tarefas int; v_falhas int;
+declare s jsonb; v jsonb; codigos text[]; v_tarefas int; v_falhas int; v_job bigint; v_roda bigint;
 begin
   s := public.sistema_saude();
   insert into resultado (passo, ok, detalhe) values ('1. retrato traz banco, tabelas, Zoho, agendamentos, HTTP, varreduras, usuários e alertas',
@@ -48,6 +48,22 @@ begin
     exists (select 1 from jsonb_array_elements(s -> 'alertas') x where x ->> 'codigo' = 'SIS_VARREDURA_PARADA'), null);
   insert into resultado (passo, ok, detalhe) values ('8. só o servidor executa (anon e authenticated sem permissão)',
     not has_function_privilege('anon', 'public.sistema_saude(timestamptz)', 'execute') and not has_function_privilege('authenticated', 'public.sistema_vigiar(timestamptz)', 'execute'), null);
+
+  -- tarefa de todo minuto: rodada perdida e recuperada na seguinte nao acende aviso; tres perdidas seguidas acendem
+  -- (numero de rodada bem alto: nao encosta nas rodadas de verdade que comecam durante o teste)
+  select jobid into v_job from cron.job where jobname = 'veos-agentes';
+  select max(runid) + 1000000 into v_roda from cron.job_run_details;
+  delete from cron.job_run_details where jobid = v_job;
+  insert into cron.job_run_details (jobid, runid, status, start_time, end_time, return_message)
+    select v_job, v_roda + g, case when g = 100 then 'failed' else 'succeeded' end, now() - make_interval(mins => 200 - g), now() - make_interval(mins => 200 - g), 'TESTE' from generate_series(1, 190) g;
+  s := public.sistema_saude();
+  insert into resultado (passo, ok, detalhe) values ('7b. uma rodada perdida e recuperada não acende o aviso da tarefa',
+    not exists (select 1 from jsonb_array_elements(s -> 'alertas') x where x ->> 'chave' = 'SIS_AGENDAMENTO:veos-agentes'), null);
+  insert into cron.job_run_details (jobid, runid, status, start_time, end_time, return_message)
+    select v_job, v_roda + 1000 + g, 'failed', now() - make_interval(mins => 4 - g), now() - make_interval(mins => 4 - g), 'TESTE' from generate_series(1, 3) g;
+  s := public.sistema_saude();
+  insert into resultado (passo, ok, detalhe) values ('7c. três rodadas perdidas seguidas acendem',
+    exists (select 1 from jsonb_array_elements(s -> 'alertas') x where x ->> 'chave' = 'SIS_AGENDAMENTO:veos-agentes' and x ->> 'mensagem' like '3 falha(s) seguida(s)%'), null);
 
   select count(distinct jobid), count(*) filter (where status <> 'succeeded' and end_time > now() - interval '3 days') into v_tarefas, v_falhas from cron.job_run_details;
   execute (select command from cron.job where jobname = 'veos-limpa-cron');

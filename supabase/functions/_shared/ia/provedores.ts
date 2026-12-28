@@ -22,6 +22,7 @@ export type Pedido = {
   maxPassos?: number; // rodadas com ferramentas antes de exigir a resposta final
   prazo?: number; // epoch ms: depois disso, responde com o que ja tem (sem novas ferramentas)
   limite?: number; // epoch ms: prazo final de tudo (a funcao do servidor tem tempo limitado)
+  pressa?: number; // tem alguem esperando: no maximo estes ms por chamada, sem insistir em modelo lotado enquanto houver outro
   dadosLevantados?: () => string; // resultados das ferramentas ja chamadas (passados ao proximo modelo)
 };
 export type Pensar = "minimal" | "low" | "medium" | "high";
@@ -107,7 +108,7 @@ async function executar(p: Pedido, c: Chamada, passos: Passo[]) {
 }
 
 const ferramentasDe = (p: Pedido) => (typeof p.ferramentas === "function" ? p.ferramentas() : p.ferramentas);
-const restante = (p: Pedido) => Math.max(3_000, Math.min(TIMEOUT_CHAMADA, (p.limite ?? Date.now() + TIMEOUT_CHAMADA) - Date.now()));
+const restante = (p: Pedido) => Math.max(3_000, Math.min(p.pressa ?? TIMEOUT_CHAMADA, (p.limite ?? Date.now() + TIMEOUT_CHAMADA) - Date.now()));
 const deveFechar = (p: Pedido, rodada: number) => rodada >= (p.maxPassos ?? 8) || (p.prazo !== undefined && Date.now() > p.prazo);
 
 // ---------------------------------------------------------------- Gemini
@@ -210,7 +211,7 @@ export async function rodarOpenAI(prov: Provedor, modelo: string, p: Pedido, f: 
 
 /**
  * Tenta os provedores na ordem; em cada um, os modelos na ordem. Sobrecarga (503) -> uma nova tentativa
- * curta no mesmo modelo; cota esgotada, modelo inexistente ou demora -> proximo modelo; chave invalida
+ * curta no mesmo modelo (com pressa, vai direto ao proximo modelo dele, se houver); cota esgotada, modelo inexistente ou demora -> proximo modelo; chave invalida
  * -> proximo provedor. Cota esgotada (429) e de UM modelo, nao e provedor instavel: nao conta como falha dele. Provedor instavel nao segura a pergunta: se houver outro na fila, depois de
  * TETO_PROVEDOR em falhas ou MAX_FALHAS_PROVEDOR falhas passa ao proximo. O proximo modelo recebe os dados
  * que as ferramentas ja levantaram (nao recomeca do zero). Devolve o primeiro resultado e TODAS as
@@ -223,14 +224,16 @@ export async function responderComFallback(provedores: Provedor[], p: Pedido, f:
     const inicio = Date.now();
     const haOutro = i < provedores.length - 1;
     let falhas = 0;
-    modelos: for (const modelo of prov.modelos) {
+    modelos: for (const [k, modelo] of prov.modelos.entries()) {
+      const haModelo = k < prov.modelos.length - 1;
       for (let repeticao = 0; repeticao < 2; repeticao++) {
         if (tempo() < 8_000) return { ok: false as const, tentativas };
         const dados = tentativas.length && p.dadosLevantados ? p.dadosLevantados() : "";
-        const pedido = dados ? { ...p, pergunta: `${p.pergunta}
+        const base = haModelo || haOutro ? p : { ...p, pressa: undefined }; // o ultimo da fila tem o tempo todo
+        const pedido = dados ? { ...base, pergunta: `${p.pergunta}
 
 DADOS JÁ LEVANTADOS PELAS FERRAMENTAS (use-os; só chame de novo se faltar algo):
-${dados}` } : p;
+${dados}` } : base;
         const t0 = Date.now();
         try {
           const r = (prov.tipo ?? (prov.id === "gemini" ? "gemini" : "compat")) === "gemini" ? await rodarGemini(prov, modelo, pedido, f) : await rodarOpenAI(prov, modelo, pedido, f);
@@ -241,8 +244,8 @@ ${dados}` } : p;
           tentativas.push({ provedor: prov.id, modelo, ok: false, erro: pe.message, passos: pe.passos, uso: pe.uso, ms: Date.now() - t0 });
           if (pe.status !== 429) falhas++;
           if (pe.trocar === "provedor") break modelos;
-          if (haOutro && (Date.now() - inicio >= TETO_PROVEDOR || falhas >= MAX_FALHAS_PROVEDOR)) break modelos;
-          if (pe.status === 503 && repeticao === 0 && tempo() > 40_000) { await new Promise((r) => setTimeout(r, espera)); continue; }
+          if (haOutro && ((!p.pressa && Date.now() - inicio >= TETO_PROVEDOR) || falhas >= MAX_FALHAS_PROVEDOR)) break modelos; // com pressa cada chamada ja e curta
+          if (pe.status === 503 && repeticao === 0 && tempo() > 40_000 && !(p.pressa && haModelo)) { await new Promise((r) => setTimeout(r, espera)); continue; }
           break;
         }
       }

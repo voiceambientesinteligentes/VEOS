@@ -225,6 +225,18 @@ test("cota esgotada é de um modelo, não do provedor: o Gemini segue até o lev
   assert.ok(r.ok); assert.deepEqual(chamados, ["g1", "g2", "g3", "g4", "leve"]);
 });
 
+test("com alguém esperando, modelo lotado ou mudo não segura a resposta: o próximo assume na hora", async () => {
+  const g: Provedor = { id: "gemini", rotulo: "Gemini", modelos: ["forte", "outro", "leve"], chave: "k", gratuito: true }, chamados: string[] = [];
+  const pronto = () => resp(200, { candidates: [{ content: { role: "model", parts: [{ text: "ok" }] } }] });
+  const lotado = (async (url: string) => { const m = url.split("/models/")[1].split(":")[0]; chamados.push(m); return m === "leve" ? pronto() : resp(503, { error: { message: "high demand" } }); }) as typeof fetch;
+  assert.ok((await responderComFallback([g, openai], { ...pedido(), pressa: 25_000 }, lotado, 0)).ok);
+  assert.deepEqual(chamados, ["forte", "outro", "leve"]);
+  // mudo: a chamada e cortada no tempo da pressa (o piso e 3 s), nao em 45 s
+  const mudo = (async (url: string, init: RequestInit) => url.includes("/forte:") ? await new Promise<Response>((_, rej) => init.signal!.addEventListener("abort", () => rej(new Error("timed out")))) : pronto()) as typeof fetch;
+  const t0 = Date.now(), r = await responderComFallback([g, openai], { ...pedido(), pressa: 1 }, mudo, 0);
+  assert.ok(r.ok && r.resultado.modelo === "outro"); assert.ok(Date.now() - t0 < 6_000);
+});
+
 test("nível de raciocínio: vai no pedido; modelo que não aceita repete a mesma rodada sem ele", async () => {
   const corpos: any[] = [];
   const f = (async (_u: string, init: RequestInit) => {

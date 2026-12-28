@@ -11,7 +11,7 @@
 - O Muse errava campo obrigatório sem saber quais eram as opções e não achava as conversas com a IA do painel.
 
 **O que mudou**
-- **Modelos** (`_shared/ia/provedores.ts`): pergunta de pessoa começa pelos fortes do nível gratuito (3.8 e 3.6, cerca de 20 chamadas por dia cada) e cai no leve quando a cota acaba; trabalho de fundo começa pelo leve. Continua sem custo.
+- **Modelos** (`_shared/ia/provedores.ts`): pergunta de pessoa começa pelos fortes do nível gratuito (3.8 e 3.6, cerca de 20 chamadas por dia cada) e cai no leve quando a cota acaba; trabalho de fundo começa pelo leve. Modelo lotado ou mudo não segura a resposta: em 18 segundos (30 nas perguntas de análise) o próximo assume, com o que já foi levantado. Continua sem custo.
 - **Ferramentas por assunto** (`_shared/ia/assuntos.ts`): o básico mais as do assunto, no máximo 18. Se faltar, o próprio modelo pede (`outras_ferramentas`); se no meio de uma pergunta ele pedir para fazer, o modelo libera as que gravam (`fazer_no_veos`).
 - **Travas contra invenção** (`_shared/ia/travas.ts`): dia, hora e valor só os que ele disse ou os de um e-mail lido na hora. Reunião não vira tarefa; conta a pagar não vira registro.
 - **"Onde foi parar?"** (`_shared/ia/feitos.ts`, ferramenta `o_que_foi_feito`): lista o que a IA gravou, com a tela onde ver, e permite corrigir ou desfazer.
@@ -21,6 +21,7 @@
 - **Tela nova** Hoje → E-mails dos clientes (`#/emails-clientes`): uma linha por casa, com o código da Amazon à vista. É uma busca do Gmail da VOICE separada por endereço; nada é copiado para o banco.
 - **MCP**: campo que falta volta com as opções e o formato; `veos_conversas_diretores` mostra o que foi conversado com a IA do painel.
 - **"Resposta pronta"** deixou de aparecer com o "!" vermelho, que parecia alarme.
+- **Aviso "Agendamento … com falhas"** (migração `20261228150000`): só aparece quando a tarefa automática para de verdade (três rodadas seguidas, ou mais de 5% das rodadas do dia). Antes, uma rodada perdida e recuperada no minuto seguinte deixava o aviso aceso o dia inteiro.
 
 **Não testado** (combinado: só quando ele pedir): o uso dele no dia a dia, celular de verdade e o cadastro de verdade na Amazon. Os testes de unidade e as telas novas (1366 e 390 px, dados simulados) passaram neste computador.
 

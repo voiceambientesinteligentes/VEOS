@@ -19,6 +19,7 @@ import { apenasGratuitos, type Chamada, type DefFerramenta, ordenarModelos, type
 import { afirmaQueFez, conferirFeito, conferirValores, levantamentoPrevio, limparMarkdown, montarSistema, numerosDe, perguntaDeDados, REFAZER_COM_FERRAMENTA, REFAZER_EXECUTANDO, REFAZER_SEM_AFIRMAR, REGRAS_EMAIL, REGRAS_EXECUCAO, rodapeConferencia, termosDaPergunta } from "./texto.ts";
 import { assuntosDaMensagem, doAssunto, ESCREVE, escolherFerramentas, FAZER_NO_VEOS, normalizar, OUTRAS } from "./assuntos.ts";
 import { travaDeInvencao } from "./travas.ts";
+import { ondeVer } from "./feitos.ts";
 import { type Contexto, diretorDoSetor, executarFerramenta, ferramentasDoSetor, procedimentosDoSetor } from "./ferramentas.ts";
 import { ehAcao, executarAcao, ferramentasDeAcao, membroDoPedido } from "./acoes_ia.ts";
 import { pedidoDeAcao } from "../dominio/comandos.js";
@@ -128,7 +129,7 @@ async function conversaRecente(perguntaId: string): Promise<{ turnos: Turno[]; c
     id: x.id, setor_id: x.setor_id, criada_em: x.criada_em, pergunta: String(x.pergunta),
     resposta: String((x.respostas ?? []).sort((a: any, b: any) => b.id - a.id)[0]?.resposta ?? "(sem resposta)").replace(/\n\nConferência automática do VEOS:[\s\S]*$/, "").replace(/^(ATENÇÃO \(conferência do VEOS\):[^\n]*\n\n)+/, ""),
     feitos: (x.execucoes ?? []).flatMap((e: any) => e.passos ?? []).filter((s: any) => s?.ok && ESCREVE.test(String(s.ferramenta)))
-      .map((s: any) => `${s.ferramenta} ${JSON.stringify(minimizar(s.argumentos ?? {})).slice(0, 260)}${s.resultado ? ` → ${s.resultado.codigo ?? ""} id ${s.resultado.id ?? "?"}` : ""}`),
+      .map((s: any) => `${s.ferramenta} ${JSON.stringify(minimizar(s.argumentos ?? {})).slice(0, 260)}${s.resultado ? ` → ${s.resultado.codigo ?? ""} id ${s.resultado.id ?? "?"}` : ""}${ondeVer(s.ferramenta, s.argumentos) ? ` (está em ${ondeVer(s.ferramenta, s.argumentos)})` : ""}`),
   }));
   return { turnos, criada };
 }
@@ -230,7 +231,7 @@ export async function responderPergunta(perguntaId: string) {
     // tempo da funcao no plano gratuito: 150 s no total (ferramentas ate ~80-95 s; resposta final ate ~125 s)
     const rodar = (perg: string, prazo: number, limite: number) => responderComFallback(provs, {
       sistema, pergunta: perg, ferramentas, executar, pensar: metodo ? "medium" : "low",
-      maxPassos: estado.fazer ? 10 : 8, prazo, limite,
+      maxPassos: estado.fazer ? 10 : 8, prazo, limite, pressa: metodo ? 30_000 : 18_000, // modelo lento ou lotado: o proximo assume
       dadosLevantados: () => {
         const vistos = new Set<string>();
         const unicos = coletados.filter((x) => { const k = `${x.nome}:${JSON.stringify(x.args)}`; if (vistos.has(k)) return false; vistos.add(k); return true; });

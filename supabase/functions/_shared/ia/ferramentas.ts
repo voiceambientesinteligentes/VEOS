@@ -897,7 +897,7 @@ const FERRAMENTAS: Ferramenta[] = [
       return {
         alertas: (s.alertas ?? []).map((x: any) => ({ severidade: x.severidade, titulo: x.titulo, mensagem: x.mensagem })),
         banco_bytes: s.banco_bytes, limite_banco_bytes: s.limites?.banco_bytes, usuarios: s.usuarios, zoho_conectado: s.zoho_conectado, zoho_24h: s.zoho_24h,
-        agendamentos_com_falha: (s.agendamentos ?? []).filter((j: any) => !j.ativo || j.falhas_24h > 0).map((j: any) => ({ nome: j.nome, ativo: j.ativo, falhas_24h: j.falhas_24h })),
+        agendamentos_com_falha: (s.agendamentos ?? []).filter((j: any) => j.com_falha ?? (!j.ativo || j.falhas_24h > 0)).map((j: any) => ({ nome: j.nome, ativo: j.ativo, falhas_24h: j.falhas_24h })),
         http_6h: s.http_6h, emails_ultimos_7_dias: contagem,
       };
     },
