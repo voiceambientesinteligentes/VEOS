@@ -5,7 +5,7 @@
 // deno-lint-ignore-file no-explicit-any
 import { servico } from "../banco.ts";
 import { idsTeste } from "../teste.ts";
-import { rbt12 } from "../zoho.ts";
+import { orcamentosDoEspelho, rbt12 } from "../zoho.ts";
 import { serieDolar } from "../cambio.ts";
 import { CATALOGO } from "../setores/catalogo.ts";
 import { MANUAIS } from "./manuais.ts";
@@ -84,11 +84,11 @@ function carregarParametros(ctx: Contexto) {
 function carregarOrcamentos(ctx: Contexto) {
   return memo(ctx, "orcamentos", async () => {
     const [ests, itens] = await Promise.all([
-      servico("/rest/v1/zoho_registros?produto=eq.books&modulo=eq.estimates&excluido=is.false&select=dados&limit=5000"),
+      orcamentosDoEspelho(),
       servico("/rest/v1/zoho_registros?produto=eq.books&modulo=eq.items&excluido=is.false&select=zoho_id,tipo:dados->>product_type,custo:dados->>purchase_rate,unidade:dados->>unit&limit=10000"),
     ]);
     fonte(ctx, "Zoho Books · orçamentos e cadastro de itens (espelho do VEOS)", "dado");
-    return montarOrcamentos(ests.map((x: any) => x.dados), itens);
+    return montarOrcamentos(ests, itens);
   });
 }
 

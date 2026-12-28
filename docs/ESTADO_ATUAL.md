@@ -7,6 +7,15 @@ tags: [estado, novidades]
 
 # Estado atual — 28/12/2026 (as seções do topo são as mais recentes)
 
+## 28/12/2026 — VEOS fora do ar das 17h33 às 17h56: memória do banco
+
+- **O que houve**: o banco (plano grátis do Supabase, 0,4 GB de memória) ficou sem memória e parou de responder. Login, telas e IA pararam juntos. Reiniciado pelo painel do Supabase (Configurações → Geral → Restart project); nada foi apagado.
+- **O que somou**: duas baterias online do GitHub seguidas (17h18 às 17h34), as consultas de duas sessões de trabalho e telas financeiras que liam o documento inteiro dos orçamentos do Zoho. A memória usada em disco já passava de 0,7 GB antes disso; depois do reinício, 0,19 GB.
+- **Leitura leve** (`zoho_orcamentos_resumo`, migração `20261228210000`): seis telas e seis perguntas da IA recebem só os campos das contas. O banco entrega 414 KB em 0,05 s no lugar de 2,2 MB, e quem abre várias telas seguidas reaproveita a leitura por 1 minuto.
+- **Baterias online só com folga** (`scripts/banco-com-folga.mjs`): antes de começar, medem o tempo de resposta do banco; sufocado, esperam até 5 minutos e, se não melhorar, avisam e não rodam.
+- **Limite que continua**: 0,4 GB é o tamanho do plano grátis. Trabalho pesado (cópia do Zoho, baterias, relatórios grandes) deve ir em lotes e um de cada vez.
+- **Como reconhecer**: painel do Supabase com "Unhealthy" e gráfico "Memory commitment" em "Severe" com a memória em disco perto de 1 GB. O remédio é reiniciar o projeto (leva uns 5 minutos).
+
 ## 28/12/2026 — custo do orçamento: fator de importação só no que é importado
 
 - Pedido do Fernando: o orçamento ORV-00001 (retomado do EST-000986) saiu com margem 20,2% e o Zoho mostrava outro custo.

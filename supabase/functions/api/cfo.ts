@@ -9,7 +9,7 @@
 //   GET  /cfo/cambio?desde=AAAA-MM-DD    dolar PTAX (Banco Central): 45 dias ou desde a data (max. 2 anos)
 //   GET  /cfo/painel                     contatos (leads) e negocios do CRM por mes, para o painel do dono
 import { HttpError, lerCorpo, type Membro, registrarAcesso, servico } from "../_shared/banco.ts";
-import { rbt12 } from "../_shared/zoho.ts";
+import { orcamentosDoEspelho, rbt12 } from "../_shared/zoho.ts";
 import { serieDolar } from "../_shared/cambio.ts";
 import { ehTeste, filtroAutor, idsTeste } from "../_shared/teste.ts";
 
@@ -75,12 +75,12 @@ export async function rotearCfo(req: Request, partes: string[], eu: Membro) {
   }
   if (a === "orcamentos" && !post) {
     const [estimativas, itens, faturamento] = await Promise.all([
-      servico("/rest/v1/zoho_registros?produto=eq.books&modulo=eq.estimates&excluido=is.false&select=dados&limit=5000"),
+      orcamentosDoEspelho(),
       servico("/rest/v1/zoho_registros?produto=eq.books&modulo=eq.items&excluido=is.false&select=zoho_id,tipo:dados->>product_type,custo:dados->>purchase_rate,unidade:dados->>unit&limit=10000"),
       rbt12(),
     ]);
     const item = new Map(itens.map((i: { zoho_id: string }) => [i.zoho_id, i]));
-    const orcamentos = estimativas.map(({ dados: e }: { dados: Record<string, any> }) => ({
+    const orcamentos = estimativas.map((e) => ({
       numero: e.estimate_number, data: e.date, status: e.status, cliente: e.customer_name, vendedor: e.salesperson_name ?? "",
       desconto: Number(e.discount_total) || 0, ajuste: Number(e.adjustment) || 0, total: Number(e.total) || 0, imposto: Number(e.tax_total) || 0,
       condicao_pagamento: PAGAMENTO_RE.test(`${e.terms ?? ""} ${e.notes ?? ""}`),

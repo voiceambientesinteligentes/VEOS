@@ -231,6 +231,21 @@ export async function vendasFechadas(de: string, ate = "9999-12-31"): Promise<Ve
   return vendas;
 }
 
+/**
+ * Orcamentos do espelho do Zoho so com os campos que as contas usam (funcao zoho_orcamentos_resumo do banco), com os nomes do
+ * Zoho. Ler o documento inteiro de todos custava 9 s por tela e a memoria do banco (fora do ar em 28/12/2026). Quem abre
+ * varias telas financeiras seguidas reaproveita a mesma leitura por 1 minuto: o espelho so muda na sincronizacao.
+ */
+let orcamentosLidos: { em: number; lista: Promise<Record<string, any>[]> } | null = null;
+export function orcamentosDoEspelho(): Promise<Record<string, any>[]> {
+  if (!orcamentosLidos || Date.now() - orcamentosLidos.em > 60_000) {
+    const lista: Promise<Record<string, any>[]> = servico("/rest/v1/rpc/zoho_orcamentos_resumo", { method: "POST", body: "{}" });
+    orcamentosLidos = { em: Date.now(), lista };
+    lista.catch(() => { if (orcamentosLidos?.lista === lista) orcamentosLidos = null; }); // falha nao fica guardada
+  }
+  return orcamentosLidos.lista;
+}
+
 /** RBT12 e aliquotas informados pelo contador no Formulario do CFO (secao impostos), quando existem. */
 async function informadoNoFormulario(): Promise<number | null> {
   const linhas = await servico("/rest/v1/rpc/formulario_vigente", { method: "POST", body: JSON.stringify({ p_formulario: "cfo" }) }).catch(() => null);

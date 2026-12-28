@@ -88,3 +88,10 @@ mantém a conferência da versão.
 
 Resultados anteriores do GitHub (por exemplo a execução 50820617159: 228 de 229 testes aprovados, falha "sem nome
 amigável: orcamento_do_veos") **não** são resultados desta mudança e não provam as suítes que não chegaram a rodar.
+
+## Folga do banco antes dos testes online (28/12/2026)
+
+Os testes online gravam no banco de verdade. Em 28/12/2026 duas baterias seguidas ajudaram a derrubá-lo por 23 minutos. O
+job `online` agora mede a folga antes de começar (`scripts/banco-com-folga.mjs`: oito leituras de uma linha; o tempo do
+meio tem de ficar abaixo de 0,7 s). Sem folga, espera e mede de novo por até 5 minutos; se não melhorar, deixa um aviso na
+execução e **não roda**. Execução verde com esse aviso não é prova da versão: rode de novo por Actions → testes → Run workflow.

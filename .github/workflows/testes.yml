@@ -80,8 +80,17 @@ jobs:
             echo "SUPABASE_URL=$(grep -o 'https://[a-z0-9]*\.supabase\.co' apps/web/js/config.js)" >> "$GITHUB_ENV"
             echo "SUPABASE_ANON_KEY=$(grep -o 'SUPABASE_ANON_KEY = "[^"]*"' apps/web/js/config.js | cut -d'"' -f2)" >> "$GITHUB_ENV"
           fi
-      - name: API (usuarios TESTE)
+      # As baterias gravam no banco de verdade (plano gratis, 0,4 GB de memoria): sufocado, elas o derrubam (28/12/2026).
+      - name: Conferir folga do banco
+        id: folga
         if: steps.seg.outputs.ok == 'true'
+        run: |
+          if node scripts/banco-com-folga.mjs; then echo "ok=true" >> "$GITHUB_OUTPUT"; else
+            echo "::warning::Banco sem folga: os testes online NAO rodaram para nao derrubar o VEOS. Rode de novo mais tarde (Actions > testes > Run workflow)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: API (usuarios TESTE)
+        if: steps.folga.outputs.ok == 'true'
         run: |
           node tests/online/e2e_api.mjs
           node tests/online/e2e_financeiro.mjs
@@ -105,8 +114,8 @@ jobs:
           node tests/online/e2e_instalacoes.mjs
           node tests/online/e2e_cadastro.mjs
       - name: Instalar navegador
-        if: steps.seg.outputs.ok == 'true'
+        if: steps.folga.outputs.ok == 'true'
         run: npm i --no-save --no-audit --no-fund playwright@1.55.0 && npx playwright install --with-deps chromium
       - name: Navegador no site publicado
-        if: steps.seg.outputs.ok == 'true'
+        if: steps.folga.outputs.ok == 'true'
         run: node tests/online/navegador.mjs
