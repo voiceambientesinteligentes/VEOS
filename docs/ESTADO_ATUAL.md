@@ -49,7 +49,9 @@
 - **Limites da Meta**: texto livre só até 24 h depois da última mensagem da pessoa (depois, modelo aprovado no WhatsApp; nada no Instagram); a API não faz ligação nem apaga a mensagem no celular da pessoa; no Instagram, só a reação de coração.
 - **App publicado na Meta** (26/12/2026) com a política em `privacidade.html`. O número definitivo, +1 555-337-4153 (virtual, da Meta), está ligado no VEOS no lugar do de teste. Para o VEOS enxergar uma conta nova, o usuário do sistema precisa de acesso à **conta de mensagens** e também à conta do WhatsApp; só a segunda dá "does not exist".
 - **Busca no Instagram** (28/12/2026, `buscarNoInstagram`): com a tela aberta, no máximo uma vez por minuto, o VEOS lê os directs e comentários dos últimos 7 dias e grava só o que falta. Antes da aprovação do app, a Meta não avisa de comentário e só mostra direct de quem tem função no app, na página ou na empresa. Provado: comentário de conta de fora e direct da conta pessoal do Fernando apareceram; direct de conta de fora, não.
-- **Falta**: enviar de verdade nos dois canais e receber no WhatsApp; a Meta liberar o nome do número (até 5 dias úteis); forma de pagamento no WhatsApp para a empresa iniciar conversa; terminar a análise do app no Instagram, em rascunho (vídeo com mensagens reais, declarações do Fernando e envio), que libera os 7 dias de resposta; trocar as chaves pelas definitivas.
+- **Envio pelo Instagram provado** (28/12/2026): resposta a direct e resposta particular a comentário saíram do VEOS e foram vistas no Instagram.
+- **Análise do app enviada à Meta** (28/12/2026): `instagram_basic`, `instagram_manage_messages`, `instagram_manage_comments` e Human Agent. A Meta fala em até 20 dias. O vídeo não mostra foto ou arquivo, mensagem apagada pela pessoa, nem resposta depois de 24 h; se recusarem, começar por aí.
+- **Falta**: o resultado da análise; enviar e receber no WhatsApp de verdade; a Meta liberar o nome do número (até 5 dias úteis); forma de pagamento no WhatsApp para a empresa iniciar conversa; trocar as chaves pelas definitivas.
 
 ## 26/12/2026 — Órbita nova e abertura escrita
 
