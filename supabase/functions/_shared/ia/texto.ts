@@ -61,6 +61,9 @@ export function montarSistema(o: { diretor: Diretor; setorNome: string; hoje: st
 const VAZIAS = new Set("a o as os um uma uns umas de da do das dos em no na nos nas para pra por com sem que e ou me te se eu voce você faca faça faz fazer quero queria preciso gostaria crie criar monte montar ajuda ajude como qual quais sobre mais isso este esta esse essa nosso nossa empresa voice gente coisa coisas todo toda pegue pega veja ver erros erro fiz tem temos ter ser foi pode posso deve devo dar novo nova valores valor dados conforme".split(" "));
 const tirarAcento = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
+/** "Me diz uma coisa só, a mais importante": a resposta traz um item, nao uma lista. */
+export const pedeSoUma = (pergunta: string) => /\b(?:uma? (?:coisa |tarefa |unic[oa] )?so|(?:so|apenas|somente) uma?|uma? unic[oa]|[ao] (?:coisa |tarefa |item |cliente )?mais (?:importante|urgente))\b/.test(tirarAcento(pergunta));
+
 /** "a or b or c" (websearch do Postgres) com as palavras relevantes da pergunta (máx. 8). */
 export function termosDaPergunta(pergunta: string) {
   const palavras = tirarAcento(pergunta).split(/[^a-z0-9]+/).filter((w) => w.length > 3 && !VAZIAS.has(w) && !/^\d+$/.test(w));

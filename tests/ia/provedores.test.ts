@@ -1,7 +1,7 @@
 // Motor de IA: provedores com fetch simulado (sem rede, sem chave real).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { apenasGratuitos, marcaDoResultado, ordenarModelos, type Pedido, type Provedor, responderComFallback, rodarGemini, rodarOpenAI } from "../../supabase/functions/_shared/ia/provedores.ts";
+import { apenasGratuitos, descansar, marcaDoResultado, ordenarModelos, type Pedido, type Provedor, responderComFallback, rodarGemini, rodarOpenAI } from "../../supabase/functions/_shared/ia/provedores.ts";
 
 const gemini: Provedor = { id: "gemini", rotulo: "Gemini (chave gratuita)", modelos: ["gemini-a", "gemini-b"], chave: "k-gemini", gratuito: true };
 const openai: Provedor = { id: "openai", rotulo: "OpenAI", modelos: ["gpt-x"], chave: "k-openai", gratuito: false };
@@ -225,16 +225,63 @@ test("cota esgotada é de um modelo, não do provedor: o Gemini segue até o lev
   assert.ok(r.ok); assert.deepEqual(chamados, ["g1", "g2", "g3", "g4", "leve"]);
 });
 
-test("com alguém esperando, modelo lotado ou mudo não segura a resposta: o próximo assume na hora", async () => {
-  const g: Provedor = { id: "gemini", rotulo: "Gemini", modelos: ["forte", "outro", "leve"], chave: "k", gratuito: true }, chamados: string[] = [];
-  const pronto = () => resp(200, { candidates: [{ content: { role: "model", parts: [{ text: "ok" }] } }] });
-  const lotado = (async (url: string) => { const m = url.split("/models/")[1].split(":")[0]; chamados.push(m); return m === "leve" ? pronto() : resp(503, { error: { message: "high demand" } }); }) as typeof fetch;
-  assert.ok((await responderComFallback([g, openai], { ...pedido(), pressa: 25_000 }, lotado, 0)).ok);
-  assert.deepEqual(chamados, ["forte", "outro", "leve"]);
-  // mudo: a chamada e cortada no tempo da pressa (o piso e 3 s), nao em 45 s
-  const mudo = (async (url: string, init: RequestInit) => url.includes("/forte:") ? await new Promise<Response>((_, rej) => init.signal!.addEventListener("abort", () => rej(new Error("timed out")))) : pronto()) as typeof fetch;
-  const t0 = Date.now(), r = await responderComFallback([g, openai], { ...pedido(), pressa: 1 }, mudo, 0);
-  assert.ok(r.ok && r.resultado.modelo === "outro"); assert.ok(Date.now() - t0 < 6_000);
+const dizer = (texto: string) => resp(200, { candidates: [{ content: { role: "model", parts: [{ text: texto }] } }] });
+const comPressa = { chamada: 5_000, reserva: 60 };
+const trio: Provedor = { id: "gemini", rotulo: "Gemini", modelos: ["forte", "outro", "leve-lite"], chave: "k", gratuito: true };
+/** Cada modelo responde como descrito: [ms ate responder, resposta] (sem ms = na hora). Guarda a ordem das chamadas e as canceladas. */
+function rede(por: Record<string, [number, () => Response]>) {
+  const chamados: string[] = [], cancelados: string[] = [];
+  const f = ((url: string, init: RequestInit) => {
+    const m = url.split("/models/")[1].split(":")[0], [ms, r] = por[m]; chamados.push(m);
+    return new Promise<Response>((ok, no) => { const t = setTimeout(() => ok(r()), ms); init.signal!.addEventListener("abort", () => { clearTimeout(t); cancelados.push(m); no(new Error("cancelada")); }); });
+  }) as unknown as typeof fetch;
+  return { f, chamados, cancelados };
+}
+const lotado = () => resp(503, { error: { message: "high demand" } });
+
+test("com alguém esperando, modelo lotado não segura a resposta: o próximo assume na hora", async () => {
+  const n = rede({ forte: [0, lotado], outro: [0, lotado], "leve-lite": [0, () => dizer("ok")] });
+  const r = await responderComFallback([trio, openai], { ...pedido(), pressa: comPressa }, n.f, 0);
+  assert.ok(r.ok); assert.deepEqual(n.chamados, ["forte", "outro", "leve-lite"]);
+});
+
+test("modelo forte demora: o leve entra junto, vale quem responder antes e a demora fica na trilha", async () => {
+  const n = rede({ forte: [4_000, () => dizer("tarde")], outro: [0, () => dizer("outro")], "leve-lite": [5, () => dizer("leve")] });
+  const t0 = Date.now(), r = await responderComFallback([trio, openai], { ...pedido(), pensar: "low", pressa: comPressa }, n.f, 0);
+  assert.ok(r.ok && r.resultado.texto === "leve" && r.resultado.modelo === "leve-lite"); assert.ok(Date.now() - t0 < 2_000);
+  assert.deepEqual(n.chamados, ["forte", "leve-lite"]); assert.deepEqual(n.cancelados, ["forte"]);
+  assert.deepEqual(r.tentativas.map((t) => [t.modelo, t.ok]), [["forte", false], ["leve-lite", true]]); assert.match(r.tentativas[0].erro ?? "", /demorou/);
+});
+
+test("reserva não atrapalha: o forte que responde logo fica sozinho, o que responde antes dela vence e, se ela falhar, espera-se por ele", async () => {
+  const logo = rede({ forte: [0, () => dizer("forte")], outro: [0, lotado], "leve-lite": [0, () => dizer("leve")] });
+  let r = await responderComFallback([trio], { ...pedido(), pressa: comPressa }, logo.f, 0);
+  assert.ok(r.ok && r.resultado.texto === "forte"); assert.deepEqual(logo.chamados, ["forte"]);
+  const antes = rede({ forte: [120, () => dizer("forte")], outro: [0, lotado], "leve-lite": [900, () => dizer("leve")] });
+  r = await responderComFallback([trio], { ...pedido(), pressa: comPressa }, antes.f, 0);
+  assert.ok(r.ok && r.resultado.texto === "forte"); assert.deepEqual(antes.cancelados, ["leve-lite"]); assert.equal(r.tentativas.length, 1);
+  const semCota = rede({ forte: [200, () => dizer("forte")], outro: [0, lotado], "leve-lite": [0, () => resp(429, { error: { message: "quota" } })] });
+  r = await responderComFallback([trio], { ...pedido(), pressa: comPressa }, semCota.f, 0);
+  assert.ok(r.ok && r.resultado.texto === "forte");
+  const nenhum = rede({ forte: [200, lotado], outro: [0, () => dizer("outro")], "leve-lite": [0, () => resp(429, { error: { message: "quota" } })] });
+  r = await responderComFallback([trio], { ...pedido(), pressa: comPressa }, nenhum.f, 0);
+  assert.ok(r.ok && r.resultado.texto === "outro"); assert.match(r.tentativas[0].erro ?? "", /503/);
+});
+
+test("com a reserva no lugar, a ferramenta roda uma vez só e a conversa segue com quem assumiu", async () => {
+  let vez = 0, gravou = 0;
+  const n = rede({ forte: [4_000, () => dizer("tarde")], outro: [0, lotado], "leve-lite": [0, () => ++vez === 1 ? resp(200, { candidates: [{ content: { role: "model", parts: [{ functionCall: { name: "criar", args: {} } }] } }] }) : dizer("feito")] });
+  const r = await responderComFallback([trio], { ...pedido(), executar: async () => { gravou++; return { id: "x" }; }, pressa: comPressa }, n.f, 0);
+  assert.ok(r.ok && r.resultado.texto === "feito"); assert.equal(gravou, 1); assert.deepEqual(n.chamados, ["forte", "leve-lite", "leve-lite"]);
+});
+
+test("modelo que falhou agora há pouco vai para o fim da fila; quando dá certo ou passa o tempo, volta", () => {
+  const agora = Date.parse("2026-12-28T15:00:00Z"), ha = (min: number) => new Date(agora - min * 60_000).toISOString(), fila = ["forte", "outro", "leve"];
+  assert.deepEqual(descansar(fila, [{ modelo: "forte", ok: false, em: ha(2) }], agora), ["outro", "leve", "forte"]);
+  assert.deepEqual(descansar(fila, [{ modelo: "outro", ok: false, em: ha(1) }, { modelo: "forte", ok: false, em: ha(3) }], agora), ["leve", "forte", "outro"]);
+  assert.deepEqual(descansar(fila, [{ modelo: "forte", ok: true, em: ha(1) }, { modelo: "forte", ok: false, em: ha(2) }], agora), fila);
+  assert.deepEqual(descansar(fila, [{ modelo: "forte", ok: false, em: ha(11) }], agora), fila);
+  assert.deepEqual(descansar(fila, [], agora), fila);
 });
 
 test("nível de raciocínio: vai no pedido; modelo que não aceita repete a mesma rodada sem ele", async () => {

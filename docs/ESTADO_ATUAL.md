@@ -11,7 +11,7 @@
 - O Muse errava campo obrigatório sem saber quais eram as opções e não achava as conversas com a IA do painel.
 
 **O que mudou**
-- **Modelos** (`_shared/ia/provedores.ts`): pergunta de pessoa começa pelos fortes do nível gratuito (3.8 e 3.6, cerca de 20 chamadas por dia cada) e cai no leve quando a cota acaba; trabalho de fundo começa pelo leve. Modelo lotado ou mudo não segura a resposta: em 18 segundos (30 nas perguntas de análise) o próximo assume, com o que já foi levantado. Continua sem custo.
+- **Modelos** (`_shared/ia/provedores.ts`): pergunta de pessoa começa pelos fortes do nível gratuito (3.8 e 3.6, cerca de 20 chamadas por dia cada) e cai no leve quando a cota acaba; trabalho de fundo começa pelo leve. Modelo lotado ou lento não segura a resposta: se o forte não responder em 7 segundos (14 nas perguntas de análise), o leve entra junto e vale quem responder antes; quem falhou fica 10 minutos no fim da fila. Em 28/12, com o Google lotado, a espera era de 40 a 50 segundos sem isso. Continua sem custo.
 - **Ferramentas por assunto** (`_shared/ia/assuntos.ts`): o básico mais as do assunto, no máximo 18. Se faltar, o próprio modelo pede (`outras_ferramentas`); se no meio de uma pergunta ele pedir para fazer, o modelo libera as que gravam (`fazer_no_veos`).
 - **Travas contra invenção** (`_shared/ia/travas.ts`): dia, hora e valor só os que ele disse ou os de um e-mail lido na hora. Reunião não vira tarefa; conta a pagar não vira registro.
 - **"Onde foi parar?"** (`_shared/ia/feitos.ts`, ferramenta `o_que_foi_feito`): lista o que a IA gravou, com a tela onde ver, e permite corrigir ou desfazer.

@@ -15,8 +15,8 @@
 import { servico } from "../banco.ts";
 import { licoesDoSetor } from "./licoes.ts";
 import { minimizar, minimizarTexto } from "./minimizar.ts";
-import { apenasGratuitos, type Chamada, type DefFerramenta, ordenarModelos, type Provedor, responderComFallback } from "./provedores.ts";
-import { afirmaQueFez, conferirFeito, conferirValores, levantamentoPrevio, limparMarkdown, montarSistema, numerosDe, perguntaDeDados, REFAZER_COM_FERRAMENTA, REFAZER_EXECUTANDO, REFAZER_SEM_AFIRMAR, REGRAS_EMAIL, REGRAS_EXECUCAO, rodapeConferencia, termosDaPergunta } from "./texto.ts";
+import { apenasGratuitos, type Chamada, type DefFerramenta, descansar, ordenarModelos, type Provedor, responderComFallback } from "./provedores.ts";
+import { afirmaQueFez, conferirFeito, conferirValores, levantamentoPrevio, limparMarkdown, montarSistema, numerosDe, pedeSoUma, perguntaDeDados, REFAZER_COM_FERRAMENTA, REFAZER_EXECUTANDO, REFAZER_SEM_AFIRMAR, REGRAS_EMAIL, REGRAS_EXECUCAO, rodapeConferencia, termosDaPergunta } from "./texto.ts";
 import { assuntosDaMensagem, doAssunto, ESCREVE, escolherFerramentas, FAZER_NO_VEOS, normalizar, OUTRAS } from "./assuntos.ts";
 import { travaDeInvencao } from "./travas.ts";
 import { ondeVer } from "./feitos.ts";
@@ -158,12 +158,15 @@ export async function responderPergunta(perguntaId: string) {
 
     // Governanca: precedentes ANTES de pensar (consulta registrada na Biblioteca).
     const termos = termosDaPergunta(texto) || reservada.setor_id;
-    const [precedentes, conversa, membro, licoes] = await Promise.all([
+    const [precedentes, conversa, membro, licoes, recentesIA] = await Promise.all([
       executarFerramenta("consultar_precedentes", { termos }, ctx).catch((e) => { console.error("precedentes", e); return { considerados: [] }; }) as Promise<any>,
       conversaRecente(perguntaId).catch((e) => { console.error("historico da conversa", e); return { turnos: [] as Turno[], criada: Date.now() }; }),
       membroDoPedido(reservada.autor).catch(() => null),
       licoesDoSetor(ctx.setor),
+      servico("/rest/v1/ia_execucoes?select=modelo,ok,em&order=id.desc&limit=40").catch(() => []) as Promise<{ modelo: string | null; ok: boolean; em: string }[]>,
     ]);
+    // quem falhou nos ultimos minutos (lotado, sem cota) vai para o fim da fila desta mensagem
+    const fila = provs.map((p) => ({ ...p, modelos: descansar(p.modelos, recentesIA) }));
     const resumoPrec = (precedentes.considerados ?? []).slice(0, 15).map((c: any) => `- ${c.codigo} (${c.tipo}, ${c.estado}${c.vale_como_regra ? ", VALE como regra" : ""}): ${c.titulo}`).join("\n") || "- nenhum precedente encontrado com esses termos";
 
     const gratuito = provs.some((p) => p.gratuito);
@@ -202,7 +205,7 @@ export async function responderPergunta(perguntaId: string) {
     const sistema = montarSistema({ diretor: dir.diretor, setorNome: dir.setorNome, hoje: agoraBR(), quem: gratuito ? `membro (papel: ${ctx.papel})` : `${autor?.nome ?? "membro"} (papel: ${ctx.papel})`, gratuito, procedimentos: metodo ? procedimentosDoSetor(ctx.setor) : [], execucao: estado.fazer, email: assuntos.some((a) => COM_EMAIL.has(a)) }) + licoes;
     const pergunta = `${historico ? `CONVERSA ATÉ AQUI (continue a mesma conversa: responda à mensagem nova considerando o que já foi dito; não repita o que já explicou; se a mensagem for curta, como "e isso?" ou "detalhe o item 2", ela se refere ao que veio antes; se o assunto for outro, ignore o que não serve):\n${historico}\n\n` : ""}${historico ? "MENSAGEM NOVA" : estado.fazer ? "PEDIDO" : "PERGUNTA"} (feita no VEOS em ${new Date(reservada.criada_em).toLocaleString("pt-BR", SP)}${reservada.contexto ? `; referência: ${reservada.contexto}` : ""}):\n${texto}\n\nPRECEDENTES JÁ CONSULTADOS (termos: ${termos}):\n${resumoPrec}\n\n${estado.fazer
       ? "LEMBRE: faça o pedido com as ferramentas (procure antes de criar; e-mail = preparar_email, a pessoa confirma o envio). Data, hora, valor e contato só os que ele disse ou que você leu agora: se faltar, pergunte só isso. Responda curto: exatamente o que ficou gravado, sem títulos."
-      : "LEMBRE: número (percentual, valor, quantidade) só se vier de uma ferramenta chamada nesta resposta ou da conversa acima; para falar de vendas, funil, clientes, agenda ou contas, CHAME a ferramenta antes. Se ele pediu para fazer algo, chame fazer_no_veos e faça agora. Responda curto e direto."}`;
+      : "LEMBRE: número (percentual, valor, quantidade) só se vier de uma ferramenta chamada nesta resposta ou da conversa acima; para falar de vendas, funil, clientes, agenda ou contas, CHAME a ferramenta antes. Se ele pediu para fazer algo, chame fazer_no_veos e faça agora. Responda curto e direto."}${pedeSoUma(texto) ? " Ele pediu UM item só: responda com esse item e mais nada, sem lista e sem \"além disso\"." : ""}`;
 
     const resultados: unknown[] = [precedentes];
     const coletados: { nome: string; args: unknown; texto: string; falhou?: boolean }[] = [];
@@ -229,9 +232,9 @@ export async function responderPergunta(perguntaId: string) {
       return out;
     };
     // tempo da funcao no plano gratuito: 150 s no total (ferramentas ate ~80-95 s; resposta final ate ~125 s)
-    const rodar = (perg: string, prazo: number, limite: number) => responderComFallback(provs, {
+    const rodar = (perg: string, prazo: number, limite: number) => responderComFallback(fila, {
       sistema, pergunta: perg, ferramentas, executar, pensar: metodo ? "medium" : "low",
-      maxPassos: estado.fazer ? 10 : 8, prazo, limite, pressa: metodo ? 30_000 : 18_000, // modelo lento ou lotado: o proximo assume
+      maxPassos: estado.fazer ? 10 : 8, prazo, limite, pressa: metodo ? { chamada: 30_000, reserva: 14_000 } : { chamada: 18_000, reserva: 7_000 },
       dadosLevantados: () => {
         const vistos = new Set<string>();
         const unicos = coletados.filter((x) => { const k = `${x.nome}:${JSON.stringify(x.args)}`; if (vistos.has(k)) return false; vistos.add(k); return true; });

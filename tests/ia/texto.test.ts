@@ -1,7 +1,7 @@
 // Motor de IA: instrucoes, minimizacao de dados, limpeza e conferencia de valores.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { conferirValores, limparMarkdown, montarSistema, numerosDe, rodapeConferencia, semContato, termosDaPergunta } from "../../supabase/functions/_shared/ia/texto.ts";
+import { conferirValores, limparMarkdown, montarSistema, numerosDe, pedeSoUma, rodapeConferencia, semContato, termosDaPergunta } from "../../supabase/functions/_shared/ia/texto.ts";
 
 test("instrucoes do diretor trazem persona, procedimentos e as regras do VEOS", () => {
   const s = montarSistema({ diretor: { titulo: "Diretor Financeiro (CFO)", nome: "Ricardo", perfil: "Controller.", principios: ["Nenhum número é inventado."], limites: ["Não autoriza exceção."] }, setorNome: "Finanças", hoje: "05/10/2026", quem: "Fernando (papel: direcao)", gratuito: true, procedimentos: ["Quanto devo cobrar por este projeto?"] });
@@ -97,4 +97,9 @@ test("a IA não fala em modo nem em LACUNA, sabe o que fazer com contas e agenda
   assert.ok(!fazer.includes("um preparar_email por destinatário") && montarSistema({ ...o, execucao: true, email: true }).includes("um preparar_email por destinatário"), "regra de e-mail so quando o assunto e e-mail");
   for (const t of ["Lancei o aluguel", "Marquei a reunião", "Cancelei a conta"]) assert.ok(afirmaQueFez(t), t);
   assert.ok(!afirmaQueFez("Posso lançar o aluguel se você disser o dia."));
+});
+
+test("quem pede uma coisa só recebe uma", () => {
+  for (const t of ["me diz uma coisa só, a mais importante para hoje", "só uma tarefa", "qual a mais urgente?", "me dá uma única prioridade", "apenas uma"]) assert.equal(pedeSoUma(t), true, t);
+  for (const t of ["quais as tarefas de hoje?", "o que é importante hoje?", "me passa uma lista do que falta", "quanto tenho a pagar?"]) assert.equal(pedeSoUma(t), false, t);
 });

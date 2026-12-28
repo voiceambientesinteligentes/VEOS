@@ -22,7 +22,9 @@ export type Pedido = {
   maxPassos?: number; // rodadas com ferramentas antes de exigir a resposta final
   prazo?: number; // epoch ms: depois disso, responde com o que ja tem (sem novas ferramentas)
   limite?: number; // epoch ms: prazo final de tudo (a funcao do servidor tem tempo limitado)
-  pressa?: number; // tem alguem esperando: no maximo estes ms por chamada, sem insistir em modelo lotado enquanto houver outro
+  // tem alguem esperando: cada chamada dura no maximo `chamada` ms, sem insistir em modelo lotado enquanto houver outro; se a
+  // primeira resposta nao vier em `reserva` ms, o modelo leve entra junto e vale quem responder antes
+  pressa?: { chamada: number; reserva: number };
   dadosLevantados?: () => string; // resultados das ferramentas ja chamadas (passados ao proximo modelo)
 };
 export type Pensar = "minimal" | "low" | "medium" | "high";
@@ -50,6 +52,17 @@ export function ordenarModelos(modelos: string[], uso: "pessoa" | "evento"): str
   return uso === "pessoa" ? [...fortes, ...leves] : [...leves, ...fortes.reverse()];
 }
 
+/**
+ * Modelo que falhou agora ha pouco (lotado, mudo, sem cota) vai para o fim da fila: a proxima mensagem nao espera por ele de
+ * novo. recentes = trilha das ultimas execucoes (ia_execucoes), da mais nova para a mais antiga. Se a mais nova dele deu
+ * certo, ele volta para o lugar.
+ */
+export const DESCANSO = 10 * 60_000;
+export function descansar(modelos: string[], recentes: { modelo: string | null; ok: boolean; em: string }[], agora = Date.now()): string[] {
+  const cansado = (m: string) => { const u = recentes.find((x) => x.modelo === m); return Boolean(u) && !u!.ok && agora - Date.parse(u!.em) < DESCANSO; };
+  return [...modelos.filter((m) => !cansado(m)), ...modelos.filter(cansado)];
+}
+
 /** Id e codigo do que a ferramenta criou ou mudou (para a conversa seguinte saber onde foi parar e poder desfazer). */
 export function marcaDoResultado(r: unknown): Marca | undefined {
   const de = (o: any): Marca | undefined => {
@@ -66,6 +79,7 @@ export class ProvedorErro extends Error {
   trocar: "modelo" | "provedor";
   passos: Passo[];
   uso: Uso;
+  modelo?: string; // quem estava respondendo (a reserva pode ter assumido)
   constructor(status: number, msg: string, trocar: "modelo" | "provedor", passos: Passo[] = [], uso: Uso = { entrada: 0, saida: 0 }) {
     super(msg);
     this.status = status;
@@ -108,15 +122,45 @@ async function executar(p: Pedido, c: Chamada, passos: Passo[]) {
 }
 
 const ferramentasDe = (p: Pedido) => (typeof p.ferramentas === "function" ? p.ferramentas() : p.ferramentas);
-const restante = (p: Pedido) => Math.max(3_000, Math.min(p.pressa ?? TIMEOUT_CHAMADA, (p.limite ?? Date.now() + TIMEOUT_CHAMADA) - Date.now()));
+const restante = (p: Pedido) => Math.max(3_000, Math.min(p.pressa?.chamada ?? TIMEOUT_CHAMADA, (p.limite ?? Date.now() + TIMEOUT_CHAMADA) - Date.now()));
 const deveFechar = (p: Pedido, rodada: number) => rodada >= (p.maxPassos ?? 8) || (p.prazo !== undefined && Date.now() > p.prazo);
 
 // ---------------------------------------------------------------- Gemini
 // deno-lint-ignore no-explicit-any
 type Parte = Record<string, any>;
 
-export async function rodarGemini(prov: Provedor, modelo: string, p: Pedido, f: typeof fetch = fetch): Promise<Resultado> {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelo)}:generateContent`;
+/**
+ * A primeira chamada com reserva: comeca o principal; se ele nao responder em `depois` ms, a reserva sai junto. Vale a primeira
+ * resposta boa e a outra e cancelada (nenhuma ferramenta rodou ainda, entao nada se repete). Se a reserva falhar, espera o principal.
+ */
+async function comReserva(principal: (s: AbortSignal) => Promise<Response>, reserva: (s: AbortSignal) => Promise<Response>, depois: number): Promise<{ r: Response; daReserva: boolean }> {
+  const a = new AbortController(), b = new AbortController();
+  const um = principal(a.signal).then((r) => ({ r, daReserva: false }));
+  let relogio: ReturnType<typeof setTimeout> | undefined;
+  const demorou = await Promise.race([um.then(() => false, () => false), new Promise<boolean>((ok) => { relogio = setTimeout(() => ok(true), depois); })]);
+  clearTimeout(relogio);
+  if (!demorou) return await um;
+  const boa = (x: { r: Response; daReserva: boolean }) => { if (!x.r.ok) throw x; return x; };
+  const dois = reserva(b.signal).then((r) => ({ r, daReserva: true }));
+  try {
+    const venceu = await Promise.any([um.then(boa), dois.then(boa)]);
+    (venceu.daReserva ? a : b).abort();
+    return venceu;
+  } catch {
+    return await um; // nenhuma das duas deu certo: o erro que conta e o do principal
+  }
+}
+
+export async function rodarGemini(prov: Provedor, modelo: string, p: Pedido, f: typeof fetch = fetch, reserva?: string): Promise<Resultado> {
+  let usado = modelo;
+  try {
+    return await conversarGemini(prov, modelo, p, f, reserva, (m) => { usado = m; });
+  } catch (e) {
+    if (e instanceof ProvedorErro) e.modelo = usado;
+    throw e;
+  }
+}
+async function conversarGemini(prov: Provedor, modelo: string, p: Pedido, f: typeof fetch, reserva: string | undefined, trocou: (m: string) => void): Promise<Resultado> {
   const contents: { role: string; parts: Parte[] }[] = [{ role: "user", parts: [{ text: p.pergunta }] }];
   const passos: Passo[] = [];
   const uso: Uso = { entrada: 0, saida: 0 };
@@ -125,15 +169,21 @@ export async function rodarGemini(prov: Provedor, modelo: string, p: Pedido, f: 
     const fechar = deveFechar(p, rodada);
     const defs = ferramentasDe(p);
     const tools = defs.length ? [{ functionDeclarations: defs.map((x) => ({ name: x.nome, description: x.descricao, parameters: x.parametros })) }] : undefined;
-    const corpo = {
+    const corpo = (nivel?: Pensar) => JSON.stringify({
       systemInstruction: { parts: [{ text: p.sistema + (fechar ? FECHAR : "") }] },
       contents,
-      generationConfig: { temperature: 0.2, maxOutputTokens: 8192, ...(pensar ? { thinkingConfig: { thinkingLevel: pensar } } : {}) },
+      generationConfig: { temperature: 0.2, maxOutputTokens: 8192, ...(nivel ? { thinkingConfig: { thinkingLevel: nivel } } : {}) },
       ...(tools ? { tools, toolConfig: { functionCallingConfig: { mode: fechar ? "NONE" : "AUTO" } } } : {}),
-    };
+    });
+    const pedir = (m: string, nivel: Pensar | undefined, parar?: AbortSignal) => f(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, {
+      method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": prov.chave }, body: corpo(nivel), signal: parar ? AbortSignal.any([parar, AbortSignal.timeout(restante(p))]) : AbortSignal.timeout(restante(p)) });
     let r: Response;
     try {
-      r = await f(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": prov.chave }, body: JSON.stringify(corpo), signal: AbortSignal.timeout(restante(p)) });
+      if (rodada === 0 && !fechar && reserva && p.pressa) {
+        const x = await comReserva((s) => pedir(modelo, pensar, s), (s) => pedir(reserva, undefined, s), p.pressa.reserva);
+        r = x.r;
+        if (x.daReserva) { modelo = reserva; pensar = undefined; trocou(reserva); }
+      } else r = await pedir(modelo, pensar);
     } catch (e) {
       throw new ProvedorErro(504, `Gemini sem resposta: ${(e as Error).message}`, "modelo", passos, uso);
     }
@@ -224,6 +274,7 @@ export async function responderComFallback(provedores: Provedor[], p: Pedido, f:
     const inicio = Date.now();
     const haOutro = i < provedores.length - 1;
     let falhas = 0;
+    const gemini = (prov.tipo ?? (prov.id === "gemini" ? "gemini" : "compat")) === "gemini", leve = gemini && p.pressa ? prov.modelos.find((m) => LEVE.test(m)) : undefined;
     modelos: for (const [k, modelo] of prov.modelos.entries()) {
       const haModelo = k < prov.modelos.length - 1;
       for (let repeticao = 0; repeticao < 2; repeticao++) {
@@ -236,12 +287,13 @@ DADOS JÁ LEVANTADOS PELAS FERRAMENTAS (use-os; só chame de novo se faltar algo
 ${dados}` } : base;
         const t0 = Date.now();
         try {
-          const r = (prov.tipo ?? (prov.id === "gemini" ? "gemini" : "compat")) === "gemini" ? await rodarGemini(prov, modelo, pedido, f) : await rodarOpenAI(prov, modelo, pedido, f);
-          tentativas.push({ provedor: prov.id, modelo, ok: true, passos: r.passos, uso: r.uso, ms: Date.now() - t0 });
+          const r = gemini ? await rodarGemini(prov, modelo, pedido, f, leve !== modelo ? leve : undefined) : await rodarOpenAI(prov, modelo, pedido, f);
+          if (r.modelo !== modelo) tentativas.push({ provedor: prov.id, modelo, ok: false, erro: `demorou mais de ${Math.round(p.pressa!.reserva / 1000)} s: a reserva respondeu antes`, passos: [], uso: { entrada: 0, saida: 0 }, ms: p.pressa!.reserva });
+          tentativas.push({ provedor: prov.id, modelo: r.modelo, ok: true, passos: r.passos, uso: r.uso, ms: Date.now() - t0 });
           return { ok: true as const, provedor: prov, resultado: r, tentativas };
         } catch (e) {
           const pe = e instanceof ProvedorErro ? e : new ProvedorErro(500, (e as Error).message ?? "falha", "modelo");
-          tentativas.push({ provedor: prov.id, modelo, ok: false, erro: pe.message, passos: pe.passos, uso: pe.uso, ms: Date.now() - t0 });
+          tentativas.push({ provedor: prov.id, modelo: pe.modelo ?? modelo, ok: false, erro: pe.message, passos: pe.passos, uso: pe.uso, ms: Date.now() - t0 });
           if (pe.status !== 429) falhas++;
           if (pe.trocar === "provedor") break modelos;
           if (haOutro && ((!p.pressa && Date.now() - inicio >= TETO_PROVEDOR) || falhas >= MAX_FALHAS_PROVEDOR)) break modelos; // com pressa cada chamada ja e curta
