@@ -189,6 +189,17 @@ test("vigia: e-mail novo em tecnologia@ aparece uma vez; feito e aviso automatic
   assert.deepEqual(mensagensNovas(undefined, new Set()), []);
 });
 
+test("fila do Claude Code: --uma-vez mostra tudo o que está aberto, mesmo o que outra sessão já leu ou começou", async () => {
+  const { tudoAberto } = await import("../../scripts/mcp/vigia-pedidos.mjs");
+  const d = (id, estado, x = {}) => ({ id, codigo: `DEM-${id}`, titulo: `[FUNÇÃO NOVA] pedido ${id}`, estado, ...x });
+  const r = tudoAberto({ demandas: [d("a", "triagem"), d("b", "andamento"), d("c", "bloqueada", { bloqueio_motivo: "falta a lista" }), d("e", "encerrada"), { id: "f", titulo: "Conferir estoque", estado: "andamento" }],
+    solicitacoes: [{ id: "p", modelo: "TV X", funcao: "volume" }], mensagens: [{ id: "m", assunto: "ajuste", tipo: "mensagem", estado: "nova" }] });
+  assert.deepEqual(r.map((x) => x.id), ["a", "b", "c", "p", "m"]);
+  assert.match(r[1].linha, /^COMEÇADO E NÃO TERMINADO DEM-b: pedido b \[id b\]$/);
+  assert.match(r[2].linha, /^ESPERANDO DEM-c: pedido c · falta a lista/);
+  assert.deepEqual(tudoAberto({}), []);
+});
+
 test("nenhum pedido sem retorno: as palavras do dono não vão para a API, e a falha ensina o próximo passo", async () => {
   const { motivoDoErro } = await import("../../apps/web/js/domain/mcp.js");
   const chamadas = [], call = (name, args, chamar = async (m, r, c) => { chamadas.push([m, r, c]); return { id: "x" }; }) => responder({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }, chamar);

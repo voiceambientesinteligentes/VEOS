@@ -31,7 +31,7 @@ tags: [estado, novidades]
 - **E-mail do cliente**: `veos_testar_email_cliente` manda uma mensagem por fora do Gmail e espera chegar; busca vazia já explica o motivo provável. `veos_importar_contas_clientes` recebe a lista das contas antigas e guarda cada uma na ficha certa; na dúvida, pergunta.
 - **Avisos no aparelho**: a tela inicial oferece "Receber avisos neste aparelho" enquanto eles estiverem desligados; ao ligar, chega um na hora, e a tela diz se o aparelho não aceitou. Sem aparelho ligado, o alerta espera em vez de contar como avisado. O que se resolveu e voltou avisa de novo (gatilho `alertas_que_volta`, migração `20261228190000`).
 - **Um alerta não apaga o outro**: `VIGIAS_PROPRIAS` (`_shared/setores/varredura.ts`) lista as vigias; o teste `tests/ia/vigias.test.ts` barra uma vigia nova fora da lista. Pedido, compra, conta e pergunta de robô de teste não geram mais alerta. "A IA parou de responder" só é grave quando nenhum provedor respondeu.
-- **Parado por falta de algo**: `vigia-pedidos.mjs --esperar <id> "o que falta e com quem está"` mostra o motivo ao Fernando e manda o recado à IA que pode resolver.
+- **Parado por falta de algo**: `vigia-pedidos.mjs --esperar <id> "o que falta e com quem está"` mostra o motivo ao Fernando e manda o recado à IA que pode resolver. E `--uma-vez` lista tudo o que está aberto: antes, o que uma sessão lia e não terminava sumia da lista na seguinte.
 
 **Limite conhecido**: o que a IA de fora nem manda ao VEOS, ele não tem como ver. E o Claude Code lê a fila quando o Fernando o abre (decisão dele de 25/12: sem rotina automática de IA).
 

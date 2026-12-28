@@ -3,7 +3,8 @@
 // consegue fazer algo, ela chama veos_pedir_funcao_nova e abre uma demanda "[FUNÇÃO NOVA] ..." em Tecnologia.
 // Este script consulta essas demandas a cada poucos minutos, com a mesma sessao do MCP (~/.veos/mcp-sessao.json), e
 // imprime UMA linha por pedido novo. O Claude Code roda isto com o Monitor: so e acordado quando ha pedido.
-//   node scripts/mcp/vigia-pedidos.mjs [--uma-vez] [--intervalo=300]
+//   node scripts/mcp/vigia-pedidos.mjs --uma-vez                  TUDO o que esta aberto, inclusive o que outra sessao leu e nao terminou
+//   node scripts/mcp/vigia-pedidos.mjs [--intervalo=300]          fica de olho e mostra so o que e novo (para o Monitor)
 //   node scripts/mcp/vigia-pedidos.mjs --encerrar <id> "o que foi publicado e testado"   (so depois de publicar)
 //   node scripts/mcp/vigia-pedidos.mjs --esperar <id> "o que falta e com quem está"   (parado por falta de um dado, lista ou OK)
 //   node scripts/mcp/vigia-pedidos.mjs --mensagem <id>            le um e-mail de tecnologia@ (texto e link dos anexos)
@@ -62,6 +63,14 @@ export function mensagensNovas(mensagens, vistos) {
     .map((m) => ({ id: m.id, linha: `E-MAIL NOVO em tecnologia@: ${m.assunto || "(sem assunto)"}${m.anexos?.length ? ` · ${m.anexos.length} anexo(s)` : ""} [mensagem ${m.id}]` }));
 }
 
+/** Tudo o que esta aberto, visto ou nao: o que uma sessao leu e nao terminou nao pode sumir para a seguinte (28/12/2026). Exportada para teste. */
+export function tudoAberto({ demandas, solicitacoes, mensagens }) {
+  const nenhum = new Set(), titulo = (d) => String(d.titulo).replace("[FUNÇÃO NOVA] ", "");
+  const comecados = (demandas ?? []).filter((d) => String(d.titulo ?? "").startsWith("[FUNÇÃO NOVA]") && ["atribuida", "aceita", "andamento", "revisao", "bloqueada"].includes(d.estado))
+    .map((d) => ({ id: d.id, linha: `${d.estado === "bloqueada" ? "ESPERANDO" : "COMEÇADO E NÃO TERMINADO"} ${d.codigo ?? ""}: ${titulo(d)}${d.estado === "bloqueada" && d.bloqueio_motivo ? ` · ${d.bloqueio_motivo}` : ""} [id ${d.id}]` }));
+  return [...pedidosNovos(demandas, nenhum), ...comecados, ...protocolosNovos(solicitacoes, nenhum), ...mensagensNovas(mensagens, nenhum)];
+}
+
 async function ler(rota, corpo) {
   const t = await token();
   const r = await fetch(`${URL_BASE}/functions/v1/api/${rota}`, { method: corpo ? "POST" : "GET", headers: { apikey: ANON, Authorization: `Bearer ${t}`, ...(corpo ? { "Content-Type": "application/json", "Idempotency-Key": randomUUID() } : {}) }, body: corpo ? JSON.stringify(corpo) : undefined });
@@ -92,7 +101,8 @@ async function uma_rodada() {
   await token();
   const [d, p, c] = await Promise.all([ler(`gestao/demandas?visao=todas&q=${encodeURIComponent("FUNÇÃO NOVA")}`), ler("instalacoes/solicitacoes"), ler("correio")]);
   const vistos = lerVistos();
-  const novos = [...pedidosNovos(d.demandas, vistos), ...protocolosNovos(p.solicitacoes, vistos), ...mensagensNovas(c.mensagens, vistos)];
+  const novos = uma ? tudoAberto({ demandas: d.demandas, solicitacoes: p.solicitacoes, mensagens: c.mensagens }) : [...pedidosNovos(d.demandas, vistos), ...protocolosNovos(p.solicitacoes, vistos), ...mensagensNovas(c.mensagens, vistos)];
+  if (uma && !novos.length) console.log("Nada aberto.");
   for (const n of novos) { console.log(n.linha); vistos.add(n.id); }
   if (novos.length) gravarVistos(vistos);
 }
