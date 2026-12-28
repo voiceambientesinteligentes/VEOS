@@ -1,6 +1,6 @@
-# Estado atual — 26/12/2026 (as seções do topo são as mais recentes)
+# Estado atual — 28/12/2026 (as seções do topo são as mais recentes)
 
-## 26/12/2026 — Azul da VOICE, resposta calada e voz natural
+## 26 a 28/12/2026 — Azul da VOICE, resposta calada e voz natural
 
 **Pedido do Fernando**: o azul do logotipo junto do dourado na abertura, na tela inicial e na Órbita; uma voz que não pareça de IA; e a IA responder sem falar sozinha ("acaba me atrapalhando"), só com um botão para ouvir. Ele viu a página de aprovação e mandou publicar. Como não disse o número da voz, ficou a 1 (Acolhedora); ele troca no "⋯" da tela inicial.
 
@@ -12,7 +12,7 @@
 - **Conversa contínua**: começa desligada em todos os aparelhos. A opção antiga só reabria o microfone e estava ligada no Chrome dele; mantida, o VEOS voltaria a falar sem ele pedir. Com ela ligada, a resposta fica na tela até ele começar a falar, e a pergunta que ele escreveu antes de abrir a tela de voz também é respondida falando. Fechar a conversa da barra de baixo cala a voz.
 - **Defeitos antigos corrigidos**: a voz do aparelho partia "R$ 8.420,00" em duas frases ("8." e "420,00"); celular escrito "(47) 9 9999-1234", ou sem o DDD, passava sem máscara para a IA.
 - **Banco**: nada mudou. A voz escolhida fica nos dados da conta dele no Supabase Auth.
-- **Conferido no ar** (sem som, no Chrome dele): a voz natural começa de 1,2 a 2,6 s depois do toque; com nove pedidos juntos, o segundo modelo entrou no lugar do primeiro.
+- **Conferido no ar** (sem som, no Chrome dele): a voz natural começa de 1 a 3,5 s depois do toque; com nove pedidos juntos, o segundo modelo entrou no lugar do primeiro; a reserva começou em 11,5 s numa resposta de 295 letras. A última conversa dele, que é comprida, abre direto na última resposta, com o menu e o "⋯" à mão.
 - **Não testado** (combinado: só quando ele pedir): celular de verdade, Safari e Firefox; e como a voz soa, que só ele pode dizer. Com som simulado, em 1440 × 900 e 390 × 844, conferi: chega calada, ouvir, parar, repetir sem gastar, conversa contínua, troca de voz, a reserva do aparelho, fala que cai no meio e conversa comprida.
 
 ## 26/12/2026 — Conversas: WhatsApp e Instagram na mesma tela

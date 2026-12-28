@@ -2,8 +2,8 @@
 
 Atualize este arquivo ao fim de cada sessão: última ação, resultado e próximo passo.
 
-## 26/12/2026 — Azul da VOICE, resposta calada e voz natural
-- Última ação: publicado (ver ESTADO_ATUAL, primeira seção). A voz 1 ficou como padrão porque ele não disse o número.
+## 28/12/2026 — Azul da VOICE, resposta calada e voz natural
+- Última ação: publicado em 26/12 e corrigido em 28/12 (ver ESTADO_ATUAL, primeira seção). A voz 1 ficou como padrão porque ele não disse o número.
 - **Próximo passo:** ele disse "depois a gente vai trabalhar na habilidade da IA": esperar o pedido. Falta a opinião dele sobre a voz e o uso no celular.
 
 ## 25/12/2026 (noite) — Desenho novo do painel
