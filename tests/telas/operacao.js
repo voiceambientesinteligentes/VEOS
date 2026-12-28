@@ -134,10 +134,10 @@ rodar(async (v) => {
     const preco = v.querySelector(".orc-valor-un input"); preco.value = "125.000"; preco.dispatchEvent(new Event("input")); v.querySelector("#orc-ambiente").dispatchEvent(new Event("input"));
     if (v.querySelector(".orc-valor-un input").value !== "125000,00") throw new Error("preço grande");
   } else if (caso === "retomar") {
-    // orcamento antigo do Zoho: o desconto que ele tinha nao entra sozinho, mas a tela diz que existia
+    // orcamento antigo do Zoho: volta igual (preco, quantidade e desconto), sem recalcular
     await telaNovoOrcamento(v, { zohoId: "9001" });
-    exigir("Retomando EST-000123", "O desconto antigo de R$ 500,00 não foi aplicado");
-    if (v.querySelector(".orc-qtd input").value !== "0,118" || v.querySelector("#orc-desc").value) throw new Error("quantidade ou desconto do orçamento antigo");
+    exigir("Retomando EST-000123", "com os mesmos preços, quantidades, desconto, impostos e ajuste");
+    if (v.querySelector(".orc-qtd input").value !== "0,118" || v.querySelector("#orc-desc").value !== "500,00") throw new Error("quantidade ou desconto do orçamento antigo");
   } else if (caso === "ficha") {
     await telaOrcamentoFicha(v, ORC.id);
     exigir("ORV-00007 · versão 2", "Enviado ao cliente", "Proposta em PDF e envio", "Cliente aceitou → gerar pedido", "Cliente recusou", "Nova versão (editar)", "v1", "Substituído", "Margem (Política V1)",
