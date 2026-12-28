@@ -208,7 +208,7 @@ async function enviar(c: any, corpo: any, chave: string, eu: Membro) {
     // comentario na publicacao: a Meta aceita UMA resposta em particular, em ate 7 dias
     const [k] = c.canal === "instagram" ? await servico(`/rest/v1/conversa_mensagens?conversa_id=eq.${c.id}&tipo=eq.comentario&ocorrido_em=gt.${new Date(Date.now() - 7 * 86_400_000).toISOString()}&select=id,provedor_id,extra&order=ocorrido_em.desc&limit=1`) : [];
     const particular = k && !k.extra?.respondido && m.tipo === "texto";
-    if (!particular && !janelaAberta(c)) throw new HttpError(400, c.canal === "whatsapp" ? "Passaram 24 horas desde a última mensagem da pessoa. Envie um modelo aprovado." : "Passaram 7 dias desde a última mensagem da pessoa: o Instagram só libera quando ela escrever de novo.");
+    if (!particular && !janelaAberta(c)) throw new HttpError(400, c.canal === "whatsapp" ? "Passaram 24 horas desde a última mensagem da pessoa. Envie um modelo aprovado." : c.recebida_em ? "Passaram 7 dias desde a última mensagem da pessoa: o Instagram só libera quando ela escrever de novo." : "O Instagram permite uma resposta por comentário, em texto e em até 7 dias. A conversa continua quando a pessoa escrever.");
     if (particular) {
       comentario = k.provedor_id;
       respondido = () => patch("conversa_mensagens", `id=eq.${k.id}`, { extra: { ...k.extra, respondido: true } });
