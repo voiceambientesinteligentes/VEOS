@@ -45,20 +45,27 @@ test("fala: modelo no limite passa a vez e descansa; o próximo pedido nem tenta
   assert.equal(pedidos.length, 3);
 });
 
-test("fala: os modelos antigos mandam tudo de uma vez, com ou sem cabeçalho de arquivo", async () => {
+test("fala: o modelo reserva manda tudo de uma vez, com ou sem cabeçalho de arquivo", async () => {
   const wav = [...Buffer.from("RIFF"), ...new Array(40).fill(0), 11, 12];
   const inteira = () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ inlineData: { mimeType: "audio/L16;rate=24000", data: b64(...wav) } }] } }] }));
   const { f, pedidos } = rede(cheio(), cheio(), inteira());
-  const r = await gerarFala(PEDIDO, f, modelos("antigos"));
+  const r = await gerarFala(PEDIDO, f, modelos("reserva"));
   assert.deepEqual(await ouvir(r.som), [11, 12]);
   assert.match(pedidos[2].url, /gemini-3\.1-flash-tts-preview:generateContent$/);
   assert.equal(pedidos[2].corpo.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName, "Sulafat");
   assert.match(pedidos[2].corpo.contents[0].parts[0].text, /^Leia em voz alta.*\nOi, Fernando TESTE\.$/s);
 });
 
+test("fala: texto comprido não espera pelo reserva, que é lento: a tela fala logo com a voz do aparelho", async () => {
+  const { f, pedidos } = rede(cheio(), cheio());
+  await assert.rejects(gerarFala({ ...PEDIDO, texto: "a".repeat(301) }, f, modelos("comprido")), { semCota: true });
+  assert.equal(pedidos.length, 2);
+});
+
 test("fala: todos no limite é diferente de defeito (a tela diz a coisa certa)", async () => {
-  await assert.rejects(gerarFala(PEDIDO, rede(cheio(), cheio(), cheio(), cheio()).f, modelos("todos no limite")), { semCota: true });
-  await assert.rejects(gerarFala(PEDIDO, rede(cheio(), new Error("rede caiu"), cheio(), new Response("{}", { status: 404 })).f, modelos("defeito")), { semCota: false });
+  await assert.rejects(gerarFala(PEDIDO, rede(cheio(), cheio(), cheio()).f, modelos("todos no limite")), { semCota: true });
+  await assert.rejects(gerarFala(PEDIDO, rede(cheio(), new Error("rede caiu"), cheio()).f, modelos("defeito")), { semCota: false });
+  await assert.rejects(gerarFala(PEDIDO, rede(cheio(), cheio(), new Response("{}", { status: 404 })).f, modelos("desligado")), { semCota: false });
 });
 
 test("fala: modelo que responde sem som passa a vez; falha no meio entrega o que já saiu e avisa a tela, que não guarda a metade", async () => {

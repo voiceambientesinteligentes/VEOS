@@ -1,14 +1,16 @@
 // FALA DO VEOS: texto -> som (PCM de 16 bits, 24 kHz, um canal) pelo Gemini TTS, no nivel gratuito.
 // Documentacao conferida em 26/12/2026: https://ai.google.dev/gemini-api/docs/speech-generation
 //   - Cada modelo tem a propria cota gratuita (no AI Studio do projeto: 10 falas por dia e 3 por minuto). Acabou num, passa ao seguinte.
-//   - Os dois primeiros mandam o som enquanto ainda geram o resto; os dois ultimos, so inteiro. O Google desliga esses dois em
-//     30/01/2027: depois disso eles so respondem erro e a fila acaba nos dois primeiros.
+//   - Os dois primeiros mandam o som enquanto ainda geram o resto. O reserva manda so inteiro: medido no ar em 28/12/2026, 5 a 7 s
+//     para uma frase e 13 s para 260 letras. Por isso ele so pega texto curto; no comprido a voz do aparelho comeca antes.
+//     O Google o desliga em 30/01/2027: depois disso ele so responde erro e a fila acaba nos dois primeiros.
+//   - Ficou de fora o gemini-2.5-flash-preview-tts: na mesma medida passou de 25 s nas 260 letras.
 //   - store: false = o Google nao guarda a chamada. No nivel gratuito ele pode usar o texto: quem chama manda sem dado pessoal.
 // Sem banco e sem Deno: testavel no Node com fetch simulado (tests/ia/fala.test.ts).
 
 const BASE = "https://generativelanguage.googleapis.com/v1beta";
 type Pedido = { texto: string; voz: string; chave: string };
-type Modelo = { id: string; espera: number; url: string; corpo: (p: Pedido) => unknown; ler: (r: Response) => AsyncGenerator<Uint8Array> };
+type Modelo = { id: string; espera: number; ate?: number; url: string; corpo: (p: Pedido) => unknown; ler: (r: Response) => AsyncGenerator<Uint8Array> };
 export type Fala = { modelo: string; som: ReadableStream<Uint8Array> };
 
 /** Nenhum modelo falou. semCota = todos no limite (volta sozinho). */
@@ -64,16 +66,16 @@ const novo = (id: string): Modelo => ({
     generation_config: { speech_config: [{ voice: p.voz, language: "pt-BR" }] },
   }),
 });
-/** Estes tratam o texto como pedido, nao como roteiro: sem a ordem de ler, as vezes respondem em vez de falar. */
-const antigo = (id: string): Modelo => ({
-  id, espera: 25_000, url: `${BASE}/models/${id}:generateContent`, ler: inteiro,
+/** Este trata o texto como pedido, nao como roteiro: sem a ordem de ler, as vezes responde em vez de falar. A tela desiste em 20 s. */
+const reserva = (id: string): Modelo => ({
+  id, espera: 16_000, ate: 300, url: `${BASE}/models/${id}:generateContent`, ler: inteiro,
   corpo: (p) => ({
     contents: [{ role: "user", parts: [{ text: `Leia em voz alta, em português do Brasil, com naturalidade:\n${p.texto}` }] }],
     generationConfig: { responseModalities: ["AUDIO"], speechConfig: { languageCode: "pt-BR", voiceConfig: { prebuiltVoiceConfig: { voiceName: p.voz } } } },
   }),
 });
 /** Do mais humano ao reserva. */
-export const MODELOS: Modelo[] = [novo("gemini-3.8-flash-tts"), novo("gemini-3.8-flash-lite-tts"), antigo("gemini-3.1-flash-tts-preview"), antigo("gemini-2.5-flash-preview-tts")];
+export const MODELOS: Modelo[] = [novo("gemini-3.8-flash-tts"), novo("gemini-3.8-flash-lite-tts"), reserva("gemini-3.1-flash-tts-preview")];
 
 const descanso = new Map<string, number>(); // modelo no limite: so tenta de novo depois desta hora
 /** Quanto esperar por um modelo que recusou por cota: a do dia demora, a do minuto passa logo. */
@@ -85,6 +87,7 @@ export async function gerarFala(p: Pedido, f: typeof fetch = fetch, modelos = MO
   let semCota = true;
   for (const m of modelos) {
     if ((descanso.get(m.id) ?? 0) > Date.now()) { falhas.push(`${m.id}: no limite`); continue; }
+    if (m.ate && p.texto.length > m.ate) { falhas.push(`${m.id}: texto comprido`); continue; }
     const corte = new AbortController(), relogio = setTimeout(() => corte.abort(), m.espera);
     try {
       const r = await f(m.url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": p.chave }, body: JSON.stringify(m.corpo(p)), signal: corte.signal });
