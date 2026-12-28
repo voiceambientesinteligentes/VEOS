@@ -196,6 +196,7 @@ const quando = (em) => { const h = hora(em); return `${h.slice(8, 10)}/${h.slice
 /** Situacao de um pedido aberto, em uma frase. */
 export function situacaoDoPedido(p, agora = Date.now()) {
   if (p.resolvido_em) return `pronto em ${quando(p.resolvido_em)}`;
+  if (p.demanda?.estado === "bloqueada" && p.demanda.bloqueio_motivo) return `esperando: ${p.demanda.bloqueio_motivo}`; // parado por falta de algo que nao e codigo
   if (p.email_chegou_em) return `Claude Code avisado em ${quando(p.email_chegou_em)}`;
   if (p.email_em) return `aviso enviado ao Claude Code em ${quando(p.email_em)}`;
   return agora - Date.parse(p.criado_em) > 60 * MIN ? "o aviso ao Claude Code ainda não saiu: o VEOS continua tentando" : "avisando o Claude Code";

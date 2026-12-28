@@ -111,6 +111,7 @@ test("textos: o aviso ao Claude Code é reconhecido na caixa e o dono sabe com q
   assert.equal(situacaoDoPedido(p, agora), "avisando o Claude Code");
   assert.match(situacaoDoPedido(p, agora + 3_600_000), /continua tentando/);
   assert.equal(situacaoDoPedido({ ...p, email_chegou_em: "2026-12-28T12:02:00Z" }, agora), "Claude Code avisado em 28/12 às 09:02");
+  assert.equal(situacaoDoPedido({ ...p, email_chegou_em: "2026-12-28T12:02:00Z", demanda: { estado: "bloqueada", bloqueio_motivo: "falta o Muse mandar a lista" } }, agora), "esperando: falta o Muse mandar a lista");
   assert.equal(recadoAoDono(), "");
   assert.match(recadoAoDono({ prontos: [{ ...p, resolucao: "Agora aceita conta que se repete." }], abertos: [p], vence: "2026-12-31T11:22:00Z" }), /ficou pronto[\s\S]*Agora aceita conta que se repete[\s\S]*ainda não saiu[\s\S]*vence em 31\/12 às 08:22/);
   assert.equal(fraseDoPronto(p), 'Ficou pronto o que você pediu em 28/12 às 09:00: "lança o aluguel".');

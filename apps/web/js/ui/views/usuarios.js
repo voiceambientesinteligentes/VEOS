@@ -236,7 +236,7 @@ function painelAvisos() {
     clear(saida);
     try {
       if (ligado()) { desligarAvisos(); b.textContent = "Ligar avisos no navegador"; }
-      else { await ligarAvisos(); b.textContent = "Desligar avisos"; }
+      else { const fechado = await ligarAvisos(); b.textContent = "Desligar avisos"; if (!fechado) saida.append(errorNotice("Este aparelho só avisa com o VEOS aberto. Para tentar de novo, desligue e ligue os avisos.")); }
     } catch (e) { saida.append(errorNotice(e.message)); }
   });
   const teste = h("button", { class: "btn btn-ghost", type: "button", hidden: !pushSuportado() || !ligado() }, "Enviar aviso de teste");

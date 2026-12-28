@@ -19,8 +19,10 @@ export function avaliarSaude(d: DadosSaude): AlertaSaude[] {
     const porProv = new Map<string, number>();
     for (const f of falhas) porProv.set(f.provedor, (porProv.get(f.provedor) ?? 0) + 1);
     const lista = [...porProv].sort((a, b) => b[1] - a[1]).map(([p, q]) => `${p} (${q})`).join(", ");
-    out.push({ chave: "SAUDE_IA_FALHANDO", severidade: "ALTO", titulo: `IA dos diretores falhou em ${falhas.length} de ${n} tentativas nas últimas 24 h`,
-      mensagem: `Provedores com falha: ${lista}. Provável cota gratuita esgotada ou chave inválida. O motor passa ao próximo provedor, mas as respostas podem atrasar. Confira os segredos de IA no Supabase (sem cadastrar cartão: regra de custo zero).`,
+    // a ultima tentativa deu certo: a IA continua respondendo pelo proximo provedor, so mais devagar (nao toca o celular)
+    const respondendo = d.iaExecucoes.reduce((a, b) => (b.em > a.em ? b : a)).ok;
+    out.push({ chave: "SAUDE_IA_FALHANDO", severidade: respondendo ? "MEDIO" : "ALTO", titulo: respondendo ? "A IA está respondendo mais devagar que o normal" : "A IA parou de responder",
+      mensagem: `${falhas.length} de ${n} tentativas falharam nas últimas 24 horas: ${lista}. ${respondendo ? "O VEOS passou para outro provedor e as respostas saíram." : "Nenhum provedor respondeu na última tentativa. O VEOS tenta de novo a cada 5 minutos."} Provável cota gratuita esgotada ou chave inválida: confira os segredos de IA no Supabase (sem cadastrar cartão: regra de custo zero).`,
       tarefa: "Conferir as chaves e a cota dos provedores de IA" });
   }
   const paradas = d.perguntasPendentes.filter((p) => d.agora - Date.parse(p.criada_em) > 30 * MIN);

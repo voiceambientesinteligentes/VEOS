@@ -43,7 +43,7 @@ const curto = (t, n) => { const s = String(t ?? "").replace(/\s+/g, " ").trim();
 /** "O que voce pediu": o que ficou pronto fica ate a pessoa tocar em "Certo"; o que nao saiu diz com quem esta. Nada = nada na tela. */
 function oQueVocePediu({ prontos, abertos }) {
   const lista = h("div", { class: "hj-lista" }), secao = h("section", { class: "hj-prioridades hj-pedidos" }, h("div", { class: "hj-card-topo" }, h("h2", null, "O que você pediu")), lista,
-    abertos.length ? h("p", { class: "field-hint" }, "O Claude Code faz o que falta quando você o abre: diga “veja os pedidos”.") : null);
+    abertos.some((p) => !p.esperando) ? h("p", { class: "field-hint" }, "O Claude Code faz o que falta quando você o abre: diga “veja os pedidos”.") : null);
   const linha = (p) => {
     const certo = p.pronto_em ? h("button", { class: "btn btn-linha btn-mini", type: "button", title: "Já vi" }, "Certo") : null;
     const item = h("div", { class: `hj-item hj-pedido${certo ? " hj-pronto" : ""}` }, h("span", { class: "hj-marca", "aria-hidden": "true" }),

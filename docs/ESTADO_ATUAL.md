@@ -16,7 +16,8 @@ tags: [estado, novidades]
 - O teste do e-mail do cliente saiu do próprio Gmail da VOICE, que esconde a cópia do que manda para si mesmo. O Muse procurou duas vezes, não achou e parou calado. O endereço estava recebendo: o teste feito de fora e o código da Amazon chegaram.
 - As contas antigas da Alexa ficaram na área de trabalho do Muse: não havia ferramenta para mandar a lista ao VEOS.
 - A IA do painel dizia "lancei" ou "não consigo" e nada mais acontecia.
-- Nenhum aparelho do Fernando tem os avisos ligados, então nem os alertas graves tinham para onde ir.
+- Nenhum aparelho do Fernando tem os avisos ligados, então nem os alertas graves tinham para onde ir. E o VEOS os marcava como avisados mesmo assim.
+- Alerta de uma vigia era fechado por outra em até 10 minutos (saúde do sistema e acesso do Muse), e alerta que voltava não avisava de novo.
 - Se o e-mail do aviso falhasse, falhava em silêncio. E ninguém contava a ele quando o pedido ficava pronto.
 - O acesso do Muse ao VEOS tem validade e, ao vencer, só devolveria um erro mudo.
 
@@ -28,7 +29,9 @@ tags: [estado, novidades]
 - **Conector**: toda ferramenta pede `pedido_do_dono` (as palavras dele) e cada chamada fica registrada, com o motivo da falha ou "voltou vazia". O erro ensina o próximo passo. As instruções foram reescritas com a regra nº 1 no começo e cabem inteiras (os aplicativos cortam perto de 4.000 letras).
 - **Acesso que vence**: alerta 10 dias antes e botão "Tirar a validade" em Integrações, com o mesmo link. Depois de vencido, a IA recebe a explicação do que fazer, em vez de um erro.
 - **E-mail do cliente**: `veos_testar_email_cliente` manda uma mensagem por fora do Gmail e espera chegar; busca vazia já explica o motivo provável. `veos_importar_contas_clientes` recebe a lista das contas antigas e guarda cada uma na ficha certa; na dúvida, pergunta.
-- **Avisos**: a tela inicial oferece "Receber avisos neste aparelho" enquanto eles estiverem desligados.
+- **Avisos no aparelho**: a tela inicial oferece "Receber avisos neste aparelho" enquanto eles estiverem desligados; ao ligar, chega um na hora, e a tela diz se o aparelho não aceitou. Sem aparelho ligado, o alerta espera em vez de contar como avisado. O que se resolveu e voltou avisa de novo (gatilho `alertas_que_volta`, migração `20261228190000`).
+- **Um alerta não apaga o outro**: `VIGIAS_PROPRIAS` (`_shared/setores/varredura.ts`) lista as vigias; o teste `tests/ia/vigias.test.ts` barra uma vigia nova fora da lista. Pedido, compra, conta e pergunta de robô de teste não geram mais alerta. "A IA parou de responder" só é grave quando nenhum provedor respondeu.
+- **Parado por falta de algo**: `vigia-pedidos.mjs --esperar <id> "o que falta e com quem está"` mostra o motivo ao Fernando e manda o recado à IA que pode resolver.
 
 **Limite conhecido**: o que a IA de fora nem manda ao VEOS, ele não tem como ver. E o Claude Code lê a fila quando o Fernando o abre (decisão dele de 25/12: sem rotina automática de IA).
 

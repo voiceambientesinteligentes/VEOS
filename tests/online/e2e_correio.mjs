@@ -37,7 +37,7 @@ try {
 
   const [m] = await (await fetch(linha, { method: "POST", headers: { ...admin, Prefer: "return=representation" }, body: JSON.stringify({ chave: marca, de: EMAIL, para: "tecnologia@veos-teste.invalid", assunto: "TESTE pedido", texto: "Quero o painel maior", teste: true }) })).json();
   const l = await api("GET", "correio"); assert.equal(l.s, 200, JSON.stringify(l.d));
-  assert.ok(l.d.mensagens.some((x) => x.id === m.id && x.trecho === "Quero o painel maior")); assert.ok(l.d.mensagens.every((x) => x.de.endsWith("@veos-teste.invalid"))); ok("o robo ve so mensagem de teste");
+  assert.ok(l.d.mensagens.some((x) => x.id === m.id && x.trecho === "Quero o painel maior")); const deTeste = (await (await fetch(`${linha}?teste=is.true&select=id`, { headers: admin })).json()).map((x) => x.id); assert.ok(l.d.mensagens.every((x) => deTeste.includes(x.id))); ok("o robo ve so mensagem de teste");
   const [real] = await (await fetch(`${linha}?teste=is.false&select=id&limit=1`, { headers: admin })).json();
   if (real) { assert.equal((await api("GET", `correio/${real.id}`)).s, 404); ok("robo nao abre mensagem real"); }
   assert.equal((await api("GET", `correio/${m.id}`)).d.texto, "Quero o painel maior"); ok("le a mensagem inteira");

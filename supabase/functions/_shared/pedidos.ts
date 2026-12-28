@@ -137,14 +137,16 @@ export async function fecharPedido(demandaId: string, o: { resolucao: string | n
   await mudar(`demanda_id=eq.${demandaId}`, { resolvido_em: agoraIso(), resolucao: o.resolucao?.slice(0, 1500) ?? null, ...(calado ? { contado_em: agoraIso(), visto_em: agoraIso() } : {}) });
   if (!calado && !a.teste) await avisarPessoa(a.autor, { titulo: "VEOS · ficou pronto", corpo: String(a.pedido).slice(0, 160), href: "#/hoje", tag: `pedido-${demandaId}` }).catch((e) => console.error("aviso de pronto", e));
 }
+/** Parou por falta de algo (um dado, uma lista, um OK): o motivo volta como recado, para o dono e para a IA que pode resolver. */
+export const pedidoEsperando = (demandaId: string) => mudar(`demanda_id=eq.${demandaId}&resolvido_em=is.null`, { avisado_em: null });
 export const reabrirPedido = (demandaId: string) => mudar(`demanda_id=eq.${demandaId}`, { resolvido_em: null, resolucao: null, contado_em: null, visto_em: null });
 
-const COLUNAS = "demanda_id,tipo,origem,pedido,motivo,vezes,criado_em,email_em,email_chegou_em,email_erro,avisado_em,resolvido_em,resolucao,contado_em,visto_em,demanda:demandas(codigo,estado)";
+const COLUNAS = "demanda_id,tipo,origem,pedido,motivo,vezes,criado_em,email_em,email_chegou_em,email_erro,avisado_em,resolvido_em,resolucao,contado_em,visto_em,demanda:demandas(codigo,estado,bloqueio_motivo)";
 /** Os pedidos de uma pessoa: o que ainda nao saiu e o que ficou pronto nos ultimos dias. */
 export async function retornoDosPedidos(autor: string, { dias = 7 } = {}) {
   const desde = encodeURIComponent(new Date(Date.now() - dias * DIA).toISOString());
   const l: any[] = await servico(`/rest/v1/pedidos_avisos?autor=eq.${autor}&or=(resolvido_em.is.null,resolvido_em.gte.${desde})&select=${COLUNAS}&order=criado_em.desc&limit=100`);
-  const item = (a: any) => ({ id: a.demanda_id, codigo: a.demanda?.codigo, pedido: pedidoLimpo(a.pedido), por: a.origem, em: a.criado_em, vezes: a.vezes, motivo: a.motivo, situacao: situacaoDoPedido(a), ...(a.resolvido_em ? { pronto_em: a.resolvido_em, o_que_foi_feito: a.resolucao, visto: Boolean(a.visto_em) } : {}) });
+  const item = (a: any) => ({ id: a.demanda_id, codigo: a.demanda?.codigo, pedido: pedidoLimpo(a.pedido), por: a.origem, em: a.criado_em, vezes: a.vezes, motivo: a.motivo, situacao: situacaoDoPedido(a), esperando: a.demanda?.estado === "bloqueada" || undefined, ...(a.resolvido_em ? { pronto_em: a.resolvido_em, o_que_foi_feito: a.resolucao, visto: Boolean(a.visto_em) } : {}) });
   // cancelado nao e novidade: so entra em "prontos" o que foi encerrado
   return { abertos: l.filter((a) => !a.resolvido_em).map(item), prontos: l.filter((a) => a.resolvido_em && a.demanda?.estado === "encerrada").map(item) };
 }

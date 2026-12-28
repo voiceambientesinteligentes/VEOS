@@ -50,7 +50,8 @@ try {
   exige(await api("POST", "push/inscrever", { endpoint, keys: { p256dh: b64u(ecdh.getPublicKey()), auth: b64u(rb(16)) } }), "inscrever de novo");
   const dup = await (await fetch(`${URL_BASE}/rest/v1/push_inscricoes?endpoint=eq.${encodeURIComponent(endpoint)}&select=id`, { headers: admin })).json();
   assert.equal(dup.length, 1); ok("inscrever o mesmo aparelho de novo nao duplica");
-  const t = exige(await api("POST", "push/testar", {}), "testar");
+  assert.equal((await api("POST", "push/testar", { endpoint: `${endpoint}-outro` })).status, 400); ok("aviso de teste so para aparelho inscrito");
+  const t = exige(await api("POST", "push/testar", { endpoint, ligou: true }), "testar");
   console.log(`   resposta do servico de push: ${JSON.stringify(t.resultados)}`);
   assert.equal(t.aparelhos, 1);
   assert.equal(t.resultados[0], "removida", `resultado inesperado ${t.resultados[0]} (401/403 = assinatura VAPID recusada)`);

@@ -27,6 +27,11 @@ begin
   begin update public.mensagens_historico set acao = 'x' where mensagem_id = (m ->> 'id')::uuid; erro := null; exception when others then erro := sqlerrm; end;
   insert into resultado (passo, ok, detalhe) values ('7. trilha não pode ser alterada', erro is not null, erro);
   insert into resultado (passo, ok, detalhe) values ('8. só o servidor executa', not has_function_privilege('authenticated', 'public.mensagem_criar(jsonb)', 'execute'), null);
+  insert into public.alertas (chave, setor_id, sentinela, severidade, titulo, mensagem, fonte, estado, resolvido_em, push_enviado_em)
+    select 'TESTE-VOLTA:' || h, 'financas', 'TESTE_VOLTA', 'ALTO', 'TESTE', 'TESTE', 'TESTE', 'resolvido', now() - make_interval(hours => h), now() - interval '2 days' from unnest(array[1, 7]) h;
+  update public.alertas set estado = 'ativo', resolvido_em = null where sentinela = 'TESTE_VOLTA';
+  insert into resultado (passo, ok, detalhe) values ('9. alerta que volta avisa de novo no aparelho; o que só piscou, não',
+    (select count(*) = 1 from public.alertas where chave = 'TESTE-VOLTA:7' and push_enviado_em is null) and (select count(*) = 1 from public.alertas where chave = 'TESTE-VOLTA:1' and push_enviado_em is not null), null);
 end $$;
 
 select n, passo, ok, left(detalhe, 160) as detalhe from resultado order by n;

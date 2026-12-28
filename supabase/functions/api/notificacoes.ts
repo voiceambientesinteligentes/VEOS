@@ -209,10 +209,13 @@ export async function rotearNotificacoes(req: Request, partes: string[], eu: Mem
     return { ok: true };
   }
   if (raiz === "push" && id === "testar" && post) {
-    const minhas = await servico(`/rest/v1/push_inscricoes?user_id=eq.${eu.user_id}&select=id,user_id,endpoint,p256dh,auth,falhas`);
+    // com endpoint: so para aquele aparelho (o que acabou de ligar os avisos)
+    const so = txt(corpo.endpoint, 1000);
+    const minhas = await servico(`/rest/v1/push_inscricoes?user_id=eq.${eu.user_id}${so ? `&endpoint=eq.${encodeURIComponent(so)}` : ""}&select=id,user_id,endpoint,p256dh,auth,falhas`);
     if (!minhas.length) throw new HttpError(400, "este aparelho não está inscrito nos avisos");
     const r: string[] = [];
-    for (const i of minhas) r.push(await enviarPush(i, { titulo: "VEOS · teste", corpo: "Se você viu este aviso com o VEOS fechado, está funcionando.", href: "#/hoje", tag: "teste" }));
+    for (const i of minhas) r.push(await enviarPush(i, corpo.ligou === true ? { titulo: "VEOS · avisos ligados", corpo: "É por aqui que o VEOS avisa quando um pedido seu não sai, quando fica pronto e quando algo é urgente.", href: "#/hoje", tag: "teste" }
+      : { titulo: "VEOS · teste", corpo: "Se você viu este aviso com o VEOS fechado, está funcionando.", href: "#/hoje", tag: "teste" }));
     return { aparelhos: minhas.length, resultados: r };
   }
   if (raiz === "resumo" && !post) {

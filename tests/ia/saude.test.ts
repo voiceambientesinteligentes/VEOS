@@ -16,6 +16,11 @@ test("saude: IA falhando em metade ou mais gera alerta; poucas tentativas não",
   assert.equal(a[0].chave, "SAUDE_IA_FALHANDO");
   assert.match(a[0].mensagem, /gemini \(5\)/);
 });
+test("saude: só é grave (e toca o celular) quando a IA parou mesmo; se outro provedor respondeu, é atenção", () => {
+  const falhas = Array.from({ length: 6 }, (_, i) => ({ ok: false, provedor: "gemini", em: `2026-11-05T11:0${i}:00Z` }));
+  assert.deepEqual(avaliarSaude({ ...base, iaExecucoes: falhas }).map((x) => [x.severidade, x.titulo]), [["ALTO", "A IA parou de responder"]]);
+  assert.equal(avaliarSaude({ ...base, iaExecucoes: [{ ok: true, provedor: "mistral", em: "2026-11-05T11:09:00Z" }, ...falhas] })[0].severidade, "MEDIO");
+});
 test("saude: pergunta parada > 30 min e Zoho com erro ou parado", () => {
   const a = avaliarSaude({ ...base,
     perguntasPendentes: [{ id: "1", criada_em: "2026-11-05T11:00:00Z" }, { id: "2", criada_em: "2026-11-05T11:55:00Z" }],

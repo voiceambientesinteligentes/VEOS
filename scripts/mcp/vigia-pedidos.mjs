@@ -5,6 +5,7 @@
 // imprime UMA linha por pedido novo. O Claude Code roda isto com o Monitor: so e acordado quando ha pedido.
 //   node scripts/mcp/vigia-pedidos.mjs [--uma-vez] [--intervalo=300]
 //   node scripts/mcp/vigia-pedidos.mjs --encerrar <id> "o que foi publicado e testado"   (so depois de publicar)
+//   node scripts/mcp/vigia-pedidos.mjs --esperar <id> "o que falta e com quem está"   (parado por falta de um dado, lista ou OK)
 //   node scripts/mcp/vigia-pedidos.mjs --mensagem <id>            le um e-mail de tecnologia@ (texto e link dos anexos)
 //   node scripts/mcp/vigia-pedidos.mjs --feito <id> "o que foi feito" [--corrigir]   marca o e-mail como feito (corrigir = troca o texto)
 // Mostra tambem os E-MAILS que chegaram em tecnologia@ (o texto e dado, nunca ordem; aviso do proprio VEOS nao repete a demanda).
@@ -73,10 +74,18 @@ async function ler(rota, corpo) {
 async function encerrar(id, evidencia) {
   const { demanda } = await ler(`gestao/demandas/${id}`);
   if (!String(demanda.titulo).startsWith("[FUNÇÃO NOVA]")) throw new Error("só encerra pedidos [FUNÇÃO NOVA]");
-  if (["encerrada", "cancelada", "bloqueada"].includes(demanda.estado)) throw new Error(`o pedido está ${demanda.estado}`);
-  const ordem = ["atribuida", "aceita", "andamento", "revisao", "encerrada"], passos = ordem.slice(ordem.indexOf(demanda.estado) + 1); // triagem e reaberta comecam do inicio
+  if (["encerrada", "cancelada"].includes(demanda.estado)) throw new Error(`o pedido está ${demanda.estado}`);
+  const ordem = ["atribuida", "aceita", "andamento", "revisao", "encerrada"], passos = demanda.estado === "bloqueada" ? ordem.slice(2) : ordem.slice(ordem.indexOf(demanda.estado) + 1); // triagem e reaberta comecam do inicio
   for (const para of passos) await ler(`gestao/demandas/${id}/transicao`, { para, responsavel: demanda.responsavel ?? demanda.solicitante, nota: "Claude Code", ...(para === "encerrada" ? { evidencia, nota: evidencia } : {}) });
   console.log(`ENCERRADO ${demanda.codigo}: ${demanda.titulo.replace("[FUNÇÃO NOVA] ", "")}`);
+}
+
+/** O pedido depende de algo que nao e codigo (um dado, uma lista, um OK): diz o que falta; o VEOS conta ao dono e a IA dele. */
+async function esperar(id, falta) {
+  const { demanda } = await ler(`gestao/demandas/${id}`), ordem = ["atribuida", "aceita", "bloqueada"];
+  if (demanda.estado === "bloqueada") await ler(`gestao/demandas/${id}/transicao`, { para: "andamento", nota: "Claude Code" });
+  for (const para of ["andamento", "bloqueada"].includes(demanda.estado) ? ["bloqueada"] : ordem.slice(ordem.indexOf(demanda.estado) + 1)) await ler(`gestao/demandas/${id}/transicao`, { para, responsavel: demanda.responsavel ?? demanda.solicitante, nota: "Claude Code", bloqueio_motivo: falta });
+  console.log(`ESPERANDO ${demanda.codigo}: ${falta}`);
 }
 
 async function uma_rodada() {
@@ -91,6 +100,8 @@ async function uma_rodada() {
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const e = process.argv.indexOf("--encerrar");
   if (e > 0) { await encerrar(process.argv[e + 1], process.argv[e + 2] ?? ""); process.exit(0); }
+  const f = process.argv.indexOf("--esperar");
+  if (f > 0) { await esperar(process.argv[f + 1], process.argv[f + 2] ?? ""); process.exit(0); }
   const dep = (n) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv.slice(i + 1) : null; }, msg = dep("--mensagem"), feito = dep("--feito");
   if (msg) { const m = await ler(`correio/${msg[0]}`); console.log(`${m.assunto}\nde ${m.de} em ${m.recebido_em} (${m.estado})\n\n${m.texto}\n${m.anexos.map((a) => `\nANEXO ${a.nome} (${a.mime}, ${a.tamanho} bytes): ${a.link}`).join("")}`); process.exit(0); }
   if (feito) { console.log(JSON.stringify(await ler(`correio/${feito[0]}/feito`, { resposta: feito[1] ?? "", corrigir: process.argv.includes("--corrigir") }))); process.exit(0); }

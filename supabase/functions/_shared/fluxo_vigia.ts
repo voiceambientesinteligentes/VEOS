@@ -33,21 +33,24 @@ function modelo(setor: string, id: string, vars: Record<string, string>) {
 
 export async function vigiarFluxo(agora = Date.now()) {
   const hoje = dia(agora);
-  const [faltas, parcelas, entregues, confirmados, aceitos, pedidosOrc, contas, compras, ativos, recebidas, compromissos, semAceite, garantias]: Obj[][] = await Promise.all([
+  // o que e de robo de teste (serie T) fica fora: o alerta da vigia nao tem autor e apareceria para todos, ate no celular
+  const robos = await idsTeste(), semRobos = (coluna = "criado_por") => (robos.length ? `&${coluna}=not.in.(${robos.join(",")})` : "");
+  const [faltasTodas, parcelas, entregues, confirmados, aceitos, pedidosOrc, contas, compras, ativos, recebidas, compromissos, semAceite, garantias]: Obj[][] = await Promise.all([
     servico("/rest/v1/rpc/fluxo_faltas_compra", { method: "POST", body: "{}" }),
-    servico(`/rest/v1/parcelas?estado=eq.aberta&vencimento=lte.${dia(agora + 3 * DIA)}&select=id,numero,vencimento,valor,pedido:pedidos(id,numero,cliente_nome,estado)&limit=1000`),
-    servico(`/rest/v1/pedidos?estado=eq.entregue&entregue_em=lt.${new Date(agora - 2 * DIA).toISOString()}&select=id,numero,cliente_nome,valor_total,entregue_em&limit=500`),
-    servico(`/rest/v1/pedidos?estado=eq.confirmado&confirmado_em=lt.${new Date(agora - 15 * DIA).toISOString()}&select=id,numero,cliente_nome,confirmado_em&limit=500`),
+    servico(`/rest/v1/parcelas?estado=eq.aberta&vencimento=lte.${dia(agora + 3 * DIA)}&select=id,numero,vencimento,valor,pedido:pedidos!inner(id,numero,cliente_nome,estado)${semRobos("pedido.criado_por")}&limit=1000`),
+    servico(`/rest/v1/pedidos?estado=eq.entregue&entregue_em=lt.${new Date(agora - 2 * DIA).toISOString()}${semRobos()}&select=id,numero,cliente_nome,valor_total,entregue_em&limit=500`),
+    servico(`/rest/v1/pedidos?estado=eq.confirmado&confirmado_em=lt.${new Date(agora - 15 * DIA).toISOString()}${semRobos()}&select=id,numero,cliente_nome,confirmado_em&limit=500`),
     servico(`/rest/v1/zoho_registros?produto=eq.books&modulo=eq.estimates&excluido=is.false&dados->>status=eq.accepted&dados->>date=gte.${dia(agora - 30 * DIA) > INICIO_CONTROLE ? dia(agora - 30 * DIA) : INICIO_CONTROLE}&select=zoho_id,nome,data:dados->>date,total:dados->>total&limit=500`),
     servico("/rest/v1/pedidos?orcamento_zoho_id=not.is.null&estado=neq.cancelado&select=orcamento_zoho_id&limit=5000"),
-    servico(`/rest/v1/contas_pagar?estado=eq.aberta&vencimento=lte.${dia(agora + 3 * DIA)}&select=id,descricao,fornecedor,vencimento,valor&limit=1000`),
-    servico(`/rest/v1/compras?estado=in.(aberta,parcial)&previsao_entrega=lt.${hoje}&select=id,numero,fornecedor_nome,previsao_entrega&limit=500`),
-    servico("/rest/v1/pedidos?estado=in.(confirmado,entregue,faturado)&select=id,numero,cliente_nome,valor_total&limit=2000"),
+    servico(`/rest/v1/contas_pagar?estado=eq.aberta&vencimento=lte.${dia(agora + 3 * DIA)}${semRobos()}&select=id,descricao,fornecedor,vencimento,valor&limit=1000`),
+    servico(`/rest/v1/compras?estado=in.(aberta,parcial)&previsao_entrega=lt.${hoje}${semRobos()}&select=id,numero,fornecedor_nome,previsao_entrega&limit=500`),
+    servico(`/rest/v1/pedidos?estado=in.(confirmado,entregue,faturado)${semRobos()}&select=id,numero,cliente_nome,valor_total&limit=2000`),
     servico("/rest/v1/parcelas?estado=eq.recebida&select=pedido_id,valor,valor_recebido&limit=10000"),
     servico("/rest/v1/contas_pagar?estado=neq.cancelada&pedido_id=not.is.null&select=pedido_id,valor&limit=10000"),
-    servico(`/rest/v1/pedidos?estado=in.(entregue,faturado,concluido)&aceite_em=is.null&entregue_em=lt.${new Date(agora - 7 * DIA).toISOString()}&select=id,numero,cliente_nome,entregue_em&limit=500`),
-    servico(`/rest/v1/pedidos?estado=neq.cancelado&garantia_ate=gte.${hoje}&garantia_ate=lte.${dia(agora + 60 * DIA)}&select=id,numero,cliente_nome,garantia_ate&limit=500`),
+    servico(`/rest/v1/pedidos?estado=in.(entregue,faturado,concluido)&aceite_em=is.null&entregue_em=lt.${new Date(agora - 7 * DIA).toISOString()}${semRobos()}&select=id,numero,cliente_nome,entregue_em&limit=500`),
+    servico(`/rest/v1/pedidos?estado=neq.cancelado&garantia_ate=gte.${hoje}&garantia_ate=lte.${dia(agora + 60 * DIA)}${semRobos()}&select=id,numero,cliente_nome,garantia_ate&limit=500`),
   ]);
+  const faltas = faltasTodas.filter((f) => !String(f.numero).startsWith("PED-T"));
   const alvos = new Map<string, Alvo>();
   const add = (a: Omit<Alvo, "fonte" | "rascunhos" | "tarefas" | "notificar"> & Partial<Alvo>) =>
     alvos.set(a.chave, { fonte: FONTE, rascunhos: [], tarefas: [], notificar: [], ...a });
@@ -135,10 +138,8 @@ export async function vigiarFluxo(agora = Date.now()) {
       fonte: "Fluxo do VEOS · antecedência de 60 dias = Proposta (catálogo Pós-venda, CX_GARANTIA_TERMINANDO)",
       tarefas: [{ titulo: `Oferecer contrato de suporte ao cliente do pedido ${p.numero}`.slice(0, 240), papel: "gestor_contratos", prazo: dia(agora + 5 * DIA) }] });
   }
-  // 2g. contrato de suporte (SUP) ativo que termina em ate 45 dias ou ja passou do fim (V23 de 23/12/2026); contrato de
-  // robo de teste fica fora (o alerta da vigia nao tem autor e apareceria para todos)
-  const robos = await idsTeste();
-  const supVencendo: Obj[] = await servico(`/rest/v1/contratos_suporte?estado=eq.ativo&fim=not.is.null&fim=lte.${dia(agora + 45 * DIA)}${robos.length ? `&criado_por=not.in.(${robos.join(",")})` : ""}&select=id,codigo,cliente_nome,descricao,fim&limit=500`)
+  // 2g. contrato de suporte (SUP) ativo que termina em ate 45 dias ou ja passou do fim (V23 de 23/12/2026)
+  const supVencendo: Obj[] = await servico(`/rest/v1/contratos_suporte?estado=eq.ativo&fim=not.is.null&fim=lte.${dia(agora + 45 * DIA)}${semRobos()}&select=id,codigo,cliente_nome,descricao,fim&limit=500`)
     .catch((e) => { console.error("contratos de suporte vencendo", e); return []; });
   for (const c of supVencendo) {
     const venceu = c.fim < hoje;

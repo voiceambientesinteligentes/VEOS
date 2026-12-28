@@ -16,7 +16,7 @@ import {
   classificarDemanda, ESTADOS, mencoesDe, montarResumoDiario, PRIORIDADES, situacaoDaMeta, tendencia, TIPOS, validarTransicao, visivelPara,
 } from "../_shared/dominio/demandas.js";
 import { ehTeste, filtroAutor, idsTeste } from "../_shared/teste.ts";
-import { entrarNaFila, fecharPedido, pedidoNaFila, pedidoVisto, reabrirPedido, registrarPedido, retornoDosPedidos } from "../_shared/pedidos.ts";
+import { entrarNaFila, fecharPedido, pedidoEsperando, pedidoNaFila, pedidoVisto, reabrirPedido, registrarPedido, retornoDosPedidos } from "../_shared/pedidos.ts";
 import { MARCA, pedidoLimpo } from "../_shared/dominio/pedidos_dono.js";
 
 const CHAVE_RE = /^[A-Za-z0-9-]{16,64}$/;
@@ -128,8 +128,8 @@ export async function rotearGestao(req: Request, partes: string[], eu: Membro) {
       if (para === "reaberta") { patch.encerrado_em = null; patch.evidencia = null; }
       await servico(`/rest/v1/demandas?id=eq.${b}&estado=eq.${d.estado}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify(patch) });
       await servico("/rest/v1/demandas_historico", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ demanda_id: b, de_estado: d.estado, para_estado: para, usuario: eu.user_id, nota: txt(corpo.nota ?? corpo.bloqueio_motivo ?? corpo.evidencia, 800) }) });
-      // o dono do pedido fica sabendo quando fica pronto (ou volta para a fila)
-      if (String(d.titulo).startsWith(MARCA)) await (para === "encerrada" || para === "cancelada" ? fecharPedido(b, { resolucao: String(patch.evidencia ?? corpo.nota ?? "") || null, pronto: para === "encerrada" }) : para === "reaberta" ? reabrirPedido(b) : Promise.resolve()).catch((e: unknown) => console.error("retorno do pedido", e));
+      // o dono do pedido fica sabendo quando fica pronto, volta para a fila ou para por falta de algo
+      if (String(d.titulo).startsWith(MARCA)) await (para === "encerrada" || para === "cancelada" ? fecharPedido(b, { resolucao: String(patch.evidencia ?? corpo.nota ?? "") || null, pronto: para === "encerrada" }) : para === "reaberta" ? reabrirPedido(b) : para === "bloqueada" ? pedidoEsperando(b) : Promise.resolve()).catch((e: unknown) => console.error("retorno do pedido", e));
       return { ok: true, estado: para };
     }
     if (c === "comentarios" && post) {

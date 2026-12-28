@@ -45,6 +45,10 @@ export const chaveDaTarefa = (alerta: string, i: number, diaIso: string, resolvi
 export const paraResolver = <T extends { estado: string; chave: string }>(existentes: T[], valem: (chave: string) => boolean) =>
   existentes.filter((e) => (e.estado === "ativo" || e.estado === "dispensado") && !valem(e.chave));
 
+/** Alertas com vigia propria (fluxo, Biblioteca, saude, caixa, pedidos as IAs, agentes): esta varredura nao mexe neles. Sem o prefixo
+ *  aqui, ela fecha o alerta da outra vigia minutos depois (PED_ e SAUDE_ ate 28/12/2026). tests/ia/vigias.test.ts confere a lista. */
+export const VIGIAS_PROPRIAS = ["FLX_", "BIB_", "SIS_", "SAUDE_", "CAIXA_", "PED_", "agente_"];
+
 export async function varrer(catalogo: Setor[], setores: string[] | null, origem: string, agora = Date.now()) {
   const inicio = Date.now();
   const alvo = catalogo.filter((s) => !setores || setores.includes(s.id));
@@ -53,8 +57,7 @@ export async function varrer(catalogo: Setor[], setores: string[] | null, origem
   const lista = ids.join(",");
   const [registros, existentes]: [Registro[], (Linha & { setor_id: string })[]] = await Promise.all([
     servico(`/rest/v1/registros?setor_id=in.(${lista})&select=id,setor_id,tipo,titulo,estado,responsavel,prazo,valor::text,criado_em,atualizado_em,dados&limit=5000`),
-    // alertas do fluxo (FLX_*), da Biblioteca (BIB_*), da saude do sistema (SIS_*) e do caixa (CAIXA_*) sao das vigias proprias, nao do catalogo: ficam fora desta varredura
-    servico(`/rest/v1/alertas?setor_id=in.(${lista})&and=(sentinela.not.like.FLX_*,sentinela.not.like.BIB_*,sentinela.not.like.SIS_*,sentinela.not.like.CAIXA_*,sentinela.not.like.agente_*)&select=id,chave,estado,titulo,mensagem,setor_id,registro_id,resolvido_em&limit=5000`),
+    servico(`/rest/v1/alertas?setor_id=in.(${lista})&and=(${VIGIAS_PROPRIAS.map((p) => `sentinela.not.like.${p}*`).join(",")})&select=id,chave,estado,titulo,mensagem,setor_id,registro_id,resolvido_em&limit=5000`),
   ]);
 
   const desejados = new Map<string, Alerta>();

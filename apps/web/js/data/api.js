@@ -171,7 +171,7 @@ export const api = {
   pushChave: () => request("GET", "push/chave"),
   pushInscrever: (dados) => request("POST", "push/inscrever", dados, { "Idempotency-Key": crypto.randomUUID() }),
   pushCancelar: (dados) => request("POST", "push/cancelar", dados, { "Idempotency-Key": crypto.randomUUID() }),
-  pushTestar: () => request("POST", "push/testar", {}, { "Idempotency-Key": crypto.randomUUID() }),
+  pushTestar: (dados = {}) => request("POST", "push/testar", dados, { "Idempotency-Key": crypto.randomUUID() }),
   contratosSuporte: () => request("GET", "fluxo/contratos-suporte"),
   contratoSuporte: (id) => request("GET", `fluxo/contratos-suporte/${encodeURIComponent(id)}`),
   contratoSuporteSalvar: (dados) => request("POST", "fluxo/contratos-suporte", dados, { "Idempotency-Key": crypto.randomUUID() }),

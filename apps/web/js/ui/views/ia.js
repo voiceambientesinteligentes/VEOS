@@ -22,7 +22,7 @@ const tentar = async (fn) => { try { return await fn(); } catch { return null; }
 function botaoDosAvisos() {
   if (!pushSuportado() || Notification.permission === "denied" || ligado()) return null;
   const b = h("button", { class: "ia2-continuar", type: "button" }, "Receber avisos neste aparelho");
-  b.addEventListener("click", async () => { b.disabled = true; try { await ligarAvisos(); b.replaceWith(h("span", null, "Avisos ligados")); } catch (e) { b.replaceWith(h("span", null, e.message)); } });
+  b.addEventListener("click", async () => { b.disabled = true; try { b.replaceWith(h("span", null, (await ligarAvisos()) ? "Avisos ligados neste aparelho" : "Este aparelho só avisa com o VEOS aberto")); } catch (e) { b.replaceWith(h("span", null, e.message)); } });
   return b;
 }
 
@@ -35,7 +35,7 @@ async function linhaDoAgora(alvo, eu, signal, nucleo) {
     [radar ? prioridades(radar, undefined, 1, eu.user_id, eu.papel).total : 0, (x) => `${x} para fazer hoje`, "#/hoje"],
     [fila?.orcamentos?.length ?? 0, (x) => `${x} orçamento${x > 1 ? "s" : ""} para aprovar`, "#/orcamentos"],
     [caixa?.mensagens?.length ?? 0, (x) => `${x} ${x > 1 ? "mensagens" : "mensagem"} para confirmar`, "#/mensagens"],
-    [pedidos?.abertos?.length ?? 0, (x) => `${x} ${x > 1 ? "pedidos" : "pedido"} com o Claude Code`, "#/hoje"]].filter(([x]) => x > 0);
+    [pedidos?.abertos?.length ?? 0, (x) => `${x} ${x > 1 ? "pedidos seus ainda não saíram" : "pedido seu ainda não saiu"}`, "#/hoje"]].filter(([x]) => x > 0);
   alvo.replaceChildren(...[...n.map(([x, texto, href]) => h("a", { href }, texto(x))), botaoDosAvisos()].filter(Boolean));
 }
 

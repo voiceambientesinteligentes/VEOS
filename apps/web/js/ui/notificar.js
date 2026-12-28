@@ -40,7 +40,7 @@ export function iniciarAvisos() {
 export const pushSuportado = () => "serviceWorker" in navigator && "PushManager" in window && typeof Notification !== "undefined";
 const base64ParaBytes = (b64) => { const p = "=".repeat((4 - (b64.length % 4)) % 4); const s = atob((b64 + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(s, (c) => c.charCodeAt(0)); };
 
-/** Inscreve este aparelho. Devolve true se ficou inscrito; false se o servidor ainda nao tem chaves de push. */
+/** Inscreve este aparelho. Devolve o endereco dele no servico de push; false se nao da (sem suporte ou sem chaves no servidor). */
 export async function inscreverPush() {
   if (!pushSuportado()) return false;
   const { chave } = await api.pushChave();
@@ -50,7 +50,7 @@ export async function inscreverPush() {
   if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64ParaBytes(chave) });
   const j = sub.toJSON();
   await api.pushInscrever({ endpoint: j.endpoint, keys: j.keys });
-  return true;
+  return j.endpoint;
 }
 
 export async function cancelarPush() {
@@ -69,13 +69,15 @@ export async function pushInscrito() {
   try { return Boolean(await (await navigator.serviceWorker.ready).pushManager.getSubscription()); } catch { return false; }
 }
 
+/** Liga os avisos e manda um na hora para este aparelho. true = ele recebe com o VEOS fechado; false = so com o VEOS aberto. */
 export async function ligarAvisos() {
   if (!suportado()) throw new Error("Este navegador não tem avisos.");
   const p = await Notification.requestPermission();
   if (p !== "granted") throw new Error("Permissão negada no navegador.");
   gravar(LIGADO, true);
   iniciarAvisos();
-  await inscreverPush().catch(() => false); // se falhar, continuam os avisos com o VEOS aberto
+  const endpoint = await inscreverPush().catch(() => false); // se falhar, continuam os avisos com o VEOS aberto
+  return Boolean(endpoint) && (await api.pushTestar({ endpoint, ligou: true }).catch(() => null))?.resultados?.[0] === "ok";
 }
 
 export function desligarAvisos() {

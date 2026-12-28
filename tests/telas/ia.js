@@ -42,7 +42,7 @@ rodar(async (v) => {
   if (caso === "inicio") {
     await espera(60);
     const agora = [...v.querySelectorAll(".ia2-agora a")].map((a) => a.textContent).join(" | ");
-    if (agora !== "1 pedido seu ficou pronto | 1 para fazer hoje | 2 orçamentos para aprovar | 1 mensagem para confirmar | 2 pedidos com o Claude Code") throw new Error(`linha do agora: ${agora}`);
+    if (agora !== "1 pedido seu ficou pronto | 1 para fazer hoje | 2 orçamentos para aprovar | 1 mensagem para confirmar | 2 pedidos seus ainda não saíram") throw new Error(`linha do agora: ${agora}`);
     // aparelho sem aviso ligado: um toque liga (se o navegador deixar)
     if (Boolean(v.querySelector(".ia2-agora button")) !== ("PushManager" in window && Notification.permission !== "denied")) throw new Error("receber avisos neste aparelho");
     v.querySelector(".ia2-mais").click();
