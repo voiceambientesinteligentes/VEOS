@@ -7,6 +7,12 @@ tags: [estado, novidades]
 
 # Estado atual — 28/12/2026 (as seções do topo são as mais recentes)
 
+## 28/12/2026 — orçamento igual ao do Zoho, centavo por centavo (pronto, FALTA PUBLICAR)
+
+- **Causas das diferenças**: "Retomar do Zoho" trocava os preços pelos de hoje, transformava quantidade 0 em 1 e não trazia desconto, imposto nem ajuste; o CRM ignorava o ajuste ao recalcular e não tinha a folha no layout do Zoho.
+- **Corrigido no código**: total = subtotal − desconto + impostos + ajuste no VEOS e no CRM; quantidade 0 aceita (não vai para o pedido); CRM mostra e imprime a folha como o PDF do Zoho.
+- **Conferido sem publicar**: os 193 orçamentos do espelho dão o mesmo total no cálculo do VEOS e no do CRM. Falta o teste na tela, já publicado.
+- **Ordem para publicar**: antes, `git pull` (outra sessão publicou na main em 28/12; se este arquivo conflitar no topo, ficam as duas seções) e subir `apps/web/sw.js` para `veos-v67`. Depois: (1) banco: `supabase/migrations/20261228200000_orcamento_igual_zoho.sql`, sozinha (não usar `db push` sem olhar as outras pendentes); (2) função `api`; (3) site (commit e push dos arquivos de `apps/web` e `supabase`); (4) CRM: `VOS-CRM/publicar_base_web.py --atualizar-programa servidor.py orcamento.js app-v2.js zoho-visual.css` (leva junto o botão "Nova estimativa", que ainda não estava publicado). O site não pode ir antes do banco.
 ## 28/12/2026 — Nenhum pedido sem retorno
 
 **Pedido do Fernando**: "faça varredura por que o Muse não conseguiu fazer o que foi pedido e não notificou ou enviou o e-mail; esses erros não podem acontecer".

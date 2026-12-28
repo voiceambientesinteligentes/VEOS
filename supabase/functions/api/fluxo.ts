@@ -328,7 +328,7 @@ export async function rotearFluxo(req: Request, partes: string[], eu: Membro) {
       chave: `${eu.user_id}:${chave}`, usuario: eu.user_id, orcamento_zoho_id: null, orcamento_numero: o.numero, cliente_zoho_id: o.cliente_zoho_id,
       cliente_nome: o.cliente_nome, valor_total: num(o.valor_total).toFixed(2), condicao: texto(corpo.condicao, 300) ?? o.condicao,
       observacao: [texto(corpo.observacao, 1500), `Orçamento ${o.numero} v${o.versao} aceito pelo cliente.`, o.prazo_execucao ? `Prazo: ${o.prazo_execucao}` : null].filter(Boolean).join(" | "),
-      itens: linhas.map((l: Record<string, any>) => ({ item_id: l.item_id ?? null, nome: String(l.nome).slice(0, 300), tipo: l.tipo, quantidade: String(l.quantidade), preco_unit: num(l.preco_unit).toFixed(2), custo_unit: l.custo_unit === null ? null : String(l.custo_unit) })),
+      itens: linhas.filter((l: Record<string, any>) => Number(l.quantidade) > 0).map((l: Record<string, any>) => ({ item_id: l.item_id ?? null, nome: String(l.nome).slice(0, 300), tipo: l.tipo, quantidade: String(l.quantidade), preco_unit: num(l.preco_unit).toFixed(2), custo_unit: l.custo_unit === null ? null : String(l.custo_unit) })),
     } }) });
     await servico("/rest/v1/rpc/orcamento_veos_situacao", { method: "POST", body: JSON.stringify({ p: { id: oid, estado: "aceito", pedido_id: r.id, usuario: eu.user_id } }) });
     if (!r.repetido) await aplicarRt(r.id, corpo, eu.user_id);

@@ -42,7 +42,7 @@ const CADASTRAR = ["direcao", "vendas", "financas", "marketing", "posvenda"];
 const DATA_RE = /^\d{4}-\d{2}-\d{2}$/;
 const CLIENTE_COLS = "id,codigo,tipo,nome,documento,contato_nome,telefone,email,cidade,uf,endereco_obra,tipo_imovel,fase_obra,origem,parceiro,aceita_contato,observacao,cadastro,zoho_contact_id,estado,criado_por,criado_em,atualizado_em";
 // alcada/faixa/precisa_direcao: so o resultado da conferencia (sem margem nem custo), para a lista e a fila da direcao
-const ORC_COLS = "id,numero,versao,serie,cliente_id,cliente_nome,referencia,condicao,estado,valor_total,desconto,validade,prazo_execucao,enviado_em,decidido_em,motivo_recusa,pedido_id,criado_em,atualizado_em,"
+const ORC_COLS = "id,numero,versao,serie,cliente_id,cliente_nome,referencia,condicao,estado,valor_total,desconto,validade,prazo_execucao,enviado_em,decidido_em,motivo_recusa,pedido_id,criado_em,atualizado_em,impostos,ajuste,"
   + "alcada:resumo->>alcada,faixa:resumo->>faixa,precisa_direcao:resumo->>precisa_direcao,aprovado_em,devolvido_em,motivo_devolucao";
 const limparBusca = (v: unknown) => String(v ?? "").replace(/[%*,()."]/g, " ").trim().slice(0, 60);
 
@@ -78,7 +78,7 @@ const ITENS = new Map(IMPLANTACAO.flatMap((g: any) => g.itens.map((i: any) => [i
 function validarItensOrcamento(itens: unknown): Record<string, any>[] {
   const lista = (Array.isArray(itens) ? itens : []).map((i: Record<string, any>, k: number) => {
     if (!["produto", "servico"].includes(i.tipo)) throw new HttpError(400, `item ${k + 1}: tipo inválido`);
-    if (!QTD_RE.test(String(i.quantidade)) || Number(i.quantidade) <= 0) throw new HttpError(400, `item ${k + 1}: quantidade inválida`);
+    if (!QTD_RE.test(String(i.quantidade)) || Number(i.quantidade) < 0) throw new HttpError(400, `item ${k + 1}: quantidade inválida`);
     if (!MONEY_RE.test(String(i.preco_unit ?? "0"))) throw new HttpError(400, `item ${k + 1}: preço inválido`);
     if (i.custo_unit !== null && i.custo_unit !== undefined && !/^\d{1,12}(\.\d{1,4})?$/.test(String(i.custo_unit))) throw new HttpError(400, `item ${k + 1}: custo inválido`);
     if (i.item_id && !ZID_RE.test(String(i.item_id))) throw new HttpError(400, `item ${k + 1}: item inválido`);
@@ -87,6 +87,7 @@ function validarItensOrcamento(itens: unknown): Record<string, any>[] {
       tipo: i.tipo, quantidade: String(i.quantidade), unidade: texto(i.unidade, 20), preco_unit: String(i.preco_unit ?? "0"), custo_unit: i.custo_unit ?? null };
   });
   if (!lista.length || lista.length > 300) throw new HttpError(400, "o orçamento precisa de 1 a 300 itens");
+  if (lista.every((i) => Number(i.quantidade) === 0)) throw new HttpError(400, "todos os itens estão com quantidade 0");
   return lista;
 }
 
@@ -475,7 +476,8 @@ export async function rotearComercial(req: Request, partes: string[], eu: Membro
     await registrarAcesso(eu.user_id, `zoho:estimate:${b}`);
     return {
       numero: e.estimate_number, data: e.date, status: e.status, cliente_nome: e.customer_name, cliente_zoho_id: e.customer_id ?? null, total: Number(e.total) || 0,
-      desconto: Number(e.discount_total) || 0, notas: [e.notes, e.terms].filter(Boolean).join("\n\n"),
+      desconto: Number(e.discount_total) || 0, impostos: Number(e.tax_total) || 0,
+      ajuste: Math.round(((Number(e.adjustment) || 0) + (Number(e.shipping_charge) || 0)) * 100) / 100, notas: [e.notes, e.terms].filter(Boolean).join("\n\n"),
       itens: linhas.sort((x, y) => Number(x.item_order) - Number(y.item_order)).map((l) => {
         const z: any = l.item_id ? zi.get(l.item_id) : null;
         const v: any = l.item_id ? vi.get(l.item_id) : null;
@@ -484,7 +486,7 @@ export async function rotearComercial(req: Request, partes: string[], eu: Membro
         const custoZoho = Number(z?.compra) > 1 ? Number(z.compra) : null;
         return {
           secao: (l.header_name ?? "").trim() || "Geral", tipo, nome: String(l.name || l.description || "Item").slice(0, 300), descricao: (l.description ?? "").trim(),
-          quantidade: Number(l.quantity) || 1, unidade: l.unit || z?.unidade || "", preco_antigo: Number(l.rate) || 0, item_id: l.item_id ?? null,
+          quantidade: Number(l.quantity ?? 1), unidade: l.unit || z?.unidade || "", preco_antigo: Number(l.rate) || 0, item_id: l.item_id ?? null,
           custo_zoho: custoZoho, produto: v?.produto ? { ...v.produto, vinculo: v.situacao } : null,
         };
       }),
@@ -522,9 +524,13 @@ export async function rotearComercial(req: Request, partes: string[], eu: Membro
     const temDesconto = corpo.desconto !== undefined && corpo.desconto !== null && corpo.desconto !== "";
     if (temDesconto && !MONEY_RE.test(String(corpo.desconto))) throw new HttpError(400, "desconto inválido");
     const itens = await completarChaveDeEstoque(validarItensOrcamento(corpo.itens));
-    const conf = conferirTotal(itens, temDesconto ? Number(corpo.desconto) : 0, Number(corpo.valor_total));
+    // imposto destacado e ajuste (como no Zoho): entram no total
+    const impostos = String(corpo.impostos ?? "0"), ajuste = String(corpo.ajuste ?? "0");
+    if (!MONEY_RE.test(impostos)) throw new HttpError(400, "imposto destacado inválido");
+    if (!MONEY_RE.test(ajuste.replace(/^-/, ""))) throw new HttpError(400, "ajuste inválido");
+    const conf = conferirTotal(itens, temDesconto ? Number(corpo.desconto) : 0, Number(corpo.valor_total), { impostos, ajuste });
     const reais = (v: number) => v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    if (!conf.ok) throw new HttpError(400, `o total (R$ ${reais(Number(corpo.valor_total))}) não bate com a soma dos itens menos o desconto (R$ ${reais(conf.esperado)}); confira preços, quantidades e desconto`);
+    if (!conf.ok) throw new HttpError(400, `o total (R$ ${reais(Number(corpo.valor_total))}) não bate com a soma dos itens menos o desconto, mais impostos e ajuste (R$ ${reais(conf.esperado)}); confira preços, quantidades e desconto`);
     const substitui = texto(corpo.substitui, 36);
     if (substitui && !UUID_RE.test(substitui)) throw new HttpError(400, "orçamento anterior inválido");
     if (substitui) {
@@ -549,7 +555,7 @@ export async function rotearComercial(req: Request, partes: string[], eu: Membro
       cliente_id: clienteId, validade, prazo_execucao: texto(corpo.prazo_execucao, 300), registro_id: registroId,
       chave: `${eu.user_id}:${chave}`, usuario: eu.user_id, cliente_nome: clienteNome, cliente_zoho_id: texto(corpo.cliente_zoho_id, 40),
       referencia: texto(corpo.referencia, 300), condicao: texto(corpo.condicao, 300), valor_total: Number(corpo.valor_total).toFixed(2),
-      desconto: temDesconto ? Number(corpo.desconto).toFixed(2) : null,
+      desconto: temDesconto ? Number(corpo.desconto).toFixed(2) : null, impostos: Number(impostos).toFixed(2), ajuste: Number(ajuste).toFixed(2),
       resumo, observacao: texto(corpo.observacao, 2000), substitui, itens,
     } }) });
     const aviso = await avisarDirecao(eu, r, alcada, clienteNome);

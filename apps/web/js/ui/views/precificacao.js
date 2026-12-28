@@ -427,11 +427,12 @@ export function telaNegociacao(root, fontes = null) {
       const sub = somaDe("subtotal"), tot = somaDe("total");
       orcamento = { zoho_id: os[0].id, numero: os.map((o) => o.numero).join(" + "), cliente_zoho_id: os[0].cliente_id ?? null };
       cliente.value = os[0].cliente ?? "";
-      tabela.value = decimalBR(fixo2(sub));
+      tabela.value = decimalBR(fixo2(tot > sub ? tot : sub));
       referencia.value = os.map((o) => o.numero).join(" + ");
       if (sub > tot) { descValor.value = decimalBR(fixo2(sub - tot)); modoDesc = "rs"; descModo.querySelector('input[value="rs"]').checked = true; } else { descValor.value = ""; }
       for (const o of os) for (const i of o.itens) {
-        const q = Number(i.quantidade || 1);
+        const q = Number(i.quantidade ?? 1);
+        if (q === 0) continue; // listado no orcamento, mas sem quantidade: nao tem custo
         novoCusto({ tipo: i.tipo, nome: `${i.nome} (${o.numero})`, item_id: i.item_id ?? null, fixo: true, qtd: String(i.quantidade).replace(".", ","), total: i.custo_unit ? decimalBR((Number(i.custo_unit) * q).toFixed(2)) : "", preco_unit: i.venda_unit ?? "0" });
       }
       origem.textContent = `Somando ${comNumero(`${os.length} orçamento(s)`)}: ${os.map((o) => o.numero).join(", ")}. Preço global = soma dos ativos; o cliente pediu em partes, a negociação é do conjunto.`;
@@ -452,13 +453,15 @@ export function telaNegociacao(root, fontes = null) {
         const o = await fontes.orcamento(id);
         orcamento = { zoho_id: o.id, numero: o.numero, cliente_zoho_id: o.cliente_id ?? null };
         cliente.value = o.cliente ?? "";
-        tabela.value = decimalBR(o.subtotal ?? o.total ?? "0");
         referencia.value = o.numero ?? "";
         const sub = money(decimalBR(o.subtotal ?? o.total ?? "0")), tot = money(decimalBR(o.total ?? "0"));
+        // imposto destacado pode deixar o total acima da soma dos itens: a tabela e o maior dos dois
+        tabela.value = decimalBR(tot > sub ? o.total : o.subtotal ?? o.total ?? "0");
         if (sub > tot) { descValor.value = decimalBR(fixo2(sub - tot)); modoDesc = "rs"; descModo.querySelector('input[value="rs"]').checked = true; } else { descValor.value = ""; }
         clear(linhasCusto);
         for (const i of o.itens) {
-          const q = Number(i.quantidade || 1);
+          const q = Number(i.quantidade ?? 1);
+          if (q === 0) continue;
           novoCusto({ tipo: i.tipo, nome: i.nome, item_id: i.item_id ?? null, fixo: true, qtd: String(i.quantidade).replace(".", ","), total: i.custo_unit ? decimalBR((Number(i.custo_unit) * q).toFixed(2)) : "", preco_unit: i.venda_unit ?? "0" });
         }
         origem.textContent = `Importado do Zoho Books: ${o.numero} (${situacaoZoho(o.status)}).${o.sem_custo ? ` Atenção: ${comNumero(`${o.sem_custo} item(ns)`)} sem preço de compra no cadastro — preencha o custo.` : ""}`;

@@ -41,16 +41,19 @@ export function errosOrcamento({ cliente, linhas }) {
   linhas.forEach((l, i) => {
     const q = num(l.quantidade), p = num(l.preco_unit);
     if (!String(l.nome ?? "").trim()) e.push(`Linha ${i + 1}: falta a descrição.`);
-    if (q === null || q <= 0) e.push(`Linha ${i + 1} (${l.nome || "item"}): quantidade inválida.`);
+    if (q === null || q < 0) e.push(`Linha ${i + 1} (${l.nome || "item"}): quantidade inválida.`);
     if (p === null || p < 0) e.push(`Linha ${i + 1} (${l.nome || "item"}): preço inválido.`);
     if (l.custo_unit !== null && l.custo_unit !== undefined && l.custo_unit !== "" && (num(l.custo_unit) === null || num(l.custo_unit) < 0)) e.push(`Linha ${i + 1}: custo inválido.`);
   });
+  // quantidade 0 vale (o Zoho usa em mao de obra que fica so listada), mas nao todas
+  if (linhas.length && linhas.every((l) => num(l.quantidade) === 0)) e.push("Todos os itens estão com quantidade 0.");
   if (linhas.length > 300) e.push("Até 300 itens por orçamento.");
   return e;
 }
 
-/** Totais por ambiente e do orcamento. desconto = { modo: "pct"|"rs", valor }. */
-export function totais(linhas, desconto = { modo: "pct", valor: 0 }) {
+/** Totais por ambiente e do orcamento. desconto = { modo: "pct"|"rs", valor }.
+ * extras = { impostos, ajuste } em R$, como no Zoho: total = subtotal - desconto + impostos + ajuste (ajuste pode ser negativo). */
+export function totais(linhas, desconto = { modo: "pct", valor: 0 }, extras = {}) {
   const secoes = [];
   let produtos = 0, servicos = 0, custo = 0, semCusto = 0;
   for (const l of linhas) {
@@ -66,20 +69,21 @@ export function totais(linhas, desconto = { modo: "pct", valor: 0 }) {
   const subtotal = centavos(produtos + servicos);
   const dv = num(desconto?.valor) ?? 0;
   const descontoRs = Math.min(subtotal, Math.max(0, desconto?.modo === "rs" ? centavos(dv) : centavos((subtotal * dv) / 100)));
-  return { secoes, produtos: centavos(produtos), servicos: centavos(servicos), subtotal, desconto: descontoRs, descontoPct: subtotal ? Math.round((descontoRs / subtotal) * 10000) / 100 : 0, total: centavos(subtotal - descontoRs), custo: centavos(custo), semCusto };
+  const impostos = centavos(num(extras.impostos) ?? 0), ajuste = centavos(num(extras.ajuste) ?? 0);
+  return { impostos, ajuste, secoes, produtos: centavos(produtos), servicos: centavos(servicos), subtotal, desconto: descontoRs, descontoPct: subtotal ? Math.round((descontoRs / subtotal) * 10000) / 100 : 0, total: centavos(subtotal - descontoRs + impostos + ajuste), custo: centavos(custo), semCusto };
 }
 
 /**
  * Conferencia pela Politica V1 com o motor da Negociacao ao Vivo.
  * imp = { produto: %, servico: % } (aliquota efetiva; null = lacuna); v = % sobre o preco (comissao, RT, cartao).
  */
-export function analise(linhas, desconto, { imp, v = 0, tabela = null } = {}) {
-  const t0 = totais(linhas, desconto);
+export function analise(linhas, desconto, { imp, v = 0, tabela = null, extras = {} } = {}) {
+  const t0 = totais(linhas, desconto, extras);
   // tabela (opcional, so no servidor): preco cheio quando passa da soma dos itens (itens sem preco na Negociacao ao Vivo);
   // nesse caso o desconto em R$ vale sobre o preco cheio (e nao sobre a soma dos itens, que o zeraria)
   const cheio = tabela !== null && Number(tabela) > t0.subtotal ? centavos(tabela) : t0.subtotal;
   const descCheio = cheio > t0.subtotal && desconto?.modo === "rs" ? Math.min(cheio, Math.max(0, centavos(num(desconto.valor) ?? 0))) : null;
-  const t = descCheio === null ? t0 : { ...t0, desconto: descCheio, descontoPct: Math.round((descCheio / cheio) * 10000) / 100, total: centavos(cheio - descCheio) };
+  const t = descCheio === null ? t0 : { ...t0, desconto: descCheio, descontoPct: Math.round((descCheio / cheio) * 10000) / 100, total: centavos(cheio - descCheio + t0.impostos + t0.ajuste) };
   if (linhas.some((l) => [l.quantidade, l.preco_unit, l.custo_unit].some((x) => (num(x) ?? 0) < 0))) return { ...t, resolvido: false, motivo: "Quantidade, preço e custo não podem ser negativos." };
   if (!cheio) return { ...t, resolvido: false, motivo: "Inclua itens com preço." };
   // item sem custo vale 0 e vira AVISO (decisao do Fernando em 23/12/2026: nao impede, mas avisa)
@@ -88,7 +92,8 @@ export function analise(linhas, desconto, { imp, v = 0, tabela = null } = {}) {
   const custos = [];
   for (const l of linhas) { const c = custoLinha(l); if (c) custos.push({ tipo: l.tipo === "servico" ? "servico" : "produto", total: big(c) }); }
   const r = negociacao({
-    tabela: big(cheio), desconto: { modo: "rs", valor: big(t.desconto) }, custos,
+    // margem sobre o preco que o cliente paga (desconto, imposto destacado e ajuste ja dentro)
+    tabela: big(Math.max(cheio, t.total)), desconto: { modo: "rs", valor: big(Math.max(cheio, t.total) - t.total) }, custos,
     extras: Number(v) > 0 ? [{ modo: "pct", valor: BigInt(Math.round(Number(v) * 100)) }] : [],
     impostos: { produto: razao(imp.produto), servico: razao(imp.servico) },
     rateioReceita: { produto: big(t.produtos), servico: big(t.servicos) },
@@ -108,8 +113,8 @@ export const ALCADA_COMERCIAL = ["FLUXO NORMAL", "AUTONOMIA COMERCIAL"];
 export const exigeDirecao = (alcada) => !ALCADA_COMERCIAL.includes(String(alcada ?? "NAO RESOLVIDO"));
 
 /** O total ao cliente bate com a soma dos itens menos o desconto (tolerancia de 1 centavo)? desconto em R$. */
-export function conferirTotal(itens, desconto, valorTotal) {
-  const t = totais(itens, { modo: "rs", valor: Number(desconto) || 0 });
+export function conferirTotal(itens, desconto, valorTotal, extras = {}) {
+  const t = totais(itens, { modo: "rs", valor: Number(desconto) || 0 }, extras);
   const diferenca = centavos(Number(valorTotal) - t.total);
   return { ok: Math.abs(diferenca) <= 0.01, esperado: t.total, subtotal: t.subtotal, desconto: t.desconto, diferenca };
 }
@@ -256,13 +261,14 @@ export function precoHora(custoHora, tServico, v = 0) {
 }
 
 /** Payload da API (POST /comercial/orcamentos). */
-export function paraSalvar({ cliente, linhas, desconto, condicao, validade, prazo, observacao, analise: a, substitui = null, canal = null, registroId = null }) {
-  const t = totais(linhas, desconto);
+export function paraSalvar({ cliente, linhas, desconto, condicao, validade, prazo, observacao, analise: a, substitui = null, canal = null, registroId = null, extras = {} }) {
+  const t = totais(linhas, desconto, extras);
   return {
     ...(canal ? { canal } : {}), ...(registroId ? { registro_id: registroId } : {}),
     cliente_id: cliente.id, cliente_nome: cliente.nome, cliente_zoho_id: cliente.zoho_contact_id ?? null,
     referencia: cliente.referencia ?? null, condicao: condicao || null, validade: validade || null, prazo_execucao: prazo || null, observacao: observacao || null,
     valor_total: t.total.toFixed(2), desconto: t.desconto ? t.desconto.toFixed(2) : null, substitui,
+    impostos: t.impostos.toFixed(2), ajuste: t.ajuste.toFixed(2),
     resumo: a?.resolvido ? { mc_politica: a.mcPct, faixa: a.faixa, alcada: a.alcada, margem_com_nota: a.margemComNota, custo_total: t.custo } : { pendente: a?.motivo ?? null },
     itens: linhas.map((l) => ({
       secao: String(l.secao ?? "").trim() || "Geral", tipo: l.tipo === "servico" ? "servico" : "produto", nome: String(l.nome).trim().slice(0, 300), descricao: l.descricao || null,

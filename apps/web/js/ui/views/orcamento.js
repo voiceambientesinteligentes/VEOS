@@ -148,6 +148,7 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
   let observacaoInicial = "";
   let condicaoInicial = "", validadeInicial = hojeSP(ctx.validadeDias || 7), prazoInicial = "";
   let registroId = null, canalInicial = "", descontoInicial = null;
+  let extrasInicial = { impostos: 0, ajuste: 0 };
   const avisos = h("div", { class: "stack-s" });
 
   if (editarId) {
@@ -156,6 +157,7 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
     registroId = d.orcamento.registro_id ?? null;
     canalInicial = d.orcamento.resumo?.canal ?? "";
     descontoInicial = Number(d.orcamento.desconto) || null; // a versao nova comeca com o mesmo desconto, em R$
+    extrasInicial = { impostos: Number(d.orcamento.impostos) || 0, ajuste: Number(d.orcamento.ajuste) || 0 };
     linhas = linhasDosItens(d.itens);
     cliente = d.cliente ? { ...d.cliente } : { id: null, nome: d.orcamento.cliente_nome };
     referencia = d.orcamento.referencia;
@@ -175,18 +177,20 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
         avisos.append(h("p", { class: "notice notice-warn" }, `Não foi possível achar nem cadastrar o cliente (${e.message}). Cadastre o cliente: clique em "Trocar" e depois em "+ Cadastrar cliente novo".`));
       }
     }
+    // retomar = o MESMO orcamento, centavo por centavo (pedido do Fernando): nomes, quantidades (inclusive 0),
+    // precos, desconto, imposto e ajuste do Zoho. O preco de hoje pela Politica fica so como aviso na linha.
     let mudou = 0;
     linhas = z.itens.map((i) => {
-      if (i.produto) {
-        const pr = precoDoProduto(i.produto, ctx.cfo);
-        const preco = pr.preco ?? i.preco_antigo;
-        if (pr.preco !== null && Math.abs(pr.preco - i.preco_antigo) > 0.5) mudou += 1;
-        return { secao: i.secao, tipo: "produto", nome: i.produto.nome, descricao: i.descricao, quantidade: String(i.quantidade), unidade: i.unidade || i.produto.unidade || "un", preco_unit: String(preco), custo_unit: pr.custo === null ? (i.custo_zoho ?? "") : String(pr.custo), produto_id: i.produto.id, item_id: i.item_id, _antigo: i.preco_antigo };
-      }
-      return { secao: i.secao, tipo: i.tipo, nome: i.nome, descricao: i.descricao, quantidade: String(i.quantidade), unidade: i.unidade, preco_unit: String(i.preco_antigo), custo_unit: i.custo_zoho === null ? "" : String(i.custo_zoho), produto_id: null, item_id: i.item_id, _antigo: i.preco_antigo };
+      const pr = i.produto ? precoDoProduto(i.produto, ctx.cfo) : null;
+      const hoje = pr && pr.preco !== null && Math.abs(pr.preco - i.preco_antigo) > 0.5 ? pr.preco : null;
+      if (hoje !== null) mudou += 1;
+      return { secao: i.secao, tipo: i.tipo, nome: i.nome, descricao: i.descricao, quantidade: String(i.quantidade), unidade: i.unidade, preco_unit: String(i.preco_antigo),
+        custo_unit: pr && pr.custo !== null ? String(pr.custo) : i.custo_zoho === null ? "" : String(i.custo_zoho), produto_id: i.produto?.id ?? null, item_id: i.item_id, _origem: hoje === null ? undefined : `preço de hoje: ${brl(hoje)}` };
     });
+    descontoInicial = z.desconto || null;
+    extrasInicial = { impostos: z.impostos || 0, ajuste: z.ajuste || 0 };
     observacaoInicial = z.notas ?? "";
-    avisos.append(h("p", { class: "notice" }, `Retomando ${z.numero} (${formatDate(z.data)}, ${brl(z.total)} no Zoho). ${z.itens.filter((i) => i.produto).length} de ${z.itens.length} itens ligados ao catálogo do VEOS${mudou ? `; ${mudou} com preço recalculado pela Política (o antigo aparece na linha)` : ""}. ${z.desconto ? `O desconto antigo de ${brl(z.desconto)} não foi aplicado: se ainda valer, informe em Condições. ` : ""}Itens sem custo precisam do custo para a margem.`));
+    avisos.append(h("p", { class: "notice" }, `Retomando ${z.numero} (${formatDate(z.data)}, ${brl(z.total)} no Zoho) com os mesmos preços, quantidades, desconto, impostos e ajuste. ${z.itens.filter((i) => i.produto).length} de ${z.itens.length} itens ligados ao catálogo do VEOS${mudou ? `; ${mudou} com preço diferente hoje (aparece na linha)` : ""}. Itens sem custo precisam do custo para a margem.`));
   } else if (clienteId) {
     cliente = (await api.cliente(clienteId)).cliente;
   }
@@ -350,6 +354,11 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
   const descModo = h("select", { class: "select", id: "orc-desc-modo" }, h("option", { value: "pct" }, "%"), h("option", { value: "rs" }, "R$"));
   const descValor = h("input", { class: "input num", id: "orc-desc", inputmode: "decimal", autocomplete: "off", placeholder: "0" });
   if (descontoInicial) { descModo.value = "rs"; descValor.value = valorBR(descontoInicial); }
+  const impostosValor = h("input", { class: "input num", id: "orc-impostos", inputmode: "decimal", autocomplete: "off", placeholder: "0" });
+  const ajusteValor = h("input", { class: "input num", id: "orc-ajuste", inputmode: "text", autocomplete: "off", placeholder: "0" });
+  if (extrasInicial.impostos) impostosValor.value = valorBR(extrasInicial.impostos);
+  if (extrasInicial.ajuste) ajusteValor.value = String(extrasInicial.ajuste.toFixed(2)).replace(".", ",");
+  const extras = () => ({ impostos: digitado(impostosValor.value) ?? 0, ajuste: Number(numeroDigitado(ajusteValor.value)) || 0 });
   // sem canal escolhido o servidor conta o canal mais caro (o principal e o arquiteto, com RT): escolha o canal certo
   const vMaisCaro = ctx.canais.reduce((m, c) => Math.max(m, Number(c.v) || 0), Number(ctx.v) || 0);
   const canal = h("select", { class: "select", id: "orc-canal" },
@@ -363,12 +372,12 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
   const obs = h("textarea", { class: "input", id: "orc-obs", rows: 3 }, observacaoInicial || "Garantia de 12 meses para a instalação e conforme o fabricante para os equipamentos. Infraestrutura elétrica e civil por conta da obra, salvo quando listada.");
   const vCanal = () => (canal.value ? ctx.canais.find((c) => c.nome === canal.value)?.v ?? ctx.v : ctx.canais.length ? vMaisCaro : ctx.v);
   sugerir.addEventListener("click", () => {
-    const t = totais(linhas, { modo: descModo.value, valor: digitado(descValor.value) ?? 0 });
+    const t = totais(linhas, { modo: descModo.value, valor: digitado(descValor.value) ?? 0 }, extras());
     const custoProd = linhas.filter((l) => l.tipo !== "servico").reduce((a, l) => a + (n(l.custo_unit) ?? 0) * (n(l.quantidade) ?? 0), 0);
     const c = condicaoSugerida({ custoProdutos: custoProd, total: t.total, entradaMinima: ctx.entradaPct, validadeDias: ctx.validadeDias, ptax: ctx.cfo?.ptax ?? null, pagoNaAssinatura: 0 });
     condicao.value = c.texto; if (c.validade) validade.value = c.validade;
   });
-  for (const el of [descModo, descValor, canal]) el.addEventListener("input", () => recalcular());
+  for (const el of [descModo, descValor, impostosValor, ajusteValor, canal]) el.addEventListener("input", () => recalcular());
 
   // ---- conferencia
   const conferencia = h("div", { class: "stack-s", "aria-live": "polite" });
@@ -379,11 +388,11 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
   let ultimo = null;
   function recalcular({ contar = false } = {}) {
     const desconto = { modo: descModo.value, valor: digitado(descValor.value) ?? 0 };
-    const a = analise(linhas, desconto, { imp: ctx.imp, v: vCanal() });
+    const a = analise(linhas, desconto, { imp: ctx.imp, v: vCanal(), extras: extras() });
     const antes = ultimo?.total ?? 0;
     ultimo = a;
     for (const el of [total, totalPilula]) contarAte(el, a.total, brl, contar ? antes : a.total);
-    clear(partes).append(...[["Produtos", brl(a.produtos)], ["Serviços", brl(a.servicos)], ["Desconto", a.desconto ? `${brl(a.desconto)} (${pct(a.descontoPct)})` : "sem desconto"], ["Itens", String(linhas.length)]].flatMap(([k, v]) => [h("dt", null, k), h("dd", null, v)]));
+    clear(partes).append(...[["Produtos", brl(a.produtos)], ["Serviços", brl(a.servicos)], ["Desconto", a.desconto ? `${brl(a.desconto)} (${pct(a.descontoPct)})` : "sem desconto"], ...(extras().impostos ? [["Impostos destacados", brl(extras().impostos)]] : []), ...(extras().ajuste ? [["Ajuste", brl(extras().ajuste)]] : []), ["Itens", String(linhas.length)]].flatMap(([k, v]) => [h("dt", null, k), h("dd", null, v)]));
     pilula.hidden = !linhas.length;
     margemPilula.textContent = a.resolvido ? `Margem ${pct(a.mcPct)}` : "";
     margemPilula.className = a.resolvido ? `tone-${FAIXA_TOM[a.faixa] ?? "neutral"}` : "";
@@ -411,7 +420,7 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
     if (ultimo?.resolvido && !["FLUXO NORMAL", "AUTONOMIA COMERCIAL"].includes(ultimo.alcada) && !confirm(`Alçada: ${alcadaTxt(ultimo.alcada)}. O orçamento será salvo, mas precisa da aprovação da direção antes de ir ao cliente e de virar pedido. Salvar?`)) return;
     salvar.disabled = true;
     try {
-      const payload = paraSalvar({ cliente: { ...cliente, referencia }, linhas, desconto: { modo: descModo.value, valor: digitado(descValor.value) ?? 0 }, condicao: condicao.value.trim(), validade: validade.value, prazo: prazo.value.trim(), observacao: obs.value.trim(), analise: ultimo, substitui, canal: canal.value || null, registroId });
+      const payload = paraSalvar({ cliente: { ...cliente, referencia }, linhas, desconto: { modo: descModo.value, valor: digitado(descValor.value) ?? 0 }, condicao: condicao.value.trim(), validade: validade.value, prazo: prazo.value.trim(), observacao: obs.value.trim(), analise: ultimo, substitui, canal: canal.value || null, registroId, extras: extras() });
       const r = await api.comercialOrcamentoCriar(payload);
       location.hash = `#/orcamentos/${r.id}`;
     } catch (e) { saida.append(errorNotice(`Não foi possível salvar: ${e.message}`)); salvar.disabled = false; }
@@ -433,6 +442,7 @@ export async function telaNovoOrcamento(root, { clienteId = null, zohoId = null,
           corpoLinhas),
         panel({ title: "3. Condições" },
           h("div", { class: "form-grid" }, field("orc-desc", "Desconto", h("div", { class: "orc-desconto" }, descValor, descModo), "Política V1: até 2% com margem de 32% ou mais é do vendedor; acima, direção."),
+          field("orc-impostos", "Impostos destacados (R$)", impostosValor), field("orc-ajuste", "Ajuste (R$)", ajusteValor, "Arredondamento, como no Zoho. Negativo abate."),
             field("orc-canal", "Canal de venda", canal, "Comissão e RT entram como custo sobre o preço. Sem canal, a alçada conta o canal mais caro."),
             field("orc-validade", "Validade", validade, "Curta para importados (dólar)."), field("orc-prazo", "Prazo de execução", prazo), field("orc-condicao", "Condição de pagamento", condicao, sugerir)),
           field("orc-obs", "Observações e garantias (vão para a proposta)", obs))),
@@ -504,7 +514,7 @@ export async function telaOrcamentoFicha(root, id) {
   const secoes = totais(linhasDosItens(d.itens)).secoes;
   root.append(
     painelFicha(root, { title: o.cliente_nome || o.numero, subtitle: `${o.numero} · versão ${o.versao} · criado em ${formatDateTime(o.criado_em)}`, actions: situacao(o.estado) },
-      h("div", { class: "cfo-stats" }, stat("Total ao cliente", brl(o.valor_total), o.desconto ? `desconto ${brl(o.desconto)}` : "sem desconto"),
+      h("div", { class: "cfo-stats" }, stat("Total ao cliente", brl(o.valor_total), [o.desconto ? `desconto ${brl(o.desconto)}` : "sem desconto", Number(o.impostos) ? `impostos ${brl(o.impostos)}` : null, Number(o.ajuste) ? `ajuste ${brl(o.ajuste)}` : null].filter(Boolean).join(" · ")),
         stat("Validade", o.validade ? formatDate(o.validade) : "—", o.prazo_execucao ?? ""),
         a.mc_politica !== undefined && a.mc_politica !== null ? stat("Margem (Política V1)", pct(Number(a.mc_politica)), `${FAIXA_TXT[a.faixa] ?? a.faixa ?? ""} · ${ALCADA_TXT[a.alcada] ?? `alçada ${String(a.alcada ?? "").toLowerCase()}`}`)
           : a.alcada ? stat("Alçada (Política V1)", ALCADA_TXT[a.alcada] ?? String(a.alcada).toLowerCase(), a.faixa && a.faixa !== "NAO RESOLVIDO" ? `faixa ${FAIXA_TXT[a.faixa] ?? a.faixa}` : a.pendente ?? "")

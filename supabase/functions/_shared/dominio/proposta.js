@@ -36,7 +36,8 @@ export function linhasDoOrcamentoVeos(itens = []) {
 /** Totais do orcamento proprio: nao ha impostos/ajuste destacados (ficam no preco negociado). */
 export function totaisDoOrcamentoVeos(orcamento) {
   const total = n(orcamento.valor_total), desconto = n(orcamento.desconto);
-  return { subtotal: Math.round((total + desconto) * 100) / 100, desconto, impostos: 0, ajuste: 0, total };
+  const impostos = n(orcamento.impostos), ajuste = n(orcamento.ajuste);
+  return { subtotal: Math.round((total + desconto - impostos - ajuste) * 100) / 100, desconto, impostos, ajuste, total };
 }
 
 const brl = (v) => `R$ ${n(v).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".")}`;
