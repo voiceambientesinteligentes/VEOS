@@ -413,7 +413,8 @@ function painelRecentes(orcamentos, p, params) {
   const recentes = projetos(orcamentos).slice(0, 4);
   const pedido = new URLSearchParams(location.hash.split("?")[1] ?? "").get("orc");
   const escolha = h("select", { class: "select", id: "dg-orc" }, h("option", { value: "" }, "Os 4 últimos projetos"),
-    orcamentos.slice().sort((a, b) => String(b.numero).localeCompare(String(a.numero))).map((o) => h("option", { value: o.numero, selected: o.numero === pedido }, `${o.numero} · ${dataBR(o.data)} · ${o.cliente} · ${brl(o.total)}`)));
+    // nome comprido encurtado e sem o valor (os dois aparecem inteiros no cartao): escolhido no celular, cabe em duas linhas
+    orcamentos.slice().sort((a, b) => String(b.numero).localeCompare(String(a.numero))).map((o) => h("option", { value: o.numero, selected: o.numero === pedido }, `${o.numero} · ${dataBR(o.data)} · ${o.cliente?.length > 34 ? `${o.cliente.slice(0, 33).trimEnd()}…` : o.cliente || "sem nome"}`)));
   const corpo = h("div", { class: "stack" });
   const canal = h("select", { class: "select", id: "dg-canal" }, p.canais.map((c) => h("option", { value: c.nome, selected: c.nome === p.canalPadrao }, `${c.nome} (${String(c.v).replace(".", ",")}%)`)));
   const base = { ...params, produtividade: p.produtividade, comissionamento: p.comissionamento, entregaHoras: p.entregaHoras, metrosPorPonto: p.metrosPorPonto };
