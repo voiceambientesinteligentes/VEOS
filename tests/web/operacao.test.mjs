@@ -89,7 +89,7 @@ test("analise usa o motor da Negociacao ao Vivo (MC oficial e alcada)", () => {
 });
 
 test("preco sugerido: Politica V1 (MC 35%) e preco de tabela tem prioridade", () => {
-  const prod = { id: "p1", custo_ultimo: 200, preco_venda: null };
+  const prod = { id: "p1", custo_ultimo: 200, preco_venda: null, origem: "aliexpress" };
   const semCfo = precoDoProduto(prod, null);
   assert.equal(semCfo.custo, 241, "200 x fator medio 1,205");
   assert.equal(semCfo.preco, null, "sem aliquota nao sugere preco");
@@ -97,6 +97,10 @@ test("preco sugerido: Politica V1 (MC 35%) e preco de tabela tem prioridade", ()
   assert.equal(comT.preco, precoPolitica(241, { t: 6, v: 0, alvo: 35 }));
   assert.ok(margem(comT.preco, 241, { t: 6 }).pct >= 35);
   assert.equal(precoDoProduto({ ...prod, preco_venda: "999" }, { tProduto: 6 }).preco, 999);
+  // o que nao e importado entra com o custo do cadastro, sem fator: compra no Brasil e mao de obra (28/12/2026)
+  assert.equal(precoDoProduto({ id: "p2", custo_ultimo: 200, origem: "zoho" }).custo, 200);
+  assert.equal(precoDoProduto({ id: "p3", custo_ultimo: 150, origem: "zoho", tipo: "servico" }).custo, 150);
+  assert.equal(precoDoProduto({ id: "p4", custo_ultimo: 150, origem: "aliexpress", tipo: "servico" }).custo, 150);
   assert.equal(precoHora(80, 6, 0), precoPolitica(80, { t: 6, v: 0, alvo: 35 }));
   assert.equal(precoHora(null, 6), null);
 });

@@ -7,6 +7,13 @@ tags: [estado, novidades]
 
 # Estado atual — 28/12/2026 (as seções do topo são as mais recentes)
 
+## 28/12/2026 — custo do orçamento: fator de importação só no que é importado
+
+- Pedido do Fernando: o orçamento ORV-00001 (retomado do EST-000986) saiu com margem 20,2% e o Zoho mostrava outro custo.
+- Causa: a tela e a alçada aplicavam o fator de importação em tudo, inclusive mão de obra e compra no Brasil. Custo dos 22 itens: R$ 116.634,89 no VEOS contra R$ 75.764,11 no cadastro. As ordens de compra do Zoho (fornecedores no Brasil, em reais) têm os mesmos valores do cadastro.
+- Regra agora: fator e dólar só em produto de origem AliExpress; serviço e compra no Brasil entram com o custo do cadastro. Vale na tela, na alçada do servidor, na formação de preço e na conversa.
+- Testes de regra 606/606. Não recalcula orçamento já gravado: para isso, nova versão.
+
 ## 28/12/2026 — Tela de descanso: o VEOS aberto e ninguém usando
 
 **Pedido do Fernando**: "quando o VEOS estiver aberto sem nada, ele fica com a tela inicial parada com efeitos rolando", sem gastar IA.

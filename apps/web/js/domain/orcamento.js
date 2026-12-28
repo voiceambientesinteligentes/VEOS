@@ -121,8 +121,8 @@ export function conferirTotal(itens, desconto, valorTotal, extras = {}) {
 /**
  * Custo que vale na alcada do SERVIDOR (23/12/2026): nunca o custo digitado sozinho (tela, IA ou MCP podem mandar
  * qualquer numero). Cada item chega do servidor com custo_catalogo = produtos.custo_ultimo (undefined = item fora
- * do catalogo; null = produto sem custo). R$ 1 ou menos e o marcador do Zoho para "sem custo" (nao e custo).
- *   - produto/servico do catalogo com custo: custo vazio usa o do catalogo (com o mesmo fator medio da tela);
+ * do catalogo, no importado ja com o fator; null = produto sem custo). R$ 1 ou menos e o marcador do Zoho para "sem custo" (nao e custo).
+ *   - produto/servico do catalogo com custo: custo vazio usa o do catalogo (no importado o servidor ja manda com o fator);
  *     custo informado ABAIXO do catalogo (ou zero) conta como SEM CUSTO (margem nao resolvida: a direcao confere);
  *   - servico em horas sem custo no catalogo: no minimo o custo-hora do CFO; sem custo-hora, sem custo;
  *   - item fora do catalogo (item livre) ou produto sem custo no catalogo: sem custo (o digitado nao da para conferir).
@@ -143,7 +143,7 @@ export function custosConferidos(itens, { custoHora = null } = {}) {
     const nome = String(l.nome ?? "Item").slice(0, 80);
     const ajuste = (motivo, custo, aviso = null) => { ajustes.push({ item: k + 1, nome, motivo, custo_informado: informado, custo_catalogo: cat, custo_usado: custo, ...(aviso ? { aviso: `${nome}: ${aviso}` } : {}) }); return { ...base, custo_unit: String(custo) }; };
     if (cat !== null) {
-      if (informado === null) return ajuste("custo do catálogo", precoDoProduto({ custo_ultimo: cat }).custo);
+      if (informado === null) return ajuste("custo do catálogo", cat);
       if (informado + 0.005 < cat) return ajuste("abaixo do catálogo", cat, "custo informado abaixo do custo do catálogo (custo errado?); a margem foi calculada com o custo do catálogo");
       return { ...base, custo_unit: String(informado) };
     }
@@ -230,11 +230,14 @@ export function situacaoAprovacao(resumo, o = {}) {
 /**
  * Custo no Brasil e preco sugerido de um produto do catalogo.
  * cfo = { produtos: [/cfo/produtos], p: parametros(), cambio, serie, tProduto } (so direcao/financas leem);
- * sem cfo: custo = ultimo preco pago x fator medio (com rotulo) e sem preco sugerido.
+ * sem cfo: custo = custo do cadastro (no produto do AliExpress, x fator medio, com rotulo) e sem preco sugerido.
+ * SO o produto importado (origem "aliexpress") leva fator e dolar (28/12/2026): o custo que veio do Zoho e o preco
+ * pago ao fornecedor no Brasil (o mesmo das ordens de compra) e servico nao se importa.
  */
 export function precoDoProduto(prod, cfo = null) {
   const venda = num(prod.preco_venda);
-  const ref = cfo?.produtos?.find((x) => x.id === prod.id) ?? null;
+  const importado = prod.origem === "aliexpress" && prod.tipo !== "servico";
+  const ref = importado ? cfo?.produtos?.find((x) => x.id === prod.id) ?? null : null;
   let custo = null, origemCusto = "sem preço de compra";
   if (ref && cfo.p) {
     const f = fatorProduto(ref, { ...cfo.p.fator, cambio: cfo.cambio ?? null });
@@ -243,7 +246,10 @@ export function precoDoProduto(prod, cfo = null) {
     const fatorDolar = vd ? vd.fator * (1 + (cfo.p.spreadAliexpress ?? 0) / 100) : 1;
     custo = f.fator === null ? null : custoNoBrasil(ref.custo * fatorDolar, { fator: f.fator, perdas: cfo.p.perdas });
     origemCusto = custo === null ? f.origem : `custo no Brasil (${f.origem}${vd ? ", dólar de hoje" : ""})`;
-  } else if (num(prod.custo_ultimo) > 1) { // R$ 1 ou menos: marcador do Zoho para "sem custo"
+  } else if (num(prod.custo_ultimo) > 1 && !importado) { // R$ 1 ou menos: marcador do Zoho para "sem custo"
+    custo = centavos(num(prod.custo_ultimo));
+    origemCusto = "custo do cadastro";
+  } else if (num(prod.custo_ultimo) > 1) {
     custo = num(prod.custo_ultimo) <= FATOR_MEDIO.limite ? centavos(num(prod.custo_ultimo) * FATOR_MEDIO.ate280) : centavos(num(prod.custo_ultimo));
     origemCusto = num(prod.custo_ultimo) <= FATOR_MEDIO.limite ? "último preço pago × fator médio de importação 1,205" : "último preço pago (sem fator: confira com o CFO)";
   }

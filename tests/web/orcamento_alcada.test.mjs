@@ -75,9 +75,9 @@ test("custo do servidor: abaixo do catalogo grava, avisa e a margem usa o catalo
   assert.match(livre.avisos[0], /fora do catálogo/);
   // R$ 1 no catalogo = marcador do Zoho (sem custo): vale o digitado, com aviso
   assert.match(alcadaServidor([L({ custo_catalogo: 1 })], 10000, P).avisos[0], /sem custo no catálogo/);
-  // custo acima do catalogo vale; vazio usa o do catalogo com o fator medio
+  // custo acima do catalogo vale; vazio usa o do catalogo, sem fator (o importado o servidor ja manda com ele)
   assert.equal(alcadaServidor([L({ custo_unit: "6000" })], 10000, P).custo_total, 6000);
-  assert.equal(alcadaServidor([L({ custo_unit: "", custo_catalogo: 100 })], 10000, P).custo_total, 120.5);
+  assert.equal(alcadaServidor([L({ custo_unit: "", custo_catalogo: 100 })], 10000, P).custo_total, 100);
   // servico em horas: no minimo o custo-hora do CFO (R$ 1/h digitado nao baixa a margem)
   assert.equal(alcadaServidor([fora({ tipo: "servico", quantidade: "10", unidade: "h", preco_unit: "200", custo_unit: "1" })], 2000, { ...P, custoHora: 80 }).custo_total, 800);
 });

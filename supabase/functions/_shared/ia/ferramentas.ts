@@ -215,7 +215,7 @@ function leituraHoras(an: any, a65: any, prod: number | null) {
 // ---------------------------------------------------------------- custo real (catalogo do VEOS)
 async function custosDoCatalogo(ctx: Contexto, itemIds: string[], par: any) {
   if (!itemIds.length) return new Map<string, any>();
-  const vinc = await servico(`/rest/v1/produto_vinculos_zoho?zoho_item_id=in.(${itemIds.join(",")})&situacao=neq.descartado&select=zoho_item_id,relacao,situacao,produto:produtos(id,codigo,nome,custo_ultimo,custo_data)`);
+  const vinc = await servico(`/rest/v1/produto_vinculos_zoho?zoho_item_id=in.(${itemIds.join(",")})&situacao=neq.descartado&select=zoho_item_id,relacao,situacao,produto:produtos(id,codigo,nome,custo_ultimo,custo_data,origem)`);
   const prodIds = [...new Set(vinc.map((v: any) => v.produto?.id).filter(Boolean))];
   const compras = prodIds.length ? await servico(`/rest/v1/produto_compras_origem?produto_id=in.(${prodIds.join(",")})&select=produto_id,pedido,data,preco_unit,quantidade,total_pedido&order=data.desc&limit=2000`) : [];
   const pedidos = [...new Set(compras.map((c: any) => c.pedido))];
@@ -238,7 +238,7 @@ async function custosDoCatalogo(ctx: Contexto, itemIds: string[], par: any) {
     if (!vs.length) continue;
     const info = vs.map((v: any) => {
       const cs = compras.filter((c: any) => c.produto_id === v.produto.id).map((c: any) => ({ ...c, unico: linhasPorPedido.get(c.pedido) === 1 }));
-      const x = { custo: Number(v.produto.custo_ultimo), compras: cs };
+      const x = { custo: Number(v.produto.custo_ultimo), compras: cs, origem: v.produto.origem };
       const f = fatorProduto(x, { ...par.p.fator, cambio, compra: "atual" });
       const ultima = cs.map((c: any) => c.data).filter(Boolean).sort().pop() ?? null;
       const vd = ultima ? variacaoDolar(ultima, dolar.serie) : null;

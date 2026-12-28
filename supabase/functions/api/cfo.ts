@@ -104,7 +104,7 @@ export async function rotearCfo(req: Request, partes: string[], eu: Membro) {
     const robos = ehTeste(eu) ? [] : await idsTeste();
     const soReal = robos.length ? `&or=(criado_por.is.null,criado_por.not.in.(${robos.join(",")}))` : "";
     const [produtos, compras, vinculos] = await Promise.all([
-      servico(`/rest/v1/produtos?situacao=in.(ativo,revisar)&tipo=eq.produto${soReal}&select=id,codigo,nome,categoria,situacao,custo:custo_ultimo,custo_data,preco_venda,unidade&order=codigo&limit=5000`),
+      servico(`/rest/v1/produtos?situacao=in.(ativo,revisar)&tipo=eq.produto${soReal}&select=id,codigo,nome,categoria,situacao,origem,custo:custo_ultimo,custo_data,preco_venda,unidade&order=codigo&limit=5000`),
       servico("/rest/v1/produto_compras_origem?select=produto_id,pedido,data,preco_unit,quantidade,total_pedido&limit=20000"),
       servico("/rest/v1/produto_vinculos_zoho?relacao=eq.mesmo_produto&situacao=neq.descartado&select=produto_id,zoho_item_id&limit=10000"),
     ]);

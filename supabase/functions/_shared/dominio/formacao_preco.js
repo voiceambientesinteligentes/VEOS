@@ -71,6 +71,8 @@ export const FATOR_CNPJ = Math.round((1.6 / 0.83) * 1000) / 1000; // 1,928
 export function fatorProduto(produto, { manual = null, incluiImpostos = null, cambio = null, compra = "atual" } = {}) {
   if (compra === "cnpj") return { fator: FATOR_CNPJ, origem: "HIPÓTESE: compra no CNPJ, II 60% + ICMS 17% (confirmar com o contador)" };
   if (num(manual) !== null && num(manual) >= 1) return { fator: num(manual), origem: "informado por você" };
+  // produto que nao veio do AliExpress: o custo do cadastro ja e o preco pago ao fornecedor no Brasil (28/12/2026)
+  if (produto.origem && produto.origem !== "aliexpress") return { fator: 1, origem: "custo do cadastro (compra no Brasil)" };
   const recentes = (produto.compras ?? []).filter((x) => x.unico && String(x.data ?? "") >= VIGENCIA_REGRA)
     .sort((a, b) => String(b.data).localeCompare(String(a.data)));
   for (const x of recentes) {

@@ -35,7 +35,7 @@ import { rbt12 } from "../_shared/zoho.ts";
 import { enviarPush } from "../_shared/push.ts";
 import { parametros } from "../_shared/dominio/formulario_cfo.js";
 import { diagnosticoParams, impostosSimulados } from "../_shared/dominio/cfo_cenarios.js";
-import { alcadaServidor, conferirTotal, REGRA_ALCADA, resumoParaPerfil, situacaoAprovacao, vDoCanal } from "../_shared/dominio/orcamento.js";
+import { alcadaServidor, conferirTotal, precoDoProduto, REGRA_ALCADA, resumoParaPerfil, situacaoAprovacao, vDoCanal } from "../_shared/dominio/orcamento.js";
 import { chaveDeEstoque } from "../_shared/itens_catalogo.ts";
 
 const CADASTRAR = ["direcao", "vendas", "financas", "marketing", "posvenda"];
@@ -117,13 +117,15 @@ export async function comCustoDoCatalogo<T extends Record<string, any>>(itens: T
   const chaves = [...new Set(itens.map((i) => String(i.item_id ?? "")).filter((x) => x && ZID_RE.test(x)))];
   const codigos = chaves.filter((x) => CODIGO_RE.test(x)), zoho = chaves.filter((x) => !CODIGO_RE.test(x));
   const [pp, pz, pc]: any[][] = await Promise.all([
-    pids.length ? servico(`/rest/v1/produtos?id=in.(${pids.join(",")})&select=id,custo_ultimo`) : [],
-    zoho.length ? servico(`/rest/v1/produtos?zoho_item_id=in.(${listaTexto(zoho)})&situacao=neq.excluido&select=zoho_item_id,custo_ultimo`) : [],
-    codigos.length ? servico(`/rest/v1/produtos?codigo=in.(${listaTexto(codigos)})&situacao=neq.excluido&select=codigo,custo_ultimo`) : [],
+    pids.length ? servico(`/rest/v1/produtos?id=in.(${pids.join(",")})&select=id,custo_ultimo,origem,tipo`) : [],
+    zoho.length ? servico(`/rest/v1/produtos?zoho_item_id=in.(${listaTexto(zoho)})&situacao=neq.excluido&select=zoho_item_id,custo_ultimo,origem,tipo`) : [],
+    codigos.length ? servico(`/rest/v1/produtos?codigo=in.(${listaTexto(codigos)})&situacao=neq.excluido&select=codigo,custo_ultimo,origem,tipo`) : [],
   ]);
   const custo = (v: unknown) => (v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Number(v));
-  const porId = new Map(pp.map((p) => [p.id, custo(p.custo_ultimo)]));
-  const porChave = new Map<string, number | null>([...pz.map((p) => [String(p.zoho_item_id), custo(p.custo_ultimo)] as [string, number | null]), ...pc.map((p) => [String(p.codigo), custo(p.custo_ultimo)] as [string, number | null])]);
+  // o produto importado (AliExpress) entra com o fator de importacao; o resto, com o custo do cadastro
+  const doCadastro = (p: Record<string, any>) => (p.origem === "aliexpress" && custo(p.custo_ultimo) !== null ? precoDoProduto(p).custo ?? custo(p.custo_ultimo) : custo(p.custo_ultimo));
+  const porId = new Map(pp.map((p) => [p.id, doCadastro(p)]));
+  const porChave = new Map<string, number | null>([...pz.map((p) => [String(p.zoho_item_id), doCadastro(p)] as [string, number | null]), ...pc.map((p) => [String(p.codigo), doCadastro(p)] as [string, number | null])]);
   return itens.map((i) => {
     const achados = [i.produto_id && porId.has(String(i.produto_id)) ? porId.get(String(i.produto_id)) : undefined, i.item_id && porChave.has(String(i.item_id)) ? porChave.get(String(i.item_id)) : undefined].filter((x) => x !== undefined) as (number | null)[];
     if (!achados.length) return { ...i };
@@ -465,13 +467,13 @@ export async function rotearComercial(req: Request, partes: string[], eu: Membro
     const lista = ids.map((x) => `"${x}"`).join(",");
     const [itensZoho, vinculos, donos] = ids.length ? await Promise.all([
       servico(`/rest/v1/zoho_registros?produto=eq.books&modulo=eq.items&zoho_id=in.(${lista})&select=zoho_id,tipo:dados->>product_type,compra:dados->>purchase_rate,unidade:dados->>unit`),
-      servico(`/rest/v1/produto_vinculos_zoho?zoho_item_id=in.(${lista})&situacao=in.(confirmado,a_revisar)&select=zoho_item_id,situacao,produto:produtos(id,codigo,nome,custo_ultimo,preco_venda,unidade)`),
+      servico(`/rest/v1/produto_vinculos_zoho?zoho_item_id=in.(${lista})&situacao=in.(confirmado,a_revisar)&select=zoho_item_id,situacao,produto:produtos(id,codigo,nome,custo_ultimo,preco_venda,unidade,origem,tipo)`),
       // catalogo unico (22/12/2026): o produto do VEOS guarda o item do Zoho em produtos.zoho_item_id
-      servico(`/rest/v1/produtos?zoho_item_id=in.(${lista})&situacao=neq.excluido&select=id,codigo,nome,custo_ultimo,preco_venda,unidade,zoho_item_id`),
+      servico(`/rest/v1/produtos?zoho_item_id=in.(${lista})&situacao=neq.excluido&select=id,codigo,nome,custo_ultimo,preco_venda,unidade,zoho_item_id,origem,tipo`),
     ]) : [[], [], []];
     const zi = new Map(itensZoho.map((x: any) => [x.zoho_id, x]));
     const vi = new Map<string, any>();
-    for (const p of donos) vi.set(p.zoho_item_id, { zoho_item_id: p.zoho_item_id, situacao: "confirmado", produto: { id: p.id, codigo: p.codigo, nome: p.nome, custo_ultimo: p.custo_ultimo, preco_venda: p.preco_venda, unidade: p.unidade } });
+    for (const p of donos) vi.set(p.zoho_item_id, { zoho_item_id: p.zoho_item_id, situacao: "confirmado", produto: { id: p.id, codigo: p.codigo, nome: p.nome, custo_ultimo: p.custo_ultimo, preco_venda: p.preco_venda, unidade: p.unidade, origem: p.origem, tipo: p.tipo } });
     for (const v of vinculos) if (!vi.has(v.zoho_item_id) || (v.situacao === "confirmado" && vi.get(v.zoho_item_id).situacao !== "confirmado")) vi.set(v.zoho_item_id, v);
     await registrarAcesso(eu.user_id, `zoho:estimate:${b}`);
     return {

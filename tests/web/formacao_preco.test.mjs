@@ -53,6 +53,7 @@ test("importação: regra vigente, fator medido e custo no Brasil", () => {
   assert.equal(fatorProduto({ custo: 90, compras: [] }).origem, "mediana dos seus pedidos após 12/05/2026");
   assert.equal(fatorProduto({ custo: 6000, compras: [] }).fator, null); // caro e sem câmbio: lacuna
   assert.equal(fatorProduto({ custo: 90, compras }, { compra: "cnpj" }).fator, 1.928);
+  assert.equal(fatorProduto({ custo: 789, origem: "zoho", compras: [] }, { cambio: 5 }).fator, 1); // compra no Brasil: sem fator
   assert.equal(custoNoBrasil(100, { fator: 1.205, perdas: 2 }), 122.91);
   assert.equal(custoNoBrasil(100, { fator: null }), null);
 });
