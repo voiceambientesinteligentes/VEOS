@@ -279,7 +279,7 @@ export async function telaFluxo13(root) {
         rows: f.semanas.map((s) => [`Semana ${s.n}`, `${formatDate(s.inicio)} a ${formatDate(s.fim)}`, brl(s.entradas), brl(s.saidas), brl(s.impostos), h("strong", { class: s.saldo_final !== null && s.saldo_final < 0 ? "neg" : "" }, brl(s.saldo_final)),
           s.saldo_final === null ? "" : h("span", { class: "barra-saldo", style: `display:inline-block;height:.6rem;width:${Math.round((Math.abs(s.saldo_final) / max) * 120)}px;background:${s.saldo_final < 0 ? "var(--risk, #c0392b)" : res.meta && s.saldo_final < res.meta ? "var(--warn, #d4a017)" : "var(--ok, #2e8b57)"}` })]) }),
       method("Do que é feita a projeção", ...f.semanas.filter((s) => s.itens.length).slice(0, 6).map((s) => `Semana ${s.n}: ${s.itens.map((i) => `${i.descricao} ${brl(i.valor)}`).join(" · ")}`),
-        `Imposto: ${f.impostos.aliquota !== null ? `${String(f.impostos.aliquota).replace(".", ",")}% sobre as entradas (${f.impostos.origem})` : "LACUNA (sem alíquota)"}. Vence no dia 20 do mês seguinte; se o DAS já estiver lançado em Contas a pagar, não é somado de novo.`,
+        `Imposto: ${f.impostos.aliquota !== null ? `${String(f.impostos.aliquota).replace(".", ",")}% sobre as entradas (${f.impostos.origem})` : "LACUNA (sem alíquota)"}.${f.impostos.depois?.aliquota_media_pct ? ` Do que entrar a partir de 2027: ${String(f.impostos.depois.aliquota_media_pct).replace(".", ",")}% (${f.impostos.depois.origem}).` : ""} Vence no dia 20 do mês seguinte; se o DAS já estiver lançado em Contas a pagar, não é somado de novo.`,
         "Contas atrasadas entram na semana 1. Parcelas de clientes atrasadas não entram como certas (cobrar)."));
   }
   imp.addEventListener("change", desenhar);

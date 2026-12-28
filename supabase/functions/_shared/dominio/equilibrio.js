@@ -5,6 +5,7 @@
 // porque e paga trabalhando ou nao; por isso a MO vendida conta inteira na margem.
 import { custoMensalPessoa, margem, precoPolitica, RISCO } from "./formacao_preco.js";
 import { numeroBR } from "./formulario_cfo.js";
+import { emHoras } from "./margem_orcamento.js";
 import { classificarItem, composicao } from "./tempos.js";
 
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -62,7 +63,7 @@ export function mixPraticado(projetos) {
     else if (l.tipo === "service") serv += t;
   }
   const precoHora = (() => {
-    const h = projetos.flatMap((o) => (o.linhas ?? []).filter((l) => l.tipo === "service" && /^h(r|ora)s?$/i.test(String(l.unidade ?? "").trim()) && Number(l.preco) > 0).map((l) => Number(l.preco))).sort((a, b) => a - b);
+    const h = projetos.flatMap((o) => (o.linhas ?? []).filter((l) => l.tipo === "service" && emHoras(l) && Number(l.preco) > 0).map((l) => Number(l.preco))).sort((a, b) => a - b);
     return h.length ? h[Math.floor(h.length / 2)] : null;
   })();
   return { mixProduto: bens + serv > 0 ? r2(bens / (bens + serv)) : null, multiplicador: custo > 0 ? r2(vendaComCusto / custo) : null, precoHora };

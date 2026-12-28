@@ -27,7 +27,8 @@ export function reserva({ recorrentes = [], fixosFormulario = null, retirada = n
 
 /**
  * hoje AAAA-MM-DD; saldos [{nome, saldo|null}]; parcelas [{vencimento, valor, pedido, numero}];
- * contas [{vencimento, valor, descricao, plano_conta}]; impostos {aliquota_media_pct, origem};
+ * contas [{vencimento, valor, descricao, plano_conta}]; impostos {aliquota_media_pct, origem, depois?: {a_partir_de AAAA-MM,
+ * aliquota_media_pct, origem}} (depois = o que entrar a partir de 2027, fora do Simples);
  * entradasRealizadasMes = recebido no mes atual ate hoje (para o DAS do mes); reservaMeta opcional.
  */
 export function projetar({ hoje, semanas = 13, saldos = [], parcelas = [], contas = [], impostos = null, incluirImpostos = true, entradasRealizadasMes = 0, reservaMeta = null }) {
@@ -43,6 +44,7 @@ export function projetar({ hoje, semanas = 13, saldos = [], parcelas = [], conta
 
   // provisao de imposto sobre as entradas (DAS no dia 20 do mes seguinte)
   const aliq = Number(impostos?.aliquota_media_pct);
+  const doMes = (mes) => (impostos?.depois && mes >= impostos.depois.a_partir_de ? impostos.depois : impostos);
   const provisoes = [];
   if (incluirImpostos && Number.isFinite(aliq) && aliq > 0) {
     const porMes = new Map();
@@ -52,8 +54,10 @@ export function projetar({ hoje, semanas = 13, saldos = [], parcelas = [], conta
     for (const [mes, total] of porMes) {
       const venc = proximoMes20(mes);
       if (total <= 0 || venc > fimHorizonte || venc < hoje || lancados.has(venc.slice(0, 7))) continue;
-      const v = r2((total * aliq) / 100);
-      provisoes.push({ data: venc, valor: -v, tipo: "imposto", descricao: `Imposto sobre as entradas de ${mes} (${impostos.origem?.startsWith("SIMULA") ? "SIMULAÇÃO" : impostos.origem?.startsWith("ADOTADA") ? "alíquota adotada" : "alíquota informada"} ${String(aliq).replace(".", ",")}%)` });
+      const i = doMes(mes), a = Number(i.aliquota_media_pct);
+      if (!(a > 0)) continue;
+      const v = r2((total * a) / 100);
+      provisoes.push({ data: venc, valor: -v, tipo: "imposto", descricao: `Imposto sobre as entradas de ${mes} (${i.origem?.startsWith("SIMULA") ? "SIMULAÇÃO" : i.origem?.startsWith("ADOTADA") ? "alíquota adotada" : "alíquota informada"} ${String(a).replace(".", ",")}%)` });
     }
     eventos.push(...provisoes);
   }
@@ -84,7 +88,7 @@ export function projetar({ hoje, semanas = 13, saldos = [], parcelas = [], conta
   return {
     saldoHoje, semSaldo, semanas: lista, menorSaldo: menor ? { semana: menor.n, valor: menor.saldo_final, inicio: menor.inicio } : null,
     atrasadas: { receber: r2(receberAtrasado.reduce((s, p) => s + Number(p.valor), 0)), pagar: r2(pagarAtrasado.reduce((s, k) => s + Number(k.valor), 0)) },
-    impostos: { provisoes, aliquota: Number.isFinite(aliq) ? aliq : null, origem: impostos?.origem ?? null },
+    impostos: { provisoes, aliquota: Number.isFinite(aliq) ? aliq : null, origem: impostos?.origem ?? null, depois: impostos?.depois ?? null },
     necessidade: necessidadeDeCaixa(lista, saldoHoje),
     alertas,
   };

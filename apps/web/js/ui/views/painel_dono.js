@@ -8,7 +8,7 @@ import { hojeSP } from "../../domain/dia.js";
 import { funilNecessario, itensReferencia, margemPorReal, MODELOS_OBRA, mixPraticado, oQueFalta, pontoEquilibrio, saidasMensais, showroom, simularObra } from "../../domain/equilibrio.js";
 import { nomeDispositivo } from "../../domain/tempos.js";
 import { projetos } from "../../domain/estoque_sugerido.js";
-import { impostosSimulados } from "../../domain/cfo_cenarios.js";
+import { diagnosticoParams, impostosSimulados } from "../../domain/cfo_cenarios.js";
 import { comCompatibilidade, numeroBR, parametros } from "../../domain/formulario_cfo.js";
 import { formatBRL } from "../../domain/format.js";
 import { clear, field, h, method, panel, por, stamp, stat, table } from "../dom.js";
@@ -43,8 +43,9 @@ async function carregarBase() {
   ]);
   const resp = comCompatibilidade(respostas);
   const p = parametros(respostas);
-  const sim = impostosSimulados(orc.rbt12);
-  const imp = { tProduto: p.tProduto ?? sim?.produto ?? null, tServico: p.tServico ?? sim?.servico ?? null, simulado: p.tProduto === null || p.tServico === null };
+  // o que ainda vai ser vendido paga o imposto do dia do faturamento (hoje + 7 dias): na virada do ano, fora do Simples
+  const dp = diagnosticoParams(p, impostosSimulados(orc.rbt12));
+  const imp = { tProduto: dp.params.tProduto, tServico: dp.params.tServico, simulado: dp.simulado, texto: dp.texto };
   const umAno = hojeSP(-365);
   const proj = projetos(orc.orcamentos).filter((o) => o.data >= umAno && Number(o.total) > 500);
   const mix = mixPraticado(proj);
@@ -94,7 +95,7 @@ export async function telaPainelDono(root) {
         stat("Ponto de equilíbrio", eq ? brl(eq.meta) : "—", eq ? `≈ ${brl(eq.porDia)} por dia útil` : "faltam dados"),
         stat("Vendido neste mês", brl(vendidoMes), `${meta ? `${progresso}% de ${brl(meta)}${p.metas.meta_vendas_mes ? " (meta aprovada)" : " (ponto de equilíbrio)"}` : "orçamentos aceitos no Zoho"}${vendidoMes ? "" : " · conta os orçamentos marcados como aceitos no Zoho"}`)),
       meta ? barraProgresso(progresso, "Vendido no mês em relação à meta") : "",
-      imp.simulado ? h("p", { class: "notice notice-warn" }, p.simulacaoAdotada ? "Impostos do Simples ADOTADOS por você (cálculo do VEOS pelo faturamento de 12 meses) até o contador confirmar. " : "Impostos ainda SIMULADOS (Simples pelo faturamento de 12 meses) até o contador informar. ", linkSecao("impostos", "Informar as alíquotas")) : "",
+      imp.simulado ? h("p", { class: "notice notice-warn" }, `${imp.texto} `, linkSecao("impostos", "Informar as alíquotas")) : "",
       method("Como chegamos nesse número (passo a passo)",
         h("div", { class: "stack-s" },
           h("p", null, h("strong", null, "1. Quanto sai do caixa todo mês"), " (seja qual for a venda):"),

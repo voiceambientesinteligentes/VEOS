@@ -3,6 +3,7 @@
 // orcamento = quantidade de cada dispositivo x minutos das atividades dele. Serve para conferir se as
 // horas cobradas batem com o trabalho real e para orcar mao de obra por ponto. Sem DOM.
 import { numeroDigitado } from "./compras.js";
+import { emHoras } from "./margem_orcamento.js";
 
 export const DISPOSITIVOS = [
   ["interruptor", "Interruptor / teclado"], ["ir", "Emissor IR/RF (ar, TV)"], ["cortina", "Módulo de cortina/persiana"],
@@ -146,6 +147,6 @@ export function composicao(linhas, catalogo, opcoes = {}) {
     total += minUnit * it.qtd;
     linhasComp.push({ ...it, atividades: atividades.map((c) => `${nomeAtividade(c.atividade)} ${minutosItem(c)} min`), minUnit, minTotal: minUnit * it.qtd });
   }
-  const horasCobradas = linhas.filter((l) => l.tipo === "service" && /^h(r|ora)s?$/i.test(String(l.unidade ?? "").trim())).reduce((a, l) => a + (Number(l.qtd) || 0), 0);
+  const horasCobradas = linhas.filter((l) => l.tipo === "service" && emHoras(l)).reduce((a, l) => a + (Number(l.qtd) || 0), 0);
   return { linhas: linhasComp, faltam, fechados, valorFechado: Math.round(valorFechado * 100) / 100, minutos: total, horas: Math.round((total / 60) * 10) / 10, horasCobradas, metrosRede, metrosCoax, metrosPorPonto };
 }

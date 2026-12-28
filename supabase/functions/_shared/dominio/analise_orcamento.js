@@ -1,18 +1,24 @@
 // GERADO por scripts/gerar-catalogo.mjs a partir de apps/web/js/domain/analise_orcamento.js - nao editar a mao.
 // Analise detalhada de UM orcamento pelo CFO e pelo COO: produto (preco cobrado x preco minimo da
 // Politica com imposto, comissao e indicacao), mao de obra (horas cobradas x horas calculadas pela
-// composicao dos equipamentos com os tempos-padrao) e margem total. Sem DOM.
+// composicao dos equipamentos com os tempos-padrao) e margem do orcamento (margem_orcamento.js, a mesma
+// conta da Negociacao ao Vivo). Sem DOM.
+import { aliquotasDo } from "./cfo_cenarios.js";
 import { margem, precoPolitica } from "./formacao_preco.js";
+import { custoDe, custoMaoDeObra, emHoras, margemOrcamento } from "./margem_orcamento.js";
 import { composicao, minutosItem, nomeDispositivo } from "./tempos.js";
 
 const r2 = (v) => Math.round(v * 100) / 100;
 const r1 = (v) => Math.round(v * 10) / 10;
+const brl = (v) => `R$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 /**
- * p = { tProduto, tServico, v, custoHora, produtividade (%), comissionamento (%), entregaHoras, metrosPorPonto }
- * Faltando imposto, a margem fica null (lacuna). Faltando custo-hora, a MO sai sem custo (lacuna).
+ * premissas = params de diagnosticoParams() + { v, produtividade (%), comissionamento (%), entregaHoras, metrosPorPonto }
+ * Faltando imposto, a margem fica null (lacuna). Servico sem custo no cadastro nem custo-hora no formulario: a margem sai
+ * marcada como incompleta, com o aviso nos pontos (nunca zero calado).
  */
-export function analisarOrcamento(o, p, catalogo = []) {
+export function analisarOrcamento(o, premissas, catalogo = []) {
+  const p = aliquotasDo(o, premissas);
   const linhas = o.linhas ?? [];
   const bens = linhas.filter((l) => l.tipo === "goods");
   const serv = linhas.filter((l) => l.tipo === "service");
@@ -25,7 +31,7 @@ export function analisarOrcamento(o, p, catalogo = []) {
   const abaixo = [];
   for (const l of bens) {
     venda += Number(l.total) || 0;
-    const c = Number(l.custo) > 1 ? Number(l.custo) : null;
+    const c = custoDe(l);
     if (c === null) { semCusto += Number(l.total) || 0; continue; }
     custo += c * (Number(l.qtd) || 0);
     if (temImposto) {
@@ -54,11 +60,15 @@ export function analisarOrcamento(o, p, catalogo = []) {
   const horasReais = horasPadrao > 0 ? (horasPadrao * (1 + comiss) + entrega) / prod : 0;
   const valorServ = serv.reduce((a, l) => a + (Number(l.total) || 0), 0);
   const horasCobradas = comp.horasCobradas;
-  const custoMO = p.custoHora ? horasReais * p.custoHora : null;
+  // custo do servico cobrado (cadastro do item; sem ele, horas x custo da hora). Servico fechado, sem horas e sem custo:
+  // as horas calculadas x custo da hora, quando o Formulario do CFO tem. Sem nada disso, fica sem custo (null) e avisa.
+  const cobrada = custoMaoDeObra(serv, p.custoHora);
+  const calculada = cobrada.sem.length && !cobrada.custo && p.custoHora ? r2(horasReais * p.custoHora) : 0;
+  const custoMO = cobrada.custo || calculada || (cobrada.sem.length ? null : 0);
   const mo = {
     valor: r2(valorServ), horasCobradas, porHora: horasCobradas > 0 ? r2(valorServ / horasCobradas) : null,
     horasPadrao: r1(horasPadrao), horasReais: r1(horasReais), diferencaHoras: horasCobradas > 0 && horasReais > 0 ? r1(horasCobradas - horasReais) : null,
-    custo: custoMO === null ? null : r2(custoMO),
+    custo: custoMO, semCusto: calculada ? 0 : r2(cobrada.sem.reduce((a, l) => a + (Number(l.total) || 0), 0)),
     precoHoraMeta: temImposto && p.custoHora ? precoPolitica(p.custoHora, { t: p.tServico, v, alvo: 35 }) : null,
     precoMeta: temImposto && custoMO ? precoPolitica(custoMO, { t: p.tServico, v, alvo: 35 }) : null,
     faltam: comp.faltam, linhas: comp.linhas, fechados: comp.fechados, valorFechado: comp.valorFechado, metrosRede: comp.metrosRede, premissas: { produtividade: prod * 100, comissionamento: comiss * 100, entrega, cenas: cena ? `${interruptores} cena(s) de ${minutosItem(cena)} min` : null },
@@ -66,8 +76,7 @@ export function analisarOrcamento(o, p, catalogo = []) {
 
   // ---------------- total
   const total = Number(o.total) || venda + valorServ;
-  const t = temImposto ? (venda * p.tProduto + (total - venda) * p.tServico) / Math.max(1, total) : null;
-  const mcTotal = temImposto && total > 0 ? margem(total, custo + (custoMO ?? 0), { t, v }) : null;
+  const completa = margemOrcamento({ total, linhas }, { ...p, v, custoServicos: calculada });
 
   // ---------------- pontos de atencao
   const pontos = [];
@@ -76,10 +85,12 @@ export function analisarOrcamento(o, p, catalogo = []) {
   if (produtos.mc && produtos.mc.pct < 30) pontos.push(`Produtos com margem de ${String(produtos.mc.pct).replace(".", ",")}%: abaixo do mínimo de 30% depois de imposto e ${String(v).replace(".", ",")}% de cartão, comissão e indicação.`);
   if (abaixo.length) pontos.push(`${abaixo.length} item(ns) abaixo de 30% de margem.`);
   if (semCusto > 0) pontos.push("Há produto sem custo cadastrado: margem incompleta.");
+  if (mo.semCusto > 0) pontos.push(`Há serviço sem custo cadastrado (${brl(mo.semCusto)}): a margem verdadeira é menor que a mostrada.`);
   if (outros.length) pontos.push("Há linhas sem cadastro de item (valor global): não dá para conferir custo.");
   if (mo.diferencaHoras !== null && Math.abs(mo.diferencaHoras) > Math.max(2, horasReais * 0.25)) pontos.push(mo.diferencaHoras > 0 ? `Horas cobradas ${r1(mo.diferencaHoras)} h acima do calculado: confira se há serviço fora do catálogo (ou risco de perder a venda no preço).` : `Horas cobradas ${r1(-mo.diferencaHoras)} h abaixo do calculado: risco de trabalhar de graça.`);
   if (horasCobradas === 0 && horasReais > 1) pontos.push(`Mão de obra sem horas no orçamento: pelo catálogo seriam ${r1(horasReais)} h.`);
   if (comp.faltam.length) pontos.push(`Sem tempo no catálogo para: ${comp.faltam.map((f) => nomeDispositivo(f.dispositivo)).join("; ")}.`);
-  if (serv.some((l) => !/^h(r|ora)s?$/i.test(String(l.unidade ?? "").trim()))) pontos.push("Há serviço cobrado por unidade/caixa sem horas: difícil comparar com o custo.");
-  return { numero: o.numero, cliente: o.cliente, data: o.data, status: o.status, total: r2(total), produtos, mo, mcTotal, pontos, temImposto };
+  if (serv.some((l) => !emHoras(l))) pontos.push("Há serviço cobrado por unidade/caixa sem horas: difícil comparar com o custo.");
+  // margem = a do orcamento (com nota e antes dos impostos); mcTotal = so a conferencia de faixa da Politica
+  return { numero: o.numero, cliente: o.cliente, data: o.data, status: o.status, total: r2(total), produtos, mo, margem: completa, mcTotal: completa?.politica ?? null, pontos, temImposto };
 }

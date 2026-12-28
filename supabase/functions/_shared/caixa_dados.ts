@@ -6,7 +6,8 @@ import { servico } from "./banco.ts";
 import { rbt12, vendasFechadas } from "./zoho.ts";
 import { idsTeste } from "./teste.ts";
 import { parametros } from "./dominio/formulario_cfo.js";
-import { impostosSimulados } from "./dominio/cfo_cenarios.js";
+import { diagnosticoParams, impostosSimulados } from "./dominio/cfo_cenarios.js";
+import { SIMPLES_ATE } from "./dominio/precificacao.js";
 
 const rpc = (fn: string, corpo: unknown) => servico(`/rest/v1/rpc/${fn}`, { method: "POST", body: JSON.stringify(corpo) });
 export const hojeSP = () => new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
@@ -34,8 +35,11 @@ const codigoCliente = (v: string) => {
   return `cliente-${h.toString(36).slice(-5)}`;
 };
 
-/** Aliquota media de imposto sobre as entradas (informada pelo contador ou SIMULACAO), ponderada pelo mix praticado. */
-export async function aliquotaMedia() {
+/**
+ * Aliquota media de imposto sobre as entradas (informada pelo contador ou SIMULACAO), ponderada pelo mix praticado, no regime
+ * do dia `quando`. Ate 31/12/2026 vem tambem `depois`: a aliquota do que entrar a partir de 2027, fora do Simples.
+ */
+export async function aliquotaMedia(quando = hojeSP()) {
   const desde = somaDias(hojeSP(), -365);
   const [linhas, rb, ests, itens, vendas] = await Promise.all([
     rpc("formulario_vigente", { p_formulario: "cfo" }),
@@ -59,11 +63,18 @@ export async function aliquotaMedia() {
   for (const e of ests) for (const l of e.linhas ?? []) (tipo.get(String(l.item_id)) === "goods" ? (bens += Number(l.item_total) || 0) : (serv += Number(l.item_total) || 0));
   for (const l of itensVeos) { const v = (Number(l.quantidade) || 0) * (Number(l.preco_unit) || 0); l.tipo === "produto" ? (bens += v) : (serv += v); }
   const mix = bens + serv > 0 ? bens / (bens + serv) : null;
-  const tP = p.tProduto ?? sim?.produto ?? null, tS = p.tServico ?? sim?.servico ?? null;
-  const media = tP !== null && tS !== null && mix !== null ? Math.round((mix * tP + (1 - mix) * tS) * 100) / 100 : null;
+  const doSimples = p.simulacaoAdotada ? `ADOTADA pelo fundador: Simples pelo faturamento de 12 meses ${rb?.origem === "informado" ? "informado pelo contador" : "das vendas fechadas (Zoho até 23/12 + VEOS)"} (confirmar com o contador)` : `SIMULAÇÃO: Simples pelo faturamento de 12 meses ${rb?.origem === "informado" ? "informado pelo contador" : "das vendas fechadas (Zoho até 23/12 + VEOS)"} (confirmar com o contador)`;
+  const no = (dia: string) => {
+    const d: any = diagnosticoParams(p, sim, dia), tP = d.params.tProduto, tS = d.params.tServico;
+    const media = tP !== null && tS !== null && mix !== null ? Math.round((mix * tP + (1 - mix) * tS) * 100) / 100 : null;
+    const origem = !d.simulado && tP !== null ? "informada (contador)" : media === null ? "LACUNA"
+      : d.regime === "depois_do_simples" ? "ADOTADA: fora do Simples a partir de 2027, alíquotas da tela de Negociação validada pelo fundador (confirmar com o contador)"
+      : doSimples;
+    return { aliquota_media_pct: media, produto_pct: tP, servico_pct: tS, origem };
+  };
   return {
-    aliquota_media_pct: media, produto_pct: tP, servico_pct: tS, mix_produto: mix === null ? null : Math.round(mix * 1000) / 1000,
-    origem: p.tProduto !== null && p.tServico !== null ? "informada (contador)" : media !== null ? (p.simulacaoAdotada ? `ADOTADA pelo fundador: Simples pelo faturamento de 12 meses ${rb?.origem === "informado" ? "informado pelo contador" : "das vendas fechadas (Zoho até 23/12 + VEOS)"} (confirmar com o contador)` : `SIMULAÇÃO: Simples pelo faturamento de 12 meses ${rb?.origem === "informado" ? "informado pelo contador" : "das vendas fechadas (Zoho até 23/12 + VEOS)"} (confirmar com o contador)`) : "LACUNA",
+    ...no(quando), mix_produto: mix === null ? null : Math.round(mix * 1000) / 1000,
+    depois: quando <= SIMPLES_ATE ? { a_partir_de: somaDias(SIMPLES_ATE, 1).slice(0, 7), ...no(somaDias(SIMPLES_ATE, 1)) } : null,
     rbt12: rb?.valor ?? null, rbt12_origem: rb?.origem ?? null,
     fixos_formulario: p.fixos, retirada_formulario: p.metas?.retirada_planejada ?? p.retirada ?? p.proLabore ?? null,
   };
@@ -121,7 +132,7 @@ export async function dadosFechamento(mes: string, comTeste = false) {
     servico(`/rest/v1/notas_fiscais?emitida_em=gte.${ini}&emitida_em=lte.${fim}${await semRobos(comTeste, "registrada_por")}&select=tipo,valor,emitida_em`).catch(() => []),
     servico(`/rest/v1/contas_pagar?estado=eq.paga&pago_em=gte.${ini}&pago_em=lte.${fim}${await semRobos(comTeste, "criado_por")}&select=valor_pago,categoria,plano_conta`),
     servico(`/rest/v1/contas_pagar?estado=neq.cancelada&competencia=eq.${mes}${await semRobos(comTeste, "criado_por")}&select=valor,estado,plano_conta`),
-    aliquotaMedia(),
+    aliquotaMedia(fim), // o imposto do regime daquele mes
   ]);
   const saldoIni = saldoIniTodos.filter((s: { conta_id: string }) => doMundo.has(s.conta_id));
   const saldoFim = saldoFimTodos.filter((s: { conta_id: string }) => doMundo.has(s.conta_id));

@@ -13,9 +13,10 @@ import { semContato } from "./texto.ts";
 import { listarFeitos } from "./feitos.ts";
 import type { DefFerramenta, Esquema } from "./provedores.ts";
 import { buscarSolto } from "../dominio/busca.js";
-import { parametros } from "../dominio/formulario_cfo.js";
-import { diagnosticoParams, impostosSimulados } from "../dominio/cfo_cenarios.js";
+import { parametros, RT_PADRAO_PCT } from "../dominio/formulario_cfo.js";
+import { aliquotasDo, diagnosticoParams, impostosSimulados } from "../dominio/cfo_cenarios.js";
 import { analisarOrcamento } from "../dominio/analise_orcamento.js";
+import { custoDe, emHoras } from "../dominio/margem_orcamento.js";
 import { custoNoBrasil, faixa, fatorProduto, margem, precoPolitica, variacaoDolar } from "../dominio/formacao_preco.js";
 import { resumir } from "../dominio/diagnostico.js";
 import { margemPorReal, mixPraticado, oQueFalta, pontoEquilibrio, saidasMensais } from "../dominio/equilibrio.js";
@@ -74,7 +75,7 @@ function carregarParametros(ctx: Contexto) {
     const sim = impostosSimulados(rb);
     const dp = diagnosticoParams(p, sim);
     fonte(ctx, "Formulário do CFO (respostas do fundador)", "informado pelo fundador");
-    if (dp.simulado) fonte(ctx, dp.adotada ? "Alíquotas do Simples adotadas pelo fundador (cálculo do VEOS pelo faturamento de 12 meses)" : "Simulação de impostos do VEOS (Simples, faturamento de 12 meses pelo Zoho)", dp.adotada ? "decisão do fundador" : "simulação");
+    if (dp.simulado) fonte(ctx, dp.regime === "depois_do_simples" ? "Alíquotas da tela de Negociação validada pelo fundador (venda faturada depois de 31/12/2026, fora do Simples)" : dp.adotada ? "Alíquotas do Simples adotadas pelo fundador (cálculo do VEOS pelo faturamento de 12 meses)" : "Simulação de impostos do VEOS (Simples, faturamento de 12 meses pelo Zoho)", dp.adotada ? "decisão do fundador" : "simulação");
     return { respostas, p, rb, sim, params: dp.params, simulado: dp.simulado, adotada: dp.adotada, textoSimulacao: dp.texto };
   });
 }
@@ -136,10 +137,51 @@ function canalDe(p: any, nome: unknown) {
     ?? p.canais.find((c: any) => c.nome === p.canalPadrao) ?? p.canais[0];
 }
 
-function premissas(par: any, canal: any) {
+/** A RT que o dono disser (ex.: 7%) vale no lugar da do canal. */
+function comRt(canal: any, rt: unknown) {
+  const n = Number(String(rt ?? "").replace(",", ".").replace("%", "").trim());
+  if (rt === undefined || rt === null || String(rt).trim() === "" || !Number.isFinite(n) || n < 0 || n > 60) return canal;
+  return { ...canal, nome: n > 0 ? `com RT de ${String(r2(n)).replace(".", ",")}%` : "sem RT", rt: r2(n), v: r2(canal.v - canal.rt + n) };
+}
+
+const virgula = (v: number) => String(v).replace(".", ",");
+const dinheiro = (v: number) => `R$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const nomeRt = (c: any) => `${c.rt > 0 ? `RT de ${virgula(c.rt)}%` : "sem RT"}${c.comissao > 0 ? ` e comissão de ${virgula(c.comissao)}%` : ""}`;
+const RT_PCT = num("RT do arquiteto em % do preço, quando o dono disser (ex.: 7). Sem isso, a resposta traz sem RT e com RT de 10%.");
+
+const SITUACAO_ZOHO: Record<string, string> = { aceito: "accepted", recusado: "declined", expirado: "expired" }; // situacao do orcamento do VEOS no vocabulario das telas
+/** Margem de contribuicao da Politica V1: serve so para a faixa e a alcada de desconto. */
+const conferenciaPolitica = (an: any) => (an.mcTotal ? { mc_politica_pct: an.mcTotal.pct, faixa: faixa(an.mcTotal.pct), obs: "só para faixa e alçada de desconto; a margem do orçamento é a de margem.frase_pronta" } : null);
+
+/**
+ * Margem de um orcamento para a conversa: a conta da Negociacao ao Vivo (domain/margem_orcamento.js) ja com a frase pronta,
+ * para nenhum modelo escolher o numero errado (em 24/12 a IA respondeu 70,7% onde a tela do dono dava 37,7%: a mao de obra
+ * entrava como zero e o numero mostrado era so a margem de contribuicao da Politica).
+ * Sem canal nem RT ditos pelo dono, traz as duas contas: sem RT e com a RT padrao de 10%.
+ */
+function margemParaResposta(o: any, base: any, par: any, a: Record<string, any>) {
+  const escolhido = comRt(canalDe(par.p, a.canal), a.rt_pct);
+  const dito = Boolean(a.canal) || escolhido.nome !== canalDe(par.p, a.canal).nome;
+  const canais = dito ? [escolhido] : [comRt(escolhido, 0), comRt(escolhido, RT_PADRAO_PCT)];
+  const contas = canais.map((c) => ({ c, m: analisarOrcamento(o, { ...base, v: c.v }, par.p.tempos).margem })).filter((x) => x.m && x.m.com_nota_pct !== null) as { c: any; m: any }[];
+  if (!contas.length) return { frase_pronta: "Não dá para calcular a margem: falta o custo dos itens ou o imposto.", contas: [] };
+  const { falta, sem_custo_pct } = contas[0].m;
+  const aviso = !falta.length ? "" : sem_custo_pct > 25
+    ? ` Atenção: falta o custo de ${falta.join(" e ")}, ${virgula(sem_custo_pct)}% do orçamento. Com isso a margem ainda não serve para decidir.`
+    : ` Falta o custo de ${falta.join(" e ")}: a margem verdadeira é menor.`;
   return {
-    imposto_produto_pct: par.params.tProduto, imposto_servico_pct: par.params.tServico,
-    origem_imposto: par.simulado ? par.textoSimulacao : (par.params.tProduto === null ? "LACUNA: alíquotas não informadas" : "informado pelo fundador (contador)"),
+    frase_pronta: `Margem com nota${contas[0].c.rt > 0 ? " e" : ","} ${contas.map(({ c, m }, i) => `${i ? "com " : ""}${nomeRt(c)}: ${virgula(m.com_nota_pct)}% (${m.lucro < 0 ? "prejuízo" : "lucro"} de ${dinheiro(Math.abs(m.lucro))})`).join("; ")}.${aviso}`,
+    contas: contas.map(({ c, m }) => ({ rt_pct: c.rt, comissao_pct: c.comissao, margem_com_nota_pct: m.com_nota_pct, lucro: m.lucro, margem_antes_dos_impostos_pct: m.antes_impostos_pct, lucro_antes_dos_impostos: m.lucro_antes_impostos, custos: m.custos })),
+    como_calcula: "venda − produtos − mão de obra (custo de cada serviço no cadastro) − 20% de estrutura sobre o custo − RT e comissão − impostos; a mesma conta da tela Negociação ao vivo",
+    completa: !falta.length,
+  };
+}
+
+function premissas(par: any, canal: any, o: any = null) {
+  const imp = o ? aliquotasDo(o, par.params) : par.params, simples = imp !== par.params;
+  return {
+    imposto_produto_pct: imp.tProduto, imposto_servico_pct: imp.tServico,
+    origem_imposto: simples ? "Simples Nacional: orçamento já fechado até 31/12/2026" : par.simulado ? par.textoSimulacao : (par.params.tProduto === null ? "LACUNA: alíquotas não informadas" : "informado pelo fundador (contador)"),
     canal: canal?.nome, despesas_sobre_preco_pct: canal?.v, detalhe_canal: canal ? { comissao_pct: canal.comissao, rt_indicacao_pct: canal.rt, outros_pct: canal.outros } : null,
     custo_hora: par.p.hora?.custoHora ?? null, produtividade_informada_pct: par.p.produtividade,
     provisao_risco_pct: 2, faixas_politica: "meta 35% · mínimo 30% · piso 25% (Política V1 seção 3)",
@@ -155,7 +197,7 @@ function horasPorGrupo(a: any, o: any) {
   if (cenas && minCena) auto += Number(cenas[1]) * Number(minCena[1]);
   const k = (1 + (a.mo.premissas.comissionamento ?? 10) / 100) / ((a.mo.premissas.produtividade ?? 65) / 100);
   const cobradas = { rede: 0, automacao: 0 };
-  for (const l of o.linhas) if (l.tipo === "service" && /^h(r|ora)s?$/i.test(String(l.unidade ?? "").trim())) (/rede|wi-?fi/i.test(l.nome) ? (cobradas.rede += l.qtd) : (cobradas.automacao += l.qtd));
+  for (const l of o.linhas) if (l.tipo === "service" && emHoras(l)) (/rede|wi-?fi/i.test(l.nome) ? (cobradas.rede += l.qtd) : (cobradas.automacao += l.qtd));
   return { calculadas: { rede: r1((rede / 60) * k), automacao: r1((auto / 60) * k), entrega: r1((a.mo.premissas.entrega ?? 0) / ((a.mo.premissas.produtividade ?? 65) / 100)) }, cobradas };
 }
 
@@ -366,22 +408,22 @@ const FERRAMENTAS: Ferramenta[] = [
   {
     nome: "analisar_orcamento",
     papeis: FIN,
-    descricao: "Análise oficial de UM orçamento (mesma da tela Diagnóstico): cada produto com custo, preço, margem e preços da Política (meta 35%, mínimo 30%, piso 25%); mão de obra (horas cobradas x calculadas pelos tempos-padrão, por grupo rede/automação); margem total; pontos de atenção; outras versões do mesmo cliente.",
-    parametros: obj({ numero: str("número do orçamento (ex.: 966 ou EST-000966)"), canal: str("canal de venda (opcional): 'Com RT/indicação', 'Direto' ou 'Turn key'; padrão = o do formulário") }, ["numero"]),
+    descricao: "Análise oficial de UM orçamento do Zoho: MARGEM do orçamento (com nota e antes dos impostos, a mesma conta da tela Negociação ao vivo; responda com margem.frase_pronta), cada produto com custo, preço, margem e preços da Política (meta 35%, mínimo 30%, piso 25%); mão de obra (horas cobradas x calculadas pelos tempos-padrão); pontos de atenção; outras versões do mesmo cliente.",
+    parametros: obj({ numero: str("número do orçamento (ex.: 966 ou EST-000966)"), rt_pct: RT_PCT, canal: str("canal de venda (opcional): 'Com RT/indicação', 'Direto' ou 'Turn key'; padrão = o do formulário") }, ["numero"]),
     async executar(a, ctx) {
       const u = await umOrcamento(ctx, a.numero);
       if ((u as any).erro) return u;
       const { o } = u as any;
       const par = await carregarParametros(ctx);
-      const canal = canalDe(par.p, a.canal);
+      const canal = comRt(canalDe(par.p, a.canal), a.rt_pct);
       const base = { ...par.params, v: canal.v, produtividade: par.p.produtividade, comissionamento: par.p.comissionamento, entregaHoras: par.p.entregaHoras, metrosPorPonto: par.p.metrosPorPonto };
       const an = analisarOrcamento(o, base, par.p.tempos);
       const a65 = par.p.produtividade !== null && par.p.produtividade >= 90 ? analisarOrcamento(o, { ...base, produtividade: 65 }, par.p.tempos) : null;
-      const tP = par.params.tProduto;
+      const impostos = aliquotasDo(o, par.params), tP = impostos.tProduto;
       const itens = o.linhas.map((l: any, i: number) => {
         const n = l.ordem ?? i + 1;
-        if (l.tipo === "service") return { linha: n, nome: l.nome, tipo: "serviço", qtd: l.qtd, unidade: l.unidade, preco: l.preco, total: l.total, custo_cadastrado_zoho: l.custo, obs: "custo de serviço no Zoho não é custo-hora real" };
-        const c = Number(l.custo) > 1 ? Number(l.custo) : null;
+        const c = custoDe(l);
+        if (l.tipo === "service") return { linha: n, nome: l.nome, tipo: "serviço", qtd: l.qtd, unidade: l.unidade, preco: l.preco, total: l.total, custo: c, ...(c === null ? { obs: "LACUNA: serviço sem custo cadastrado" } : {}) };
         if (c === null) return { linha: n, nome: l.nome, tipo: l.tipo ?? "sem cadastro", qtd: l.qtd, preco: l.preco, total: l.total, custo: l.custo, obs: "LACUNA: sem custo real cadastrado (R$ 1,00 ou vazio)" };
         const m = tP === null ? null : margem(l.preco, c, { t: tP, v: canal.v });
         return {
@@ -395,11 +437,11 @@ const FERRAMENTAS: Ferramenta[] = [
       const semL11 = (() => { const ls = o.linhas.filter((l: any) => l.tipo === "goods" && Number(l.custo) > 1 && Number(l.custo) * 10 > l.preco); const v = ls.reduce((s: number, l: any) => s + l.total, 0), c = ls.reduce((s: number, l: any) => s + Number(l.custo) * l.qtd, 0); return tP === null || !v ? null : margem(v, c, { t: tP, v: canal.v })?.pct ?? null; })();
       return {
         orcamento: { numero: o.numero, data: o.data, validade: o.validade, situacao: o.status, cliente: o.cliente, assunto: o.assunto, total: o.total, desconto: o.desconto, ajuste: o.ajuste, imposto_destacado: o.imposto, tem_condicao_de_pagamento: o.condicao_pagamento },
-        premissas: premissas(par, canal),
+        margem: margemParaResposta(o, base, par, a),
+        premissas: premissas(par, canal, o),
         produtos: { venda: an.produtos.venda, custo: an.produtos.custo, venda_sem_custo: an.produtos.semCusto, multiplicador_medio: an.produtos.multiplicador, margem: an.produtos.mc, preco_meta_do_bloco_35: an.produtos.precoMeta, margem_sem_itens_acima_de_10x_custo_pct: semL11 },
-        mao_de_obra: { leitura_das_horas: leituraHoras(an, a65, par.p.produtividade), valor: an.mo.valor, horas_cobradas: an.mo.horasCobradas, valor_por_hora: an.mo.porHora, horas_padrao_execucao: an.mo.horasPadrao, horas_calculadas: an.mo.horasReais, horas_calculadas_com_65pct: a65?.mo.horasReais ?? null, diferenca_horas: an.mo.diferencaHoras, custo: an.mo.custo, custo_com_65pct: a65?.mo.custo ?? null, preco_hora_meta_35: an.mo.precoHoraMeta, por_grupo: horasPorGrupo(a65 ?? an, o), premissas: an.mo.premissas, sem_tempo_no_catalogo: an.mo.faltam },
-        margem_total: an.mcTotal ? { ...an.mcTotal, faixa: faixa(an.mcTotal.pct) } : null,
-        margem_total_com_produtividade_65: a65?.mcTotal ? { ...a65.mcTotal, faixa: faixa(a65.mcTotal.pct) } : null,
+        mao_de_obra: { leitura_das_horas: leituraHoras(an, a65, par.p.produtividade), valor: an.mo.valor, horas_cobradas: an.mo.horasCobradas, valor_por_hora: an.mo.porHora, horas_padrao_execucao: an.mo.horasPadrao, horas_calculadas: an.mo.horasReais, horas_calculadas_com_65pct: a65?.mo.horasReais ?? null, diferenca_horas: an.mo.diferencaHoras, custo: an.mo.custo, venda_sem_custo_cadastrado: an.mo.semCusto, preco_hora_meta_35: an.mo.precoHoraMeta, por_grupo: horasPorGrupo(a65 ?? an, o), premissas: an.mo.premissas, sem_tempo_no_catalogo: an.mo.faltam },
+        conferencia_politica: conferenciaPolitica(an),
         pontos_de_atencao: an.pontos, itens, outras_versoes_do_cliente: versoes,
       };
     },
@@ -407,8 +449,8 @@ const FERRAMENTAS: Ferramenta[] = [
   {
     nome: "simular_correcao_orcamento",
     papeis: FIN,
-    descricao: "Refaz um orçamento pela Política: cada produto abaixo do alvo sobe para o preço do alvo (35% ou 30%), com o custo mais confiável (compra confirmada no catálogo do VEOS com o dólar de hoje; senão o custo do Zoho); itens sem custo e mão de obra ficam como estão. Devolve linhas que mudam, novo total, margens, descontos possíveis pela alçada e condição de pagamento.",
-    parametros: obj({ numero: str("número do orçamento"), alvo: { type: "integer", description: "35 (meta, padrão) ou 30 (mínimo)" }, canal: str("canal de venda (opcional)") }, ["numero"]),
+    descricao: "Refaz um orçamento pela Política: cada produto abaixo do alvo sobe para o preço do alvo (35% ou 30%), com o custo mais confiável (compra confirmada no catálogo do VEOS com o dólar de hoje; senão o custo do Zoho); itens sem custo e mão de obra ficam como estão. Devolve linhas que mudam, novo total, margem antes e depois (use frase_pronta), descontos possíveis pela alçada e condição de pagamento.",
+    parametros: obj({ numero: str("número do orçamento"), alvo: { type: "integer", description: "35 (meta, padrão) ou 30 (mínimo)" }, rt_pct: RT_PCT, canal: str("canal de venda (opcional)") }, ["numero"]),
     async executar(a, ctx) {
       const u = await umOrcamento(ctx, a.numero);
       if ((u as any).erro) return u;
@@ -416,7 +458,7 @@ const FERRAMENTAS: Ferramenta[] = [
       const par = await carregarParametros(ctx);
       const tP = par.params.tProduto;
       if (tP === null) return { erro: "LACUNA: sem alíquota (nem simulação) não há preço pela Política" };
-      const canal = canalDe(par.p, a.canal);
+      const canal = comRt(canalDe(par.p, a.canal), a.rt_pct);
       const alvo = Number(a.alvo) === 30 ? 30 : 35;
       const ids = [...new Set(o.linhas.filter((l: any) => l.tipo === "goods").map((l: any) => l.item_id).filter((x: string) => /^\d{1,40}$/.test(x)))] as string[];
       const cat = await custosDoCatalogo(ctx, ids, par);
@@ -433,17 +475,16 @@ const FERRAMENTAS: Ferramenta[] = [
         return c.situacao === "abaixo" ? { ...l, custo: c.custo, de: l.preco, preco: c.novo_preco, total: c.novo_total, mudou: true } : { ...l, custo: c.custo ?? l.custo, obs };
       });
       const total = r2(novas.reduce((s: number, l: any) => s + l.total, 0));
-      const o2 = { ...o, total, imposto: 0, condicao_pagamento: true, linhas: novas };
+      const o2 = { ...o, status: "draft", total, imposto: 0, condicao_pagamento: true, linhas: novas }; // refeito = em aberto: imposto do faturamento previsto
       const base = { ...par.params, v: canal.v, produtividade: par.p.produtividade, comissionamento: par.p.comissionamento, entregaHoras: par.p.entregaHoras, metrosPorPonto: par.p.metrosPorPonto };
       const an = analisarOrcamento(o2, base, par.p.tempos);
-      const a65 = analisarOrcamento(o2, { ...base, produtividade: 65 }, par.p.tempos);
       const descontos = [2, 5].map((d) => {
         const ls = novas.map((l: any) => ({ ...l, preco: l.preco * (1 - d / 100), total: l.total * (1 - d / 100) }));
         const od = { ...o2, total: r2(total * (1 - d / 100)), linhas: ls };
-        const x = analisarOrcamento(od, base, par.p.tempos), x65 = analisarOrcamento(od, { ...base, produtividade: 65 }, par.p.tempos);
+        const x = analisarOrcamento(od, base, par.p.tempos);
         const mc = x.mcTotal?.pct ?? null;
         const alcada = mc !== null && mc < 30 ? "direção (margem abaixo de 30%)" : d <= 2 && mc !== null && mc >= 32 ? "autonomia comercial (até 2% com margem ≥ 32%)" : d <= 5 ? "autorização da direção, registrada" : "excepcional: nova análise integral";
-        return { desconto_pct: d, total: od.total, margem_pct: mc, margem_pct_produtividade_65: x65.mcTotal?.pct ?? null, margem_produtos_pct: x.produtos.mc?.pct ?? null, alcada_politica_secao_9: alcada };
+        return { desconto_pct: d, total: od.total, margem_com_nota_pct: x.margem?.com_nota_pct ?? null, mc_politica_pct: mc, margem_produtos_pct: x.produtos.mc?.pct ?? null, alcada_politica_secao_9: alcada };
       });
       const custoMaterial = r2(novas.filter((l: any) => l.tipo === "goods" && Number(l.custo) > 1).reduce((s: number, l: any) => s + Number(l.custo) * l.qtd, 0));
       const p50 = r2(total * 0.5), p40 = r2(total * 0.4);
@@ -457,7 +498,7 @@ const FERRAMENTAS: Ferramenta[] = [
         mantidos: novas.filter((l: any) => !l.mudou).map((l: any) => ({ nome: l.nome, qtd: l.qtd, preco: l.preco, total_linha: l.total, obs: l.obs ?? (l.tipo === "service" ? "mão de obra mantida" : "") })),
         total_antes: o.total, total_novo: total, diferenca: r2(total - o.total), diferenca_pct: r1((total / o.total - 1) * 100),
         produtos: { venda: an.produtos.venda, margem: an.produtos.mc }, mao_de_obra: an.mo.valor,
-        margem_total: an.mcTotal ? { ...an.mcTotal, faixa: faixa(an.mcTotal.pct) } : null, margem_total_produtividade_65: a65.mcTotal,
+        margem_antes_da_correcao: margemParaResposta({ ...o, status: "draft" }, base, par, a), margem_depois_da_correcao: margemParaResposta(o2, base, par, a), conferencia_politica: conferenciaPolitica(an),
         descontos, custo_do_material: custoMaterial,
         pagamento_referencia_politica_secao_10: { assinatura_50: p50, antes_da_instalacao_40: p40, entrega_tecnica_10: r2(total - p50 - p40), rt_e_comissao_na_assinatura: r2((total * (canal.rt + canal.comissao)) / 100), cobre_material_rt_e_comissao: p50 >= custoMaterial + (total * (canal.rt + canal.comissao)) / 100 },
         condicao_sugerida_proposta_bib_0090: condicaoSugerida({ custoProdutos: custoMaterial, total, entradaMinima: par.p.entradaPct ?? 40, validadeDias: par.p.validadeDias ?? 7, ptax, pagoNaAssinatura: (par.p.quandoPagaRt ?? "assinatura") === "assinatura" ? r2((total * (canal.rt + canal.comissao)) / 100) : 0 }),
@@ -468,7 +509,7 @@ const FERRAMENTAS: Ferramenta[] = [
   {
     nome: "qualidade_dos_orcamentos",
     papeis: FIN,
-    descricao: "Base de preços: qualidade de TODOS os orçamentos do Zoho (rascunhos, enviados e aceitos; versões do mesmo cliente contam uma vez). Os orçamentos antigos não viram pedido (decisão de 06/10/2026): servem para saber se o preço estava certo. Devolve % abaixo da margem, itens não aprovados, multiplicador médio, horas cobradas x calculadas, sem condição e sem imposto, e os 10 piores.",
+    descricao: "Base de preços: qualidade de TODOS os orçamentos do Zoho (rascunhos, enviados e aceitos; versões do mesmo cliente contam uma vez). Os orçamentos antigos não viram pedido (decisão de 06/10/2026): servem para saber se o preço estava certo. Devolve a margem com nota média, % abaixo da margem da Política, itens não aprovados, multiplicador médio, horas cobradas x calculadas, sem condição e sem imposto, e os 10 piores.",
     parametros: obj({ desde: str("data inicial AAAA-MM-DD (opcional)"), ate: str("data final AAAA-MM-DD (opcional)"), situacao: str("draft, sent, accepted ou invoiced (opcional)") }),
     async executar(a, ctx) {
       const [par, orc] = await Promise.all([carregarParametros(ctx), carregarOrcamentos(ctx)]);
@@ -510,7 +551,7 @@ const FERRAMENTAS: Ferramenta[] = [
   {
     nome: "diagnostico_dos_orcamentos",
     papeis: FIN,
-    descricao: "Diagnóstico da carteira de orçamentos aceitos do Zoho contra a Política: total vendido, descontos, acima da alçada, mão de obra dada no desconto, sinais mais frequentes e margem estimada por orçamento.",
+    descricao: "Diagnóstico da carteira de orçamentos aceitos do Zoho contra a Política: total vendido, descontos, acima da alçada, mão de obra dada no desconto, sinais mais frequentes e margem de contribuição da Política por orçamento (para a margem de um orçamento, use analisar_orcamento).",
     parametros: obj({}),
     async executar(_a, ctx) {
       const [par, orc] = await Promise.all([carregarParametros(ctx), carregarOrcamentos(ctx)]);
@@ -518,7 +559,7 @@ const FERRAMENTAS: Ferramenta[] = [
       return {
         quantidade: r.quantidade, total: r.total, bruto: r.bruto, desconto: r.desconto, desconto_pct: r.descPct, acima_da_alcada_5pct: r.acimaAlcada, mao_de_obra_dada: r.maoDeObraDada, conversao_pct: r.conversaoPct, situacoes: r.status, margens_completas: r.margensCompletas,
         sinais: r.sinais, impostos: par.simulado ? (par.adotada ? "ADOTADA pelo fundador (confirmar com o contador)" : "SIMULAÇÃO") : "informados",
-        aceitos: r.aceitos.slice(0, 50).map((x: any) => ({ numero: x.numero, data: x.data, cliente: x.cliente, total: x.total, desconto_pct: x.descPct, margem_bruta_produtos_pct: x.margemBensPct, margem_estimada_pct: x.margem?.pct ?? null, faixa: x.faixa, completa: x.margemCompleta, sinais: x.sinais })),
+        aceitos: r.aceitos.slice(0, 50).map((x: any) => ({ numero: x.numero, data: x.data, cliente: x.cliente, total: x.total, desconto_pct: x.descPct, margem_bruta_produtos_pct: x.margemBensPct, mc_politica_pct: x.margem?.pct ?? null, faixa: x.faixa, completa: x.margemCompleta, sinais: x.sinais })),
       };
     },
   },
@@ -804,8 +845,8 @@ const FERRAMENTAS: Ferramenta[] = [
   {
     nome: "orcamento_do_veos",
     setores: ["financas", "direcao", "operacoes", "vendas"],
-    descricao: "Lê UM orçamento comercial criado no VEOS (número ORV-00001): total, desconto, condição, itens (produto/serviço, quantidade, preço e custo unitário) e, para financeiro e direção, a margem de cada item pela Política (faixa VERDE, ACEITÁVEL, ATENÇÃO, NÃO APROVADO). Cliente só pelo código; sem nome nem contato.",
-    parametros: obj({ numero: str("número do orçamento do VEOS, ex.: ORV-00012") }, ["numero"]),
+    descricao: "Lê UM orçamento comercial criado no VEOS (número ORV-00001): total, desconto, condição, itens (produto/serviço, quantidade, preço e custo unitário) e, para financeiro e direção, a MARGEM do orçamento (responda com margem.frase_pronta) e a de cada item pela Política (faixa VERDE, ACEITÁVEL, ATENÇÃO, NÃO APROVADO). Cliente só pelo código; sem nome nem contato.",
+    parametros: obj({ numero: str("número do orçamento do VEOS, ex.: ORV-00012"), rt_pct: RT_PCT }, ["numero"]),
     async executar(a, ctx) {
       const numero = String(a.numero ?? "").toUpperCase().replace(/[^A-Z0-9-]/g, "");
       const [o] = await servico(`/rest/v1/comercial_orcamentos?numero=eq.${numero}&select=id,numero,versao,estado,valor_total,desconto,condicao,observacao,resumo,cliente_zoho_id,criado_em`);
@@ -814,7 +855,8 @@ const FERRAMENTAS: Ferramenta[] = [
       fonte(ctx, `Orçamento ${o.numero} (VEOS, versão ${o.versao})`, "dado");
       const veFin = FIN.includes(ctx.papel);
       let par: any = null, canal: any = null;
-      if (veFin) { par = await carregarParametros(ctx); canal = canalDe(par.p, undefined); }
+      // canal gravado no orcamento; a RT dita na conversa vale no lugar da dele
+      if (veFin) { par = await carregarParametros(ctx); canal = comRt(canalDe(par.p, o.resumo?.canal), a.rt_pct); }
       const linhas = itens.map((i: any) => {
         const base: Record<string, unknown> = { linha: i.ordem, nome: i.nome, tipo: i.tipo, qtd: Number(i.quantidade), unidade: i.unidade, preco_unit: Number(i.preco_unit), total: r2(Number(i.quantidade) * Number(i.preco_unit)) };
         if (!veFin) return base;
@@ -826,7 +868,13 @@ const FERRAMENTAS: Ferramenta[] = [
       });
       return {
         orcamento: { numero: o.numero, versao: o.versao, estado: o.estado, valor_total: Number(o.valor_total), desconto: o.desconto === null ? null : Number(o.desconto), condicao: o.condicao, cliente: o.cliente_zoho_id ? "cliente já cadastrado no Zoho" : "cliente novo", observacao: o.observacao },
-        ...(veFin ? { conferencia_na_criacao: o.resumo, premissas: premissas(par, canal) } : {}),
+        ...(veFin ? {
+          margem: margemParaResposta({
+            status: SITUACAO_ZOHO[o.estado] ?? "draft", data: String(o.criado_em ?? "").slice(0, 10), total: Number(o.valor_total),
+            linhas: itens.map((i: any) => ({ nome: i.nome, tipo: i.tipo === "servico" ? "service" : "goods", qtd: Number(i.quantidade), preco: Number(i.preco_unit), total: r2(Number(i.quantidade) * Number(i.preco_unit)), custo: i.custo_unit === null ? null : Number(i.custo_unit), unidade: i.unidade })),
+          }, par.params, par, { canal: o.resumo?.canal ?? undefined, rt_pct: a.rt_pct }),
+          conferencia_na_criacao: o.resumo, premissas: premissas(par, canal),
+        } : {}),
         itens: linhas,
       };
     },

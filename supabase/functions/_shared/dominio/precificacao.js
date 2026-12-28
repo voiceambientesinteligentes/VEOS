@@ -104,6 +104,10 @@ export const IMPOSTOS_PADRAO = {
 };
 // Regime pela data do faturamento: Simples Nacional ate a exclusao registrada na Receita.
 export const SIMPLES_ATE = "2026-12-31"; // CNPJ 12.323.599/0001-83: optante desde 01/01/2024, exclusao em 31/12/2026 (dados abertos da Receita, consulta de 01/10/2026)
+// O orcamento em aberto fecha e e faturado em cerca de uma semana (validade padrao de 7 dias): e essa data que decide o imposto.
+export const DIAS_ATE_FATURAR = 7;
+/** Dia previsto do faturamento de um orcamento em aberto (AAAA-MM-DD, horario de Sao Paulo). */
+export const faturamentoPrevisto = (agora = Date.now()) => new Date(Number(agora) - 3 * 3600_000 + DIAS_ATE_FATURAR * 864e5).toISOString().slice(0, 10);
 export const OVERHEAD_PADRAO = 2000n; // 20% sobre o custo direto (tela validada pela direcao)
 /** Soma de aliquotas em centesimos de ponto -> Razao de percentual. */
 export const somaAliquotas = (linhas) => ({ num: linhas.reduce((a, [, h_]) => a + h_, 0n), den: 100n });

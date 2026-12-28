@@ -2,7 +2,7 @@
 // Politica V1, e diagnostico dos orcamentos do Zoho. O que faltar no formulario vira lacuna visivel;
 // simulacao so com rotulo e fonte. Nada aqui muda preco de tabela nem envia nada a cliente.
 import { api } from "../../data/api.js";
-import { diagnosticoParams, impostosSimulados } from "../../domain/cfo_cenarios.js";
+import { aliquotasDo, diagnosticoParams, impostosSimulados, POS_SIMPLES } from "../../domain/cfo_cenarios.js";
 import { resumir, SINAIS } from "../../domain/diagnostico.js";
 import { analisarOrcamento } from "../../domain/analise_orcamento.js";
 import { qualidadeDaBase } from "../../domain/base_orcamentos.js";
@@ -11,6 +11,7 @@ import { projetos } from "../../domain/estoque_sugerido.js";
 import { custoNoBrasil, FAIXAS, faixa, faturamentoMinimo, fatorProduto, margem, precoPolitica, variacaoDolar } from "../../domain/formacao_preco.js";
 import { comCompatibilidade, estimadosQueFicam, numeroBR, parametros, progresso, SECOES, SUGESTOES_TEMPOS, temTextoExtra, valoresEstimados } from "../../domain/formulario_cfo.js";
 import { formatBRL, formatDateTime } from "../../domain/format.js";
+import { faturamentoPrevisto, SIMPLES_ATE } from "../../domain/precificacao.js";
 import { nomeDispositivo } from "../../domain/tempos.js";
 import { revelar } from "../calma.js";
 import { clear, errorNotice, field, h, method, panel, stamp, stat, table } from "../dom.js";
@@ -201,7 +202,9 @@ export async function telaPrecosCfo(root) {
   const ptax = cb.serie?.length ? cb.serie[cb.serie.length - 1] : null;
   const cambio = ptax ? Math.round(ptax.venda * (1 + (p.margemCambial ?? 0) / 100) * 10000) / 10000 : null;
   const sim = impostosSimulados(orc.rbt12);
-  const cenario = h("select", { class: "select", id: "cp-cenario" }, h("option", { value: "2026" }, "Venda até 31/12/2026 (Simples)"), h("option", { value: "2027" }, "Venda a partir de 2027 (fora do Simples)"));
+  // orcamento de hoje fatura daqui a uns 7 dias: na virada do ano a tela ja abre no imposto de 2027
+  const depois = faturamentoPrevisto() > SIMPLES_ATE;
+  const cenario = h("select", { class: "select", id: "cp-cenario" }, h("option", { value: "2026", selected: !depois }, "Venda até 31/12/2026 (Simples)"), h("option", { value: "2027", selected: depois }, "Venda a partir de 2027 (fora do Simples)"));
   const tIn = h("input", { class: "input num", id: "cp-t", inputmode: "decimal", autocomplete: "off" });
   const vIn = h("input", { class: "input num", id: "cp-v", inputmode: "decimal", autocomplete: "off", value: String(p.v).replace(".", ",") });
   const canal = h("select", { class: "select", id: "cp-canal" }, p.canais.map((c) => h("option", { value: c.nome, selected: c.nome === p.canalPadrao }, `${c.nome} (${String(c.v).replace(".", ",")}%)`)));
@@ -218,15 +221,18 @@ export async function telaPrecosCfo(root) {
   const hora = h("div", { class: "stack-s" });
   const minimo = h("div", { class: "stack-s" });
 
+  const DEPOIS_TXT = "o da tela de Negociação que você validou · confirmar com o contador";
   function preencherCenario() {
     const ano = cenario.value;
     const tp = ano === "2026" ? p.tProduto : p.tProduto2027;
     const ts = ano === "2026" ? p.tServico : p.tServico2027;
     if (tp !== null) { tIn.value = String(tp).replace(".", ","); origemT.textContent = "informado por você (contador)"; }
     else if (ano === "2026" && sim) { tIn.value = String(sim.produto).replace(".", ","); origemT.textContent = `${p.simulacaoAdotada ? "ADOTADA por você" : "SIMULAÇÃO"}: Simples Anexo I, faixa ${sim.faixaI}, faturamento de 12 meses ${orc.rbt12?.origem === "informado" ? "informado pelo contador" : "das vendas fechadas (Zoho até 23/12 + VEOS)"} ${brl(sim.rbt12)} · confirmar com o contador`; }
-    else { tIn.value = ""; origemT.textContent = ano === "2027" ? "LACUNA: o contador precisa informar a alíquota de 2027 (com ICMS)" : "LACUNA: informe a alíquota"; }
+    else if (ano === "2027") { tIn.value = String(POS_SIMPLES.produto).replace(".", ","); origemT.textContent = DEPOIS_TXT; }
+    else { tIn.value = ""; origemT.textContent = "LACUNA: informe a alíquota"; }
     if (ts !== null) { tsIn.value = String(ts).replace(".", ","); origemTs.textContent = "informado por você (contador)"; }
     else if (ano === "2026" && sim) { tsIn.value = String(sim.servico).replace(".", ","); origemTs.textContent = `${p.simulacaoAdotada ? "ADOTADA por você" : "SIMULAÇÃO"}: Simples Anexo III (art. 18 §5º-B IX: instalação e manutenção), faixa ${sim.faixaIII} · BIB-0040 em consulta: pode ser Anexo IV`; }
+    else if (ano === "2027") { tsIn.value = String(POS_SIMPLES.servico).replace(".", ","); origemTs.textContent = DEPOIS_TXT; }
     else { tsIn.value = ""; origemTs.textContent = "LACUNA: alíquota sobre serviço"; }
   }
 
@@ -331,7 +337,7 @@ export async function telaDiagnosticoCfo(root) {
   const r = resumir(orc.orcamentos, params);
   const pedidos = respostas.pedidos?.dados?.por_orcamento ?? {};
   root.append(
-    painelRecentes(orc.orcamentos, p, params, simulado),
+    painelRecentes(orc.orcamentos, p, params),
     painelBase(orc.orcamentos, p, params),
     panel({ title: "Diagnóstico dos orçamentos", subtitle: `Ricardo (CFO): ${r.quantidade} orçamentos aceitos no Zoho Books, conferidos contra a Política V1. ${orc.fonte}.` },
       h("div", { class: "cfo-stats" },
@@ -346,7 +352,7 @@ export async function telaDiagnosticoCfo(root) {
       h("ul", { class: "list-plain stack-s" }, r.sinais.map((s) => h("li", { class: "row" }, stamp(`${s.n}×`, SINAIS[s.id].peso >= 3 ? "risk" : SINAIS[s.id].peso === 2 ? "warn" : "neutral"), h("span", null, s.texto))))),
     panel({ title: "Orçamento por orçamento" },
       table({
-        head: ["Cliente", "Data", "Total", "Desconto", "Margem bruta dos produtos", "Margem estimada", "Sinais"], align: ["", "", "r", "r", "r", "r", ""],
+        head: ["Cliente", "Data", "Total", "Desconto", "Margem bruta dos produtos", "Margem da Política", "Sinais"], align: ["", "", "r", "r", "r", "r", ""],
         rows: r.aceitos.map((a) => [nomeCodigo(a.cliente, a.numero), dataBR(a.data), brl(a.total), pct(a.descPct), pct(a.margemBensPct),
           a.margem ? stamp(`${pct(a.margem.pct)}${a.margemCompleta ? "" : " parcial"}`, a.margemCompleta ? FAIXA_TOM[a.faixa] : "neutral") : "—",
           h("span", { class: "field-hint" }, `${a.sinais.length} sinal(is)${pedidos[a.numero] ? " · você informou o realizado" : ""}`)]),
@@ -356,15 +362,15 @@ export async function telaDiagnosticoCfo(root) {
         h("ul", null, a.sinais.map((s) => h("li", null, SINAIS[s].texto)), a.itens.map((i) => h("li", null, `${i.nome}: ${i.problema}${i.preco !== undefined ? ` (vendido ${brl(i.preco)}, custo ${brl(i.custo)})` : ` (custo ${brl(i.custo)})`}`)),
           a.lacunas.length ? h("li", null, `Margem incompleta, falta: ${a.lacunas.join(", ")}`) : null))))),
     method("Como cada sinal é medido", "Desconto = desconto do orçamento + ajuste negativo, sobre o preço cheio dos itens. Mão de obra dada = desconto ≥ 80% do valor dos serviços.",
-      "Margem bruta dos produtos = (venda dos produtos − custo de compra do item no Zoho) ÷ venda, antes de desconto e imposto. Margem estimada = fórmula oficial (receita líquida − custos − provisão de 2%), com mão de obra a custo-hora do formulário quando houver.",
-      "Custo de compra dos serviços no Zoho é R$ 1,00 (sem base): por isso a mão de obra só entra com o custo-hora do formulário."),
+      "Margem bruta dos produtos = (venda dos produtos − custo de compra do item no Zoho) ÷ venda, antes de desconto e imposto. Margem da Política = receita líquida − custos − provisão de 2%: serve para a faixa e a alçada de desconto. A margem do orçamento é a com nota, a mesma da Negociação ao vivo (tira também os 20% de estrutura).",
+      "Mão de obra: o custo cadastrado em cada serviço; sem ele, as horas vezes o custo da hora do formulário. Serviço sem nenhum dos dois aparece como custo que falta, nunca como zero."),
   );
 }
 
 // ================================================================ cobrado x o que deveria (por orcamento)
 const SIT_COR = { abaixo: ["sobe", "risk"], ok: ["ok", "ok"], sem_custo: ["sem custo real", "neutral"], servico: ["serviço: ver horas", "neutral"], sem_cadastro: ["sem cadastro", "neutral"] };
 function tabelaCorrecao(o, base) {
-  const c = corrigirOrcamento(o, { t: base.tProduto, v: base.v, alvo: 35 });
+  const c = corrigirOrcamento(o, { t: aliquotasDo(o, base).tProduto, v: base.v, alvo: 35 });
   if (c.erro) return h("p", { class: "notice notice-warn" }, c.erro);
   return h("div", { class: "stack-s" },
     h("p", { class: c.abaixo ? "notice notice-warn" : "notice notice-ok" }, c.abaixo
@@ -385,24 +391,25 @@ function painelBase(orcamentos, p, params) {
   const r = qualidadeDaBase(orcamentos, base, p.tempos);
   const x = r.resumo;
   const linha = (l) => [h("a", { href: `#/cfo/diagnostico?orc=${encodeURIComponent(l.numero)}` }, l.numero), dataBR(l.data), situacaoZoho(l.situacao), brl(l.total), l.multiplicador ? `${String(l.multiplicador).replace(".", ",")}×` : "—", l.margem_produtos === null ? "—" : stamp(pct(l.margem_produtos), l.margem_produtos >= 30 ? "ok" : l.margem_produtos >= 25 ? "warn" : "risk"),
-    l.itens_abaixo_25 ? stamp(`${l.itens_abaixo_25} item(ns) < 25%`, "risk") : "", l.margem_total === null ? "—" : pct(l.margem_total), l.horas_cobradas ? `${l.horas_cobradas} h / ${String(l.horas_calculadas).replace(".", ",")} h` : "sem horas"];
+    l.itens_abaixo_25 ? stamp(`${l.itens_abaixo_25} item(ns) < 25%`, "risk") : "", l.margem_com_nota === null ? "—" : `${pct(l.margem_com_nota)}${l.margem_completa ? "" : " parcial"}`, l.horas_cobradas ? `${l.horas_cobradas} h / ${String(l.horas_calculadas).replace(".", ",")} h` : "sem horas"];
   return panel({ title: "Base de preços: todos os orçamentos", subtitle: `Decisão de 06/10/2026: os orçamentos antigos não viram pedido; servem de base para saber se o preço estava certo. ${x.projetos} projetos (rascunhos, enviados e aceitos; versões do mesmo cliente contam uma vez). Clique no número para ver o orçamento item a item contra o preço que deveria.` },
     h("div", { class: "cfo-stats" },
       stat("Produtos abaixo de 30%", pct(x.pct_produtos_abaixo_de_30), "dos projetos (margem dos produtos com imposto, comissão e RT)"),
       stat("Com item NÃO APROVADO", pct(x.pct_com_item_nao_aprovado_25), "projetos com algum produto abaixo de 25%"),
+      stat("Margem com nota (média)", pct(x.margem_com_nota_media), `${x.projetos_com_todo_o_custo} projeto(s) com todo o custo cadastrado`),
       stat("Multiplicador médio", x.multiplicador_medio_produtos ? `${String(x.multiplicador_medio_produtos).replace(".", ",")}×` : "—", "venda ÷ custo dos produtos"),
       stat("Horas cobradas × calculadas", x.horas_cobradas_sobre_calculadas_pct === null ? "—" : pct(x.horas_cobradas_sobre_calculadas_pct), `${x.horas_cobradas} h cobradas · ${x.horas_calculadas_realistas} h pelos tempos com produtividade ${pct(x.produtividade_usada)}`),
       stat("Sem condição de pagamento", pct(x.pct_sem_condicao_de_pagamento), "dos projetos"),
       stat("Sem imposto no preço", pct(x.pct_sem_imposto_no_preco), "dos projetos")),
-    table({ caption: "Os 10 com a menor margem nos produtos", head: ["Nº", "Data", "Situação", "Total", "Multiplicador", "Margem produtos", "", "Margem total", "Horas (cobradas / calculadas)"], align: ["", "", "", "r", "r", "r", "", "r", "r"], rows: r.piores.map(linha) }),
-    method(`Todos os ${r.linhas.length} projetos`, table({ head: ["Nº", "Data", "Situação", "Total", "Multiplicador", "Margem produtos", "", "Margem total", "Horas (cobradas / calculadas)"], align: ["", "", "", "r", "r", "r", "", "r", "r"], rows: r.linhas.map(linha) })));
+    table({ caption: "Os 10 com a menor margem nos produtos", head: ["Nº", "Data", "Situação", "Total", "Multiplicador", "Margem produtos", "", "Margem com nota", "Horas (cobradas / calculadas)"], align: ["", "", "", "r", "r", "r", "", "r", "r"], rows: r.piores.map(linha) }),
+    method(`Todos os ${r.linhas.length} projetos`, table({ head: ["Nº", "Data", "Situação", "Total", "Multiplicador", "Margem produtos", "", "Margem com nota", "Horas (cobradas / calculadas)"], align: ["", "", "", "r", "r", "r", "", "r", "r"], rows: r.linhas.map(linha) })));
 }
 
 // ================================================================ ultimos orcamentos (analise detalhada)
 const PROD_PESQUISA = 65;
 
 /** Analise detalhada dos ultimos projetos (versoes do mesmo cliente contam uma vez) ou de um numero escolhido. */
-function painelRecentes(orcamentos, p, params, simulado) {
+function painelRecentes(orcamentos, p, params) {
   const recentes = projetos(orcamentos).slice(0, 4);
   const pedido = new URLSearchParams(location.hash.split("?")[1] ?? "").get("orc");
   const escolha = h("select", { class: "select", id: "dg-orc" }, h("option", { value: "" }, "Os 4 últimos projetos"),
@@ -423,7 +430,9 @@ function painelRecentes(orcamentos, p, params, simulado) {
         stat("Mão de obra", brl(a.mo.valor), a.mo.horasCobradas ? `${a.mo.horasCobradas} h cobradas · ${brl(a.mo.porHora)}/h` : "sem horas no orçamento"),
         stat("Horas calculadas", `${String(a.mo.horasReais).replace(".", ",")} h`, `${String(a.mo.horasPadrao).replace(".", ",")} h de execução pelos seus tempos · produtividade ${pct(a.mo.premissas.produtividade)}${alt ? ` (com ${PROD_PESQUISA}%: ${String(alt.mo.horasReais).replace(".", ",")} h)` : ""}`),
         stat("Preço da hora (35%)", brl(a.mo.precoHoraMeta), a.mo.precoHoraMeta ? "pelo custo da hora do formulário" : "falta custo da hora"),
-        stat("Margem do orçamento", a.mcTotal ? pct(a.mcTotal.pct) : "—", a.mcTotal ? `${FAIXA_TXT[faixa(a.mcTotal.pct)]}${simulado ? " · impostos simulados" : ""}` : "faltam dados")),
+        stat("Margem com nota", a.margem ? pct(a.margem.com_nota_pct) : "—", a.margem
+          ? `${a.margem.lucro === null ? "sem custo cadastrado" : `lucro ${brl(a.margem.lucro)}`} · antes dos impostos ${pct(a.margem.antes_impostos_pct)}${a.mcTotal ? ` · Política: ${FAIXA_TXT[faixa(a.mcTotal.pct)]}` : ""}${a.margem.completa ? "" : " · parcial, falta custo"}`
+          : "faltam dados")),
       a.pontos.length ? h("ul", { class: "stack-s cfo-pontos" }, a.pontos.map((x) => h("li", null, x))) : h("p", { class: "notice notice-ok" }, "Nenhum ponto de atenção."),
       tabelaCorrecao(o, base),
       h("div", { class: "row" }, h("a", { class: "btn btn-ghost", href: `#/diretores?setor=financas&pergunta=${encodeURIComponent(`Analise o orçamento ${o.numero}: veja os erros e refaça com os valores corretos.`)}` }, "Perguntar à IA sobre este orçamento")),

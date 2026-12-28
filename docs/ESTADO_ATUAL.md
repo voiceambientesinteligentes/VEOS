@@ -7,6 +7,27 @@ tags: [estado, novidades]
 
 # Estado atual — 28/12/2026 (as seções do topo são as mais recentes)
 
+## 28/12/2026 — Margem do orçamento: uma conta só, a do painel do Fernando
+
+**Pedido do Fernando**: "ver o que a conversa com nome Divergência está fazendo, pois está com algum erro na parte financeira".
+
+**O que estava errado (fatos)**
+- Na conversa, a IA respondia a margem de contribuição da Política com a mão de obra valendo **zero**: o custo da hora não está no Formulário do CFO. A Negociação ao vivo, que ele usa como painel, tira também 20% de estrutura, RT e impostos. Os dois números não tinham como bater.
+- O custo de cada serviço está no cadastro de itens copiado do Zoho e ninguém usava: a tela dizia "sem base".
+- Diagnóstico, preços, fluxo de caixa e Painel do dono seguiam no imposto do Simples. Só a Negociação trocava na virada do ano.
+- A lista da Negociação ao vivo abria vazia ("Zoho não conectado") desde que o Zoho foi desligado.
+
+**O que mudou**
+- **Uma conta só** (`domain/margem_orcamento.js`): venda − produtos − mão de obra − 20% de estrutura − RT e comissão − impostos. Vale na conversa, no Diagnóstico, na Base de preços e na Negociação. A margem da Política fica só para a faixa e a alçada, com esse nome.
+- **Custo da mão de obra**: o cadastrado em cada serviço; sem ele, horas × custo da hora do formulário. Sem nenhum dos dois, a margem sai "parcial" e diz quanto falta. Nunca zero calado, e nunca trava.
+- **RT**: dita por ele, vale a dele; sem isso, a resposta traz sem RT e com RT de 10%. O programa entrega a frase pronta (`margem.frase_pronta`), para nenhum modelo escolher o número errado.
+- **Imposto pela data do faturamento** (hoje + 7 dias): até 31/12/2026, Simples; depois, 11,33% no produto e 2,65% no serviço, os da tela que ele validou em 30/09/2026. O que foi fechado em 2026 continua com o Simples. O contador ainda precisa confirmar.
+- **Negociação ao vivo**: a lista traz os orçamentos do VEOS e a cópia dos do Zoho; item sem custo avisa em vez de travar; o orçamento do VEOS leva à ficha dele para gravar.
+
+**Conferido com dados reais, sem publicar**: no orçamento da reclamação, os três números (com nota, antes dos impostos e Política) são iguais aos do painel dele. Dos 186 orçamentos com total, 110 têm algum item sem custo cadastrado: neles a margem sai como parcial.
+
+**Sem teste de tela** pelo computador (regra dele: só quando pedir). As verificações automáticas do GitHub rodam a cada publicação.
+
 ## 28/12/2026 — orçamento igual ao do Zoho, centavo por centavo (no ar)
 
 - **Causas das diferenças**: "Retomar do Zoho" trocava os preços pelos de hoje, transformava quantidade 0 em 1 e não trazia desconto, imposto nem ajuste; o CRM ignorava o ajuste e não tinha a folha no layout do Zoho.

@@ -5,8 +5,7 @@
 // Destinos: "Salvar como proposta" (Comercial) e "Fechar negociacao" (vira pedido no fluxo:
 // estoque, parcelas, NF e caixa). Nada e enviado ao cliente daqui.
 import { numeroDigitado } from "../../domain/compras.js";
-import { hojeSP } from "../../domain/dia.js";
-import { FONTE_POLITICA, FONTE_SIMPLES, IMPOSTOS_PADRAO, OVERHEAD_PADRAO, SIMPLES_ATE, aliquotaSimples, calculadora, negociacao, paraOrcamentoVeos, paraProposta, somaAliquotas } from "../../domain/precificacao.js";
+import { DIAS_ATE_FATURAR, FONTE_POLITICA, FONTE_SIMPLES, IMPOSTOS_PADRAO, OVERHEAD_PADRAO, SIMPLES_ATE, aliquotaSimples, calculadora, faturamentoPrevisto, negociacao, paraOrcamentoVeos, paraProposta, somaAliquotas } from "../../domain/precificacao.js";
 import { parseMoneyInput } from "../../domain/controls.js";
 import { comNumero, formatBRL, toScaled } from "../../domain/format.js";
 import { clear, field, h, method, panel, por, stamp, stat, tabelaAberta } from "../dom.js";
@@ -90,14 +89,14 @@ function blocoImpostos(tabela, chave, titulo, aoMudar) {
 const CHAVE_ANEXO = "veos.simples.anexo_servicos";
 const lerAnexo = () => { try { return localStorage.getItem(CHAVE_ANEXO) || ""; } catch { return ""; } };
 function painelRegime(fontes, aoMudar) {
-  const data = h("input", { class: "input", id: "reg-data", type: "date", value: hojeSP() });
+  const data = h("input", { class: "input", id: "reg-data", type: "date", value: faturamentoPrevisto() });
   const rbt = inp("reg-rbt");
   const anexo = sel("reg-anexo", [["", "Escolha (confirme com o contador)"], ["III", "Anexo III"], ["IV", "Anexo IV (instalação; INSS fora do DAS)"], ["V", "Anexo V"]], lerAnexo());
   const origemRbt = h("p", { class: "field-hint" }, fontes?.rbt12 ? "Buscando no Zoho Books…" : "Informe a receita dos 12 meses.");
   const info = h("div", { class: "stack-s", role: "status" });
   const el = h("div", { class: "stack-s regime" },
     h("strong", null, "Regime tributário"),
-    h("p", { class: "field-hint" }, `Pela data prevista do faturamento: Simples Nacional até ${dataBR(SIMPLES_ATE)} (exclusão registrada na Receita); depois, as alíquotas da tela validada.`),
+    h("p", { class: "field-hint" }, `Pela data prevista do faturamento (começa em hoje + ${DIAS_ATE_FATURAR} dias): Simples Nacional até ${dataBR(SIMPLES_ATE)} (exclusão registrada na Receita); depois, as alíquotas da tela validada.`),
     h("div", { class: "form-grid" }, field("reg-data", "Faturamento previsto em", data), field("reg-rbt", "Base da faixa: últimos 12 meses (R$)", rbt, "Soma dos orçamentos aceitos e faturados no Zoho Books."), field("reg-anexo", "Serviços no Simples", anexo, "CNAE principal na Receita: 4321-5/00 (instalação elétrica).")),
     origemRbt, info,
     method("Fonte", "CNPJ 12.323.599/0001-83 (VOICE AUTOMACAO LTDA): optante pelo Simples desde 01/01/2024, exclusão em 31/12/2026 — dados abertos da Receita (minhareceita.org), consulta de 01/10/2026.", FONTE_SIMPLES, "Base da faixa: orientação do fundador (01/10/2026), em análise na Biblioteca."));
@@ -154,7 +153,8 @@ export function telaNegociacao(root, fontes = null) {
   const blocoProd = blocoImpostos(impostos, "produto", "Produtos (NF-e)", () => calcular());
   const blocoServ = blocoImpostos(impostos, "servico", "Serviços / mão de obra (NFS-e)", () => calcular());
   const regime = painelRegime(fontes, () => calcular());
-  let orcamento = null; // { zoho_id, numero, cliente_zoho_id }
+  let orcamento = null; // { id, zoho_id | veos_id, numero, cliente_zoho_id }
+  const referenciaDe = (o) => ({ id: o.id, zoho_id: o.origem === "veos" ? null : o.id, veos_id: o.origem === "veos" ? o.id : null, numero: o.numero, cliente_zoho_id: o.cliente_id ?? null });
   let ultimo = null;    // ultimo calculo valido (para os botoes)
   let orcamentoVeos = null; // { id, numero, versao } do ultimo orcamento proprio salvo (para versionar)
 
@@ -243,7 +243,13 @@ export function telaNegociacao(root, fontes = null) {
       const [tipo, desc, qtd, total] = tr.querySelectorAll(".select, .input");
       const q = numero(qtd.value);
       if (q === null || q <= 0n) { erros.push(`Custo ${i + 1}: quantidade inválida.`); return; }
-      if (!total.value.trim()) { if (desc.value.trim()) semCusto.push(desc.value.trim()); return; }
+      if (!total.value.trim()) {
+        // sem custo: avisa e segue (decisao de 23/12/2026: custo faltando nao trava)
+        if (!desc.value.trim()) return;
+        semCusto.push(desc.value.trim());
+        itensPedido.push({ item_id: tr.dados.item_id, nome: desc.value.trim(), tipo: tipo.value, quantidade: String(Number(q) / 100), preco_unit: tr.dados.preco_unit, custo_unit: null });
+        return;
+      }
       const t = money(total.value);
       if (t === null) { erros.push(`Custo ${i + 1}: valor inválido.`); return; }
       custos.push({ tipo: tipo.value, total: t });
@@ -288,14 +294,11 @@ export function telaNegociacao(root, fontes = null) {
       r.custoExtras ? h("div", { class: "zoho-campo" }, h("dt", null, "Custos adicionais"), h("dd", null, brl(r.custoExtras))) : null,
       h("div", { class: "zoho-campo" }, h("dt", null, "Custo total com overhead"), h("dd", null, h("strong", null, brl(r.custoTotal))))));
     if (!tab) return status.append(panel({ title: "Status de viabilidade" }, h("p", { class: "result-empty" }, "Escolha um orçamento ou informe o preço de venda.")));
-    if (semCusto.length) {
-      return status.append(panel({ title: "Status de viabilidade" }, stamp("Não resolvido · faltam custos", "neutral"),
-        h("p", { class: "field-error" }, `${semCusto.length} item(ns) sem custo: ${semCusto.slice(0, 5).join(", ")}${semCusto.length > 5 ? "…" : ""}. Preencha o custo total da linha ou remova; sem isso a margem ficaria inflada.`)));
-    }
     ultimo = { r, itensPedido };
     const [rot, tom] = FAIXA[r.faixa];
     status.append(panel({ title: "Status de viabilidade", subtitle: cliente.value.trim() ? `Cliente: ${cliente.value.trim()}` : "Cliente não informado" },
       h("div", { class: "form-grid" }, stat("Preço de tabela", brl(r.tabela)), stat("Preço negociado", brl(r.liquido), r.descontoRs ? `desconto ${brl(r.descontoRs)} (${pctH(r.descPctH)})` : "sem desconto")),
+      semCusto.length ? h("p", { class: "notice notice-warn" }, `Falta o custo de ${comNumero(`${semCusto.length} item(ns)`)}: ${semCusto.slice(0, 5).join(", ")}${semCusto.length > 5 ? "…" : ""}. A margem verdadeira é menor; preencha o custo na linha.`) : null,
       h("div", { class: "grid-2 cenarios" },
         h("div", { class: "panel panel-tight cenario" }, h("span", { class: "stat-label" }, "Antes dos impostos"),
           h("dl", { class: "cenario-linhas" }, h("dt", null, "Margem"), h("dd", null, pctH(r.antesImpostos.margemH)), h("dt", null, "Lucro"), h("dd", null, brl(r.antesImpostos.lucro)), h("dt", null, "Impostos"), h("dd", null, brl(0n)))),
@@ -387,36 +390,38 @@ export function telaNegociacao(root, fontes = null) {
         location.hash = `#/pedidos/${res.id}`;
       } catch (e) { fechar.disabled = false; saida.append(h("p", { class: "field-error" }, `Não foi possível criar o pedido: ${e.message}`)); }
     });
+    // orcamento do proprio VEOS: o desconto e o pedido sao gravados na ficha dele (guarda secoes, versoes, alcada e o negocio do funil)
+    if (orcamento?.veos_id) return acoes.append(h("div", { class: "row" }, h("a", { class: "btn btn-primary", href: `#/orcamentos/${orcamento.veos_id}` }, `Abrir o ${orcamento.numero} para gravar o desconto ou gerar o pedido`)));
     if (fontes?.salvarProposta || fontes?.criarPedido || fontes?.salvarOrcamento) acoes.append(
       panel({ title: "Precedentes", subtitle: "Antes de salvar ou fechar, o VEOS consulta a Biblioteca (decisões, políticas e aprendizados que valem para o Comercial). Busca por regras, não IA. Precedente orienta; não autoriza." },
         h("div", { class: "row" }, verPrec), precedentes),
       h("div", { class: "row" }, fontes.salvarOrcamento ? salvarOrc : null, fontes.salvarProposta ? proposta : null, fontes.criarPedido ? fechar : null), saida);
   }
 
-  // lista de orcamentos do Zoho (esquerda), carregada ao abrir
+  // lista de orcamentos (esquerda), do VEOS e os antigos do Zoho, carregada ao abrir
   function painelOrcamentos() {
     const busca = h("input", { class: "input", id: "zoho-busca", type: "search", autocomplete: "off", placeholder: "Buscar por cliente ou número" });
     const situacao = sel("zoho-status", [["", "Todas as situações"], ["draft", "Rascunho"], ["sent", "Enviado"], ["accepted", "Aceito"], ["declined", "Recusado"], ["expired", "Expirado"]], "");
     const atualizar = botao("↻", "ghost", { "aria-label": "Atualizar lista", title: "Atualizar" });
     const lista = h("div", { class: "zoho-lista orc-lista", "aria-live": "polite" });
     const somar = h("input", { type: "checkbox", id: "neg-somar" });
-    const combinados = new Map(); // zoho_id -> orcamento importado (projeto pedido em partes)
+    const combinados = new Map(); // id -> orcamento importado (projeto pedido em partes)
     somar.addEventListener("change", () => { if (!somar.checked) combinados.clear(); });
     let t;
     async function carregar() {
-      clear(lista).append(h("p", { class: "muted" }, "Carregando orçamentos do Zoho Books…"));
+      clear(lista).append(h("p", { class: "muted" }, "Carregando os orçamentos…"));
       try {
         const { orcamentos } = await fontes.orcamentos(busca.value.trim(), situacao.value);
         clear(lista).append(h("p", { class: "field-hint" }, `${orcamentos.length} orçamento(s)`),
           orcamentos.length ? h("ul", { class: "list-plain orc-itens" }, orcamentos.map((o) => {
-            const b = h("button", { class: `orc-item${orcamento?.zoho_id === o.id ? " ativo" : ""}`, type: "button" },
+            const b = h("button", { class: `orc-item${orcamento?.id === o.id ? " ativo" : ""}`, type: "button" },
               h("span", { class: "orc-nome" }, o.cliente), h("span", { class: "orc-valor num" }, o.total ? brl(money(o.total.replace(".", ","))) : "—"),
               h("span", { class: "field-hint" }, `${o.numero} · ${dataBR(o.data)}`), stamp(situacaoZoho(o.status), o.status === "accepted" ? "ok" : o.status === "declined" ? "risk" : "neutral"));
             b.addEventListener("click", () => importar(o.id, b));
             return h("li", null, b);
           })) : h("p", { class: "result-empty" }, "Nenhum orçamento encontrado."));
       } catch (e) {
-        clear(lista).append(h("p", { class: "field-hint" }, e.status === 409 ? "Zoho não conectado. A direção conecta em Integrações." : `Não deu para ler o Zoho: ${e.message}`));
+        clear(lista).append(h("p", { class: "field-hint" }, `Não deu para carregar a lista: ${e.message}`));
       }
     }
     function reconstruir() {
@@ -425,7 +430,7 @@ export function telaNegociacao(root, fontes = null) {
       if (!os.length) { origem.textContent = "Escolha os orçamentos à esquerda para somar."; tabela.value = ""; descValor.value = ""; calcular(); return; }
       const somaDe = (k) => os.reduce((a, o) => a + (money(decimalBR(o[k] ?? o.total ?? "0")) ?? 0n), 0n);
       const sub = somaDe("subtotal"), tot = somaDe("total");
-      orcamento = { zoho_id: os[0].id, numero: os.map((o) => o.numero).join(" + "), cliente_zoho_id: os[0].cliente_id ?? null };
+      orcamento = { ...referenciaDe(os[0]), numero: os.map((o) => o.numero).join(" + "), ...(os.length > 1 ? { veos_id: null } : {}) };
       cliente.value = os[0].cliente ?? "";
       tabela.value = decimalBR(fixo2(tot > sub ? tot : sub));
       referencia.value = os.map((o) => o.numero).join(" + ");
@@ -451,7 +456,7 @@ export function telaNegociacao(root, fontes = null) {
       b.disabled = true;
       try {
         const o = await fontes.orcamento(id);
-        orcamento = { zoho_id: o.id, numero: o.numero, cliente_zoho_id: o.cliente_id ?? null };
+        orcamento = referenciaDe(o);
         cliente.value = o.cliente ?? "";
         referencia.value = o.numero ?? "";
         const sub = money(decimalBR(o.subtotal ?? o.total ?? "0")), tot = money(decimalBR(o.total ?? "0"));
@@ -464,7 +469,7 @@ export function telaNegociacao(root, fontes = null) {
           if (q === 0) continue;
           novoCusto({ tipo: i.tipo, nome: i.nome, item_id: i.item_id ?? null, fixo: true, qtd: String(i.quantidade).replace(".", ","), total: i.custo_unit ? decimalBR((Number(i.custo_unit) * q).toFixed(2)) : "", preco_unit: i.venda_unit ?? "0" });
         }
-        origem.textContent = `Importado do Zoho Books: ${o.numero} (${situacaoZoho(o.status)}).${o.sem_custo ? ` Atenção: ${comNumero(`${o.sem_custo} item(ns)`)} sem preço de compra no cadastro — preencha o custo.` : ""}`;
+        origem.textContent = `Orçamento ${o.numero} (${situacaoZoho(o.status)}).${o.sem_custo ? ` Atenção: ${comNumero(`${o.sem_custo} item(ns)`)} sem preço de compra no cadastro — preencha o custo.` : ""}`;
         calcular();
         for (const x of lista.querySelectorAll(".orc-item")) x.classList.toggle("ativo", x === b);
       } catch (e) { origem.textContent = `Falha ao importar: ${e.message}`; } finally { b.disabled = false; }
@@ -473,7 +478,7 @@ export function telaNegociacao(root, fontes = null) {
     situacao.addEventListener("change", carregar);
     atualizar.addEventListener("click", carregar);
     carregar();
-    return panel({ title: "Orçamentos e estimativas", subtitle: "Zoho Books. Ao escolher, cliente, preço e itens com o custo de compra do cadastro entram na negociação. Nada é alterado no Zoho." },
+    return panel({ title: "Orçamentos e estimativas", subtitle: "Do VEOS e os antigos do Zoho. Ao escolher, cliente, preço e itens com o custo entram na negociação." },
       h("div", { class: "row orc-filtros" }, busca, situacao, atualizar),
       h("label", { class: "row field-hint", for: "neg-somar" }, somar, "Somar vários orçamentos (projeto pedido em partes): clique para incluir ou tirar"), lista);
   }

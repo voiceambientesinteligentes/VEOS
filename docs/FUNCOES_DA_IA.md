@@ -35,6 +35,7 @@ Fonte: `apps/web/js/domain/mcp.js` (as mesmas funções valem para a IA do paine
 ## Operação, compras e finanças
 - Faltas de estoque e compras em andamento (`veos_faltas_e_compras`); fornecedores (`veos_fornecedores`, `veos_criar_fornecedor`).
 - O que há para pagar: em atraso, a vencer e o que se repete (`veos_contas_a_pagar`) (28/12).
+- Margem de um orçamento, na IA do painel (`analisar_orcamento`, `orcamento_do_veos`, `simular_correcao_orcamento`): a mesma conta da Negociação ao vivo; responde com `margem.frase_pronta`. Aceita a RT dita por ele (`rt_pct`); sem ela, traz sem RT e com RT de 10% (28/12).
 - Despesa que se repete todo mês, com o dia de 1 a 31 (31 = último dia) (`veos_criar_conta_recorrente`); mudar valor ou dia, ou encerrar (`veos_atualizar_conta_recorrente`) (28/12).
 - Conta de uma vez só (`veos_criar_conta_a_pagar`) e cancelar a lançada por engano (`veos_cancelar_conta_a_pagar`). Pagar é do Fernando. Contrato de suporte (`veos_criar_contrato_suporte`).
 - Previsão de caixa e painel executivo (`veos_previsao_caixa`, `veos_painel`); leitura livre de telas de dados (`veos_ler`).

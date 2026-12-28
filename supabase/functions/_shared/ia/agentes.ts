@@ -275,7 +275,7 @@ export async function backtestar(numero: string) {
   const ctx: Contexto = { usuario: quem.user_id, papel: quem.papel, setor: "financas", perguntaId: `backtest:${numero}`, fontes: new Map(), bib: new Map(), procedimentos: new Set(), cache: new Map() };
   const verdade: any = await executarFerramenta("analisar_orcamento", { numero }, ctx);
   if (verdade?.erro) return { numero, erro: String(verdade.erro).slice(0, 200) };
-  const faixaReal = verdade.margem_total?.faixa ?? "NAO RESOLVIDO";
+  const faixaReal = verdade.conferencia_politica?.faixa ?? "NAO RESOLVIDO";
   // Gabarito DETERMINISTICO (mesma ferramenta oficial): CRITICO se a margem total fere o piso; ATENCAO se a margem total
   // esta em atencao OU algum item esta abaixo da meta/piso OU falta condicao de pagamento OU a ferramenta lista pontos
   // de atencao; OK caso contrario; SEM_DADOS se nao ha margem total calculavel.
@@ -302,7 +302,7 @@ export async function backtestar(numero: string) {
   const conhecidos = numerosDe(resultados);
   const veredito = coletados.length === 0 ? "SEM_DADOS" : lerVeredito(texto);
   return {
-    numero, total: verdade.orcamento?.total ?? null, margem_pct: verdade.margem_total?.pct ?? null, faixa_real: faixaReal, itens_ruins: itensRuins, sem_condicao: semCondicao, pontos_de_atencao: pontos, esperado, veredito, acertou: veredito === esperado,
+    numero, total: verdade.orcamento?.total ?? null, margem_pct: verdade.conferencia_politica?.mc_politica_pct ?? null, faixa_real: faixaReal, itens_ruins: itensRuins, sem_condicao: semCondicao, pontos_de_atencao: pontos, esperado, veredito, acertou: veredito === esperado,
     chamou_ferramenta: coletados.length > 0, numeros_sem_origem: conferirValores(texto, conhecidos).length, tokens: r.resultado.uso.entrada + r.resultado.uso.saida,
     motor: `${r.provedor.id}/${r.resultado.modelo}`, texto: texto.slice(0, 1200),
   };

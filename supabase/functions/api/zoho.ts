@@ -3,13 +3,14 @@
 //   POST /zoho/conectar           direcao: devolve a URL de autorizacao do Zoho
 //   POST /zoho/desconectar        direcao: apaga os tokens guardados
 //   GET  /zoho/rbt12              receita bruta 12 meses (faturas Books) para o Simples
-//   GET  /zoho/orcamentos?busca=&status=   orcamentos do Books
-//   GET  /zoho/orcamentos/:id     itens + custo de compra
+//   GET  /zoho/orcamentos?busca=&status=   orcamentos para a Negociacao: do VEOS e do Books (espelho)
+//   GET  /zoho/orcamentos/:id     itens + custo de compra (id do Zoho ou do VEOS)
 //   GET  /zoho/crm/etapas         etapas reais do funil (Deals.Stage)
 import { HttpError, lerCorpo, type Membro, registrarAcesso, servico } from "../_shared/banco.ts";
 const PESSOAIS = new Set(["books.contacts", "crm.Contacts", "crm.Leads", "crm.Accounts"]); // LGPD: fichas com dados pessoais
 
-import { configurado, ESCOPOS, etapasCrm, orcamento, orcamentos, rbt12, urlAutorizacao } from "../_shared/zoho.ts";
+import { orcamentoParaNegociar, orcamentosParaNegociar } from "../_shared/orcamentos_negociacao.ts";
+import { configurado, ESCOPOS, etapasCrm, rbt12, urlAutorizacao } from "../_shared/zoho.ts";
 import { sincronizar } from "../_shared/zoho_sync.ts";
 import { camposEditaveis, escrever } from "../_shared/zoho_escrita.ts";
 
@@ -70,8 +71,8 @@ export async function rotearZoho(req: Request, partes: string[], eu: Membro) {
     }
   }
   if (req.method === "GET" && a === "rbt12") { exigir(eu, COMERCIAL); return await rbt12(); }
-  if (req.method === "GET" && a === "orcamentos" && !b) { exigir(eu, COMERCIAL); return { orcamentos: await orcamentos(q.get("busca") ?? "", q.get("status") ?? "") }; }
-  if (req.method === "GET" && a === "orcamentos" && b) { exigir(eu, COMERCIAL); return await orcamento(b); }
+  if (req.method === "GET" && a === "orcamentos" && !b) { exigir(eu, COMERCIAL); return { orcamentos: await orcamentosParaNegociar(eu, q.get("busca") ?? "", q.get("status") ?? "") }; }
+  if (req.method === "GET" && a === "orcamentos" && b) { exigir(eu, COMERCIAL); return await orcamentoParaNegociar(eu, b); }
   if (req.method === "GET" && a === "crm" && b === "etapas") { exigir(eu, COMERCIAL); return { etapas: await etapasCrm() }; }
   throw new HttpError(404, "rota inexistente");
 }

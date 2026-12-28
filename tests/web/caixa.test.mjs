@@ -43,6 +43,16 @@ test("13 semanas: saldo real, conta atrasada na semana 1, parcela atrasada fora,
   assert.deepEqual(f.necessidade, { d30: 0, d60: 0, d90: 0 });
 });
 
+test("13 semanas: o que entra a partir de 2027 paga o imposto de fora do Simples", () => {
+  const f = projetar({
+    hoje: "2026-12-07", semanas: 13, saldos: [{ nome: "Conta", saldo: 10000 }],
+    parcelas: [{ vencimento: "2026-12-15", valor: 10000, pedido: "PED-1", numero: 1 }, { vencimento: "2027-01-15", valor: 10000, pedido: "PED-1", numero: 2 }],
+    impostos: { aliquota_media_pct: 6, origem: "SIMULAÇÃO", depois: { a_partir_de: "2027-01", aliquota_media_pct: 9, origem: "ADOTADA: fora do Simples" } },
+  });
+  assert.deepEqual(f.impostos.provisoes.map((p) => [p.data, p.valor]), [["2027-01-20", -600], ["2027-02-20", -900]]);
+  assert.equal(f.impostos.depois.aliquota_media_pct, 9);
+});
+
 test("13 semanas: DAS já lançado como conta não é provisionado de novo; sem saldo = LACUNA", () => {
   const f = projetar({ hoje: "2026-10-05", saldos: [{ nome: "Conta", saldo: null }], parcelas: [{ vencimento: "2026-10-08", valor: 1000 }],
     contas: [{ vencimento: "2026-11-20", valor: 70, descricao: "DAS outubro", plano_conta: "2.1" }], impostos: { aliquota_media_pct: 6 } });

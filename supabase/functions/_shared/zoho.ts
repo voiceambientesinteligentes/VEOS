@@ -160,7 +160,6 @@ export async function zohoGet(caminho: string, params: Record<string, string | n
 }
 
 // ---------------------------------------------------------------- leituras de negocio
-const reais = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v.toFixed(2) : null);
 const dia = (d: Date) => d.toISOString().slice(0, 10);
 
 /** Ultimo dia em que o Zoho Books e a fonte das vendas fechadas; a partir do dia seguinte, os orcamentos aceitos no VEOS. */
@@ -266,49 +265,6 @@ export async function rbt12(hoje = new Date()) {
     inicio: dia(ini), fim: dia(fim), ano_valor: fmt(soma((d) => d >= anoIni)), ano: hoje.getUTCFullYear(),
     origem: informado !== null ? "informado" : "calculado", calculado, vendas_veos: doVeos,
     fonte: informado !== null ? "Informado no Formulário do CFO (RBT12 da guia do DAS, dado pelo contador)" : fonteCalculo, completo: !lista.incompleto?.length,
-  };
-}
-
-const STATUS_ORC = new Set(["draft", "sent", "accepted", "declined", "expired", "invoiced"]);
-
-export async function orcamentos(busca: string, status: string) {
-  const d = await zohoGet("/books/v3/estimates", {
-    organization_id: ORG_BOOKS, per_page: 50, sort_column: "date", sort_order: "D",
-    search_text: busca.slice(0, 60), filter_by: STATUS_ORC.has(status) ? `Status.${status[0].toUpperCase()}${status.slice(1)}` : undefined,
-  });
-  return (d.estimates ?? []).map((e: Record<string, unknown>) => ({
-    id: String(e.estimate_id), numero: e.estimate_number, cliente: e.customer_name, data: e.date,
-    total: reais(e.total), status: e.status, referencia: e.reference_number || null,
-  }));
-}
-
-/** Orcamento com itens e custo de compra (purchase_rate do cadastro do item). */
-export async function orcamento(id: string) {
-  if (!/^\d{5,25}$/.test(id)) throw new HttpError(400, "orçamento inválido");
-  const { estimate: e } = await zohoGet(`/books/v3/estimates/${id}`, { organization_id: ORG_BOOKS });
-  const ids = [...new Set((e.line_items ?? []).map((l: Record<string, unknown>) => l.item_id).filter(Boolean))].slice(0, 60) as string[];
-  const custos = new Map<string, number | null>();
-  for (let i = 0; i < ids.length; i += 6) {
-    await Promise.all(ids.slice(i, i + 6).map(async (itemId) => {
-      try {
-        const { item } = await zohoGet(`/books/v3/items/${itemId}`, { organization_id: ORG_BOOKS });
-        custos.set(itemId, typeof item?.purchase_rate === "number" && item.purchase_rate > 0 ? item.purchase_rate : null);
-      } catch { custos.set(itemId, null); }
-    }));
-  }
-  const itens = (e.line_items ?? []).map((l: Record<string, unknown>) => {
-    const custo = l.item_id ? custos.get(String(l.item_id)) ?? null : null;
-    return {
-      item_id: l.item_id ? String(l.item_id) : null, nome: l.name || l.description || "Item", quantidade: String(l.quantity ?? "1"),
-      tipo: l.product_type === "service" ? "servico" : "produto",
-      venda_unit: reais(l.rate), venda_total: reais(l.item_total), custo_unit: reais(custo),
-    };
-  });
-  return {
-    id: String(e.estimate_id), numero: e.estimate_number, cliente: e.customer_name, cliente_id: e.customer_id ? String(e.customer_id) : null, data: e.date, status: e.status,
-    subtotal: reais(e.sub_total), total: reais(e.total), itens,
-    sem_custo: itens.filter((i: { custo_unit: string | null }) => i.custo_unit === null).length,
-    fonte: "Zoho Books · orçamento e cadastro de itens (preço de compra)",
   };
 }
 

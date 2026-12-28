@@ -51,4 +51,13 @@ rodar(async (v) => {
   if (!salvos[0].itens.length) throw new Error("itens não foram no payload");
   if (!v.textContent.includes("ORV-00001")) throw new Error("confirmação sem o número do orçamento");
   if (!v.querySelector('a[href="#/propostas/orcamento/11111111-2222-3333-4444-555555555555"]')) throw new Error("sem link para a proposta em PDF");
+  // orcamento do proprio VEOS: custo que falta vira aviso (nao trava) e o botao leva a ficha dele
+  ORC.c = { id: "c", origem: "veos", numero: "ORV-T0009", cliente: "Cliente TESTE", subtotal: "8000.00", total: "8000.00", status: "draft", itens: [{ tipo: "produto", nome: "Câmera TESTE", quantidade: "4", custo_unit: "500", venda_unit: "1500" }, { tipo: "servico", nome: "Montagem TESTE", quantidade: "1", custo_unit: null, venda_unit: "2000" }] };
+  v.querySelector("#neg-somar").checked = false;
+  v.querySelector("#neg-somar").dispatchEvent(new Event("change"));
+  v.querySelector('[aria-label="Atualizar lista"]').click(); await espera(300);
+  [...v.querySelectorAll(".orc-item")].find((b) => b.textContent.includes("ORV-T0009")).click(); await espera(200);
+  if (!v.textContent.includes("Falta o custo de 1 item: Montagem TESTE")) throw new Error("custo que falta sem aviso");
+  if (!v.textContent.includes("Com nota ·")) throw new Error("custo que falta travou o cálculo");
+  if (!v.querySelector('a[href="#/orcamentos/c"]')) throw new Error("orçamento do VEOS sem o caminho para a ficha");
 });

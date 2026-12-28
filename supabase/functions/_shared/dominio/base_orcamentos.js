@@ -21,7 +21,9 @@ export function qualidadeDaBase(orcamentos, base, tempos, { desde = null, ate = 
     return {
       numero: o.numero, data: o.data, situacao: o.status, cliente: o.cliente, total: r2(Number(o.total)),
       produtos: a.produtos.venda, multiplicador: a.produtos.multiplicador, margem_produtos: a.produtos.mc?.pct ?? null,
-      itens_abaixo_30: a.produtos.abaixo.length, itens_abaixo_25: naoAprovados, margem_total: a.mcTotal?.pct ?? null,
+      itens_abaixo_30: a.produtos.abaixo.length, itens_abaixo_25: naoAprovados,
+      // margem do orcamento = com nota (a da Negociacao ao Vivo); a da Politica e so a conferencia de faixa
+      margem_com_nota: a.margem?.com_nota_pct ?? null, margem_completa: Boolean(a.margem?.completa), margem_politica: a.mcTotal?.pct ?? null,
       horas_cobradas: a.mo.horasCobradas, horas_calculadas: ar.mo.horasReais,
       sem_condicao: !o.condicao_pagamento, sem_imposto: !(Number(o.imposto) > 0), desconto: r2((Number(o.desconto) || 0) + Math.max(0, -(Number(o.ajuste) || 0))),
     };
@@ -32,6 +34,7 @@ export function qualidadeDaBase(orcamentos, base, tempos, { desde = null, ate = 
   const vendaProd = linhas.reduce((s, l) => s + (l.produtos || 0), 0);
   const multMedio = (() => { const ls = linhas.filter((l) => l.multiplicador); const v = ls.reduce((s, l) => s + l.produtos, 0), c = ls.reduce((s, l) => s + l.produtos / l.multiplicador, 0); return c > 0 ? r2(v / c) : null; })();
   const hc = linhas.reduce((s, l) => s + (l.horas_cobradas || 0), 0), hr = linhas.filter((l) => l.horas_cobradas).reduce((s, l) => s + (l.horas_calculadas || 0), 0);
+  const completos = linhas.filter((l) => l.margem_completa && l.margem_com_nota !== null);
   const porSituacao = {};
   for (const l of linhas) porSituacao[l.situacao] = (porSituacao[l.situacao] ?? 0) + 1;
   return {
@@ -39,7 +42,10 @@ export function qualidadeDaBase(orcamentos, base, tempos, { desde = null, ate = 
       projetos: n, total, por_situacao: porSituacao, venda_de_produtos: r2(vendaProd), multiplicador_medio_produtos: multMedio,
       pct_produtos_abaixo_de_30: pct(comMargem.filter((l) => l.margem_produtos < 30).length, comMargem.length),
       pct_com_item_nao_aprovado_25: pct(linhas.filter((l) => l.itens_abaixo_25 > 0).length, n),
-      pct_margem_total_abaixo_de_30: pct(linhas.filter((l) => l.margem_total !== null && l.margem_total < 30).length, linhas.filter((l) => l.margem_total !== null).length),
+      // so os projetos com todo o custo cadastrado: nos outros a margem sai maior do que e
+      margem_com_nota_media: (() => { const t = completos.reduce((s, l) => s + l.total, 0); return t > 0 ? r1(completos.reduce((s, l) => s + l.margem_com_nota * l.total, 0) / t) : null; })(),
+      projetos_com_todo_o_custo: completos.length,
+      pct_margem_politica_abaixo_de_30: pct(linhas.filter((l) => l.margem_politica !== null && l.margem_politica < 30).length, linhas.filter((l) => l.margem_politica !== null).length),
       horas_cobradas: r1(hc), horas_calculadas_realistas: r1(hr), horas_cobradas_sobre_calculadas_pct: hr > 0 ? r1((hc / hr) * 100) : null,
       pct_sem_condicao_de_pagamento: pct(linhas.filter((l) => l.sem_condicao).length, n),
       pct_sem_imposto_no_preco: pct(linhas.filter((l) => l.sem_imposto).length, n),

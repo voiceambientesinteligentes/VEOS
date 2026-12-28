@@ -2,8 +2,11 @@
 // Diagnostico dos orcamentos do Zoho pelo CFO: o que cada orcamento aceito fez com preco, desconto,
 // mao de obra, imposto e margem, contra a Politica V1. Entrada = orcamentos resumidos pela API
 // (sem DOM). Custo de produto = custo de compra do item no Zoho (lacuna quando 0/1 ou ausente);
-// custo de mao de obra = horas vendidas x custo-hora do formulario (lacuna sem ele).
+// custo de mao de obra = custo do servico no cadastro do Zoho; sem ele, horas vendidas x custo-hora do formulario
+// (lacuna sem os dois). Imposto: o do Simples para o que foi fechado ate 31/12/2026 (aliquotasDo).
+import { aliquotasDo } from "./cfo_cenarios.js";
 import { faixa, margem } from "./formacao_preco.js";
+import { custoDe, custoMaoDeObra, emHoras } from "./margem_orcamento.js";
 
 const VOICE = /^(|voice ambientes inteligentes|padr[aã]o)$/i;
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -24,18 +27,18 @@ export const SINAIS = {
   MARGEM_ATENCAO: { texto: "Margem estimada entre 25% e 30% (exigiria direção)", peso: 2 },
 };
 
-/** Analisa um orcamento. p = { tProduto, tServico, v, custoHora } (% e R$; null = lacuna). */
-export function analisar(o, p = {}) {
-  let bens = 0, servicos = 0, outros = 0, custoBens = 0, semCusto = 0, horas = 0, servicoSemHora = 0;
+/** Analisa um orcamento. premissas = params de diagnosticoParams(): { tProduto, tServico, v, custoHora } (% e R$; null = lacuna). */
+export function analisar(o, premissas = {}) {
+  const p = aliquotasDo(o, premissas);
+  let bens = 0, servicos = 0, outros = 0, custoBens = 0, semCusto = 0, horas = 0;
   const sinais = new Set();
   const itens = [];
   for (const l of o.linhas ?? []) {
     const total = Number(l.total) || 0;
-    const custo = Number(l.custo) > 1 ? Number(l.custo) : null;
+    const custo = custoDe(l);
     if (l.tipo === "service") {
       servicos += total;
-      if (/^h(r|ora)s?$/i.test(String(l.unidade ?? "").trim())) horas += Number(l.qtd) || 0;
-      else servicoSemHora += total;
+      if (emHoras(l)) horas += Number(l.qtd) || 0;
     } else if (l.tipo === "goods") {
       bens += total;
       if (custo === null) { semCusto += total; if (total > 0) sinais.add("SEM_CUSTO"); }
@@ -65,9 +68,10 @@ export function analisar(o, p = {}) {
   if (p.tProduto === null || p.tProduto === undefined || p.tServico === null || p.tServico === undefined) lacunas.push("impostos");
   if (semCusto > 0) lacunas.push("custo de produto");
   if (outros > 0) lacunas.push("itens sem cadastro");
-  const custoMO = horas > 0 ? (p.custoHora ? horas * p.custoHora : null) : 0;
-  if (custoMO === null) lacunas.push("custo da hora");
-  if (servicoSemHora > 0) lacunas.push("serviço sem horas");
+  const mo = custoMaoDeObra(o.linhas ?? [], p.custoHora);
+  if (mo.sem.some(emHoras)) lacunas.push("custo da hora");
+  if (mo.sem.some((l) => !emHoras(l))) lacunas.push("custo do serviço");
+  const custoMO = mo.custo || (mo.sem.length ? null : 0);
   let m = null;
   if (!lacunas.includes("impostos") && total > 0) {
     const t = total > 0 ? (recBens * p.tProduto + recServ * p.tServico) / total : 0;
