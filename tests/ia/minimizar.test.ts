@@ -1,7 +1,7 @@
 // Minimização de dados antes de chamar provedor de IA. Casos SINTÉTICOS. Preparado em 21/12/2026 — AGUARDANDO TESTE.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { minimizar, minimizarTexto } from "../../supabase/functions/_shared/ia/minimizar.ts";
+import { enderecoDaVoice, minimizar, minimizarTexto } from "../../supabase/functions/_shared/ia/minimizar.ts";
 
 test("mascara e-mail, telefone, CPF, CNPJ e segredos dentro de textos livres", () => {
   const t = minimizarTexto("ana@exemplo.com, (47) 99999-1234, 123.456.789-09, 12.345.678/0001-90, sk-abcdefghijklmnop1234");
@@ -28,4 +28,13 @@ test("números de negócio não são confundidos com telefone (valores e código
   const o = minimizar({ valor_total: 13200, codigo: "PED-00012", margem_pct: 30.2 }) as any;
   assert.equal(o.valor_total, 13200);
   assert.equal(o.codigo, "PED-00012");
+});
+
+test("o endereço que a VOICE criou para a casa não é dado pessoal: a IA pode dizer; o do cliente continua mascarado", () => {
+  const conta = "costaazul1201@voiceambientesinteligentes.com";
+  assert.equal(minimizarTexto(`Conta ${conta}, dono ana@gmail.com`), `Conta ${conta}, dono [e-mail]`);
+  assert.equal(minimizarTexto("golpe@voiceambientesinteligentes.com.br"), "[e-mail]", "dominio parecido nao passa");
+  const o = minimizar({ email: conta, dono: { email: "ana@gmail.com", telefone: "47999991234" } }) as any;
+  assert.deepEqual([o.email, o.dono.email, o.dono.telefone], [conta, "[omitido]", "[omitido]"]);
+  assert.equal(enderecoDaVoice(`${conta}, ana@gmail.com`), false);
 });

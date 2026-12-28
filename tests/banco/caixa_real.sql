@@ -110,9 +110,16 @@ begin
     (select coalesce(bool_and(valor = 450), true) from public.contas_pagar where recorrente_id = rec and vencimento <= current_date), null);
   r := public.recorrente_salvar(jsonb_build_object('usuario', u, 'descricao', 'Empréstimo TESTE', 'fornecedor', 'Banco TESTE', 'plano_conta', '6.2', 'valor', 1000, 'dia_vencimento', 5, 'parcelas', 2));
   insert into resultado (passo, ok, detalhe) values ('22. dívida com 2 parcelas gera só 2 contas', (select count(*) = 2 from public.contas_pagar where recorrente_id = (r ->> 'id')::uuid), null);
+  r := public.recorrente_salvar(jsonb_build_object('usuario', u, 'descricao', 'Aluguel TESTE', 'fornecedor', 'Imobiliária TESTE', 'plano_conta', '4.2', 'valor', 8200, 'dia_vencimento', 31));
+  insert into resultado (passo, ok, detalhe) values ('22b. dia 31 cai no último dia de cada mês (uma conta por mês)',
+    (select count(*) >= 4 and count(distinct competencia) = count(*) and bool_and(vencimento = (date_trunc('month', vencimento) + interval '1 month - 1 day')::date and to_char(vencimento, 'YYYY-MM') = competencia) from public.contas_pagar where recorrente_id = (r ->> 'id')::uuid), null);
   perform public.recorrente_salvar(jsonb_build_object('usuario', u, 'id', rec, 'ativa', false));
   insert into resultado (passo, ok, detalhe) values ('23. desativar cancela as contas futuras em aberto',
     not exists (select 1 from public.contas_pagar where recorrente_id = rec and vencimento > current_date and estado = 'aberta'), null);
+  perform public.recorrente_salvar(jsonb_build_object('usuario', u, 'id', rec, 'ativa', true, 'dia_vencimento', 30));
+  insert into resultado (passo, ok, detalhe) values ('23b. reativar traz de volta as contas futuras, já com a mudança (dia 30, ou o último nos meses curtos)',
+    not exists (select 1 from public.contas_pagar where recorrente_id = rec and vencimento > current_date and (estado <> 'aberta' or vencimento <> public.recorrente_vencimento(vencimento, 30)))
+    and exists (select 1 from public.contas_pagar where recorrente_id = rec and vencimento > current_date and estado = 'aberta'), null);
 end $$;
 
 insert into resultado (passo, ok, detalhe) select '24. anon não executa as funções do caixa', not has_function_privilege('anon', 'public.extrato_importar(jsonb)', 'execute') and not has_function_privilege('authenticated', 'public.movimento_conciliar(jsonb)', 'execute'), null;

@@ -1,15 +1,15 @@
 // MANUAL DO DONO: como o Fernando comanda o VEOS. Uma fonte so para a tela (#/manual-dono) e para docs/MANUAL_DO_DONO.md
 // (gerado por: node scripts/gerar-manual-dono.mjs). Cada jeito: onde fica, para que serve, como pedir, frases de exemplo,
-// o que o VEOS faz sozinho e o que sempre volta para o dono. Conferido no codigo em 26/12/2026.
+// o que o VEOS faz sozinho e o que sempre volta para o dono. Conferido no codigo em 28/12/2026.
 
-export const REGRA_DE_OURO = "Pedido que começa com verbo de ação (“Cadastre…”, “Prepare…”, “Ache…”, “Agende…”) é EXECUTADO pelo diretor do setor. Pergunta (“Como está…?”, “Devo…?”) é só opinião, com os dados do VEOS. Nada sai para fora da VOICE sem o seu OK, e pagar, aceitar orçamento, gerar pedido e decidir política, meta, alçada ou imposto são sempre seus.";
+export const REGRA_DE_OURO = "Peça do jeito que você fala (“lança…”, “marca…”, “cria…”, “cancela…”): o VEOS FAZ. Pergunta (“Como está…?”, “Devo…?”) recebe resposta com os dados do VEOS e, se no meio da conversa você pedir para fazer, ele faz ali mesmo. Dia, hora e valor são sempre os que você disse: se faltar, ele pergunta só isso. Nada sai para fora da VOICE sem o seu OK, e pagar, aceitar orçamento, gerar pedido e decidir política, meta, alçada ou imposto são sempre seus.";
 
 export const JEITOS = [
   { id: "ia", nome: "IA VEOS (texto e voz)", onde: "tela inicial do VEOS", rota: "#/ia",
     serve: "Dar ordens em português, falando ou digitando; o diretor do setor certo executa.",
     como: "Abra o VEOS: a tela é só a conversa. Toque na esfera (ou aperte Ctrl + Espaço) e fale: a tela inteira vira a conversa. Se preferir, escreva no campo. A resposta chega escrita, sem som: embaixo dela, “Ouvir” fala em voz alta e o mesmo botão para. Para conversar sem tocar em nada (dirigindo, na obra), ligue “Conversa contínua” na tela de voz: ele responde falando e volta a ouvir sozinho. Logo abaixo aparece, em uma linha, o que espera por você. Pedido que abre tela (“abrir os pedidos”) abre na hora. Pedido de ação vai ao diretor do setor, que usa as ferramentas do VEOS e mostra o que fez. No botão “…” ficam “Nova conversa”, “O que posso pedir” (exemplos por setor) e a voz das respostas: três femininas e três masculinas; escolher já toca uma amostra e vale em todos os seus aparelhos. Quando a cota grátis do dia da voz natural acaba, quem fala é a voz do próprio aparelho. As outras telas estão no menu, no canto de cima.",
-    frases: ["“Onde está instalado o lustre da casa da Ana?”", "“Prepare a instalação da casa da praia da Ana, Zigbee, com dez luzes.”", "“Cadastre o lead Maria Souza, 47 99999-1234, indicação do arquiteto João.”", "“Crie uma tarefa para o comercial: ligar para os orçamentos parados, prazo sexta.”", "“Ache 3 escritórios de arquitetura em Itajaí, pegue os e-mails e prepare nossa apresentação.”", "“Abra um chamado: cliente João, Wi-Fi lento, prioridade alta.”", "“Lance a conta de luz de R$ 480,00 vencendo dia 20.”", "“Como está a empresa hoje? O que precisa da minha atenção?”"],
-    sozinho: "Pesquisa na web, cadastra leads, clientes, fornecedores, registros e tarefas, monta rascunhos de orçamento e prepara e-mails 1:1.",
+    frases: ["“Onde está instalado o lustre da casa da Ana?”", "“Prepare a instalação da casa da praia da Ana, Zigbee, com dez luzes.”", "“Cadastre o lead Maria Souza, 47 99999-1234, indicação do arquiteto João.”", "“Crie uma tarefa para o comercial: ligar para os orçamentos parados, prazo sexta.”", "“Ache 3 escritórios de arquitetura em Itajaí, pegue os e-mails e prepare nossa apresentação.”", "“Abra um chamado: cliente João, Wi-Fi lento, prioridade alta.”", "“Lança a conta de luz de R$ 480,00 para o dia 20.”", "“Lança a internet de R$ 200 todo dia 5.”", "“O que tenho para pagar esta semana?”", "“O que você já fez para mim hoje? Onde foi parar?”", "“Como está a empresa hoje? O que precisa da minha atenção?”"],
+    sozinho: "Pesquisa na web, cadastra leads, clientes, fornecedores, registros e tarefas, lança contas a pagar e despesas de todo mês, marca na agenda, cria o e-mail da conta Alexa do cliente, monta rascunhos de orçamento e prepara e-mails 1:1. Diz onde ficou e desfaz ou corrige quando você pede.",
     volta: "Enviar e-mail (cartão com “Enviar” ou você diz “confirmo”), pagar, aceitar orçamento, gerar pedido, política, meta, alçada e imposto (a IA registra como ideia/proposta)." },
   { id: "hoje", nome: "Hoje", onde: "menu Hoje", rota: "#/hoje",
     serve: "A lista do dia: o que precisa de você agora.",
@@ -71,6 +71,18 @@ export const JEITOS = [
     frases: ["“o que chegou no tecnologia?”", "“abra a gestão de e-mail”", "“abrir a caixa de saída”", "“Algum arquiteto respondeu? Prepare a resposta.”"],
     sozinho: "Lê o Gmail pela ponte e mostra; a IA prepara respostas.",
     volta: "Enviar qualquer resposta (botão Enviar na caixa de saída)." },
+  { id: "emails-clientes", nome: "E-mails dos clientes", onde: "Hoje → E-mails dos clientes", rota: "#/emails-clientes",
+    serve: "Criar o e-mail da VOICE para a conta da Alexa de cada casa e ver, separado por cliente, tudo o que chega nele. O código da Amazon fica à vista.",
+    como: "Toque em + Novo e-mail e escreva o nome do cliente ou o prédio com o número do apartamento. O VEOS acha o cliente (ou cadastra), cria o endereço e guarda na ficha, sem pedir confirmação. Só pergunta quando já existe um cliente parecido. Depois, “Abrir a Amazon” para o cadastro e “Esperar o código” para ver o código assim que ele chegar.",
+    frases: ["“Cria o e-mail da Alexa para o Costa Azul 1201.”", "“Chegou o código da Amazon?”", "“abrir os e-mails dos clientes”"],
+    sozinho: "Escolhe um endereço livre, cadastra o cliente que falta, guarda na ficha e separa as mensagens por casa.",
+    volta: "O cadastro na Amazon: o captcha e o código do SMS são seus. Telefone e nome do dono, quando faltarem, você completa depois." },
+  { id: "contas-fixas", nome: "Contas fixas", onde: "Financeiro → Contas fixas", rota: "#/cfo/recorrentes",
+    serve: "O que se paga todo mês (aluguel, internet, contador, veículo) vira conta a pagar sozinho e entra na previsão de caixa.",
+    como: "Diga o que é, o valor e o dia: “todo dia 5” ou “todo último dia do mês”. Também dá para lançar pela tela; 31 vale o último dia de cada mês. Mudou o valor? “O aluguel agora é 8.500”. Acabou? “Encerra a conta da internet”.",
+    frases: ["“Lança o aluguel de R$ 8.200, todo último dia do mês.”", "“Quais são as minhas contas fixas?”", "“O que tenho para pagar até sexta?”"],
+    sozinho: "Cria a conta de cada mês e não repete a que já existe.",
+    volta: "Pagar e dar baixa." },
   { id: "crm", nome: "CRM VEOS (ligado ao VEOS)", onde: "Ajustes → CRM VEOS", rota: "#/crm-veos",
     serve: "O CRM que substitui o Zoho (Books, CRM e Projects). Cliente e orçamento passam sozinhos entre o VEOS e o CRM.",
     como: "Cadastre o cliente e faça o orçamento no VEOS (ou peça à IA): eles aparecem no CRM como Conta, Contato, Orçamento e Negócio na etapa certa. O que for criado na tela do CRM também aparece no VEOS.",

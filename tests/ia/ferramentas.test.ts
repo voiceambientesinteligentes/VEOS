@@ -105,3 +105,7 @@ test("manuais de todos os nove setores só citam ferramentas que o setor realmen
     for (const g of m.conhecimento?.gatilhos_do_agente ?? []) for (const f of g.ferramentas_sugeridas ?? []) if (!existem.has(f)) console.warn(`AVISO ${setor}/${g.evento}: ferramenta sugerida sem acesso: ${f}`);
   }
 });
+
+test("em qualquer setor, a pessoa pergunta o que já foi feito e onde foi parar", () => {
+  for (const s of ["direcao", "financas", "vendas", "marketing", "operacoes", "tecnologia", "posvenda", "pessoas", "secretaria"]) assert.ok(ferramentasDoSetor(s).some((f) => f.nome === "o_que_foi_feito"), s);
+});

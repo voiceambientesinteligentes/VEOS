@@ -130,6 +130,7 @@ pessoa (chat, IA VEOS, voz)  ──►  interpretar (comandos.js): tela | pergun
   vigia das respostas (email_vigia.ts, a cada 10 min, pela ponte do Gmail; e-mail da Brevo = busca do remetente)
                                      ─► tarefa "Responder…" · "SAIR" = lista de bloqueio
 ```
+- O modelo recebe só as ferramentas do assunto (`ia/assuntos.ts`, no máximo 18) e pede outras no meio da conversa; antes de gravar, `ia/travas.ts` confere se o dia, a hora e o valor foram ditos (28/12/2026).
 - Uma fonte de ferramentas para o MCP (ChatGPT/Claude) e para a IA do VEOS; permissões e validações = as da tela.
 - A IA nunca envia nem paga: o envio de e-mail exige uma pessoa (clique, "confirmo" ou `confirmado=true` no MCP).
 - Minimização: contato pessoal de cliente não vai ao modelo (o servidor completa endereço e {{primeiro_nome}}).

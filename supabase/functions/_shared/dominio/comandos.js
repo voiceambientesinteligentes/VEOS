@@ -14,10 +14,12 @@ const normalizar = (t) =>
 
 // Ordem importa: o primeiro que casar vence.
 const NAVEGACAO = [
+  { rota: "#/agenda", fala: "Abrindo a agenda.", termos: ["agenda", "calendario"] },
   { rota: "#/hoje", fala: "Abrindo o seu dia.", termos: ["hoje", "meu dia"] },
   { rota: "#/ia", fala: "Voltando para o início.", termos: ["inicio", "tela inicial", "pagina inicial"] },
   { rota: "#/mensagens", fala: "Abrindo as mensagens a enviar.", termos: ["caixa de saida", "mensagens a enviar", "mensagens para enviar", "rascunhos"] },
   { rota: "#/modelos", fala: "Abrindo os modelos de e-mail.", termos: ["modelos de email", "modelos de e mail", "modelo de email"] },
+  { rota: "#/emails-clientes", fala: "Abrindo os e-mails dos clientes.", termos: ["emails dos clientes", "e mails dos clientes", "email dos clientes", "e mail dos clientes", "caixa dos clientes"] },
   { rota: "#/email", fala: "Abrindo a gestão de e-mail.", termos: ["gestao de email", "gestao de e mail", "gestao de emails", "caixa de entrada", "emails recebidos", "email", "emails", "e mail", "e mails"] },
   { rota: "#/alexa", fala: "Abrindo a Alexa por cliente.", termos: ["alexa", "alexa por cliente", "implantacao da alexa"] },
   { rota: "#/integracoes", fala: "Abrindo as integrações.", termos: ["integracoes", "conexao do email", "conectar email", "conexoes"] },
@@ -61,10 +63,20 @@ const DIRETORES = [
 ];
 
 const temTermo = (texto, termo) => ` ${texto} `.includes(` ${termo} `);
+// compromisso e assunto da agenda mesmo quando e com um fornecedor, um cliente ou num evento
+const AGENDA_RE = /\b(agenda|reuniao|reunioes|compromissos?)\b/;
 
 // Pedido para FAZER (nao so perguntar): verbo no imperativo/infinitivo de acao no inicio ou "pode ...".
 const VERBOS_ACAO = "ache|achar|encontre|encontrar|procure|procurar|busque|buscar|pesquise|pesquisar|mande|mandar|envie|enviar|escreva|escrever|redija|redigir|prepare|preparar|responda|responder|crie|criar|cadastre|cadastrar|registre|registrar|lance|lancar|abra um|abra uma|abrir um|abrir uma|agende|agendar|marque|marcar|mova|mover|atualize|atualizar|mude|mudar|altere|alterar|conclua|concluir|cancele|cancelar|delegue|delegar|convide|convidar|cobre|cobrar|monte|montar|organize|organizar|planeje|planejar|guarde|guardar|anote|anotar|peca|pedir|contate|contatar|faca o follow up|faca um orcamento|faca uma proposta";
-const ACAO_RE = new RegExp(`(?:^(?:(?:oi|ola|ei)\\s+)?(?:veos\\s+)?|\\b(?:pode|podes|voce pode|consegue|quero que|preciso que|gostaria que|favor|por favor)\\s+(?:voce\\s+|me\\s+|nos\\s+)?)(?:${VERBOS_ACAO})\\b`);
+// como ele fala no dia a dia: "lança o aluguel", "marca reunião", "cancela a conta" (e o que e substantivo fica de fora: "marca da
+// empresa", "agenda da semana", "pesquisa de mercado", "acha que devo...?")
+const VERBOS_FALADOS = "lanca|manda|cria|cadastra|registra|prepara|envia|cancela|corrige|corrija|corrigir|desfaz|desfaca|desfazer|apaga|apague|apagar|muda|altera|atualiza|anota|guarda|monta|escreve|redige|responde|conclui|convida|cobra|organiza|delega|pede|encontra|"
+  + "remarca|remarque|remarcar|desmarca|desmarque|desmarcar|reagenda|reagende|reagendar|adiciona|adicione|adicionar|inclui|inclua|incluir|coloca|coloque|colocar|poe|bota|gera|gere|gerar|abre um|abre uma|faz um|faz uma|faca um|faca uma|"
+  + "marca(?! d[aeo]s?\\b| registrada)|acha(?! que)|(?:busca|pesquisa|procura)(?! d[aeo]s?\\b)|agenda (?:uma?|a (?:visita|reuniao)|reuniao|visita|compromisso)";
+const COMECO = "(?:(?:oi|ola|ei|entao|agora|ai|ok|certo|beleza|tambem|e|por favor|favor)\\s+){0,3}(?:veos\\s+)?(?:me\\s+)?";
+const ACAO_RE = new RegExp(`(?:^${COMECO}|\\b(?:pode|podes|voce pode|consegue|quero que|preciso que|gostaria que|favor|por favor)\\s+(?:voce\\s+|me\\s+|nos\\s+|ja\\s+)?)(?:${VERBOS_ACAO}|${VERBOS_FALADOS})\\b`);
+/** "quero lançar o aluguel", "preciso cancelar a reunião": so verbos que gravam ("preciso montar uma estratégia" continua sendo conversa). */
+const DESEJO_RE = /\b(?:quero|queria|preciso|precisamos|gostaria de|da para|tem como|vamos|bora) (?:ja |agora )?(?:lancar|cadastrar|registrar|marcar|remarcar|desmarcar|agendar|cancelar|corrigir|desfazer|apagar|anotar|enviar|mandar|atualizar|mudar|alterar|adicionar|incluir)\b/;
 
 // Pedido de coisa sem verbo de acao: "preciso de um e-mail da VOICE", "quero um orcamento", "me passe o contato".
 const PEDIDO_DE_COISA = /^(?:(?:oi|ola|ei)\s+)?(?:veos\s+)?(?:preciso d[eo]s?|precisamos d[eo]s?|necessito d[eo]s?|quero (?:um|uma|o|a|os|as|criar)|queria (?:um|uma)|me (?:de|passe|arranje|consiga|traga|mostre|mande|envie|ache))\b/;
@@ -74,7 +86,7 @@ export function pedidoDeAcao(bruto) {
   const t = normalizar(bruto);
   if (!t) return false;
   if (PEDIDO_DE_COISA.test(t)) return true;
-  if (ACAO_RE.test(t) || /\b(e (mande|envie|mandar|enviar|cadastre|crie|agende|marque))\b/.test(t)) return true;
+  if (ACAO_RE.test(t) || DESEJO_RE.test(t) || /\b(e (mande|envie|mandar|enviar|cadastre|crie|agende|marque|lance|manda|envia|cadastra|cria|marca|lanca))\b/.test(t)) return true;
   // verbo no comeco de uma frase depois de ":", ".", "!", "?" ou quebra de linha ("Teste do e-mail: prepare um e-mail...")
   return String(bruto).split(/[:.!?;\n]+/).slice(1).some((frase) => {
     const f = normalizar(frase);
@@ -107,7 +119,7 @@ export function interpretar(bruto) {
   if (desejo) return { texto, rota: desejo.href, fala: `Abrindo: ${desejo.frase.toLowerCase()}.`, acao: false };
   // pedido curto de tela abre a tela; pedido longo de acao ("abra um chamado para o cliente X") vai para a IA
   if (nav && ((querNavegar && (palavras <= 6 || !acao)) || (palavras <= 3 && !acao))) return { texto, rota: nav.rota, fala: nav.fala, acao: false };
-  const pontos = DIRETORES.map((d, i) => ({ d, i, n: d.termos.filter((t) => temTermo(texto, t)).length })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n || a.i - b.i);
+  const pontos = DIRETORES.map((d, i) => ({ d, i, n: d.termos.filter((t) => temTermo(texto, t)).length + (d.sigla === "SEC" && AGENDA_RE.test(texto) ? 1 : 0) })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n || a.i - b.i);
   const diretor = pontos[0]?.d ?? null;
   const quem = diretor ? `o ${diretor.sigla}, ${diretor.nome}` : "a Direção";
   return {

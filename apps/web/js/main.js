@@ -72,6 +72,7 @@ const TELAS = {
   "#/crm-veos": { fn: de("crm_veos", "telaCrmVeos"), titulo: ["CRM VEOS", "O CRM que substitui o Zoho e como ele conversa com o VEOS"] },
   "#/manual-dono": { fn: de("manual_dono", "telaManualDono"), titulo: ["Manual do dono", "Como comandar o VEOS: o que pedir, onde e o que sempre volta para você"] },
   "#/email": { fn: de("email", "telaEmail"), titulo: ["Gestão de e-mail", "E-mails recebidos, caixa de saída, modelos, clientes e a conexão do envio"] },
+  "#/emails-clientes": { fn: de("emails_clientes", (m, root, signal) => m.telaEmailsClientes(root, signal, consulta())), titulo: ["E-mails dos clientes", "O endereço da VOICE de cada casa, o que chegou nele e o código da Amazon"] },
   "#/alexa": { fn: de("alexa", "telaAlexa"), titulo: ["Alexa por cliente", "E-mail da VOICE, roteiro com os nomes e rotinas padrão e a situação da implantação de cada casa"] },
   "#/radar": { fn: de("radar", "telaRadar"), titulo: ["Alertas e tarefas", "O Radar: alertas e tarefas de todos os setores"] },
   "#/conselho": { fn: de("conselho", "telaConselho"), titulo: ["Conselho consultivo", "Os diretores especialistas da VOICE"] },

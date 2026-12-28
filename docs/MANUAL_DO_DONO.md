@@ -2,7 +2,7 @@
 
 > Gerado por `node scripts/gerar-manual-dono.mjs` a partir de `apps/web/js/data/manual_dono.js`. Não edite aqui: edite o arquivo de dados.
 
-**Regra de ouro.** Pedido que começa com verbo de ação (“Cadastre…”, “Prepare…”, “Ache…”, “Agende…”) é EXECUTADO pelo diretor do setor. Pergunta (“Como está…?”, “Devo…?”) é só opinião, com os dados do VEOS. Nada sai para fora da VOICE sem o seu OK, e pagar, aceitar orçamento, gerar pedido e decidir política, meta, alçada ou imposto são sempre seus.
+**Regra de ouro.** Peça do jeito que você fala (“lança…”, “marca…”, “cria…”, “cancela…”): o VEOS FAZ. Pergunta (“Como está…?”, “Devo…?”) recebe resposta com os dados do VEOS e, se no meio da conversa você pedir para fazer, ele faz ali mesmo. Dia, hora e valor são sempre os que você disse: se faltar, ele pergunta só isso. Nada sai para fora da VOICE sem o seu OK, e pagar, aceitar orçamento, gerar pedido e decidir política, meta, alçada ou imposto são sempre seus.
 
 ## No dia a dia
 
@@ -25,9 +25,12 @@
   - “Crie uma tarefa para o comercial: ligar para os orçamentos parados, prazo sexta.”
   - “Ache 3 escritórios de arquitetura em Itajaí, pegue os e-mails e prepare nossa apresentação.”
   - “Abra um chamado: cliente João, Wi-Fi lento, prioridade alta.”
-  - “Lance a conta de luz de R$ 480,00 vencendo dia 20.”
+  - “Lança a conta de luz de R$ 480,00 para o dia 20.”
+  - “Lança a internet de R$ 200 todo dia 5.”
+  - “O que tenho para pagar esta semana?”
+  - “O que você já fez para mim hoje? Onde foi parar?”
   - “Como está a empresa hoje? O que precisa da minha atenção?”
-- **O VEOS faz sozinho:** Pesquisa na web, cadastra leads, clientes, fornecedores, registros e tarefas, monta rascunhos de orçamento e prepara e-mails 1:1.
+- **O VEOS faz sozinho:** Pesquisa na web, cadastra leads, clientes, fornecedores, registros e tarefas, lança contas a pagar e despesas de todo mês, marca na agenda, cria o e-mail da conta Alexa do cliente, monta rascunhos de orçamento e prepara e-mails 1:1. Diz onde ficou e desfaz ou corrige quando você pede.
 - **Volta para você:** Enviar e-mail (cartão com “Enviar” ou você diz “confirmo”), pagar, aceitar orçamento, gerar pedido, política, meta, alçada e imposto (a IA registra como ideia/proposta).
 
 ## Hoje
@@ -142,6 +145,32 @@
   - “Algum arquiteto respondeu? Prepare a resposta.”
 - **O VEOS faz sozinho:** Lê o Gmail pela ponte e mostra; a IA prepara respostas.
 - **Volta para você:** Enviar qualquer resposta (botão Enviar na caixa de saída).
+
+## E-mails dos clientes
+
+*Onde:* Hoje → E-mails dos clientes
+
+- **Para que serve:** Criar o e-mail da VOICE para a conta da Alexa de cada casa e ver, separado por cliente, tudo o que chega nele. O código da Amazon fica à vista.
+- **Como pedir:** Toque em + Novo e-mail e escreva o nome do cliente ou o prédio com o número do apartamento. O VEOS acha o cliente (ou cadastra), cria o endereço e guarda na ficha, sem pedir confirmação. Só pergunta quando já existe um cliente parecido. Depois, “Abrir a Amazon” para o cadastro e “Esperar o código” para ver o código assim que ele chegar.
+- **Frases de exemplo:**
+  - “Cria o e-mail da Alexa para o Costa Azul 1201.”
+  - “Chegou o código da Amazon?”
+  - “abrir os e-mails dos clientes”
+- **O VEOS faz sozinho:** Escolhe um endereço livre, cadastra o cliente que falta, guarda na ficha e separa as mensagens por casa.
+- **Volta para você:** O cadastro na Amazon: o captcha e o código do SMS são seus. Telefone e nome do dono, quando faltarem, você completa depois.
+
+## Contas fixas
+
+*Onde:* Financeiro → Contas fixas
+
+- **Para que serve:** O que se paga todo mês (aluguel, internet, contador, veículo) vira conta a pagar sozinho e entra na previsão de caixa.
+- **Como pedir:** Diga o que é, o valor e o dia: “todo dia 5” ou “todo último dia do mês”. Também dá para lançar pela tela; 31 vale o último dia de cada mês. Mudou o valor? “O aluguel agora é 8.500”. Acabou? “Encerra a conta da internet”.
+- **Frases de exemplo:**
+  - “Lança o aluguel de R$ 8.200, todo último dia do mês.”
+  - “Quais são as minhas contas fixas?”
+  - “O que tenho para pagar até sexta?”
+- **O VEOS faz sozinho:** Cria a conta de cada mês e não repete a que já existe.
+- **Volta para você:** Pagar e dar baixa.
 
 ## CRM VEOS (ligado ao VEOS)
 

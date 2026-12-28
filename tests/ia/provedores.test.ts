@@ -1,7 +1,7 @@
 // Motor de IA: provedores com fetch simulado (sem rede, sem chave real).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { apenasGratuitos, type Pedido, type Provedor, responderComFallback, rodarGemini, rodarOpenAI } from "../../supabase/functions/_shared/ia/provedores.ts";
+import { apenasGratuitos, marcaDoResultado, ordenarModelos, type Pedido, type Provedor, responderComFallback, rodarGemini, rodarOpenAI } from "../../supabase/functions/_shared/ia/provedores.ts";
 
 const gemini: Provedor = { id: "gemini", rotulo: "Gemini (chave gratuita)", modelos: ["gemini-a", "gemini-b"], chave: "k-gemini", gratuito: true };
 const openai: Provedor = { id: "openai", rotulo: "OpenAI", modelos: ["gpt-x"], chave: "k-openai", gratuito: false };
@@ -205,4 +205,44 @@ test("provedor instável não segura a pergunta: depois de 3 falhas passa ao pr�
   const r = await responderComFallback([instavel, reserva], { ...pedido(), limite: Date.now() + 120_000 }, f, 0);
   assert.ok(r.ok);
   assert.deepEqual(chamados, ["g1", "g1", "g2", "m1"]);
+});
+
+// ---------------------------------------------------------------- 28/12/2026: modelo forte primeiro, cota e raciocinio
+test("ordem dos modelos: pessoa recebe os mais fortes primeiro; trabalho de fundo começa pelo leve; nome repetido sai", () => {
+  const lista = ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.7-flash", "gemini-3.8-flash", "gemini-3.5-flash"];
+  assert.deepEqual(ordenarModelos(lista, "pessoa"), ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"]);
+  assert.deepEqual(ordenarModelos(lista, "evento"), ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash"]);
+  assert.deepEqual(ordenarModelos(["gemini-3.7-flash"], "pessoa"), ["gemini-3.7-flash"], "sem o substituto na lista, o nome fica");
+});
+
+test("cota esgotada é de um modelo, não do provedor: o Gemini segue até o leve antes de passar à reserva", async () => {
+  const g: Provedor = { id: "gemini", rotulo: "Gemini", modelos: ["g1", "g2", "g3", "g4", "leve"], chave: "k", gratuito: true }, chamados: string[] = [];
+  const f = (async (url: string) => {
+    const m = url.split("/models/")[1]?.split(":")[0] ?? "reserva"; chamados.push(m);
+    return m === "leve" ? resp(200, { candidates: [{ content: { role: "model", parts: [{ text: "ok" }] } }] }) : resp(429, { error: { message: "quota", status: "RESOURCE_EXHAUSTED" } });
+  }) as typeof fetch;
+  const r = await responderComFallback([g, openai], pedido(), f, 0);
+  assert.ok(r.ok); assert.deepEqual(chamados, ["g1", "g2", "g3", "g4", "leve"]);
+});
+
+test("nível de raciocínio: vai no pedido; modelo que não aceita repete a mesma rodada sem ele", async () => {
+  const corpos: any[] = [];
+  const f = (async (_u: string, init: RequestInit) => {
+    const b = JSON.parse(String(init.body)); corpos.push(b);
+    return b.generationConfig.thinkingConfig ? resp(400, { error: { message: "thinking_level is not supported by this model" } }) : resp(200, { candidates: [{ content: { role: "model", parts: [{ text: "certo" }] } }] });
+  }) as typeof fetch;
+  const r = await rodarGemini(gemini, "gemini-a", { ...pedido(), pensar: "medium" }, f);
+  assert.equal(r.texto, "certo"); assert.equal(corpos.length, 2); assert.equal(corpos[0].generationConfig.thinkingConfig.thinkingLevel, "medium"); assert.equal(corpos[1].generationConfig.thinkingConfig, undefined);
+});
+
+test("as ferramentas podem crescer no meio da conversa e o passo guarda o id do que foi criado", async () => {
+  const p = pedido(), lista = [...(p.ferramentas as any[])], vistas: number[] = [];
+  const f = (async (_u: string, init: RequestInit) => {
+    vistas.push(JSON.parse(String(init.body)).tools[0].functionDeclarations.length);
+    return resp(200, { candidates: [{ content: { role: "model", parts: vistas.length === 1 ? [{ functionCall: { name: "outras_ferramentas", args: { assunto: "contas" } } }] : [{ text: "feito" }] } }] });
+  }) as typeof fetch;
+  const r = await rodarGemini(gemini, "gemini-a", { ...p, ferramentas: () => lista, executar: async () => { lista.push({ ...lista[0], nome: "criar_conta_recorrente" }); return { ok: true, id: "r1", codigo: "CP-1" }; } }, f);
+  assert.deepEqual(vistas, [1, 2]); assert.deepEqual(r.passos[0].resultado, { id: "r1", codigo: "CP-1" });
+  assert.deepEqual(marcaDoResultado({ ok: true, cliente: { id: "c1", codigo: "CLI-1" } }), { id: "c1", codigo: "CLI-1" });
+  for (const x of [null, "texto", [{ id: "a" }], { total: 3 }]) assert.equal(marcaDoResultado(x), undefined);
 });

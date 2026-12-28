@@ -233,14 +233,14 @@ export async function telaRecorrentes(root) {
         if (r.ativa && !confirm(`Desativar "${r.descricao}"? As contas futuras em aberto serão canceladas.`)) return;
         try { await api.caixaSalvarRecorrente(r.id, { ativa: !r.ativa }); await desenhar(r.ativa ? "Desativada." : "Reativada."); } catch (e) { saida.append(errorNotice(e.message)); }
       });
-      return [h("strong", null, r.descricao), r.fornecedor, `${r.plano_conta} ${nomePlano.get(r.plano_conta) ?? ""}`, brl(r.valor), `dia ${r.dia_vencimento}`, r.parcelas ? `${r.parcelas} parcela(s) desde ${formatDate(r.inicio)}` : "todo mês",
+      return [h("strong", null, r.descricao), r.fornecedor, `${r.plano_conta} ${nomePlano.get(r.plano_conta) ?? ""}`, brl(r.valor), Number(r.dia_vencimento) === 31 ? "último dia do mês" : `dia ${r.dia_vencimento}`, r.parcelas ? `${r.parcelas} parcela(s) desde ${formatDate(r.inicio)}` : "todo mês",
         r.proxima ? formatDate(r.proxima.vencimento) : "—", r.ativa ? "" : stamp("Inativa", "neutral"), h("div", { class: "row" }, valor, liga)];
     };
     const d = h("input", { class: "input", id: "rc-desc" }), f = h("input", { class: "input", id: "rc-forn" }), v = h("input", { class: "input num", id: "rc-valor", inputmode: "decimal" });
-    const dia = h("input", { class: "input num", id: "rc-dia", type: "number", min: 1, max: 28, value: 10 }), parc = h("input", { class: "input num", id: "rc-parc", type: "number", min: 1, max: 360, placeholder: "vazio = todo mês" });
+    const dia = h("input", { class: "input num", id: "rc-dia", type: "number", min: 1, max: 31, value: 10 }), parc = h("input", { class: "input num", id: "rc-parc", type: "number", min: 1, max: 360, placeholder: "vazio = todo mês" });
     const cat = seletorCategoria(plano, "4.9", "saida");
     cat.id = "rc-cat";
-    const form = h("form", { class: "stack-s", novalidate: true }, h("div", { class: "form-grid" }, field(d.id, "Descrição *", d), field(f.id, "Fornecedor / credor", f), field(cat.id, "Categoria *", cat), field(v.id, "Valor (R$) *", v), field(dia.id, "Dia do vencimento (1–28) *", dia), field(parc.id, "Parcelas restantes", parc, "Para dívida/parcelamento")), h("div", { class: "row" }, h("button", { class: "btn btn-primary", type: "submit" }, "Cadastrar")));
+    const form = h("form", { class: "stack-s", novalidate: true }, h("div", { class: "form-grid" }, field(d.id, "Descrição *", d), field(f.id, "Fornecedor / credor", f), field(cat.id, "Categoria *", cat), field(v.id, "Valor (R$) *", v), field(dia.id, "Dia do vencimento *", dia, "31 = último dia do mês"), field(parc.id, "Parcelas restantes", parc, "Para dívida/parcelamento")), h("div", { class: "row" }, h("button", { class: "btn btn-primary", type: "submit" }, "Cadastrar")));
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       try { await api.caixaSalvarRecorrente(null, { descricao: d.value, fornecedor: f.value, plano_conta: cat.value, valor: Number(numeroDigitado(v.value)), dia_vencimento: Number(dia.value), parcelas: parc.value || null }); await desenhar("Cadastrada: as contas dos próximos meses já estão em Contas a pagar."); } catch (err) { form.append(errorNotice(err.message)); }

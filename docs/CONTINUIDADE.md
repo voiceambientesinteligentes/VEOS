@@ -2,9 +2,13 @@
 
 Atualize este arquivo ao fim de cada sessão: última ação, resultado e próximo passo.
 
+## 28/12/2026 — Habilidade da IA (contas, agenda, e-mail dos clientes)
+- Última ação: pedidos da fila e conversas dele com a IA lidos; motor, ferramentas e tela nova publicados (ver ESTADO_ATUAL, primeira seção).
+- **Próximo passo:** ouvir o Fernando depois de usar. Acompanhar em `ia_execucoes` qual modelo respondeu e o que falhou.
+
 ## 28/12/2026 — Azul da VOICE, resposta calada e voz natural
-- Última ação: publicado em 26/12 e corrigido em 28/12 (ver ESTADO_ATUAL, primeira seção). A voz 1 ficou como padrão porque ele não disse o número.
-- **Próximo passo:** ele disse "depois a gente vai trabalhar na habilidade da IA": esperar o pedido. Falta a opinião dele sobre a voz e o uso no celular.
+- Última ação: publicado em 26/12 e corrigido em 28/12 (ver ESTADO_ATUAL). A voz 1 ficou como padrão porque ele não disse o número.
+- **Próximo passo:** falta a opinião dele sobre a voz e o uso no celular.
 
 ## 25/12/2026 (noite) — Desenho novo do painel
 - Última ação: redesenho publicado (ver ESTADO_ATUAL, primeira seção, e `docs/DESENHO.md`).
@@ -16,7 +20,7 @@ Atualize este arquivo ao fim de cada sessão: última ação, resultado e próxi
 
 ## 23/12/2026 — Implantação da Alexa (setor Tecnologia)
 - Padrão VOICE em `apps/web/js/domain/alexa_padrao.js`: nomes de dispositivo ("Luz Sala", "Cortina Suíte"...) e 10 rotinas fixas (bom dia, boa noite, saí de casa, cheguei, cinema, jantar, leitura, visita, apagar/acender tudo). `roteiroAlexa()` expande para a casa (ambientes, nomes particulares, extras) e devolve roteiro em markdown com checklist.
-- Ferramentas da IA/MCP: `veos_roteiro_alexa` e `veos_email_conta_alexa` (direção, tecnologia, pós-venda, secretaria). Registros novos em Tecnologia: `modelo_alexa` e `implantacao_alexa` (sem senha; dona da conta, e-mail, telefone, ambientes, nomes particulares).
+- Ferramentas da IA/MCP: `veos_roteiro_alexa` (direção, tecnologia, pós-venda, secretaria) e `veos_email_conta_alexa` (desde 28/12 cadastra o cliente e guarda o endereço: direção, financeiro, vendas, marketing e pós-venda). Registros novos em Tecnologia: `modelo_alexa` e `implantacao_alexa` (sem senha; dona da conta, e-mail, telefone, ambientes, nomes particulares).
 - Fatos pesquisados: a Amazon NÃO exporta rotinas nem tem API para lê-las; "Compartilhar rotina" cria cópia e as ações de dispositivos que o cliente não tem ficam em amarelo para ligar. Não testado ao vivo. Pendente: publicar funções `api` e `ia-fila`; catch-all/alias do domínio no admin do Google; tela por cliente.
 
 ## 12/11/2026 (tarde) — Telas Modelos de e-mail (#/modelos) e Modelos de WhatsApp (#/whatsapp) na area Vender

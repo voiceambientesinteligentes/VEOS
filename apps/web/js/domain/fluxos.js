@@ -148,7 +148,7 @@ export async function projetoDeAutomacao(a, chamar) {
 }
 
 // ---------------------------------------------------------------- cliente novo, ponta a ponta
-export async function onboardingCliente(a, chamar, { emailDaContaAlexa }) {
+export async function onboardingCliente(a, chamar) {
   const nome = String(a.nome ?? "").trim();
   if (nome.length < 2) throw new Error("informe o nome do cliente");
   const feito = [], pendencias = [], proximos = [];
@@ -158,10 +158,13 @@ export async function onboardingCliente(a, chamar, { emailDaContaAlexa }) {
   const busca = await tentar(() => chamar("GET", `comercial/clientes${qs({ busca: nome })}`));
   const igual = busca.ok ? (busca.dados.clientes ?? []).find((c) => sem(c.nome) === sem(nome)) : null;
   if (igual) { dados.cliente_id = igual.id; dados.cliente_codigo = igual.codigo; feito.push(`Cliente já existia: ${igual.codigo} (${igual.nome}); nada foi duplicado`); }
-  else if (!a.telefone && !a.email) { return { feito, pendencias: ["Faltam telefone OU e-mail do cliente para cadastrar. Nada foi criado."], dados, proximos_passos: ["Peça o telefone ou e-mail ao dono e chame de novo."] }; }
   else {
-    const r = await tentar(() => chamar("POST", "comercial/clientes", Object.fromEntries(Object.entries({ nome, tipo: a.tipo, telefone: a.telefone, email: a.email, documento: a.documento, cidade: a.cidade, uf: a.uf, endereco_obra: a.endereco_obra, origem: a.origem, parceiro: a.parceiro, observacao: a.observacao }).filter(([, v]) => v))));
+    // sem telefone nem e-mail cadastra do mesmo jeito (pela rota do e-mail da casa, que aceita): a falta vira aviso, nao trava
+    const semContato = !a.telefone && !a.email, corpo = Object.fromEntries(Object.entries({ nome, imovel: semContato ? a.imovel : null, tipo: a.tipo, telefone: a.telefone, email: a.email, documento: a.documento, cidade: a.cidade, uf: a.uf, endereco_obra: a.endereco_obra, origem: a.origem, parceiro: a.parceiro, observacao: a.observacao }).filter(([, v]) => v));
+    const r = await tentar(() => chamar("POST", semContato ? "email/contas" : "comercial/clientes", corpo));
     if (!r.ok) return { feito, pendencias: [`Cliente não cadastrado: ${r.erro}`], dados, proximos_passos: ["Corrija o dado indicado e chame de novo."] };
+    if (r.dados.precisa_escolher) return { feito, pendencias: [r.dados.pergunta], opcoes: r.dados.opcoes, dados, proximos_passos: ["Pergunte ao dono qual é e chame de novo com o nome exato dele, ou crie antes com email_conta_alexa (cadastrar_novo=true)."] };
+    if (semContato) { r.dados = { ...r.dados.cliente, email_da_voice: r.dados.email_da_voice }; dados.email_alexa = r.dados.email_da_voice; pendencias.push("Falta o telefone ou o e-mail do cliente."); }
     dados.cliente_id = r.dados.id; dados.cliente_codigo = r.dados.codigo;
     feito.push(`Cliente cadastrado: ${r.dados.codigo}${r.dados.repetido ? " (já existia)" : ""}`);
   }
@@ -191,9 +194,13 @@ export async function onboardingCliente(a, chamar, { emailDaContaAlexa }) {
     if (v.ok) { feito.push(...v.dados.feito); pendencias.push(...v.dados.pendencias); dados.atividade_id = v.dados.atividade; } else pendencias.push(`Visita não agendada: ${v.erro}`);
   } else proximos.push("Sem data de visita: pergunte ao dono quando marcar (veos_agendar_visita).");
 
-  // 4. Alexa: e-mail da conta + pre-programacao
-  let emailConta = null;
-  try { const e = emailDaContaAlexa({ nome }); emailConta = e.endereco; dados.email_alexa = e; feito.push(`E-mail da conta Alexa: ${e.endereco}`); proximos.push("Alguém abre o cadastro da Amazon com esse e-mail, resolve o captcha e digita o código do SMS; o código chega em veos_emails_recebidos."); } catch (e) { pendencias.push(`E-mail da Alexa: ${e.message}`); }
+  // 4. Alexa: e-mail da conta (criado e guardado na ficha) + pre-programacao
+  if (!dados.email_alexa) {
+    const e = await tentar(() => chamar("POST", "email/contas", { cliente_id: dados.cliente_id, ...(a.imovel ? { imovel: a.imovel } : {}) }));
+    if (e.ok) dados.email_alexa = e.dados.email_da_voice; else pendencias.push(`E-mail da Alexa: ${e.erro}`);
+  }
+  const emailConta = dados.email_alexa ?? null;
+  if (emailConta) { feito.push(`E-mail da conta Alexa criado e guardado na ficha: ${emailConta}`); proximos.push("Alguém abre o cadastro da Amazon (https://www.amazon.com.br/ap/register) com esse e-mail, resolve o captcha e digita o código do SMS; o código do e-mail sai em veos_emails_dos_clientes."); }
   const ambientes = Array.isArray(a.ambientes) && a.ambientes.length ? a.ambientes : null;
   if (ambientes || a.pavimentos?.length) {
     const p = await tentar(() => projetoDeAutomacao({ cliente: nome, pavimentos: a.pavimentos, ambientes, conta: a.conta, email: emailConta ?? undefined, planta_ref: a.planta_ref, negocio_id: dados.negocio_id, registrar: true }, chamar));

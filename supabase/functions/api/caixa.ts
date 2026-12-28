@@ -209,7 +209,7 @@ async function rotear(req: Request, partes: string[], eu: Membro, corpo: Record<
     if ("fornecedor" in corpo) p.fornecedor = txt(corpo.fornecedor, 200);
     if (!b || "plano_conta" in corpo) { if (!PLANO_RE.test(String(corpo.plano_conta ?? ""))) throw new HttpError(400, "categoria do plano de contas obrigatória"); p.plano_conta = corpo.plano_conta; }
     if (!b || "valor" in corpo) { if (!(v !== null && v > 0)) throw new HttpError(400, "valor maior que zero"); p.valor = v; }
-    if (!b || "dia_vencimento" in corpo) { const d = Number(corpo.dia_vencimento); if (!(Number.isInteger(d) && d >= 1 && d <= 28)) throw new HttpError(400, "dia de vencimento de 1 a 28"); p.dia_vencimento = d; }
+    if (!b || "dia_vencimento" in corpo) { const d = Number(corpo.dia_vencimento); if (!(Number.isInteger(d) && d >= 1 && d <= 31)) throw new HttpError(400, "dia de vencimento de 1 a 31 (31 = último dia do mês)"); p.dia_vencimento = d; }
     if ("parcelas" in corpo) { const n = corpo.parcelas === null || corpo.parcelas === "" ? null : Number(corpo.parcelas); if (n !== null && !(Number.isInteger(n) && n >= 1 && n <= 360)) throw new HttpError(400, "parcelas de 1 a 360"); p.parcelas = n; }
     if ("inicio" in corpo) p.inicio = data(corpo.inicio, "início");
     if (typeof corpo.ativa === "boolean") p.ativa = corpo.ativa;

@@ -40,7 +40,7 @@ test("manual do diretor: setor invalido recusado; sem manual devolve o perfil", 
 
 test("ferramentas de criação: só cadastram e fazem rascunho, passam pela API e exigem os campos obrigatórios", async () => {
   const chamadas = [];
-  const chamar = async (m, r, c) => { chamadas.push([m, r, c]); return { id: "x" }; };
+  const chamar = async (m, r, c) => { chamadas.push([m, r, c]); return m === "GET" && r.startsWith("fluxo/contas-pagar") ? { contas: [] } : { id: "x" }; };
   const call = (name, args) => responder({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }, chamar);
   const nomes = FERRAMENTAS.map((f) => f.name);
   for (const n of ["veos_criar_cliente", "veos_criar_orcamento_rascunho", "veos_criar_conta_a_pagar", "veos_criar_fornecedor", "veos_criar_contrato_suporte", "veos_clientes", "veos_fornecedores"]) assert.ok(nomes.includes(n), n);
@@ -49,12 +49,14 @@ test("ferramentas de criação: só cadastram e fazem rascunho, passam pela API 
   assert.deepEqual(nomes.filter((n) => /enviar/.test(n)), ["veos_enviar_email"]);
   assert.equal((await call("veos_criar_cliente", {})).result.isError, true);
   await call("veos_criar_cliente", { nome: "Cliente TESTE", telefone: "47999998888" });
-  await call("veos_criar_conta_a_pagar", { descricao: "Frete", fornecedor: "Transp", categoria: "frete", vencimento: "2026-12-10", valor: "350.00" });
+  await call("veos_criar_conta_a_pagar", { descricao: "Frete", fornecedor: "Transp", categoria: "frete", vencimento: "2026-12-10", valor: "1.350" });
   await call("veos_criar_orcamento_rascunho", { cliente_nome: "Cliente TESTE", valor_total: "100.00", itens: [{ tipo: "servico", nome: "Visita", quantidade: "1", preco_unit: "100.00" }] });
-  assert.deepEqual(chamadas.map((c) => [c[0], c[1]]), [["POST", "comercial/clientes"], ["POST", "fluxo/contas-pagar"], ["POST", "comercial/orcamentos"]]);
-  assert.equal(chamadas[2][2].itens[0].tipo, "servico");
+  // a conta a pagar primeiro confere se ja nao foi lancada; "1.350" falado e mil trezentos e cinquenta
+  assert.deepEqual(chamadas.map((c) => [c[0], c[1]]), [["POST", "comercial/clientes"], ["GET", "fluxo/contas-pagar?estado=aberta"], ["POST", "fluxo/contas-pagar"], ["POST", "comercial/orcamentos"]]);
+  assert.equal(chamadas[2][2].valor, "1350.00");
+  assert.equal(chamadas[3][2].itens[0].tipo, "servico");
   await call("veos_clientes", { busca: "Silva & Filhos" });
-  assert.equal(chamadas[3][1], "comercial/clientes?busca=Silva%20%26%20Filhos");
+  assert.equal(chamadas[4][1], "comercial/clientes?busca=Silva%20%26%20Filhos");
 });
 
 test("IA que executa: registros de qualquer setor, pesquisa, contatos e e-mail com confirmação explícita", async () => {

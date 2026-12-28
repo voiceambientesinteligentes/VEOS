@@ -10,6 +10,7 @@ export const INTENCOES = [
   { id: "email_ver", frase: "Ver os e-mails recebidos", exemplo: "ver os e-mails que chegaram", href: "#/email", palavras: "email emails recebidos chegou caixa entrada gmail responder codigo amazon inbox" },
   { id: "email_enviar", frase: "Revisar e enviar mensagens preparadas", exemplo: "enviar e-mail", href: "#/mensagens", palavras: "email enviar mandar mensagem caixa saida rascunho whatsapp aprovar envio" },
   { id: "email_modelo", frase: "Usar um modelo de e-mail para arquitetos", exemplo: "modelo de e-mail", href: "#/modelos", palavras: "email modelo template apresentacao arquiteto prospeccao" },
+  { id: "email_cliente", frase: "Criar o e-mail de um cliente", exemplo: "criar e-mail do cliente", href: "#/emails-clientes?novo=1", palavras: "email cliente criar novo endereco voice conta amazon alexa codigo casa predio apartamento" },
   { id: "alexa", frase: "Criar o e-mail e o roteiro da Alexa de um cliente", exemplo: "e-mail da alexa do cliente", href: "#/alexa", palavras: "alexa amazon email conta cliente roteiro rotinas dispositivos implantacao casa" },
   { id: "agenda", frase: "Marcar uma reunião ou visita", exemplo: "marcar reunião", href: "#/agenda?novo=1", palavras: "agenda reuniao marcar visita compromisso calendario horario agendar" },
   { id: "tarefas", frase: "Ver o que fazer hoje", exemplo: "o que tenho para hoje", href: "#/hoje", palavras: "hoje fazer tarefas pendencias prioridades alertas dia" },

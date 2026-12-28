@@ -90,7 +90,7 @@ async function agir(ev: Evento, a: Assinatura, quem: { user_id: string; papel: s
   const chamadas: ChamadaFerramenta[] = [];
   const t0 = Date.now();
   const r = await responderComFallback(provs, {
-    sistema, pergunta, ferramentas: ferramentasDoSetor(a.setor), maxPassos: 6, prazo: t0 + 30_000, limite: t0 + 45_000,
+    sistema, pergunta, ferramentas: ferramentasDoSetor(a.setor).filter((f) => f.nome !== "o_que_foi_feito"), maxPassos: 6, prazo: t0 + 30_000, limite: t0 + 45_000,
     executar: async (c) => {
       const t1 = Date.now();
       let out: any, erroLancado: string | null = null;

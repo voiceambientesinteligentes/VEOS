@@ -1,4 +1,4 @@
-# Próxima sessão — ponto de partida (atualizado em 25/12/2026, fim da tarde)
+# Próxima sessão — ponto de partida (atualizado em 28/12/2026)
 
 Este arquivo trata só do **PROGRAMA** (o VEOS: telas, servidor, banco, IA, integrações).
 Situação em 23/12: os 9 setores passaram por duas varreduras com funcionários TESTE e por uma fiscalização técnica;
@@ -11,7 +11,7 @@ tudo o que apareceu foi corrigido e publicado (ver docs/ESTADO_ATUAL.md, seção
 
 - Regras, peças e como criar uma tela: `docs/DESENHO.md`. O que mudou: ESTADO_ATUAL, primeira seção.
 - **Falta ver com ele**: o modo voz com o microfone e a voz dele (aqui a fala foi simulada) e a opinião dele depois de usar.
-- 26/12/2026: a resposta chega calada, com o botão "Ouvir" e voz natural (cota grátis por dia: ver "Voz" em `docs/ARQUITETURA.md`). O próximo assunto dele é a habilidade da IA.
+- 26/12/2026: a resposta chega calada, com o botão "Ouvir" e voz natural (cota grátis por dia: ver "Voz" em `docs/ARQUITETURA.md`). A habilidade da IA veio em 28/12 (ver ESTADO_ATUAL).
 - Se ele pedir para voltar atrás em alguma parte, cada peça é um arquivo (`docs/DESENHO.md` tem a tabela); o desenho anterior está no commit `fc5c340`.
 
 ## 25/12/2026 (fim da sessão) — Claude no claude.ai usando o VEOS: PROVADO

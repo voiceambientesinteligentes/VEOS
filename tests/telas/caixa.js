@@ -23,7 +23,8 @@ Object.assign(api, {
   caixaConciliar: async () => ({ ok: true }), caixaAplicarSugestoes: async () => ({ conciliadas: 1, erros: [] }), caixaCriarConta: async () => ({ id: C1 }), caixaCriarCategoria: async () => ({}),
   caixaRecorrentes: async () => ({ recorrentes: vazio ? [] : [
     { id: "r1", descricao: "Contador TESTE", fornecedor: "Escritório TESTE", plano_conta: "4.3", valor: 450, dia_vencimento: 10, inicio: "2026-10-01", parcelas: null, ativa: true, origem: "manual", proxima: { vencimento: "2026-10-10" } },
-    { id: "r2", descricao: "Parcela: Banco TESTE", fornecedor: "Banco TESTE", plano_conta: "6.2", valor: 900, dia_vencimento: 5, inicio: "2026-10-01", parcelas: 12, ativa: true, origem: "formulario:dividas", proxima: null }] }),
+    { id: "r2", descricao: "Parcela: Banco TESTE", fornecedor: "Banco TESTE", plano_conta: "6.2", valor: 900, dia_vencimento: 5, inicio: "2026-10-01", parcelas: 12, ativa: true, origem: "formulario:dividas", proxima: null },
+    { id: "r3", descricao: "Aluguel TESTE", fornecedor: "Imobiliária TESTE", plano_conta: "4.2", valor: 2500, dia_vencimento: 31, inicio: "2026-10-01", parcelas: null, ativa: true, origem: "manual", proxima: { vencimento: "2026-10-31" } }] }),
   caixaSalvarRecorrente: async () => ({ id: "r1" }), caixaImportarRecorrentes: async () => ({ criadas: 2, observacao: "ok" }),
   caixaSemanas: async () => ({ hoje: "2026-10-05", semanas: 13, entradas_realizadas_mes: 2500, saldos: vazio ? [] : [{ nome: "Conta TESTE", saldo: 12487.1 }, { nome: "Aplicação TESTE", saldo: null }],
     parcelas: vazio ? [] : [{ vencimento: "2026-10-15", valor: 20000, pedido: "PED-00001", numero: 2 }, { vencimento: "2026-09-10", valor: 3000, pedido: "PED-00000", numero: 3 }],
@@ -56,7 +57,7 @@ rodar(async (v) => {
     if (!imp || imp[2].linhas.length !== 2 || imp[2].saldo_final !== 12487.1) throw new Error(`importação: ${JSON.stringify(enviados)}`);
   }
   if (caso === "vazio") exige("Nenhuma conta ainda");
-  if (caso === "recorrentes") exige("Contador TESTE", "12 parcelas", "Reserva da Política", "Trazer do Formulário do CFO");
+  if (caso === "recorrentes") exige("Contador TESTE", "último dia do mês", "12 parcelas", "Reserva da Política", "Trazer do Formulário do CFO");
   if (caso === "fluxo") exige("Saldo hoje", "Semana a semana", "NEGATIVO", "fora da projeção", "Reserva da Política");
   if (caso === "fechamento") exige("DRE gerencial pelo caixa", "Margem de contribuição", "Resultado de caixa");
   if (caso === "indicadores") exige("Margem operacional", "Inadimplência", "Reserva de caixa em meses", "Meta:");

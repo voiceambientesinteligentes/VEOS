@@ -4,7 +4,8 @@
 const CAMPOS_OMITIDOS = /^(e-?mail|email|telefone|celular|whats(app)?|cpf|documento|rg|endereco|endereco_obra|contato_nome|contato|senha|password|token|chave|segredo|api_?key|cep)$/i;
 
 const PADROES: [RegExp, string][] = [
-  [/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[e-mail]"],
+  // os enderecos da propria VOICE (inclusive o que ela cria para a conta do cliente) nao sao dado pessoal: a IA precisa dize-los
+  [/[A-Za-z0-9._%+-]+@(?!voiceambientesinteligentes\.com(?![\w-]|\.\w))[A-Za-z0-9.-]+\.[A-Za-z]{2,}/gi, "[e-mail]"],
   [/\beyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}(\.[A-Za-z0-9_-]{5,})?/g, "[segredo]"], // JWT
   [/\bsk-[A-Za-z0-9_-]{16,}/g, "[segredo]"],
   [/\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/g, "[CPF]"],
@@ -13,6 +14,9 @@ const PADROES: [RegExp, string][] = [
   [/(?<!\d)9[\s.]?\d{4}-\d{4}(?!\d)/g, "[telefone]"], // celular sem o DDD
   [/(?<!\d)\d{11}(?!\d)/g, "[documento]"],
 ];
+
+/** O valor inteiro e um endereco da propria VOICE (a conta que ela criou para a casa do cliente). */
+export const enderecoDaVoice = (v: unknown): boolean => typeof v === "string" && /^\s*[^\s@]+@voiceambientesinteligentes\.com\s*$/i.test(v);
 
 export function minimizarTexto(t: string): string {
   let s = t;
@@ -27,7 +31,7 @@ export function minimizar(v: unknown, profundidade = 0): unknown {
   if (Array.isArray(v)) return v.slice(0, 200).map((x) => minimizar(x, profundidade + 1));
   if (v && typeof v === "object") {
     const o: Record<string, unknown> = {};
-    for (const [k, x] of Object.entries(v as Record<string, unknown>)) o[k] = CAMPOS_OMITIDOS.test(k) ? "[omitido]" : minimizar(x, profundidade + 1);
+    for (const [k, x] of Object.entries(v as Record<string, unknown>)) o[k] = CAMPOS_OMITIDOS.test(k) && !enderecoDaVoice(x) ? "[omitido]" : minimizar(x, profundidade + 1);
     return o;
   }
   return v;

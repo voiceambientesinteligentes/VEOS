@@ -1,9 +1,8 @@
-// ALEXA POR CLIENTE (#/alexa): a implantacao da Alexa de cada casa. Digita o cliente e os ambientes, o VEOS gera o e-mail da
-// VOICE (caixa que recebe o codigo da Amazon), o link do cadastro e o roteiro com os nomes e rotinas padrao; "Salvar" guarda
+// ALEXA POR CLIENTE (#/alexa): a implantacao da Alexa de cada casa. Digita o cliente e os ambientes, o VEOS cria o e-mail da
+// VOICE (guardado na ficha do cliente), o link do cadastro e o roteiro com os nomes e rotinas padrao; "Salvar" guarda
 // a implantacao no setor Tecnologia (registro implantacao_alexa, sem senha). A conta na Amazon (captcha e SMS) e do Fernando.
 import { api } from "../../data/api.js";
 import { AMBIENTES_PADRAO, roteiroAlexa, TIPOS_DISPOSITIVO } from "../../domain/alexa_padrao.js";
-import { emailDaContaAlexa } from "../../domain/mcp.js";
 import { clear, errorNotice, field, h, panel, stamp } from "../dom.js";
 
 const ESTADOS = [["planejada", "Planejada"], ["roteiro_pronto", "Roteiro pronto"], ["instalada", "Instalada"], ["conferida", "Conferida"], ["entregue", "Entregue"]];
@@ -20,7 +19,6 @@ export function lerAmbientes(texto) {
 export async function telaAlexa(root) {
   const lista = h("div", { class: "stack-s", "aria-live": "polite" });
   const saida = h("div", { class: "stack-s", "aria-live": "polite" });
-  let existentes = [];
 
   const cliente = h("input", { class: "input", id: "alx-cliente", placeholder: "Nome do cliente (ex.: João Silva)", autocomplete: "off" });
   const dona = h("select", { class: "select", id: "alx-dona" }, h("option", { value: "Cliente" }, "Cliente"), h("option", { value: "VOICE" }, "VOICE"));
@@ -30,6 +28,7 @@ export async function telaAlexa(root) {
   let ultimo = null;
 
   async function carregar() {
+    let existentes;
     try {
       const r = await api.setorFiltrado("tecnologia", { tipo: "implantacao_alexa", limite: 100 });
       existentes = r.registros ?? [];
@@ -43,26 +42,33 @@ export async function telaAlexa(root) {
     }
   }
 
-  gerar.addEventListener("click", () => {
+  // o e-mail nasce no servidor: acha o cliente (ou cadastra) e guarda o endereco na ficha; so pergunta se ha um parecido
+  async function fazer(extra = {}) {
     clear(saida);
+    const nome = cliente.value.trim(), ambientes = lerAmbientes(amb.value);
+    if (!nome) return saida.append(errorNotice("Informe o nome do cliente."));
+    gerar.disabled = true;
     try {
-      const nome = cliente.value.trim();
-      const ambientes = lerAmbientes(amb.value);
-      if (!nome) throw new Error("Informe o nome do cliente.");
-      const mail = emailDaContaAlexa({ nome, em_uso: existentes.map((x) => x.dados?.email_conta).filter(Boolean) });
-      const rot = roteiroAlexa({ cliente: nome, ambientes, conta: dona.value === "VOICE" ? "voice" : "cliente", email: mail.endereco });
-      ultimo = { nome, mail, rot, ambientes };
+      const mail = await api.emailContaCriar({ nome, ...extra });
+      if (mail.precisa_escolher) {
+        return saida.append(h("p", null, h("strong", null, mail.pergunta)), h("div", { class: "row" },
+          mail.opcoes.map((o) => h("button", { class: "btn btn-ghost", type: "button", onclick: () => fazer({ cliente_id: o.cliente_id }) }, `É ${o.nome}${o.cidade ? `, de ${o.cidade}` : ""}`)),
+          h("button", { class: "btn btn-ghost", type: "button", onclick: () => fazer({ cadastrar_novo: true }) }, "É outro cliente")));
+      }
+      const rot = roteiroAlexa({ cliente: mail.cliente.nome, ambientes, conta: dona.value === "VOICE" ? "voice" : "cliente", email: mail.email_da_voice });
+      ultimo = { nome: mail.cliente.nome, mail, rot, ambientes };
       salvar.disabled = false;
       const copiar = h("button", { class: "btn btn-ghost btn-mini", type: "button" }, "Copiar roteiro");
       copiar.addEventListener("click", async () => { try { await navigator.clipboard.writeText(rot.markdown); copiar.textContent = "Copiado ✓"; } catch { copiar.textContent = "Não consegui copiar"; } });
       saida.append(panel({ title: "E-mail da conta Amazon" },
-        h("p", null, h("strong", null, mail.endereco), " ", h("a", { class: "btn btn-ghost btn-mini", href: mail.cadastro_amazon, target: "_blank", rel: "noopener noreferrer" }, "Abrir cadastro da Amazon")),
-        h("p", { class: "field-hint" }, "Não precisa criar caixa: o catch-all do domínio (Cloudflare, grátis, ligado em 23/12/2026) entrega no Gmail da VOICE. O captcha e o código do SMS são seus."),
-        h("p", { class: "field-hint" }, "O código por e-mail chega em até alguns minutos: peça à IA “busque o código da Amazon para " + mail.endereco + "”.")),
+        h("p", null, h("strong", null, mail.email_da_voice), " ", h("a", { class: "btn btn-ghost btn-mini", href: mail.cadastro_amazon, target: "_blank", rel: "noopener noreferrer" }, "Abrir cadastro da Amazon")),
+        h("p", { class: "field-hint" }, mail.ja_existia ? "Já existia, na ficha de " : mail.cliente_novo ? "Cliente novo cadastrado: " : "Guardado na ficha de ", h("a", { href: mail.link }, mail.cliente.nome), "."),
+        h("p", { class: "field-hint" }, "O código da Amazon aparece em ", h("a", { href: `#/emails-clientes?busca=${encodeURIComponent(mail.email_da_voice)}` }, "E-mails dos clientes"), " em alguns minutos. O captcha e o código do SMS são seus.")),
         panel({ title: `Roteiro: ${rot.dispositivos.length} dispositivos e ${rot.rotinas.length} rotinas`, actions: copiar },
           h("pre", { class: "mono alexa-roteiro" }, rot.markdown)));
-    } catch (e) { saida.append(errorNotice(e.message)); }
-  });
+    } catch (e) { saida.append(errorNotice(e.message)); } finally { gerar.disabled = false; }
+  }
+  gerar.addEventListener("click", () => fazer());
 
   salvar.addEventListener("click", async () => {
     if (!ultimo) return;
@@ -70,7 +76,7 @@ export async function telaAlexa(root) {
     try {
       const { nome, mail, rot, ambientes } = ultimo;
       await api.criarRegistro({ setor: "tecnologia", tipo: "implantacao_alexa", titulo: `Alexa · ${nome}`.slice(0, 200), estado: "roteiro_pronto", responsavel: "programador_automacao",
-        dados: { cliente: nome, conta_dona: dona.value, email_conta: mail.endereco, ambientes: ambientes.map((a) => `${a.nome}: ${a.dispositivos.join(", ")}`).join("\n"), rotinas_aplicadas: rot.rotinas.map((r) => r.nome).join(", ") } });
+        dados: { cliente: nome, conta_dona: dona.value, email_conta: mail.email_da_voice, ambientes: ambientes.map((a) => `${a.nome}: ${a.dispositivos.join(", ")}`).join("\n"), rotinas_aplicadas: rot.rotinas.map((r) => r.nome).join(", ") } });
       salvar.textContent = "Salvo ✓";
       await carregar();
     } catch (e) { salvar.disabled = false; saida.prepend(errorNotice(e.message)); }

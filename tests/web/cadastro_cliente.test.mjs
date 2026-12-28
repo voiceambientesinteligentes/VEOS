@@ -88,10 +88,11 @@ test("cliente novo em uma frase já devolve o que falta perguntar", async () => 
   const chamar = async (m, rota) => {
     if (rota.startsWith("comercial/clientes?")) return { clientes: [] };
     if (rota === "comercial/clientes") return { id: CLI.id, codigo: "CLI-1" };
+    if (rota === "email/contas") return { ok: true, email_da_voice: "cliente@voiceambientesinteligentes.com", cliente: CLI };
     if (rota.endsWith("/cadastro")) return { checklist: checklistDoCliente({ cliente: CLI }) };
     return { registros: [] };
   };
-  const r = await onboardingCliente({ nome: "Cliente TESTE", telefone: "47999990000" }, chamar, { emailDaContaAlexa: () => ({ endereco: "x@exemplo.invalid" }) });
+  const r = await onboardingCliente({ nome: "Cliente TESTE", telefone: "47999990000" }, chamar);
   assert.ok(r.dados.cadastro.perguntar_agora.length === 5 && r.dados.cadastro.falta_agora.includes("E-mail"));
 });
 

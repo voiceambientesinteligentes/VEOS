@@ -18,6 +18,7 @@ const POR_AREA = {
 const POR_TELA = {
   "#/agenda": "O que tenho na agenda esta semana?",
   "#/email": "Alguém respondeu meus e-mails?",
+  "#/emails-clientes": "Chegou algum código da Amazon hoje?",
   "#/mensagens": "Quais mensagens faltam enviar?",
   "#/clientes": "Quais clientes estão com o cadastro incompleto?",
   "#/prospeccao": "Quais escritórios eu preciso retomar?",

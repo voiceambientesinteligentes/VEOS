@@ -147,3 +147,29 @@
 .produto-novo .form-grid { align-items: start; }
 .produto-novo-foto { display: flex; flex-wrap: wrap; gap: var(--s2, 8px); align-items: center; }
 .produto-novo-previa { width: 96px; height: 96px; object-fit: contain; background: #fff; border-radius: var(--radius-s, 8px); border: 1px solid var(--line); }
+
+/* E-mails dos clientes (#/emails-clientes): uma linha por casa; o codigo da Amazon fica a vista mesmo com a linha fechada */
+.panel-head > .row.caixa-cli-filtro > .select { flex: 0 0 auto; min-width: 116px; }
+.caixa-clis { padding: 0; list-style: none; gap: 0; font-size: inherit; }
+.caixa-cli { border-top: 1px solid var(--line); }
+.caixa-clis:first-child > .caixa-cli:first-child { border-top: 0; }
+.caixa-cli-topo { display: grid; grid-template: "nome lado seta" auto "end lado seta" auto / minmax(0, 1fr) auto 16px; align-items: center; gap: 2px 12px; width: 100%; min-height: 48px; padding: 13px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.caixa-cli-topo > strong { grid-area: nome; overflow-wrap: anywhere; }
+.caixa-cli-end { grid-area: end; }
+.caixa-cli-topo > svg { grid-area: seta; width: 16px; height: 16px; color: var(--text-2); transition: transform .18s ease; }
+.caixa-cli-topo[aria-expanded="true"] > svg { transform: rotate(90deg); }
+.caixa-cli-topo:hover strong { color: var(--text-0); }
+.caixa-cli-lado { grid-area: lado; display: grid; gap: 2px; justify-items: end; }
+.caixa-cli-end, .caixa-cli-pronto > strong { overflow-wrap: anywhere; }
+@media (max-width: 560px) { .caixa-cli-topo { grid-template-areas: "nome lado seta" "end end seta"; } }
+.caixa-cli small { color: var(--text-2); font-size: var(--fs-xs); }
+.caixa-cli-dentro { padding-bottom: 16px; }
+.caixa-cli-codigo, .caixa-cli-pronto { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 13px; }
+.caixa-cli-codigo > strong { color: var(--text-0); font-size: 1.3rem; letter-spacing: .08em; }
+.caixa-cli-codigo.vencido > strong { color: var(--text-2); font-size: 1rem; }
+.caixa-cli-pronto > strong { color: var(--text-0); font-size: 1.1rem; }
+@media (max-width: 560px) { .caixa-cli-pronto > strong { font-size: 1rem; } }
+.caixa-cli-msgs { padding: 0; list-style: none; gap: 14px; font-size: inherit; }
+.caixa-cli-msg p { margin: 0 0 4px; overflow-wrap: anywhere; }
+.caixa-cli-msg .stamp { margin-left: 8px; }
+@media (prefers-reduced-motion: reduce) { .caixa-cli-topo > svg { transition: none; } }

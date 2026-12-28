@@ -25,7 +25,7 @@ export const ZOHO = {
 export const SECOES = [
   { id: "ia", rotulo: "IA VEOS", icone: "ia", itens: [["#/ia", "IA VEOS"]] },
   { id: "hoje", rotulo: "Hoje", icone: "hoje", itens: [
-    ["#/hoje", "Hoje"], ["#/tour", "Tour guiado", DIR], ["#/agenda", "Agenda", AGENDA], ["#/radar", "Alertas e tarefas"], ["#/email", "Gestão de e-mail", ["direcao"]], ["#/mensagens", "Mensagens a enviar"], ["#/manual-dono", "Manual do dono", ["direcao", "secretaria"]], ["#/alexa", "Alexa por cliente", ["direcao", "tecnologia", "posvenda"]], ["#/operar", "Começar a operar"],
+    ["#/hoje", "Hoje"], ["#/tour", "Tour guiado", DIR], ["#/agenda", "Agenda", AGENDA], ["#/radar", "Alertas e tarefas"], ["#/email", "Gestão de e-mail", ["direcao"]], ["#/emails-clientes", "E-mails dos clientes", DIR], ["#/mensagens", "Mensagens a enviar"], ["#/manual-dono", "Manual do dono", ["direcao", "secretaria"]], ["#/alexa", "Alexa por cliente", ["direcao", "tecnologia", "posvenda"]], ["#/operar", "Começar a operar"],
   ] },
   { id: "orbita", rotulo: "Órbita", icone: "orbita", itens: [["#/orbita", "Órbita dos setores"]] },
   { id: "vender", rotulo: "Vender", icone: "vender", papeis: CONTATO, itens: [
@@ -62,6 +62,7 @@ export const PALAVRAS = {
   "#/hoje": "meu dia prioridades",
   "#/radar": "alertas tarefas pendencias avisos",
   "#/email": "email e-mail emails recebidos caixa de entrada gmail inbox responder codigo amazon catch-all cloudflare",
+  "#/emails-clientes": "email e-mail cliente casa alexa amazon codigo conta voice caixa endereco criar novo",
   "#/mensagens": "email e-mail caixa de saida enviar whatsapp rascunho mensagem aprovar envio",
   "#/modelos": "email e-mail template modelo apresentacao arquiteto",
   "#/conversas": "whatsapp zap instagram direct dm mensagem conversa responder audio foto manychat atendimento",

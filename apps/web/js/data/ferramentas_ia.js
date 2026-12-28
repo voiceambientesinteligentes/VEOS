@@ -13,4 +13,5 @@ export const FERRAMENTA = {
   equipe_e_horas: "equipe e horas", pendencias_e_agenda: "pendências e agenda", cliente_novo: "cadastro de cliente novo (sem dados pessoais)",
   conhecimento_senior: "conhecimento sênior do setor", entrevista_da_empresa: "entrevista da empresa (declarações do fundador)",
   implantacao_comercial: "implantação do setor comercial", metas_comerciais: "metas e donos", funil_reverso: "funil reverso (meta → atividade)",
+  o_que_foi_feito: "o que a IA já fez para você",
 };

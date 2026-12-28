@@ -1,5 +1,29 @@
 # Estado atual — 28/12/2026 (as seções do topo são as mais recentes)
 
+## 28/12/2026 — A IA faz o que ele pede: contas, agenda e e-mail dos clientes
+
+**Pedido do Fernando**: "veja os e-mails de ajustes, e veja as requisições do Muse, do Claude e do Gemini: o que podemos melhorar". Foram lidos os pedidos da fila, as chamadas do Muse e do Claude (MCP) e as conversas dele com a IA do painel.
+
+**O que estava errado (fatos)**
+- A IA dizia "lancei a despesa" e gravava um registro solto, fora de Contas a pagar. Nenhuma IA tinha função de despesa que se repete, e a de conta a pagar era barrada por engano.
+- O modelo mais fraco respondia quase tudo, com umas 80 ferramentas de uma vez (o Google recomenda de 10 a 20).
+- Lia "8.200" como 8,20; marcou evento num dia que ninguém disse; perdia o assunto quando a pergunta mudava de setor; não sabia dizer onde tinha gravado; respondia "neste modo eu não executo".
+- O Muse errava campo obrigatório sem saber quais eram as opções e não achava as conversas com a IA do painel.
+
+**O que mudou**
+- **Modelos** (`_shared/ia/provedores.ts`): pergunta de pessoa começa pelos fortes do nível gratuito (3.8 e 3.6, cerca de 20 chamadas por dia cada) e cai no leve quando a cota acaba; trabalho de fundo começa pelo leve. Continua sem custo.
+- **Ferramentas por assunto** (`_shared/ia/assuntos.ts`): o básico mais as do assunto, no máximo 18. Se faltar, o próprio modelo pede (`outras_ferramentas`); se no meio de uma pergunta ele pedir para fazer, o modelo libera as que gravam (`fazer_no_veos`).
+- **Travas contra invenção** (`_shared/ia/travas.ts`): dia, hora e valor só os que ele disse ou os de um e-mail lido na hora. Reunião não vira tarefa; conta a pagar não vira registro.
+- **"Onde foi parar?"** (`_shared/ia/feitos.ts`, ferramenta `o_que_foi_feito`): lista o que a IA gravou, com a tela onde ver, e permite corrigir ou desfazer.
+- **Conversa**: a IA lembra o que ele falou nas últimas 12 horas, em qualquer setor.
+- **Contas** (`domain/contas_fluxos.js`): despesa que se repete, conta de uma vez só, mudar, encerrar e cancelar pela conversa. Confere antes para não repetir. O dia do vencimento vai de 1 a 31, e 31 é o último dia do mês (migração `20261228120000`).
+- **E-mail da VOICE do cliente** (`domain/contas_email.js`, `api/contas_email.ts`): uma chamada acha ou cadastra o cliente, escolhe o endereço (prédio e número do apartamento, ou primeiro nome) e guarda na ficha, sem perguntar. Só pergunta quando há um cliente parecido.
+- **Tela nova** Hoje → E-mails dos clientes (`#/emails-clientes`): uma linha por casa, com o código da Amazon à vista. É uma busca do Gmail da VOICE separada por endereço; nada é copiado para o banco.
+- **MCP**: campo que falta volta com as opções e o formato; `veos_conversas_diretores` mostra o que foi conversado com a IA do painel.
+- **"Resposta pronta"** deixou de aparecer com o "!" vermelho, que parecia alarme.
+
+**Não testado** (combinado: só quando ele pedir): o uso dele no dia a dia, celular de verdade e o cadastro de verdade na Amazon. Os testes de unidade e as telas novas (1366 e 390 px, dados simulados) passaram neste computador.
+
 ## 26 a 28/12/2026 — Azul da VOICE, resposta calada e voz natural
 
 **Pedido do Fernando**: o azul do logotipo junto do dourado na abertura, na tela inicial e na Órbita; uma voz que não pareça de IA; e a IA responder sem falar sozinha ("acaba me atrapalhando"), só com um botão para ouvir. Ele viu a página de aprovação e mandou publicar. Como não disse o número da voz, ficou a 1 (Acolhedora); ele troca no "⋯" da tela inicial.

@@ -74,3 +74,14 @@ test("resultado de um ano abre o painel naquele ano; pergunta continua indo para
   for (const frase of ["Qual foi o resultado do ano passado?", "quanto vendemos em 2025", "compare o resultado de 2024 com o de 2025", "prepare um e-mail contando as vendas de 2025 para o contador"]) assert.equal(interpretar(frase).rota, undefined, frase);
   assert.equal(interpretar("ir para a visão geral").rota, "#/visao");
 });
+
+test("pedido falado no dia a dia é para fazer (28/12/2026); substantivo e pergunta continuam conversa", () => {
+  for (const t of ["lança o aluguel de 8.200 todo dia 31", "marca reunião com fornecedor amanhã às 12:00", "então cancela a conta do veículo", "me cria um e-mail para o Costa Azul 1201", "desfaz", "quero lançar uma despesa", "agenda uma visita na quinta", "remarca para sexta às 10", "e marca com o Pedro também", "vamos marcar um café com o arquiteto",
+    "você já pode lançar como despesa recorrente 8.200 de aluguel", "me mostre uma reunião para amanhã ao meio-dia para poder conversar com um fornecedor"]) assert.equal(pedidoDeAcao(t), true, t);
+  for (const t of ["marca da empresa está registrada?", "agenda da semana", "pesquisa de mercado em SC", "acha que devo contratar?", "preciso montar uma estratégia para captar arquitetos", "agora pouco foi solicitado para lançar algumas despesas recorrentes, onde foi parar?", "o que você consegue fazer?", "me fala o que tem de mais urgente uma coisa só"]) assert.equal(pedidoDeAcao(t), false, t);
+});
+
+test("agenda e e-mails dos clientes: abrir a tela é uma coisa, pedir é outra", () => {
+  for (const [t, rota] of [["abrir a agenda", "#/agenda"], ["agenda", "#/agenda"], ["abrir os e-mails dos clientes", "#/emails-clientes"], ["abre a caixa dos clientes", "#/emails-clientes"], ["email", "#/email"], ["abra os clientes", "#/clientes"]]) assert.equal(interpretar(t).rota, rota, t);
+  for (const t of ["marca na agenda uma visita sexta às 9", "marca reunião com fornecedor amanhã às 12:00", "cria um evento na agenda sexta às 10", "o que tenho na agenda esta semana?"]) { const r = interpretar(t); assert.equal(r.rota, undefined, t); assert.equal(r.diretor?.sigla, "SEC", t); }
+});

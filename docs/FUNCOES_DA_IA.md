@@ -1,9 +1,10 @@
-# O que a IA do VEOS e o muse já sabem fazer (23/12/2026)
+# O que a IA do VEOS e o muse já sabem fazer (28/12/2026)
 
 Fonte: `apps/web/js/domain/mcp.js` (as mesmas funções valem para a IA do painel, o muse e o Claude Code). Tudo passa pela API do VEOS, com as permissões do Fernando. Pedir/fazer algo que não está aqui = `veos_pedir_funcao_nova`.
 
 ## Conta Alexa e e-mails
-- Gerar o e-mail do cliente para a conta Amazon/Alexa (nome@dominio) e o link do cadastro (`veos_email_conta_alexa`). A pessoa só resolve o captcha e o código do SMS.
+- Criar o e-mail da VOICE do cliente para a conta Amazon/Alexa numa chamada só, sem perguntar (`veos_email_conta_alexa`): acha ou cadastra o cliente, escolhe o endereço (prédio e número, ou primeiro nome), guarda na ficha e devolve o link da Amazon. A pessoa só resolve o captcha e o código do SMS (28/12).
+- Ver o que chegou nos e-mails dos clientes, por casa, com o código da Amazon em destaque (`veos_emails_dos_clientes`); na tela: Hoje → E-mails dos clientes (28/12).
 - Roteiro de implantação da Alexa de uma casa: dispositivos, nomes e rotinas padrão (`veos_roteiro_alexa`).
 - Preparar e-mail 1:1 com o visual da VOICE, produtos com foto e prospecção (`veos_preparar_email`); enviar pela Brevo ou pelo Gmail, só com o OK do Fernando (`veos_enviar_email`); ver a caixa de saída (`veos_caixa_de_saida`).
 - Ler a caixa de entrada e as conversas do Gmail da VOICE (`veos_emails_recebidos`, `veos_ler_conversa_email`); rascunho de WhatsApp (`veos_rascunho_mensagem`).
@@ -24,7 +25,9 @@ Fonte: `apps/web/js/domain/mcp.js` (as mesmas funções valem para a IA do paine
 
 ## Operação, compras e finanças
 - Faltas de estoque e compras em andamento (`veos_faltas_e_compras`); fornecedores (`veos_fornecedores`, `veos_criar_fornecedor`).
-- Conta a pagar (cadastrar; pagar é do Fernando) (`veos_criar_conta_a_pagar`); contrato de suporte (`veos_criar_contrato_suporte`).
+- O que há para pagar: em atraso, a vencer e o que se repete (`veos_contas_a_pagar`) (28/12).
+- Despesa que se repete todo mês, com o dia de 1 a 31 (31 = último dia) (`veos_criar_conta_recorrente`); mudar valor ou dia, ou encerrar (`veos_atualizar_conta_recorrente`) (28/12).
+- Conta de uma vez só (`veos_criar_conta_a_pagar`) e cancelar a lançada por engano (`veos_cancelar_conta_a_pagar`). Pagar é do Fernando. Contrato de suporte (`veos_criar_contrato_suporte`).
 - Previsão de caixa e painel executivo (`veos_previsao_caixa`, `veos_painel`); leitura livre de telas de dados (`veos_ler`).
 - Resultado de um ano ou de um período: `veos_painel` com `ano` ou `de`/`ate`; "resultado do ano passado" abre a tela pronta (25/12).
 
@@ -55,3 +58,7 @@ Sem agente ligado e sem gastar IA no servidor: o **playbook** é dado (`apps/web
 - **`veos_remarcar_evento`** (remarca/cancela, sem convidar ninguém) e **`veos_atualizar_cliente`**.
 - Responder e-mail: ler a conversa e preparar com `veos_preparar_email(responder_a)`; enviar só com o OK. Mover etapa do negócio: `veos_atualizar_registro`.
 - Fora do escopo por decisão do Fernando (24/12): contas a receber, extrato/conciliação; cadastro de produto novo é pedido por texto à IA (a IA pergunta o que falta).
+
+## Conversas com a IA do painel (28/12)
+- O que ele perguntou à IA do painel, o que ela respondeu e o que fez, por dia, setor ou assunto (`veos_conversas_diretores`).
+- Só na IA do painel: `o_que_foi_feito` (o que ela já gravou para a pessoa e em que tela ver), `outras_ferramentas` e `fazer_no_veos` (pedem mais ferramentas no meio da conversa).

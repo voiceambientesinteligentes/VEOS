@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PLAYBOOKS, playbook, situacaoDoContato, projetoAutomacao, destaquesDoFechamento, candidatosContaNoEmail } from "../../apps/web/js/domain/playbooks.js";
 import { onboardingCliente, tudoSobre, historicoContato, fechamento, agendarVisita, projetoDeAutomacao } from "../../apps/web/js/domain/fluxos.js";
-import { criarMcp, emailDaContaAlexa } from "../../apps/web/js/domain/mcp.js";
+import { criarMcp } from "../../apps/web/js/domain/mcp.js";
 import { CADENCIAS } from "../../apps/web/js/domain/comercial.js";
 
 const HOJE = "2026-12-24";
@@ -83,9 +83,12 @@ function api(respostas = {}) {
 }
 
 test("onboardingCliente: cadeia completa, sem inventar dados e sem duplicar", async () => {
-  const { chamar, chamadas } = api({ "comercial/clientes?": { clientes: [] }, "comercial/clientes": { id: "cli1", codigo: "CLI-10" }, "setor/": { registros: [] } });
-  const r = await onboardingCliente({ nome: "Maria Souza", telefone: "47999990000", tipo_imovel: "casa_alto_padrao", fase_obra: "acabamento", valor_estimado: "100000.00", visita_data: "2026-12-30", ambientes: [{ nome: "Sala", dispositivos: ["luz"] }] }, chamar, { emailDaContaAlexa });
+  const conta = { "email/contas": { ok: true, email_da_voice: "maria@voiceambientesinteligentes.com", ja_existia: false, cliente: { id: "cli1", codigo: "CLI-10", nome: "Maria Souza" } } };
+  const { chamar, chamadas } = api({ "comercial/clientes?": { clientes: [] }, "comercial/clientes": { id: "cli1", codigo: "CLI-10" }, "setor/": { registros: [] }, ...conta });
+  const r = await onboardingCliente({ nome: "Maria Souza", telefone: "47999990000", tipo_imovel: "casa_alto_padrao", fase_obra: "acabamento", valor_estimado: "100000.00", visita_data: "2026-12-30", ambientes: [{ nome: "Sala", dispositivos: ["luz"] }] }, chamar);
   assert.equal(r.dados.cliente_codigo, "CLI-10");
+  assert.equal(r.dados.email_alexa, "maria@voiceambientesinteligentes.com");
+  assert.deepEqual(chamadas.find(([, rota]) => rota === "email/contas")[2], { cliente_id: "cli1" }, "o e-mail da casa e criado e guardado na ficha do cliente");
   assert.ok(r.dados.negocio_id && r.dados.implantacao_id);
   assert.equal(r.pendencias.length, 0, r.pendencias.join("|"));
   const posts = chamadas.filter(([m]) => m === "POST").map(([, rota]) => rota);
@@ -93,22 +96,31 @@ test("onboardingCliente: cadeia completa, sem inventar dados e sem duplicar", as
   const ev = chamadas.find(([, rota]) => rota === "agenda/eventos")[2];
   assert.deepEqual(ev.convidados, []); assert.equal(ev.confirmado, false);
 
-  const dup = api({ "comercial/clientes?": { clientes: [{ id: "x", codigo: "CLI-1", nome: "Maria Souza" }] }, "setor/": { registros: [] } });
-  const r2 = await onboardingCliente({ nome: "maria souza" }, dup.chamar, { emailDaContaAlexa });
+  const dup = api({ "comercial/clientes?": { clientes: [{ id: "x", codigo: "CLI-1", nome: "Maria Souza" }] }, "setor/": { registros: [] }, ...conta });
+  const r2 = await onboardingCliente({ nome: "maria souza" }, dup.chamar);
   assert.match(r2.feito[0], /já existia/);
   assert.ok(!dup.chamadas.some(([m, rota]) => m === "POST" && rota === "comercial/clientes"), "nao duplica cliente");
   assert.ok(r2.pendencias.some((p) => /Negócio NÃO aberto/.test(p)), "sem tipo/fase/valor o negocio nao e inventado");
   assert.ok(!dup.chamadas.some(([, rota]) => rota === "registros"), "nao criou negocio sem dados");
 
-  const sem = api({ "comercial/clientes?": { clientes: [] } });
-  const r3 = await onboardingCliente({ nome: "Joao Silva" }, sem.chamar, { emailDaContaAlexa });
-  assert.match(r3.pendencias[0], /telefone OU e-mail/);
-  assert.equal(sem.chamadas.filter(([m]) => m === "POST").length, 0);
+  // sem telefone nem e-mail: cadastra do mesmo jeito, com o e-mail da casa, e avisa o que falta (28/12/2026)
+  const sem = api({ "comercial/clientes?": { clientes: [] }, "email/contas": { ok: true, email_da_voice: "joao@voiceambientesinteligentes.com", cliente: { id: "c3", codigo: "CLI-3", nome: "Joao Silva" } } });
+  const r3 = await onboardingCliente({ nome: "Joao Silva" }, sem.chamar);
+  assert.equal(r3.dados.cliente_id, "c3");
+  assert.ok(r3.pendencias.some((p) => /Falta o telefone ou o e-mail/.test(p)));
+  assert.equal(sem.chamadas.filter(([, rota]) => rota === "email/contas").length, 1, "uma chamada so: cadastro e endereco juntos");
+  assert.ok(!sem.chamadas.some(([m, rota]) => m === "POST" && rota === "comercial/clientes"));
+
+  // existe um parecido: pergunta qual e, sem cadastrar outro
+  const duvida = api({ "comercial/clientes?": { clientes: [] }, "email/contas": { ok: false, precisa_escolher: true, pergunta: "Já existe João da Silva. É o mesmo cliente?", opcoes: [{ cliente_id: "c4", nome: "João da Silva" }] } });
+  const r4 = await onboardingCliente({ nome: "Joao Silva" }, duvida.chamar);
+  assert.match(r4.pendencias[0], /É o mesmo cliente/); assert.equal(r4.opcoes.length, 1); assert.equal(r4.dados.cliente_id, undefined);
 });
 
 test("onboardingCliente: falha da agenda vira pendencia e o resto segue", async () => {
-  const { chamar } = api({ "comercial/clientes?": { clientes: [] }, "comercial/clientes": { id: "c", codigo: "CLI-2" }, "agenda/eventos": new Error("Google não conectado") });
-  const r = await onboardingCliente({ nome: "Ana Lima", email: "ana@x.com", visita_data: "2026-12-30" }, chamar, { emailDaContaAlexa });
+  const { chamar } = api({ "comercial/clientes?": { clientes: [] }, "comercial/clientes": { id: "c", codigo: "CLI-2" }, "agenda/eventos": new Error("Google não conectado"), "email/contas": new Error("fora do ar") });
+  const r = await onboardingCliente({ nome: "Ana Lima", email: "ana@x.com", visita_data: "2026-12-30" }, chamar);
+  assert.ok(r.pendencias.some((p) => /E-mail da Alexa: fora do ar/.test(p)), "falha do e-mail tambem vira pendencia");
   assert.ok(r.pendencias.some((p) => /Agenda do Google/.test(p)));
   assert.ok(r.feito.some((f) => /Atividade com lembrete/.test(f)));
 });

@@ -10,18 +10,21 @@
 export type Esquema = { type: string; description?: string; properties?: Record<string, Esquema>; required?: string[]; enum?: string[]; items?: Esquema };
 export type DefFerramenta = { nome: string; descricao: string; parametros: Esquema };
 export type Chamada = { nome: string; args: Record<string, unknown> };
-export type Passo = { ferramenta: string; argumentos: Record<string, unknown>; ms: number; ok: boolean; erro?: string };
+export type Marca = { id?: string; codigo?: string };
+export type Passo = { ferramenta: string; argumentos: Record<string, unknown>; ms: number; ok: boolean; erro?: string; resultado?: Marca };
 export type Executor = (c: Chamada) => Promise<unknown>;
 export type Pedido = {
   sistema: string;
   pergunta: string;
-  ferramentas: DefFerramenta[];
+  ferramentas: DefFerramenta[] | (() => DefFerramenta[]); // funcao = pode crescer durante a conversa (lida a cada rodada)
   executar: Executor;
+  pensar?: Pensar; // quanto o modelo raciocina antes de responder (Gemini 3.x); sem valor = padrao do modelo
   maxPassos?: number; // rodadas com ferramentas antes de exigir a resposta final
   prazo?: number; // epoch ms: depois disso, responde com o que ja tem (sem novas ferramentas)
   limite?: number; // epoch ms: prazo final de tudo (a funcao do servidor tem tempo limitado)
   dadosLevantados?: () => string; // resultados das ferramentas ja chamadas (passados ao proximo modelo)
 };
+export type Pensar = "minimal" | "low" | "medium" | "high";
 export type Uso = { entrada: number; saida: number };
 export type Resultado = { texto: string; modelo: string; passos: Passo[]; uso: Uso };
 export type Provedor = { id: string; tipo?: "gemini" | "compat"; base?: string; rotulo: string; modelos: string[]; chave: string; gratuito: boolean };
@@ -29,6 +32,33 @@ export type Tentativa = { provedor: string; modelo: string; ok: boolean; erro?: 
 
 /** Trava de custo do OpenRouter: so modelos terminados em ":free" (os outros cobram por uso). */
 export const apenasGratuitos = (modelos: string[]) => modelos.filter((m) => m.endsWith(":free"));
+
+// O Google encaminha estes nomes para outro modelo da lista: chamar os dois so gasta a mesma cota duas vezes.
+const APELIDOS: Record<string, string> = { "gemini-3.7-flash": "gemini-3.8-flash", "gemini-3.5-flash": "gemini-3.6-flash" };
+const LEVE = /(?:^|[-_/])(?:lite|mini|nano|8b)\b/i; // com o traco antes: "gemini" termina em "mini" e nao e leve
+const versaoGemini = (m: string) => Number(/^gemini-(\d+(?:\.\d+)?)/.exec(m)?.[1] ?? 0);
+/**
+ * Ordem dos modelos conforme o uso. "pessoa" (alguem esperando a resposta): os mais fortes primeiro e o leve de reserva
+ * (no gratuito os fortes tem poucas chamadas por dia: acabou a cota, o proximo assume na hora). "evento" (trabalho de
+ * fundo): o leve primeiro e, se ele acabar, o menos novo dos fortes, para nao gastar a cota das conversas.
+ */
+export function ordenarModelos(modelos: string[], uso: "pessoa" | "evento"): string[] {
+  const unicos = [...new Set(modelos)].filter((m) => !(APELIDOS[m] && modelos.includes(APELIDOS[m])));
+  const fortes = unicos.filter((m) => !LEVE.test(m)).sort((a, b) => versaoGemini(b) - versaoGemini(a));
+  const leves = unicos.filter((m) => LEVE.test(m));
+  return uso === "pessoa" ? [...fortes, ...leves] : [...leves, ...fortes.reverse()];
+}
+
+/** Id e codigo do que a ferramenta criou ou mudou (para a conversa seguinte saber onde foi parar e poder desfazer). */
+export function marcaDoResultado(r: unknown): Marca | undefined {
+  const de = (o: any): Marca | undefined => {
+    if (!o || typeof o !== "object" || Array.isArray(o)) return undefined;
+    const id = typeof o.id === "string" || typeof o.id === "number" ? String(o.id).slice(0, 80) : undefined;
+    const codigo = typeof o.codigo === "string" ? o.codigo.slice(0, 40) : typeof o.numero === "string" ? o.numero.slice(0, 40) : undefined;
+    return id || codigo ? { ...(id ? { id } : {}), ...(codigo ? { codigo } : {}) } : undefined;
+  };
+  return de(r) ?? (r && typeof r === "object" && !Array.isArray(r) ? Object.values(r).map(de).find(Boolean) : undefined);
+}
 
 export class ProvedorErro extends Error {
   status: number;
@@ -66,7 +96,8 @@ async function executar(p: Pedido, c: Chamada, passos: Passo[]) {
   const t0 = Date.now();
   try {
     const resultado = await p.executar(c);
-    passos.push({ ferramenta: c.nome, argumentos: c.args, ms: Date.now() - t0, ok: true });
+    const marca = marcaDoResultado(resultado);
+    passos.push({ ferramenta: c.nome, argumentos: c.args, ms: Date.now() - t0, ok: true, ...(marca ? { resultado: marca } : {}) });
     return resultado;
   } catch (e) {
     const erro = (e as Error).message?.slice(0, 300) ?? "falha";
@@ -75,6 +106,7 @@ async function executar(p: Pedido, c: Chamada, passos: Passo[]) {
   }
 }
 
+const ferramentasDe = (p: Pedido) => (typeof p.ferramentas === "function" ? p.ferramentas() : p.ferramentas);
 const restante = (p: Pedido) => Math.max(3_000, Math.min(TIMEOUT_CHAMADA, (p.limite ?? Date.now() + TIMEOUT_CHAMADA) - Date.now()));
 const deveFechar = (p: Pedido, rodada: number) => rodada >= (p.maxPassos ?? 8) || (p.prazo !== undefined && Date.now() > p.prazo);
 
@@ -85,15 +117,17 @@ type Parte = Record<string, any>;
 export async function rodarGemini(prov: Provedor, modelo: string, p: Pedido, f: typeof fetch = fetch): Promise<Resultado> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelo)}:generateContent`;
   const contents: { role: string; parts: Parte[] }[] = [{ role: "user", parts: [{ text: p.pergunta }] }];
-  const tools = p.ferramentas.length ? [{ functionDeclarations: p.ferramentas.map((x) => ({ name: x.nome, description: x.descricao, parameters: x.parametros })) }] : undefined;
   const passos: Passo[] = [];
   const uso: Uso = { entrada: 0, saida: 0 };
+  let pensar = p.pensar;
   for (let rodada = 0; ; rodada++) {
     const fechar = deveFechar(p, rodada);
+    const defs = ferramentasDe(p);
+    const tools = defs.length ? [{ functionDeclarations: defs.map((x) => ({ name: x.nome, description: x.descricao, parameters: x.parametros })) }] : undefined;
     const corpo = {
       systemInstruction: { parts: [{ text: p.sistema + (fechar ? FECHAR : "") }] },
       contents,
-      generationConfig: { temperature: 0.2, maxOutputTokens: 8192 },
+      generationConfig: { temperature: 0.2, maxOutputTokens: 8192, ...(pensar ? { thinkingConfig: { thinkingLevel: pensar } } : {}) },
       ...(tools ? { tools, toolConfig: { functionCallingConfig: { mode: fechar ? "NONE" : "AUTO" } } } : {}),
     };
     let r: Response;
@@ -102,7 +136,12 @@ export async function rodarGemini(prov: Provedor, modelo: string, p: Pedido, f: 
     } catch (e) {
       throw new ProvedorErro(504, `Gemini sem resposta: ${(e as Error).message}`, "modelo", passos, uso);
     }
-    if (!r.ok) throw erroHttp("Gemini", r.status, await r.text(), passos, uso);
+    if (!r.ok) {
+      const texto = await r.text();
+      // modelo que nao aceita este nivel de raciocinio: a mesma rodada de novo, no padrao dele
+      if (r.status === 400 && pensar && /thinking/i.test(texto)) { pensar = undefined; rodada--; continue; }
+      throw erroHttp("Gemini", r.status, texto, passos, uso);
+    }
     const d = await r.json();
     uso.entrada += Number(d.usageMetadata?.promptTokenCount ?? 0);
     uso.saida += Number(d.usageMetadata?.candidatesTokenCount ?? 0) + Number(d.usageMetadata?.thoughtsTokenCount ?? 0);
@@ -130,12 +169,12 @@ export async function rodarGemini(prov: Provedor, modelo: string, p: Pedido, f: 
 export async function rodarOpenAI(prov: Provedor, modelo: string, p: Pedido, f: typeof fetch = fetch): Promise<Resultado> {
   // deno-lint-ignore no-explicit-any
   const msgs: Record<string, any>[] = [{ role: "system", content: p.sistema }, { role: "user", content: p.pergunta }];
-  const tools = p.ferramentas.map((x) => ({ type: "function", function: { name: x.nome, description: x.descricao, parameters: x.parametros } }));
   const passos: Passo[] = [];
   const uso: Uso = { entrada: 0, saida: 0 };
   for (let rodada = 0; ; rodada++) {
     const fechar = deveFechar(p, rodada);
     if (fechar) msgs[0] = { role: "system", content: p.sistema + FECHAR };
+    const tools = ferramentasDe(p).map((x) => ({ type: "function", function: { name: x.nome, description: x.descricao, parameters: x.parametros } }));
     const corpo = { model: modelo, messages: msgs, ...(tools.length ? { tools, tool_choice: fechar ? "none" : "auto" } : {}) };
     let r: Response;
     try {
@@ -172,7 +211,7 @@ export async function rodarOpenAI(prov: Provedor, modelo: string, p: Pedido, f: 
 /**
  * Tenta os provedores na ordem; em cada um, os modelos na ordem. Sobrecarga (503) -> uma nova tentativa
  * curta no mesmo modelo; cota esgotada, modelo inexistente ou demora -> proximo modelo; chave invalida
- * -> proximo provedor. Provedor instavel nao segura a pergunta: se houver outro na fila, depois de
+ * -> proximo provedor. Cota esgotada (429) e de UM modelo, nao e provedor instavel: nao conta como falha dele. Provedor instavel nao segura a pergunta: se houver outro na fila, depois de
  * TETO_PROVEDOR em falhas ou MAX_FALHAS_PROVEDOR falhas passa ao proximo. O proximo modelo recebe os dados
  * que as ferramentas ja levantaram (nao recomeca do zero). Devolve o primeiro resultado e TODAS as
  * tentativas (para a trilha de auditoria).
@@ -200,7 +239,7 @@ ${dados}` } : p;
         } catch (e) {
           const pe = e instanceof ProvedorErro ? e : new ProvedorErro(500, (e as Error).message ?? "falha", "modelo");
           tentativas.push({ provedor: prov.id, modelo, ok: false, erro: pe.message, passos: pe.passos, uso: pe.uso, ms: Date.now() - t0 });
-          falhas++;
+          if (pe.status !== 429) falhas++;
           if (pe.trocar === "provedor") break modelos;
           if (haOutro && (Date.now() - inicio >= TETO_PROVEDOR || falhas >= MAX_FALHAS_PROVEDOR)) break modelos;
           if (pe.status === 503 && repeticao === 0 && tempo() > 40_000) { await new Promise((r) => setTimeout(r, espera)); continue; }

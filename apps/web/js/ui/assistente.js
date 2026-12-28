@@ -208,7 +208,7 @@ async function conferirAvisos(primeira) {
     for (const a of todos) vistos.add(a.chave);
     gravar(K.vistos, [...vistos].slice(-500));
     if (primeira && msgs.length) return; // primeira abertura com historico: so marca
-    for (const a of novos.slice(0, primeira ? 3 : 5)) adicionar({ de: "aviso", setor: a.setor_id, texto: a.texto, href: a.href }, true);
+    for (const a of novos.slice(0, primeira ? 3 : 5)) adicionar({ de: "aviso", tipo: a.tipo, setor: a.setor_id, texto: a.texto, href: a.href }, true);
   } catch { /* sem rede: proximo ciclo */ }
 }
 
@@ -254,6 +254,8 @@ function cartoesDeEmail(m) {
 }
 
 const orbe = () => h("span", { class: "as-avatar nucleo-mini", "aria-hidden": "true" });
+/** Aviso que nao e problema (resposta pronta, e-mail que chegou): sem o "!" vermelho, que parecia alarme. */
+const AVISO_CALMO = { resposta: "conversa", email: "carta" };
 const botaoPequeno = (nome, rotulo, fazer) => { const b = h("button", { class: "as-mini", type: "button", "aria-label": rotulo, title: rotulo }, icone(nome)); b.addEventListener("click", () => fazer(b)); return b; };
 /** Ouvir e copiar uma resposta. */
 const acoesDaResposta = ({ id, de, texto }) => h("div", { class: "as-resposta-acoes" },
@@ -293,7 +295,7 @@ export function desenharMensagens(alvo, { desde = "", pensando: comLinha = true,
     if (desde && m.em < desde) continue;
     if (m.de === "eu") { por(m.id, h("div", { class: "as-msg as-eu" }, h("div", { class: "as-balao" }, m.texto))); continue; }
     if (m.de === "acoes") { por(m.id, h("div", { class: "as-msg as-ia as-msg-acoes" }, h("span", { class: "as-avatar", "aria-hidden": "true" }, icone("carta")), h("div", { class: "as-corpo" }, cartoesDeEmail(m)))); continue; }
-    if (m.de === "aviso") { por(m.id, h("div", { class: "as-msg as-aviso" }, h("span", { class: "as-avatar as-avatar-aviso", "aria-hidden": "true" }, "!"), h("div", { class: "as-corpo" }, h("p", null, m.texto), m.href ? h("a", { href: m.href, class: "as-link" }, "Abrir") : null)), true); continue; }
+    if (m.de === "aviso") { por(m.id, h("div", { class: "as-msg as-aviso" }, AVISO_CALMO[m.tipo] ? h("span", { class: "as-avatar", "aria-hidden": "true" }, icone(AVISO_CALMO[m.tipo])) : h("span", { class: "as-avatar as-avatar-aviso", "aria-hidden": "true" }, "!"), h("div", { class: "as-corpo" }, h("p", null, m.texto), m.href ? h("a", { href: m.href, class: "as-link" }, "Abrir") : null)), true); continue; }
     por(m.id, h("div", { class: `as-msg as-ia${m.de === "diretor" ? "" : " as-veos"}` }, orbe(),
       h("div", { class: "as-corpo" },
         m.de === "diretor" ? textoFormatado(m.texto) : h("p", null, m.texto),

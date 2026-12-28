@@ -74,3 +74,27 @@ test("ano citado na pergunta: o painel vem daquele ano e passa na frente; contag
   const s = montarSistema({ diretor: { titulo: "CSO", nome: "X" }, setorNome: "Vendas", hoje: "25/12/2026", quem: "Fernando", gratuito: true, procedimentos: [] });
   assert.ok(s.includes("AMOSTRA") && s.includes("ferramenta mercado") && REGRAS_EXECUCAO.includes("AMOSTRA"));
 });
+
+// ---------------------------------------------------------------- 28/12/2026
+test("números falados em português: 8.200 vale oito mil e duzentos; mil e milhão valem por extenso", () => {
+  const n = numerosDe("aluguel 8.200, veículo R$ 1.900, caixa 10 mil, meta 1,5 milhão, total R$ 1.234,56");
+  for (const v of [8200, 1900, 10000, 1500000, 1234.56]) assert.ok(n.has(v), String(v));
+  assert.deepEqual(conferirValores("O aluguel de R$ 8.200,00 foi lançado.", n), []);
+});
+
+test("estimativa citada pelo número é lida antes de responder (o 991 do Fernando)", async () => {
+  const { levantamentoPrevio } = await import("../../supabase/functions/_shared/ia/texto.ts");
+  for (const t of ["abre a estimativa 991 cadastrada no zoho books", "EST-000991", "analisa o orçamento nº 991"]) assert.deepEqual(levantamentoPrevio(t, ["analisar_orcamento", "diagnostico_dos_orcamentos"])[0], { nome: "analisar_orcamento", args: { numero: "991" } }, t);
+  assert.ok(!levantamentoPrevio("quantos orçamentos em 2025", ["analisar_orcamento"]).length, "ano nao e numero de estimativa");
+});
+
+test("a IA não fala em modo nem em LACUNA, sabe o que fazer com contas e agenda e diz com exemplos o que faz", async () => {
+  const { afirmaQueFez, REGRAS_EXECUCAO } = await import("../../supabase/functions/_shared/ia/texto.ts");
+  const o = { diretor: { titulo: "CEO", nome: "X" }, setorNome: "Direção", hoje: "segunda-feira, 28/12/2026 14:00", quem: "Fernando", gratuito: true, procedimentos: [] };
+  const conversa = montarSistema(o), fazer = montarSistema({ ...o, execucao: true });
+  for (const t of ["fazer_no_veos", "outras_ferramentas", "o_que_foi_feito", "lança o aluguel de 8.200", "horário de Brasília"]) assert.ok(conversa.includes(t), `faltou: ${t}`);
+  for (const t of ["criar_conta_recorrente", "31 = último dia do mês", "criar_evento", "email_conta_alexa", "nunca crie outro por cima"]) assert.ok(REGRAS_EXECUCAO.includes(t) && fazer.includes(t), `faltou: ${t}`);
+  assert.ok(!fazer.includes("um preparar_email por destinatário") && montarSistema({ ...o, execucao: true, email: true }).includes("um preparar_email por destinatário"), "regra de e-mail so quando o assunto e e-mail");
+  for (const t of ["Lancei o aluguel", "Marquei a reunião", "Cancelei a conta"]) assert.ok(afirmaQueFez(t), t);
+  assert.ok(!afirmaQueFez("Posso lançar o aluguel se você disser o dia."));
+});

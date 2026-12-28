@@ -212,6 +212,9 @@ export const api = {
   correioMensagem: (id) => request("GET", `correio/${encodeURIComponent(id)}`),
   emailCaixa: (busca = "", max = 15) => request("GET", `email/caixa?${new URLSearchParams(Object.entries({ busca, max: String(max) }).filter(([, v]) => v))}`),
   emailConversa: (thread) => request("GET", `email/conversa/${encodeURIComponent(thread)}`),
+  // e-mail da VOICE de cada cliente: a caixa por endereco e a criacao (acha ou cadastra o cliente e guarda na ficha)
+  emailContas: (filtros = {}) => request("GET", `email/contas?${new URLSearchParams(Object.entries(filtros).filter(([, v]) => v).map(([k, v]) => [k, String(v)]))}`),
+  emailContaCriar: (dados) => request("POST", "email/contas", dados, { "Idempotency-Key": crypto.randomUUID() }),
   pesquisaSituacao: () => request("GET", "pesquisa/situacao"),
   pesquisaChave: (provedor, chave) => request("POST", "pesquisa/chave", { provedor, chave }, { "Idempotency-Key": crypto.randomUUID() }),
   pesquisaContatos: (busca, quantidade = 5) => request("POST", "pesquisa/contatos", { busca, quantidade }, { "Idempotency-Key": crypto.randomUUID() }),

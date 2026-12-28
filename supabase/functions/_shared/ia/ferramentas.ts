@@ -10,6 +10,7 @@ import { serieDolar } from "../cambio.ts";
 import { CATALOGO } from "../setores/catalogo.ts";
 import { MANUAIS } from "./manuais.ts";
 import { semContato } from "./texto.ts";
+import { listarFeitos } from "./feitos.ts";
 import type { DefFerramenta, Esquema } from "./provedores.ts";
 import { buscarSolto } from "../dominio/busca.js";
 import { parametros } from "../dominio/formulario_cfo.js";
@@ -1026,6 +1027,19 @@ const FERRAMENTAS: Ferramenta[] = [
       const t = sem(a.tema);
       const achados = t ? lista.filter((x) => sem(`${x.pergunta} ${x.resposta}`).includes(t) || t.split(/\s+/).some((w) => w.length > 3 && sem(`${x.pergunta} ${x.resposta}`).includes(w))) : lista;
       return { total_gravadas: lista.length, mostrando: achados.length, respostas: achados.slice(0, 25), aviso: "Declaração do Fernando (PROPOSTA até aprovar). Itens 'estimado' ou com 'falta' estão incompletos: diga LACUNA no que não foi dito." };
+    },
+  },
+  {
+    nome: "o_que_foi_feito",
+    descricao: "O que a IA do VEOS já GRAVOU a pedido desta pessoa (contas, compromissos, tarefas, clientes, registros, e-mails preparados): quando, com que dados, o id e em que tela ver. Use quando ela perguntar o que foi feito, onde foi parar, ou pedir para corrigir ou desfazer algo que você fez.",
+    parametros: obj({ busca: str("palavras do que procura, ex.: 'aluguel', 'reunião Silva' (opcional)"), dias: num("quantos dias para trás (padrão 30, máximo 180)") }),
+    async executar(a, ctx) {
+      const dias = Math.min(180, Math.max(1, Number(a.dias) || 30));
+      const desde = encodeURIComponent(new Date(Date.now() - dias * 864e5).toISOString());
+      const ps = await servico(`/rest/v1/perguntas_diretores?autor=eq.${ctx.usuario}&criada_em=gte.${desde}&select=pergunta,criada_em,execucoes:ia_execucoes(passos)&order=criada_em.desc&limit=200`);
+      fonte(ctx, "Ações que a IA gravou no VEOS (trilha de cada resposta)", "dado");
+      const r = listarFeitos(ps ?? [], { busca: String(a.busca ?? "") });
+      return { periodo: `últimos ${dias} dias`, ...r, aviso: r.total ? "É o que foi gravado por esta conversa com a IA; o que a pessoa fez direto na tela não aparece aqui. Confirme o estado atual com a ferramenta do assunto (contas_a_pagar, agenda, registros) antes de dizer que ainda está lá." : "Nada gravado pela IA com essas palavras no período. Procure também com a ferramenta do assunto (contas_a_pagar, agenda, registros, clientes)." };
     },
   },
 ];

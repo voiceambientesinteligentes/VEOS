@@ -359,10 +359,10 @@ export async function rotearComercial(req: Request, partes: string[], eu: Membro
     exigir(eu, VER);
     const q = new URL(req.url).searchParams;
     const busca = limparBusca(q.get("busca"));
-    const dig = busca.replace(/\D/g, "");
-    const ors = busca ? [`nome.ilike.*${encodeURIComponent(busca)}*`, `codigo.ilike.*${encodeURIComponent(busca)}*`, `email.ilike.*${encodeURIComponent(busca)}*`, `cidade.ilike.*${encodeURIComponent(busca)}*`, ...(dig.length >= 4 ? [`telefone.like.*${dig}*`, `documento.like.*${dig}*`] : [])] : [];
+    const dig = busca.replace(/\D/g, ""), mail = encodeURIComponent(busca.replace(/ /g, "_")); // o ponto do e-mail vira espaco em limparBusca; "_" vale qualquer letra
+    const ors = busca ? [`nome.ilike.*${encodeURIComponent(busca)}*`, `codigo.ilike.*${encodeURIComponent(busca)}*`, `email.ilike.*${mail}*`, `cadastro->>emails_voice.ilike.*${mail}*`, `cidade.ilike.*${encodeURIComponent(busca)}*`, ...(dig.length >= 4 ? [`telefone.like.*${dig}*`, `documento.like.*${dig}*`] : [])] : [];
     const estado = q.get("estado") === "inativo" ? "inativo" : "ativo";
-    const clientes = await servico(`/rest/v1/clientes?estado=eq.${estado}${ors.length ? `&or=(${ors.join(",")})` : ""}${await filtroAutor(eu)}&select=id,codigo,tipo,nome,telefone,email,cidade,uf,origem,parceiro,tipo_imovel,fase_obra,zoho_contact_id,criado_em&order=atualizado_em.desc&limit=300`);
+    const clientes = await servico(`/rest/v1/clientes?estado=eq.${estado}${ors.length ? `&or=(${ors.join(",")})` : ""}${await filtroAutor(eu)}&select=id,codigo,tipo,nome,telefone,email,cidade,uf,origem,parceiro,tipo_imovel,fase_obra,zoho_contact_id,criado_em,emails_voice:cadastro->>emails_voice&order=atualizado_em.desc&limit=300`);
     await registrarAcesso(eu.user_id, "comercial:clientes");
     return { clientes };
   }

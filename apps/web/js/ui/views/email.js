@@ -6,11 +6,12 @@ import { formatDateTime } from "../../domain/format.js";
 import { clear, errorNotice, h, panel, stamp } from "../dom.js";
 
 const ATALHOS = [
+  ["#/emails-clientes", "E-mails dos clientes", "A caixa de cada casa e o código da Amazon"],
   ["#/mensagens", "Mensagens a enviar", "Caixa de saída: revise e envie"],
   ["#/modelos", "Modelos de e-mail", "Chamadas prontas para arquitetos"],
   ["#/clientes", "Clientes", "Cadastro, contato e histórico"],
   ["#/integracoes", "Conexão do e-mail", "Brevo, Gmail e agenda"],
-  ["#/alexa", "Alexa por cliente", "E-mail da VOICE de cada casa"],
+  ["#/alexa", "Alexa por cliente", "Roteiro com nomes e rotinas"],
 ];
 const FILTROS = [["in:inbox newer_than:2d", "Últimos 2 dias"], ["in:inbox newer_than:7d", "7 dias"], ["in:inbox is:unread", "Não lidos"], ["in:inbox newer_than:30d", "30 dias"]];
 

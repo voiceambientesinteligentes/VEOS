@@ -1,28 +1,34 @@
 // MOTOR DE RACIOCINIO DOS DIRETORES. Fluxo de uma pergunta da fila:
 //   1. reserva a pergunta (um processamento por vez; expira em 4 min se a funcao cair);
 //   2. consulta precedentes na Biblioteca ANTES de pensar (registrado, como exige a governanca);
-//   3. roda os provedores na ordem (Gemini, Mistral, OpenRouter, Groq, NVIDIA, OpenAI: os que tiverem
-//      chave), com as ferramentas do VEOS;
-//   4. limpa o Markdown, confere os valores em reais contra os resultados das ferramentas e
+//   3. junta a conversa recente da pessoa (de qualquer setor) com o que ja foi FEITO nela, para "e a outra?",
+//      "onde foi parar?" e "desfaz" funcionarem;
+//   4. roda os provedores na ordem (Gemini, Mistral, OpenRouter, Groq, NVIDIA, OpenAI: os que tiverem chave). Pergunta de
+//      pessoa comeca pelo modelo mais forte. O modelo recebe so as ferramentas do assunto (assuntos.ts) e pede outras;
+//   5. antes de gravar, as travas (travas.ts) recusam data, hora ou valor que ninguem disse;
+//   6. limpa o Markdown, confere os valores em reais contra os resultados das ferramentas e
 //      acrescenta o aviso do que nao foi conferido; texto que diz "FEITO"/"criada demanda" sem nenhuma acao executada
 //      ganha o aviso "nada foi executado" e codigo so de zeros (DEM-00000) sai do texto;
-//   5. grava a resposta (rotulada "IA · opiniao, nao decisao") com fontes e procedimento, e a trilha
+//   7. grava a resposta (rotulada "IA · opiniao, nao decisao") com fontes e procedimento, e a trilha
 //      completa em ia_execucoes. Sem provedor ou com falha, a pergunta volta para a fila do Claude Code.
 // deno-lint-ignore-file no-explicit-any
 import { servico } from "../banco.ts";
 import { licoesDoSetor } from "./licoes.ts";
 import { minimizar, minimizarTexto } from "./minimizar.ts";
-import { apenasGratuitos, type Provedor, responderComFallback } from "./provedores.ts";
-import { conferirValores, limparMarkdown, montarSistema, numerosDe, rodapeConferencia, termosDaPergunta } from "./texto.ts";
-import { conferirFeito, levantamentoPrevio, perguntaDeDados, REFAZER_COM_FERRAMENTA, REFAZER_EXECUTANDO } from "./texto.ts";
+import { apenasGratuitos, type Chamada, type DefFerramenta, ordenarModelos, type Provedor, responderComFallback } from "./provedores.ts";
+import { afirmaQueFez, conferirFeito, conferirValores, levantamentoPrevio, limparMarkdown, montarSistema, numerosDe, perguntaDeDados, REFAZER_COM_FERRAMENTA, REFAZER_EXECUTANDO, REFAZER_SEM_AFIRMAR, REGRAS_EMAIL, REGRAS_EXECUCAO, rodapeConferencia, termosDaPergunta } from "./texto.ts";
+import { assuntosDaMensagem, doAssunto, ESCREVE, escolherFerramentas, FAZER_NO_VEOS, normalizar, OUTRAS } from "./assuntos.ts";
+import { travaDeInvencao } from "./travas.ts";
 import { type Contexto, diretorDoSetor, executarFerramenta, ferramentasDoSetor, procedimentosDoSetor } from "./ferramentas.ts";
 import { ehAcao, executarAcao, ferramentasDeAcao, membroDoPedido } from "./acoes_ia.ts";
 import { pedidoDeAcao } from "../dominio/comandos.js";
 
-// No modo execucao o diretor recebe as ferramentas de acao + so os dados mais uteis (modelo pequeno se perde com muitas).
-const DADOS_NA_EXECUCAO = new Set(["consultar_precedentes", "painel_executivo", "pedidos_e_recebiveis", "caixa_e_contas", "previsao_de_caixa", "funil_comercial", "base_comercial", "buscar_orcamentos", "analisar_orcamento", "orcamento_do_veos", "preco_pela_politica", "metas_comerciais", "canais_e_cadencias"]);
-// acoes que contam como "executou" (as de leitura da web sozinhas nao contam)
-const ACOES_DE_FATO = /^(criar_|atualizar_|concluir_|preparar_|encontrar_contatos|registrar_ideia)/;
+// levantamento previo que so serve para analise: quem pede para FAZER nao precisa dele
+const SO_ANALISE = new Set(["caixa_e_contas", "previsao_de_caixa", "fluxo_13_semanas", "funil_comercial", "metas_comerciais", "diagnostico_dos_orcamentos", "base_comercial"]);
+// leituras de onde uma data ou um valor pode ter vindo (e-mail, registro, ficha): as travas aceitam o que apareceu nelas
+const LIDOS = new Set(["emails_recebidos", "ler_conversa_email", "contas_no_email", "correio_tecnologia", "registros", "tudo_sobre", "funil", "clientes", "contas_a_pagar", "demandas", "ler_pagina", "orcamento_do_veos", "analisar_orcamento", "contratos_de_suporte", "agenda", "emails_dos_clientes", "o_que_foi_feito"]);
+// assuntos em que a resposta pode preparar e-mail (as regras do e-mail entram junto)
+const COM_EMAIL = new Set(["emails", "prospeccao", "funil"]);
 
 const lista = (v: string | undefined, padrao: string) => (v || padrao).split(",").map((x) => x.trim()).filter(Boolean);
 
@@ -37,8 +43,11 @@ const CATALOGO_IA: { id: string; nome: string; tipo: "gemini" | "compat"; base?:
   { id: "openai", nome: "OpenAI (API paga à parte do ChatGPT)", tipo: "compat", base: "https://api.openai.com/v1", chave: "OPENAI_API_KEY", modelos: "gpt-5-mini", gratuito: false, nota: "cobrança por uso (BIB-0092)" },
 ];
 
-/** Provedores configurados nos segredos do Supabase (sem expor chaves). Ordem: IA_ORDEM. */
-export function provedores(): Provedor[] {
+/**
+ * Provedores configurados nos segredos do Supabase (sem expor chaves). Ordem: IA_ORDEM. uso "pessoa" = alguem esperando a
+ * resposta (modelos mais fortes primeiro); "evento" = trabalho de fundo (o leve primeiro, para nao gastar a cota das conversas).
+ */
+export function provedores(uso: "pessoa" | "evento" = "evento"): Provedor[] {
   const env = (k: string) => Deno.env.get(k) ?? "";
   const todos: Record<string, Provedor | null> = {};
   for (const c of CATALOGO_IA) {
@@ -46,7 +55,7 @@ export function provedores(): Provedor[] {
     const pago = env(`${c.id.toUpperCase()}_PAGO`) === "sim";
     const configurados = lista(env(`${c.id.toUpperCase()}_MODELOS`), c.modelos);
     // Sem decisao de pagar (OPENROUTER_PAGO=sim), modelo pago configurado por engano nao entra.
-    const modelos = c.id === "openrouter" && !pago ? apenasGratuitos(configurados) : configurados;
+    const modelos = c.id === "openrouter" && !pago ? apenasGratuitos(configurados) : c.tipo === "gemini" ? ordenarModelos(configurados, uso) : configurados;
     todos[c.id] = chave && modelos.length ? { id: c.id, tipo: c.tipo, base: c.base, rotulo: `${c.nome.replace(/ \(.*\)$/, "")}${c.gratuito && !pago ? " (gratuito)" : ""}`, modelos, chave, gratuito: c.gratuito && !pago } : null;
   }
   // DECISÃO DELEGADA (Fernando, 22/12/2026): só provedores GRATUITOS, seja qual for a função. Provedor pago ou modelo pago fica
@@ -55,7 +64,7 @@ export function provedores(): Provedor[] {
 }
 
 export function situacaoMotores() {
-  const ativos = provedores();
+  const ativos = provedores("pessoa");
   const env = (k: string) => Deno.env.get(k) ?? "";
   return {
     motores: [
@@ -71,7 +80,9 @@ export function situacaoMotores() {
   };
 }
 
-const hojeBR = () => new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric" });
+const SP = { timeZone: "America/Sao_Paulo" };
+const agoraBR = () => new Date().toLocaleString("pt-BR", { ...SP, weekday: "long", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+const hojeISO = () => new Date().toLocaleDateString("en-CA", SP);
 
 /** Fontes das acoes (paginas lidas, pesquisa, cadastros) para aparecerem embaixo da resposta. */
 function fonteDaAcao(ctx: Contexto, nome: string, args: any, out: any) {
@@ -79,28 +90,55 @@ function fonteDaAcao(ctx: Contexto, nome: string, args: any, out: any) {
   if (nome === "pesquisar_web") ctx.fontes.set(`web:${args?.consulta}`, { titulo: `Pesquisa na web (${out.provedor ?? "web"}): ${String(args?.consulta ?? "").slice(0, 120)}`, natureza: "pesquisa web", url: null });
   else if (nome === "ler_pagina" && out.url) ctx.fontes.set(out.url, { titulo: String(out.titulo || out.url).slice(0, 200), natureza: "página web", url: out.url });
   else if (nome === "encontrar_contatos") for (const e of (out.encontrados ?? []).slice(0, 8)) ctx.fontes.set(e.fonte ?? e.site, { titulo: `${e.nome} (site da empresa)`.slice(0, 200), natureza: "página web", url: e.fonte ?? e.site ?? null });
-  else if (/^criar_|^atualizar_|^preparar_email/.test(nome)) ctx.fontes.set(`acao:${nome}`, { titulo: "Ações feitas no VEOS nesta resposta (histórico de cada registro)", natureza: "ação", url: null });
+  else if (ESCREVE.test(nome)) ctx.fontes.set(`acao:${nome}`, { titulo: "Ações feitas no VEOS nesta resposta (histórico de cada registro)", natureza: "ação", url: null });
 }
 
 /** Resumo automatico do que foi feito (quando o modelo nao escreveu o final). */
 function resumoDasAcoes(coletados: { nome: string; args: unknown; texto: string }[]) {
   const linhas: string[] = [];
   for (const x of coletados) {
-    if (!ACOES_DE_FATO.test(x.nome)) continue;
+    if (!ESCREVE.test(x.nome) && x.nome !== "encontrar_contatos") continue;
     let o: any = {};
     try { o = JSON.parse(x.texto); } catch { /* texto cortado */ }
     const a: any = x.args ?? {};
     if (o?.erro) linhas.push(`• ${x.nome.replace(/_/g, " ")}: não feito (${String(o.erro).slice(0, 140)})`);
     else if (x.nome === "preparar_email") linhas.push(`• E-mail preparado para ${o.para ?? a.para ?? "destinatário a definir"}: ${o.assunto ?? a.assunto ?? ""}`);
     else if (x.nome === "encontrar_contatos") linhas.push(`• Pesquisa de contatos "${a.busca ?? ""}": ${(o.encontrados ?? []).length} empresa(s) com e-mail`);
-    else linhas.push(`• ${x.nome.replace(/_/g, " ")}: feito${o?.codigo ? ` (${o.codigo})` : o?.id ? ` (id ${String(o.id).slice(0, 8)})` : ""}`);
+    else linhas.push(`• ${x.nome.replace(/_/g, " ")}: feito${a.titulo ?? a.descricao ?? a.nome ? ` (${String(a.titulo ?? a.descricao ?? a.nome).slice(0, 80)})` : ""}`);
   }
-  return `O texto final não saiu, mas isto foi feito no VEOS:\n${linhas.join("\n") || "• nada"}\nOs e-mails preparados aparecem abaixo com o botão Enviar.`;
+  return `Isto foi feito no VEOS:\n${linhas.join("\n") || "• nada"}${coletados.some((x) => x.nome === "preparar_email" && !x.texto.includes('"erro"')) ? "\nOs e-mails preparados aparecem abaixo com o botão Enviar." : ""}`;
 }
+
+type Turno = { id: string; setor_id: string; pergunta: string; criada_em: string; resposta: string; feitos: string[] };
+/**
+ * As ultimas trocas da PESSOA: a conversa aberta (ate 3 dias) + o que ela falou com qualquer diretor nas ultimas 12 horas.
+ * Cada troca traz o que foi gravado no VEOS nela, com o id, para a mensagem nova saber onde foi parar e poder desfazer.
+ */
+async function conversaRecente(perguntaId: string): Promise<{ turnos: Turno[]; criada: number }> {
+  const [p] = await servico(`/rest/v1/perguntas_diretores?id=eq.${perguntaId}&select=autor,conversa_id,criada_em`);
+  if (!p) return { turnos: [], criada: Date.now() };
+  const criada = Date.parse(p.criada_em), ha = (h: number) => encodeURIComponent(new Date(criada - h * 36e5).toISOString());
+  const resto = `&criada_em=lt.${encodeURIComponent(p.criada_em)}&estado=eq.respondida&select=id,setor_id,pergunta,criada_em,respostas:respostas_diretores(resposta,id),execucoes:ia_execucoes(passos)&order=criada_em.desc&limit=6`;
+  const [mesma, outras] = await Promise.all([
+    p.conversa_id ? servico(`/rest/v1/perguntas_diretores?or=(id.eq.${p.conversa_id},conversa_id.eq.${p.conversa_id})&criada_em=gte.${ha(72)}${resto}`) : [],
+    servico(`/rest/v1/perguntas_diretores?autor=eq.${p.autor}&criada_em=gte.${ha(12)}${resto}`),
+  ]);
+  const por = new Map<string, any>([...mesma, ...outras].map((x: any) => [x.id, x]));
+  const turnos = [...por.values()].sort((a, b) => String(a.criada_em).localeCompare(String(b.criada_em))).slice(-7).map((x: any): Turno => ({
+    id: x.id, setor_id: x.setor_id, criada_em: x.criada_em, pergunta: String(x.pergunta),
+    resposta: String((x.respostas ?? []).sort((a: any, b: any) => b.id - a.id)[0]?.resposta ?? "(sem resposta)").replace(/\n\nConferência automática do VEOS:[\s\S]*$/, "").replace(/^(ATENÇÃO \(conferência do VEOS\):[^\n]*\n\n)+/, ""),
+    feitos: (x.execucoes ?? []).flatMap((e: any) => e.passos ?? []).filter((s: any) => s?.ok && ESCREVE.test(String(s.ferramenta)))
+      .map((s: any) => `${s.ferramenta} ${JSON.stringify(minimizar(s.argumentos ?? {})).slice(0, 260)}${s.resultado ? ` → ${s.resultado.codigo ?? ""} id ${s.resultado.id ?? "?"}` : ""}`),
+  }));
+  return { turnos, criada };
+}
+
+const OFERECEU = /\?|\bposso\b|quer que|se quiser|pode fazer|preparei|preparado/i;
+const CONCORDA = /\b(sim|pode|faca|faz|isso|ok|segue|continue|manda|cadastra|prepara|confirmo|certo|claro)\b/;
 
 /** Processa uma pergunta pendente. Nunca lanca: falha volta a pergunta para a fila com o motivo. */
 export async function responderPergunta(perguntaId: string) {
-  const provs = provedores();
+  const provs = provedores("pessoa");
   if (!provs.length) return { ok: false, motivo: "sem provedor configurado" };
   let reservada: any = null;
   try {
@@ -115,72 +153,94 @@ export async function responderPergunta(perguntaId: string) {
     const dir = diretorDoSetor(reservada.setor_id);
     if (!dir) throw new Error(`setor sem diretor: ${reservada.setor_id}`);
     const ctx: Contexto = { usuario: reservada.autor, papel: autor?.papel ?? "sem_papel", setor: reservada.setor_id, perguntaId, fontes: new Map(), bib: new Map(), procedimentos: new Set(), cache: new Map() };
+    const texto = String(reservada.pergunta);
 
     // Governanca: precedentes ANTES de pensar (consulta registrada na Biblioteca).
-    const termos = termosDaPergunta(reservada.pergunta) || reservada.setor_id;
-    let precedentes: any = { considerados: [] };
-    try {
-      precedentes = await executarFerramenta("consultar_precedentes", { termos }, ctx);
-    } catch (e) {
-      console.error("precedentes", e);
-    }
+    const termos = termosDaPergunta(texto) || reservada.setor_id;
+    const [precedentes, conversa, membro, licoes] = await Promise.all([
+      executarFerramenta("consultar_precedentes", { termos }, ctx).catch((e) => { console.error("precedentes", e); return { considerados: [] }; }) as Promise<any>,
+      conversaRecente(perguntaId).catch((e) => { console.error("historico da conversa", e); return { turnos: [] as Turno[], criada: Date.now() }; }),
+      membroDoPedido(reservada.autor).catch(() => null),
+      licoesDoSetor(ctx.setor),
+    ]);
     const resumoPrec = (precedentes.considerados ?? []).slice(0, 15).map((c: any) => `- ${c.codigo} (${c.tipo}, ${c.estado}${c.vale_como_regra ? ", VALE como regra" : ""}): ${c.titulo}`).join("\n") || "- nenhum precedente encontrado com esses termos";
 
     const gratuito = provs.some((p) => p.gratuito);
-    // conversa: as trocas anteriores (ate 6, da mais antiga a mais recente) entram antes da pergunta nova
-    let historico = "";
-    try {
-      const [eu0] = await servico(`/rest/v1/perguntas_diretores?id=eq.${perguntaId}&select=conversa_id,criada_em`);
-      if (eu0?.conversa_id) {
-        const turnos = await servico(`/rest/v1/perguntas_diretores?or=(id.eq.${eu0.conversa_id},conversa_id.eq.${eu0.conversa_id})&criada_em=lt.${encodeURIComponent(eu0.criada_em)}&estado=eq.respondida&select=pergunta,criada_em,respostas:respostas_diretores(resposta,id)&order=criada_em.desc&limit=6`);
-        historico = turnos.reverse().map((x: any) => {
-          const resp = (x.respostas ?? []).sort((a: any, b: any) => b.id - a.id)[0]?.resposta ?? "(sem resposta)";
-          return `${gratuito ? "Pessoa" : autor?.nome ?? "Pessoa"}: ${minimizarTexto(String(x.pergunta))}\nVocê (${dir.diretor.nome}): ${String(resp).replace(/\n\nConferência automática do VEOS:[\s\S]*$/, "").replace(/^(ATENÇÃO \(conferência do VEOS\):[^\n]*\n\n)+/, "").slice(0, 1800)}`;
-        }).join("\n\n");
-      }
-    } catch (e) {
-      console.error("historico da conversa", e);
-    }
-    // MODO EXECUCAO: a mensagem pede para FAZER ("ache", "cadastre", "mande"...), ou continua uma execucao com um "pode fazer"
-    const curta = reservada.pergunta.trim().split(/\s+/).length <= 10;
-    const execucao = pedidoDeAcao(reservada.pergunta) || (curta && /\b(FEITO|PARA CONFIRMAR|preparei|preparado|cadastrei|cadastrado)\b/i.test(historico.slice(-2500)) && /\b(sim|pode|faça|faca|isso|ok|segue|continue|manda|cadastra|prepara)\b/i.test(reservada.pergunta));
-    const membro = await membroDoPedido(reservada.autor).catch(() => null);
-    const sistema = montarSistema({ diretor: dir.diretor, setorNome: dir.setorNome, hoje: hojeBR(), quem: gratuito ? `membro (papel: ${ctx.papel})` : `${autor?.nome ?? "membro"} (papel: ${ctx.papel})`, gratuito, procedimentos: procedimentosDoSetor(ctx.setor), execucao }) + (await licoesDoSetor(ctx.setor));
-    const pergunta = `${historico ? `CONVERSA ATÉ AQUI (continue a mesma conversa: responda à mensagem nova considerando o que já foi dito; não repita o que já explicou; se a mensagem for curta, como "e isso?" ou "detalhe o item 2", ela se refere ao que veio antes):\n${historico}\n\n` : ""}${historico ? "MENSAGEM NOVA" : execucao ? "PEDIDO" : "PERGUNTA"} (feita no VEOS em ${new Date(reservada.criada_em).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}${reservada.contexto ? `; referência: ${reservada.contexto}` : ""}):\n${reservada.pergunta}\n\nPRECEDENTES JÁ CONSULTADOS (termos: ${termos}):\n${resumoPrec}\n\n${execucao
-      ? "LEMBRE: EXECUTE o pedido com as ferramentas de ação (procure antes de criar; e-mail = preparar_email, a pessoa confirma o envio). Nada de inventar contato ou número. Responda curto e direto: o que foi feito (ou Não consegui: motivo), sem títulos."
-      : "LEMBRE: número (percentual, valor, quantidade) só se vier de uma ferramenta chamada nesta resposta ou do histórico acima; para falar de vendas, funil, clientes ou caixa, CHAME a ferramenta antes. Sem dado, escreva LACUNA."}`;
+    // conversa: as trocas anteriores (da mais antiga a mais recente) entram antes da pergunta nova, com o que foi gravado
+    const { turnos, criada } = conversa;
+    const historico = turnos.map((x, i) => `${gratuito ? "Pessoa" : autor?.nome ?? "Pessoa"} (${new Date(x.criada_em).toLocaleString("pt-BR", { ...SP, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}): ${minimizarTexto(x.pergunta)}\nVocê: ${x.resposta.slice(0, i === turnos.length - 1 ? 1800 : 700)}${x.feitos.length ? `\nFeito no VEOS: ${x.feitos.slice(0, 6).join(" | ")}` : ""}`).join("\n\n");
+    const recentes = turnos.filter((x) => criada - Date.parse(x.criada_em) < 60 * 60_000);
+    const ultimo = recentes.at(-1);
+    // o que a PESSOA disse nesta conversa: so daqui (ou do que for lido agora) podem sair data e valor de uma gravacao
+    const falas = [...recentes.slice(-2).map((x) => x.pergunta), texto].join("\n");
+
+    // FAZER: a mensagem pede uma acao ("ache", "cadastre", "lança"...) ou concorda com o que foi oferecido ("pode fazer").
+    // Numa pergunta comum o modelo ainda pode passar a fazer, pela ferramenta fazer_no_veos.
+    const pediu = pedidoDeAcao(texto);
+    const concordou = !pediu && texto.trim().split(/\s+/).length <= 10 && CONCORDA.test(normalizar(texto)) && Boolean(ultimo) && OFERECEU.test(ultimo!.resposta.slice(-400));
+    const estado = { fazer: pediu || concordou };
+
+    // FERRAMENTAS: as que a pessoa tem, em qualquer setor (o dono tem todas); o modelo comeca com as do assunto
+    const deDados = new Map<string, DefFerramenta>([...ferramentasDoSetor(ctx.setor), ...(ctx.papel === "direcao" ? ferramentasDoSetor("direcao") : [])].map((f) => [f.nome, f]));
+    const todas = new Map<string, DefFerramenta>([...ferramentasDeAcao(ctx.setor, ctx.papel).map((f) => [f.nome, f] as const), ...deDados]);
+    const disponiveis = () => new Set([...todas.keys()].filter((n) => estado.fazer || !ESCREVE.test(n)));
+    const assuntos = assuntosDaMensagem(texto, ctx.setor, ultimo?.pergunta);
+    const previstas = levantamentoPrevio(texto, [...deDados.keys()], estado.fazer ? 2 : 3).filter((p) => !estado.fazer || !SO_ANALISE.has(p.nome));
+    const ativas = new Set(escolherFerramentas({ assuntos, fazer: estado.fazer, disponiveis: disponiveis(), previstas: previstas.map((p) => p.nome) }));
+    const ferramentas = () => [...ativas].map((n) => todas.get(n)).filter((f): f is DefFerramenta => Boolean(f)).concat(estado.fazer ? [OUTRAS] : [FAZER_NO_VEOS, OUTRAS]);
+    /** outras_ferramentas e fazer_no_veos: aumentam o conjunto na proxima rodada. */
+    const abrir = (c: Chamada) => {
+      const id = String(c.args?.assunto ?? ""), comecou = c.nome === FAZER_NO_VEOS.nome && !estado.fazer;
+      if (comecou) { estado.fazer = true; for (const n of escolherFerramentas({ assuntos: [], fazer: true, disponiveis: disponiveis() })) ativas.add(n); }
+      const novas = doAssunto(id, disponiveis()).filter((n) => !ativas.has(n));
+      for (const n of novas) ativas.add(n);
+      return { liberadas: novas, ...(comecou ? { regras: `${REGRAS_EXECUCAO}${COM_EMAIL.has(id) ? `\n\n${REGRAS_EMAIL}` : ""}` } : COM_EMAIL.has(id) && estado.fazer ? { regras: REGRAS_EMAIL } : {}), agora: "use as ferramentas liberadas" };
+    };
+
+    const metodo = assuntos.includes("metodo");
+    const sistema = montarSistema({ diretor: dir.diretor, setorNome: dir.setorNome, hoje: agoraBR(), quem: gratuito ? `membro (papel: ${ctx.papel})` : `${autor?.nome ?? "membro"} (papel: ${ctx.papel})`, gratuito, procedimentos: metodo ? procedimentosDoSetor(ctx.setor) : [], execucao: estado.fazer, email: assuntos.some((a) => COM_EMAIL.has(a)) }) + licoes;
+    const pergunta = `${historico ? `CONVERSA ATÉ AQUI (continue a mesma conversa: responda à mensagem nova considerando o que já foi dito; não repita o que já explicou; se a mensagem for curta, como "e isso?" ou "detalhe o item 2", ela se refere ao que veio antes; se o assunto for outro, ignore o que não serve):\n${historico}\n\n` : ""}${historico ? "MENSAGEM NOVA" : estado.fazer ? "PEDIDO" : "PERGUNTA"} (feita no VEOS em ${new Date(reservada.criada_em).toLocaleString("pt-BR", SP)}${reservada.contexto ? `; referência: ${reservada.contexto}` : ""}):\n${texto}\n\nPRECEDENTES JÁ CONSULTADOS (termos: ${termos}):\n${resumoPrec}\n\n${estado.fazer
+      ? "LEMBRE: faça o pedido com as ferramentas (procure antes de criar; e-mail = preparar_email, a pessoa confirma o envio). Data, hora, valor e contato só os que ele disse ou que você leu agora: se faltar, pergunte só isso. Responda curto: exatamente o que ficou gravado, sem títulos."
+      : "LEMBRE: número (percentual, valor, quantidade) só se vier de uma ferramenta chamada nesta resposta ou da conversa acima; para falar de vendas, funil, clientes, agenda ou contas, CHAME a ferramenta antes. Se ele pediu para fazer algo, chame fazer_no_veos e faça agora. Responda curto e direto."}`;
 
     const resultados: unknown[] = [precedentes];
     const coletados: { nome: string; args: unknown; texto: string; falhou?: boolean }[] = [];
-    const doSetor = ferramentasDoSetor(ctx.setor);
-    const previstas = levantamentoPrevio(reservada.pergunta, doSetor.map((f) => f.nome), execucao ? 2 : 3);
-    const dados = execucao ? doSetor.filter((f) => DADOS_NA_EXECUCAO.has(f.nome) || previstas.some((p) => p.nome === f.nome)) : doSetor;
-    const ferramentas = [...dados, ...ferramentasDeAcao(ctx.setor, execucao)];
+    const feitas = new Map<string, unknown>(); // o que ja foi gravado nesta resposta: outro modelo que assuma nao repete
+    let chamadas = 0;
+    const executar = async (c: Chamada) => {
+      chamadas++;
+      if (c.nome === OUTRAS.nome || c.nome === FAZER_NO_VEOS.nome) return abrir(c);
+      if (!todas.has(c.nome)) return { erro: `ferramenta inexistente: ${c.nome}. Use outras_ferramentas com o assunto.` };
+      const grava = ESCREVE.test(c.nome), args = c.args ?? {};
+      if (grava && !estado.fazer) return { erro: "para gravar, chame antes fazer_no_veos com o assunto" };
+      const chave = grava ? `${c.nome}|${normalizar(JSON.stringify(args))}` : "";
+      if (grava && feitas.has(chave)) return { ...(feitas.get(chave) as object), repetido: true, aviso: "isto já foi feito nesta mesma resposta: não repita" };
+      const trava = grava ? travaDeInvencao(c.nome, args, { falas, lido: coletados.filter((x) => LIDOS.has(x.nome)).map((x) => x.texto).join("\n"), hoje: hojeISO() }) : null;
+      const acao = !deDados.has(c.nome) && ehAcao(c.nome);
+      const out = (trava ? { erro: trava } : minimizar(acao ? await executarAcao(c.nome, args, { membro, perguntaId }) : await executarFerramenta(c.nome, args, ctx))) as any;
+      if (acao) fonteDaAcao(ctx, c.nome, args, out);
+      resultados.push(out);
+      const falhou = Boolean(out?.erro);
+      coletados.push({ nome: c.nome, args, texto: JSON.stringify(out).slice(0, 6000), falhou });
+      if (grava && !falhou) feitas.set(chave, out);
+      // acao que devolveu {erro} nao foi feita: o passo fica ok:false na trilha (o modelo recebe o mesmo {erro})
+      if (falhou && acao) throw new Error(String(out.erro).slice(0, 300));
+      return out;
+    };
     // tempo da funcao no plano gratuito: 150 s no total (ferramentas ate ~80-95 s; resposta final ate ~125 s)
     const rodar = (perg: string, prazo: number, limite: number) => responderComFallback(provs, {
-      sistema, pergunta: perg, ferramentas,
-      maxPassos: execucao ? 10 : 8, prazo, limite,
-      executar: async (c) => {
-        const out = minimizar(ehAcao(c.nome) ? await executarAcao(c.nome, c.args, { membro, perguntaId }) : await executarFerramenta(c.nome, c.args, ctx)) as any;
-        if (ehAcao(c.nome)) fonteDaAcao(ctx, c.nome, c.args, out);
-        resultados.push(out);
-        const falhou = Boolean(out?.erro);
-        coletados.push({ nome: c.nome, args: c.args, texto: JSON.stringify(out).slice(0, 6000), falhou });
-        // acao que devolveu {erro} nao foi feita: o passo fica ok:false na trilha (o modelo recebe o mesmo {erro})
-        if (falhou && ehAcao(c.nome)) throw new Error(String(out.erro).slice(0, 300));
-        return out;
-      },
+      sistema, pergunta: perg, ferramentas, executar, pensar: metodo ? "medium" : "low",
+      maxPassos: estado.fazer ? 10 : 8, prazo, limite,
       dadosLevantados: () => {
         const vistos = new Set<string>();
         const unicos = coletados.filter((x) => { const k = `${x.nome}:${JSON.stringify(x.args)}`; if (vistos.has(k)) return false; vistos.add(k); return true; });
-        return unicos.map((x) => `- ${x.nome}(${JSON.stringify(x.args)}) → ${x.texto}`).join("\n").slice(0, 24_000);
+        return unicos.map((x) => `- ${ESCREVE.test(x.nome) && !x.falhou ? "JÁ GRAVADO NO VEOS, NÃO REPITA: " : ""}${x.nome}(${JSON.stringify(x.args)}) → ${x.texto}`).join("\n").slice(0, 24_000);
       },
     });
-    // LEVANTAMENTO PREVIO: os dados do assunto ja entram no pedido (o modelo pequeno interpreta em vez de procurar)
+    // LEVANTAMENTO PREVIO: os dados do assunto ja entram no pedido (o modelo interpreta em vez de procurar)
     let previo = "";
     try {
-      const alvos = previstas;
-      const feitos = await Promise.all(alvos.map(async (a) => {
+      const obtidos = await Promise.all(previstas.map(async (a) => {
         try {
           const out = await Promise.race([executarFerramenta(a.nome, a.args, ctx), new Promise((_, rej) => setTimeout(() => rej(new Error("demorou")), 15_000))]);
           return { a, out };
@@ -190,44 +250,51 @@ export async function responderPergunta(perguntaId: string) {
         }
       }));
       const linhas: string[] = [];
-      for (const f of feitos) {
+      for (const f of obtidos) {
         if (!f || (f.out as any)?.erro) continue;
         resultados.push(f.out);
-        const texto = JSON.stringify(f.out).slice(0, 6000);
-        coletados.push({ nome: f.a.nome, args: f.a.args, texto });
-        linhas.push(`- ${f.a.nome} → ${texto}`);
+        const t = JSON.stringify(f.out).slice(0, 6000);
+        coletados.push({ nome: f.a.nome, args: f.a.args, texto: t });
+        linhas.push(`- ${f.a.nome} → ${t}`);
       }
       if (linhas.length) previo = `\n\nDADOS DO VEOS JÁ LEVANTADOS AGORA (resultado real das ferramentas; use-os como base e chame outras ferramentas só para o que faltar; não cite valor que não esteja aqui ou em outra ferramenta):\n${linhas.join("\n")}`;
     } catch (e) {
       console.error("levantamento previo", e);
     }
     const perguntaComDados = pergunta + previo;
-    let r = await rodar(perguntaComDados, t0 + (execucao ? 95_000 : 80_000), t0 + 125_000);
+    let r = await rodar(perguntaComDados, t0 + (estado.fazer ? 95_000 : 80_000), t0 + 125_000);
+    const gravou = () => coletados.some((x) => ESCREVE.test(x.nome) && !x.falhou);
+    const contatos = () => coletados.some((x) => x.nome === "encontrar_contatos" && !x.falhou);
+    const seguindo = (r2: typeof r) => ({ ...r2, tentativas: [...r.tentativas, ...r2.tentativas] }) as typeof r;
+    const anotar = (r2: typeof r) => { r.tentativas.push(...r2.tentativas); };
     // pergunta de dados respondida sem nenhuma ferramenta: refaz UMA vez exigindo a consulta (se ainda houver tempo)
-    if (!execucao && r.ok && coletados.length === 0 && perguntaDeDados(reservada.pergunta) && Date.now() - t0 < 50_000) {
+    if (!estado.fazer && r.ok && !coletados.length && !chamadas && !turnos.length && perguntaDeDados(texto) && Date.now() - t0 < 50_000) {
       const r2 = await rodar(perguntaComDados + REFAZER_COM_FERRAMENTA, Date.now() + 40_000, t0 + 140_000);
-      r.tentativas.push(...r2.tentativas);
-      if (r2.ok && coletados.length > 0) r = { ...r2, tentativas: r.tentativas };
+      if (r2.ok && coletados.length > 0) r = seguindo(r2); else anotar(r2);
     }
-    // execucao em que o modelo so descreveu (nao chamou nenhuma acao): refaz UMA vez mandando executar
-    // tentou = chamou alguma acao de fato; executou = alguma deu certo (acao que devolveu {erro} nao conta como feita)
-    const tentou = () => coletados.some((x) => ehAcao(x.nome) && ACOES_DE_FATO.test(x.nome));
-    const executou = () => coletados.some((x) => ehAcao(x.nome) && ACOES_DE_FATO.test(x.nome) && !x.falhou);
-    if (execucao && r.ok && !tentou() && Date.now() - t0 < 60_000) {
+    // pedido em que o modelo so descreveu (nao chamou nada e nao perguntou o que falta): refaz UMA vez mandando fazer
+    if (pediu && r.ok && !chamadas && !/\?/.test(r.resultado.texto) && Date.now() - t0 < 60_000) {
       const r2 = await rodar(perguntaComDados + REFAZER_EXECUTANDO, Date.now() + 50_000, t0 + 140_000);
-      r.tentativas.push(...r2.tentativas);
-      if (r2.ok && tentou()) r = { ...r2, tentativas: r.tentativas };
+      if (r2.ok && chamadas) r = seguindo(r2); else anotar(r2);
+    }
+    // disse que fez sem ter gravado nada: refaz UMA vez (ou faz agora, ou para de afirmar)
+    if (r.ok && !gravou() && !contatos() && afirmaQueFez(r.resultado.texto) && Date.now() - t0 < 70_000) {
+      const r2 = await rodar(perguntaComDados + REFAZER_SEM_AFIRMAR, Date.now() + 45_000, t0 + 140_000);
+      if (r2.ok) r = seguindo(r2); else anotar(r2);
     }
 
+    // o que se pode citar: resultados das ferramentas, o que foi gravado agora, a pergunta, a conversa e os precedentes
+    const conhecidos = () => {
+      const c = numerosDe(resultados);
+      for (const x of coletados) if (!x.falhou) numerosDe(x.args, c);
+      return [texto, falas, historico, resumoPrec].reduce((acc, t) => numerosDe(t, acc), c);
+    };
     // CONFERENCIA ATIVA: se a resposta traz 2+ valores sem origem, refaz UMA vez mandando corrigir (se ainda houver tempo)
-    if (!execucao && r.ok && Date.now() - t0 < 70_000) {
-      const conh0 = numerosDe(resultados);
-      numerosDe(reservada.pergunta, conh0);
-      const ruins = conferirValores(limparMarkdown(r.resultado.texto), conh0);
+    if (!gravou() && r.ok && Date.now() - t0 < 70_000) {
+      const ruins = conferirValores(limparMarkdown(r.resultado.texto), conhecidos());
       if (ruins.length >= 2) {
-        const r3 = await rodar(`${perguntaComDados}\n\nCORREÇÃO OBRIGATÓRIA: na resposta anterior estes valores NÃO vieram de nenhuma ferramenta nem dos dados acima: ${ruins.slice(0, 8).join(", ")}. Refaça a resposta usando SOMENTE valores presentes nos dados levantados; onde não houver dado, escreva LACUNA em vez de inventar.`, Date.now() + 40_000, t0 + 140_000);
-        r.tentativas.push(...r3.tentativas);
-        if (r3.ok && conferirValores(limparMarkdown(r3.resultado.texto), numerosDe(resultados, new Set(conh0))).length < ruins.length) r = { ...r3, tentativas: r.tentativas };
+        const r3 = await rodar(`${perguntaComDados}\n\nCORREÇÃO OBRIGATÓRIA: na resposta anterior estes valores NÃO vieram de nenhuma ferramenta nem dos dados acima: ${ruins.slice(0, 8).join(", ")}. Refaça a resposta usando SOMENTE valores presentes nos dados levantados; onde não houver dado, diga em palavras simples o que falta em vez de inventar.`, Date.now() + 40_000, t0 + 140_000);
+        if (r3.ok && conferirValores(limparMarkdown(r3.resultado.texto), conhecidos()).length < ruins.length) r = seguindo(r3); else anotar(r3);
       }
     }
 
@@ -239,9 +306,9 @@ export async function responderPergunta(perguntaId: string) {
         console.error("trilha da IA", e);
       }
     }
-    // execucao que ja fez coisas mas o modelo nao escreveu o fim: responde com o resumo do que foi feito (nao volta para
-    // a fila, para nao repetir as acoes numa nova tentativa)
-    if (!r.ok && execucao && tentou()) {
+    // ja gravou coisas mas o modelo nao escreveu o fim: responde com o resumo do que foi feito (nao volta para a fila,
+    // para nao repetir as acoes numa nova tentativa)
+    if (!r.ok && (gravou() || contatos())) {
       r = { ok: true, provedor: { id: "veos", rotulo: "VEOS (resumo automático)", modelos: [], chave: "", gratuito: true }, resultado: { texto: resumoDasAcoes(coletados), modelo: "resumo das ações", passos: [], uso: { entrada: 0, saida: 0 } }, tentativas: r.tentativas } as any;
     }
     if (!r.ok) {
@@ -250,24 +317,19 @@ export async function responderPergunta(perguntaId: string) {
       return { ok: false, motivo };
     }
 
-    // modo execucao: ids longos (uuid) nao ajudam quem le; somem do texto (ficam no historico de cada registro)
-    const texto0 = execucao
-      ? limparMarkdown(r.resultado.texto).replace(/\s*\((?:ID|id|Id)s?:?\s*[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\)/g, "").replace(/\b(?:ID|id|Id):?\s*[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b,?\s*/g, "")
-      : limparMarkdown(r.resultado.texto);
-    const conhecidos = numerosDe(resultados);
-    numerosDe(reservada.pergunta, conhecidos);
-    numerosDe(historico, conhecidos);
-    numerosDe(resumoPrec, conhecidos);
-    // respondeu sem consultar nenhum dado do VEOS e citou numeros: aviso no topo (o modelo pequeno as vezes inventa)
-    const semDados = !execucao && coletados.length === 0 && /\d+(?:,\d+)?\s?%|R\$\s?\d/.test(texto0);
-    const aviso = semDados ? "ATENÇÃO (conferência do VEOS): nesta resposta o diretor não consultou nenhum dado do VEOS. Percentuais e valores abaixo NÃO são fatos da VOICE: trate como hipótese e peça \"use os dados do VEOS\" para ele refazer com as ferramentas.\n\n" : "";
-    // afirmou "FEITO"/"criada demanda" sem nenhuma acao de fato nesta resposta: aviso no topo e o bloco vira NAO EXECUTADO
-    // (codigo so de zeros, como DEM-00000, sai do texto sempre: nunca existe)
-    const feito = conferirFeito(texto0, executou());
-    const texto = (feito.aviso + aviso + feito.texto + rodapeConferencia(conferirValores(feito.texto, conhecidos))).slice(0, 19_500);
+    // ids longos (uuid) nao ajudam quem le; somem do texto (ficam no historico de cada registro)
+    const texto0 = limparMarkdown(r.resultado.texto).replace(/\s*\((?:ID|id|Id)s?:?\s*[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\)/g, "").replace(/\b(?:ID|id|Id):?\s*[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b,?\s*/g, "");
+    const sabidos = conhecidos();
+    // respondeu sem consultar nenhum dado do VEOS e citou numeros que ninguem disse: aviso no topo (o modelo as vezes inventa)
+    const semDados = !coletados.length && conferirValores(texto0, sabidos).length > 0;
+    const aviso = semDados ? "ATENÇÃO (conferência do VEOS): nesta resposta nenhum dado do VEOS foi consultado. Os percentuais e valores abaixo NÃO são fatos da VOICE: peça \"use os dados do VEOS\" para eu refazer.\n\n" : "";
+    // afirmou "FEITO"/"criada demanda" sem gravar nada nesta resposta: aviso no topo e o bloco vira NAO EXECUTADO. Falar do que
+    // foi feito antes (a conversa tem o que foi gravado) nao e alarme. Codigo so de zeros (DEM-00000) sai do texto sempre.
+    const feito = conferirFeito(texto0, gravou() || contatos() || (!pediu && turnos.some((x) => x.feitos.length)) || coletados.some((x) => x.nome === "o_que_foi_feito"));
+    const final = (feito.aviso + aviso + feito.texto + (semDados ? "" : rodapeConferencia(conferirValores(feito.texto, sabidos)))).slice(0, 19_500);
 
     // fontes: ferramentas usadas + registros da Biblioteca citados na resposta
-    for (const [cod, b] of ctx.bib) if (texto.includes(cod)) ctx.fontes.set(cod, { titulo: `${cod} · ${b.titulo}`.slice(0, 200), natureza: `${b.tipo} ${b.estado}`.slice(0, 30), url: null });
+    for (const [cod, b] of ctx.bib) if (final.includes(cod)) ctx.fontes.set(cod, { titulo: `${cod} · ${b.titulo}`.slice(0, 200), natureza: `${b.tipo} ${b.estado}`.slice(0, 30), url: null });
     const fontes = [...ctx.fontes.values()].slice(0, 20).map((f) => ({ titulo: f.titulo.slice(0, 200), url: f.url && /^https?:\/\//.test(f.url) ? f.url.slice(0, 400) : null, natureza: f.natureza.slice(0, 30) }));
     const procedimento = [...ctx.procedimentos].join(" · ").slice(0, 300) || null;
     const motor = `${r.provedor.rotulo} · ${r.resultado.modelo}`.slice(0, 80);
@@ -275,7 +337,7 @@ export async function responderPergunta(perguntaId: string) {
     // a pergunta pode ter sido cancelada ou respondida pelo Claude Code enquanto o motor pensava
     const [atual] = await servico(`/rest/v1/perguntas_diretores?id=eq.${perguntaId}&select=estado`);
     if (atual?.estado !== "pendente") return { ok: false, motivo: `pergunta ficou ${atual?.estado ?? "inexistente"} durante a análise` };
-    await servico("/rest/v1/rpc/pergunta_responder", { method: "POST", body: JSON.stringify({ p: { pergunta_id: perguntaId, resposta: texto, procedimento, fontes, motor, usuario: null } }) });
+    await servico("/rest/v1/rpc/pergunta_responder", { method: "POST", body: JSON.stringify({ p: { pergunta_id: perguntaId, resposta: final, procedimento, fontes, motor, usuario: null } }) });
     return { ok: true, motor, ms: Date.now() - t0 };
   } catch (e) {
     const msg = (e as Error).message ?? "falha";

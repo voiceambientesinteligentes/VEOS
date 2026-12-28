@@ -5,6 +5,7 @@
 
 import { FASES_OBRA, ORIGENS, rotulo, TIPOS_IMOVEL } from "./clientes.js";
 import { numeroDigitado } from "./compras.js";
+import { ehEmailDaVoice, emailsDoTexto } from "./contas_email.js";
 
 /** Dados alem das colunas do cliente. [chave, rotulo, tipo, limite, dica]. tipo: texto | area | data | numero | simnao. */
 export const CAMPOS_CADASTRO = [
@@ -16,6 +17,7 @@ export const CAMPOS_CADASTRO = [
   ["investimento", "Quanto pretende investir", "texto", 120], ["internet", "Internet e Wi-Fi da casa", "area", 500, "Operadora, velocidade, onde fica o modem. Nunca a senha."],
   ["quadro_rack", "Quadro elétrico e rack", "area", 500, "Onde ficam e se tem neutro nas caixas."], ["acesso", "Como entrar na obra", "area", 500, "Horário, portaria, quem abre. Nunca a senha."],
   ["autoriza_imagem", "Autoriza usar fotos da obra", "simnao", 3],
+  ["emails_voice", "E-mail da VOICE (conta da Alexa)", "texto", 300, "O endereço criado para a casa. O que chega nele aparece em E-mails dos clientes."],
 ];
 const CAMPO = new Map(CAMPOS_CADASTRO.map((c) => [c[0], c]));
 export const PAPEIS = [["arquiteto", "Arquiteto ou designer"], ["construtora", "Construtora ou engenheiro"], ["eletricista", "Eletricista"], ["marcenaria", "Marcenaria"], ["decide", "Quem decide"], ["acesso", "Quem libera a entrada"], ["outro", "Outro"]];
@@ -74,6 +76,7 @@ export const ITENS_CADASTRO = [
 
   { id: "instalacao", etapa: "automacao", nome: "Pasta da casa", de: "auto", pergunta: "Posso abrir a pasta da instalação? Como a casa vai funcionar?" },
   { id: "equipamentos", etapa: "automacao", nome: "Equipamentos cadastrados", de: "auto", pergunta: "Quais equipamentos vão em cada ambiente?" },
+  { id: "emails_voice", etapa: "automacao", nome: "E-mail da VOICE (conta da Alexa)", de: "cadastro", opcional: true, pergunta: "Posso criar o e-mail da VOICE para a conta da Alexa?" },
   { id: "conta_alexa", etapa: "automacao", nome: "Conta da Alexa anotada", de: "auto", pergunta: "Em qual e-mail está a conta da Alexa e onde a senha fica guardada?" },
   { id: "backup", etapa: "automacao", nome: "Backup da casa (Alexa e central)", de: "auto", pergunta: "Posso fazer o backup da casa agora (Alexa e Home Assistant ou Smart Life)?" },
 
@@ -106,6 +109,7 @@ export function normalizarCadastro(e = {}) {
     if (c[2] === "data") { const br = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/); if (br) s = `${br[3]}-${br[2]}-${br[1]}`; if (!dataValida(s)) { erros.push(`${c[1]}: data inválida.`); continue; } }
     if (c[2] === "numero") { s = numero(s); if (!s || !(Number(s) > 0)) { erros.push(`${c[1]}: use só o número.`); continue; } }
     if (c[2] === "simnao") { s = ["sim", "s", "true"].includes(sem(s)) ? "sim" : ["nao", "n", "false"].includes(sem(s)) ? "nao" : ""; if (!s) { erros.push(`${c[1]}: responda sim ou não.`); continue; } }
+    if (k === "emails_voice") { const l = emailsDoTexto(s); if (!l.length) { erros.push(`${c[1]}: escreva o endereço completo.`); continue; } s = l.join(", ").slice(0, c[3]); }
     if (k === "cep") { const d = s.replace(/\D/g, ""); if (d.length !== 8) { erros.push("CEP: são 8 números."); continue; } s = `${d.slice(0, 5)}-${d.slice(5)}`; }
     dados[k] = s;
   }
@@ -164,6 +168,7 @@ export function checklistDoCliente({ cliente = {}, cadastro = null, arquivos = [
   };
   const avisos = { backup: () => instalacoes.filter((k) => k.backup?.estado === "incompleto").map((k) => `${k.codigo}: falta ${k.backup.faltas.slice(0, 2).join("; ")}${k.backup.faltas.length > 2 ? ` e mais ${k.backup.faltas.length - 2}` : ""}`).join(" · ") };
   const valor = (i) => {
+    if (i.id === "email" && ehEmailDaVoice(cliente.email)) return null; // o endereco da VOICE nao e o e-mail da pessoa
     if (i.de === "coluna") return i.lista ? (cliente[i.id] ? rotulo(i.lista, cliente[i.id]) : null) : cliente[i.id] || null;
     if (i.de === "cadastro") { const v = cad[i.id], t = CAMPO.get(i.id)[2]; return !v ? null : t === "data" ? v.split("-").reverse().join("/") : t === "simnao" ? (v === "sim" ? "Sim" : "Não") : v; }
     if (i.de === "pessoa") { const l = pessoas.filter((p) => p.papel === i.papel); return l.length ? l.map((p) => [p.nome, p.telefone, p.email].filter(Boolean).join(" · ")).join("; ") : (i.coluna && cliente[i.coluna]) || null; }

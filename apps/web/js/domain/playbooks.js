@@ -320,8 +320,8 @@ export const PLAYBOOKS = {
     quando_usar: "O dono diz 'cadastra o cliente X, ...' ou fecha um negócio novo.",
     ferramentas_em_ordem: ["veos_onboarding_cliente", "veos_checklist_cliente", "veos_guardar_cadastro_cliente"],
     passos: [
-      "0. A VOICE faz uma ENTREVISTA rigorosa com o cliente (prioridades, necessidades, sensações esperadas): cada resposta vai para o cadastro com veos_guardar_cadastro_cliente. 1. Reunir o mínimo: nome e telefone OU e-mail; se houver negócio: tipo de imóvel, fase da obra, valor estimado; se houver visita: data e hora.",
-      "2. Chamar veos_onboarding_cliente: cadastra (ou acha) o cliente, abre o negócio, gera o e-mail da Alexa, monta o roteiro (se tiver ambientes), agenda a visita (agenda + lembrete) e abre a implantação.",
+      "0. A VOICE faz uma ENTREVISTA rigorosa com o cliente (prioridades, necessidades, sensações esperadas): cada resposta vai para o cadastro com veos_guardar_cadastro_cliente. 1. Reunir o que o dono disser: nome (ou o prédio e o número); telefone ou e-mail que faltar não trava, volta como aviso; se houver negócio: tipo de imóvel, fase da obra, valor estimado; se houver visita: data e hora.",
+      "2. Chamar veos_onboarding_cliente: cadastra (ou acha) o cliente, abre o negócio, cria e guarda o e-mail da conta da Alexa, monta o roteiro (se tiver ambientes), agenda a visita (agenda + lembrete) e abre a implantação.",
       "3. Ler a resposta: o que foi feito, o que ficou PENDENTE (dados que faltam) e o que só uma pessoa faz (captcha/SMS da Amazon, confirmar visita).",
       "4. Perguntar ao dono apenas o que está em 'pendencias'. Nada é inventado.",
       "5. COMPLETAR O CADASTRO: veos_checklist_cliente diz o que falta AGORA (planta, projetos, orçamento de terceiros, arquiteto, construtora, moradores, o que já tem...). Faça até 3 perguntas por vez e guarde com veos_guardar_cadastro_cliente. O que não existe para este cliente vai em nao_se_aplica.",
@@ -366,9 +366,9 @@ export const PLAYBOOKS = {
   implantacao_alexa: {
     nome: "Pacote Alexa do cliente",
     quando_usar: "Cliente novo vai ter Alexa: conta, dispositivos e rotinas padrão.",
-    ferramentas_em_ordem: ["veos_email_conta_alexa", "veos_roteiro_alexa", "veos_criar_registro (tecnologia/implantacao_alexa)"],
+    ferramentas_em_ordem: ["veos_email_conta_alexa", "veos_roteiro_alexa", "veos_emails_dos_clientes", "veos_criar_registro (tecnologia/implantacao_alexa)"],
     passos: [
-      "1. Gerar o e-mail da conta com veos_email_conta_alexa (a pessoa resolve captcha e SMS; o código chega em veos_emails_recebidos).",
+      "1. Criar o e-mail da conta com veos_email_conta_alexa: uma chamada só, sem pedir confirmação; ela acha ou cadastra o cliente e guarda o endereço na ficha. A pessoa resolve o captcha e o SMS; o código do e-mail sai em veos_emails_dos_clientes.",
       "2. Gerar o roteiro com veos_roteiro_alexa (nomes exatos e rotinas padrão; extras = o que for particular).",
       "3. Registrar a implantação (estado planejada → roteiro_pronto → instalada → conferida → entregue).",
     ],
