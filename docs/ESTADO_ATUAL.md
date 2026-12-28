@@ -51,6 +51,7 @@
 - **Busca no Instagram** (28/12/2026, `buscarNoInstagram`): com a tela aberta, no máximo uma vez por minuto, o VEOS lê os directs e comentários dos últimos 7 dias e grava só o que falta. Antes da aprovação do app, a Meta não avisa de comentário e só mostra direct de quem tem função no app, na página ou na empresa. Provado: comentário de conta de fora e direct da conta pessoal do Fernando apareceram; direct de conta de fora, não.
 - **Envio pelo Instagram provado** (28/12/2026): resposta a direct e resposta particular a comentário saíram do VEOS e foram vistas no Instagram.
 - **Análise do app enviada à Meta** (28/12/2026): `instagram_basic`, `instagram_manage_messages`, `instagram_manage_comments` e Human Agent. A Meta fala em até 20 dias. O vídeo não mostra foto ou arquivo, mensagem apagada pela pessoa, nem resposta depois de 24 h; se recusarem, começar por aí.
+- **Passo a passo, riscos e o que foi declarado à Meta**: `docs/META_INSTAGRAM_WHATSAPP.md`.
 - **Falta**: o resultado da análise; enviar e receber no WhatsApp de verdade; a Meta liberar o nome do número (até 5 dias úteis); forma de pagamento no WhatsApp para a empresa iniciar conversa; trocar as chaves pelas definitivas.
 
 ## 26/12/2026 — Órbita nova e abertura escrita
