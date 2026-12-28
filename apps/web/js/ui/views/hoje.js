@@ -1,10 +1,10 @@
 // HOJE (#/hoje): "o que eu faco agora?". A primeira coisa do dia em destaque, o resto da lista e, ao lado, so os numeros que
-// pedem acao (numero zerado nao aparece).
+// pedem acao (numero zerado nao aparece). "O que voce pediu" as IAs (28/12/2026): o que ficou pronto e o que ainda nao saiu.
 // A conversa e a tela inicial (#/ia), a Orbita tem a propria tela e os atalhos de criar ficam em "+ Novo", no menu.
 import { api } from "../../data/api.js";
 import { CATALOGO } from "../../data/catalogo.js";
 import { hojeSP } from "../../domain/dia.js";
-import { formatBRL } from "../../domain/format.js";
+import { formatBRL, formatDateTime } from "../../domain/format.js";
 import { emPalavras } from "../componentes.js";
 import { clear, errorNotice, h } from "../dom.js";
 import { icone } from "../icones.js";
@@ -26,7 +26,7 @@ export function prioridades(radar, hoje = hojeSP(), limite = 7, euId = null, pap
   // direcao e secretaria (que faz a gestao de todos os setores, decisao do Fernando em 23/12/2026) veem tudo
   const recorte = papel && !["direcao", "secretaria"].includes(papel);
   const alertas = (radar?.alertas ?? []).filter((a) => a.severidade !== "INFO" && (!recorte || a.setor_id === papel))
-    .map((a) => ({ tipo: "alerta", id: a.id, titulo: emPalavras(a.titulo), detalhe: emPalavras(a.mensagem), setor: a.setor_id, peso: SEV[a.severidade] ?? 3, sev: a.severidade, href: `#/setor/${a.setor_id}` }));
+    .map((a) => ({ tipo: "alerta", id: a.id, titulo: emPalavras(a.titulo), detalhe: emPalavras(a.mensagem), setor: a.setor_id, peso: SEV[a.severidade] ?? 3, sev: a.severidade, href: a.sentinela === "PED_ACESSO" ? "#/integracoes" : `#/setor/${a.setor_id}` }));
   const tarefas = (radar?.tarefas ?? []).filter((t) => (!t.prazo || t.prazo <= hoje) && (!recorte || t.setor_id === papel || (t.responsavel && t.responsavel === euId)))
     .map((t) => ({ tipo: "tarefa", id: t.id, titulo: emPalavras(t.titulo), detalhe: t.responsavel && t.responsavel === euId ? "Minha agenda" : t.prazo && t.prazo < hoje ? "Atrasada" : "Para hoje", setor: t.setor_id, peso: t.responsavel && t.responsavel === euId ? 1 : t.prazo && t.prazo < hoje ? 1.5 : 2.5, href: `#/setor/${t.setor_id}` }));
   const todas = [...alertas, ...tarefas].sort((a, b) => a.peso - b.peso);
@@ -37,6 +37,26 @@ export function prioridades(radar, hoje = hojeSP(), limite = 7, euId = null, pap
 export function luzesDosSetores(radar, eu = {}) {
   const pedem = new Set(prioridades(radar, undefined, 999, eu.user_id, eu.papel).itens.map((i) => i.setor));
   return CATALOGO.map((s) => (pedem.has(s.id) ? 1 : 0));
+}
+
+const curto = (t, n) => { const s = String(t ?? "").replace(/\s+/g, " ").trim(); return s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s; };
+/** "O que voce pediu": o que ficou pronto fica ate a pessoa tocar em "Certo"; o que nao saiu diz com quem esta. Nada = nada na tela. */
+function oQueVocePediu({ prontos, abertos }) {
+  const lista = h("div", { class: "hj-lista" }), secao = h("section", { class: "hj-prioridades hj-pedidos" }, h("div", { class: "hj-card-topo" }, h("h2", null, "O que você pediu")), lista,
+    abertos.length ? h("p", { class: "field-hint" }, "O Claude Code faz o que falta quando você o abre: diga “veja os pedidos”.") : null);
+  const linha = (p) => {
+    const certo = p.pronto_em ? h("button", { class: "btn btn-linha btn-mini", type: "button", title: "Já vi" }, "Certo") : null;
+    const item = h("div", { class: `hj-item hj-pedido${certo ? " hj-pronto" : ""}` }, h("span", { class: "hj-marca", "aria-hidden": "true" }),
+      h("div", { class: "hj-texto" }, h("strong", null, curto(p.pedido, 150)), h("small", null, certo ? [`Ficou pronto em ${formatDateTime(p.pronto_em)}`, curto(p.o_que_foi_feito, 180)].filter(Boolean).join(" · ")
+        : ["Ainda não saiu", p.situacao, p.vezes > 1 ? `pedido ${p.vezes} vezes` : ""].filter(Boolean).join(" · "))),
+      certo ? h("div", { class: "hj-acoes" }, certo) : null);
+    certo?.addEventListener("click", async () => { certo.disabled = true; try { await api.gestaoPedidoVisto(p.id); item.remove(); if (!lista.childElementCount) secao.remove(); } catch (e) { certo.disabled = false; certo.title = e.message; } });
+    return item;
+  };
+  const itens = [...prontos, ...abertos].map(linha), resto = itens.slice(4), mais = resto.length ? h("button", { class: "calma-tudo", type: "button" }, `Ver mais ${resto.length}`) : null;
+  mais?.addEventListener("click", () => mais.replaceWith(...resto));
+  lista.append(...itens.slice(0, 4), ...(mais ? [mais] : []));
+  return secao;
 }
 
 export async function telaHoje(root, eu = {}, signal = new AbortController().signal) {
@@ -50,14 +70,17 @@ export async function telaHoje(root, eu = {}, signal = new AbortController().sig
   const lista = h("div", { class: "hj-lista", "aria-live": "polite" }, esqueleto(4, "Carregando o seu dia…"));
   const numeros = h("div", { class: "hj-numeros" });
   const conta = h("span", { class: "hj-conta", hidden: true });
+  const coluna = h("div", { class: "hj-coluna" }, h("section", { class: "hj-prioridades" }, h("div", { class: "hj-card-topo" }, h("h2", null, "Para fazer hoje", conta), h("a", { href: "#/radar", class: "hj-link" }, "Ver tudo")), lista));
   root.append(
     h("section", { class: "hj-topo" }, h("p", { class: "hj-data" }, dataTxt), h("h1", null, `${saudacao}${nome ? `, ${nome}` : ""}`)),
-    h("div", { class: "hj-grade" },
-      h("section", { class: "hj-prioridades" }, h("div", { class: "hj-card-topo" }, h("h2", null, "Para fazer hoje", conta), h("a", { href: "#/radar", class: "hj-link" }, "Ver tudo")), lista),
-      numeros));
+    h("div", { class: "hj-grade" }, coluna, numeros));
 
-  const [radar, orcs, peds, fila, caixa] = await Promise.all([tentar(() => api.radar()), tentar(() => api.comercialOrcamentos()), tentar(() => api.fluxoPedidos()),
-    tentar(() => api.comercialOrcamentosAguardando()), tentar(() => api.mensagens("rascunho"))]);
+  const [radar, orcs, peds, fila, caixa, pedidos] = await Promise.all([tentar(() => api.radar()), tentar(() => api.comercialOrcamentos()), tentar(() => api.fluxoPedidos()),
+    tentar(() => api.comercialOrcamentosAguardando()), tentar(() => api.mensagens("rascunho")), tentar(() => api.gestaoPedidos())]);
+  // o que ele pediu as IAs: o que ficou pronto vem no alto; o que ainda nao saiu, embaixo da lista do dia
+  const prontos = (pedidos?.prontos ?? []).filter((p) => !p.visto), abertos = pedidos?.abertos ?? [];
+  if (prontos.length) coluna.prepend(oQueVocePediu({ prontos, abertos }));
+  else if (abertos.length) coluna.append(oQueVocePediu({ prontos, abertos }));
   // prioridades
   clear(lista);
   if (!radar) lista.append(errorNotice("Não deu para ler o Radar agora."));

@@ -7,8 +7,14 @@ test("initialize e tools/list", async () => {
   const i = await responder({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } }, null);
   assert.equal(i.result.serverInfo.name, "veos");
   assert.match(i.result.instructions, /veos_consultar_precedentes/);
+  // os aplicativos cortam este texto perto de 4.000 letras: a regra numero 1 vem no comeco e tudo cabe
+  assert.ok(i.result.instructions.length <= 4000, String(i.result.instructions.length));
+  assert.match(i.result.instructions.slice(0, 700), /NENHUM PEDIDO SEM RETORNO[\s\S]*veos_pedir_funcao_nova/);
+  const citadas = [...i.result.instructions.matchAll(/veos_[a-z_]+/g)].map((m) => m[0]);
+  assert.deepEqual([...new Set(citadas)].filter((n) => !FERRAMENTAS.some((f) => f.name === n)), [], "ferramenta citada e que nao existe");
   const l = await responder({ jsonrpc: "2.0", id: 2, method: "tools/list" }, null);
   assert.equal(l.result.tools.length, FERRAMENTAS.length);
+  assert.ok(l.result.tools.every((t) => t.inputSchema.properties.pedido_do_dono && !(t.inputSchema.required ?? []).includes("pedido_do_dono")), "toda ferramenta pede as palavras do dono, sem obrigar");
   assert.ok(l.result.tools.every((t) => t.inputSchema.type === "object" && !("rota" in t)));
   assert.equal(await responder({ jsonrpc: "2.0", method: "notifications/initialized" }, null), null);
 });
@@ -181,4 +187,24 @@ test("vigia: e-mail novo em tecnologia@ aparece uma vez; feito e aviso automatic
   assert.deepEqual(r.map((x) => x.id), ["a"]);
   assert.match(r[0].linha, /tecnologia@: pedido a · 1 anexo\(s\) \[mensagem a\]/);
   assert.deepEqual(mensagensNovas(undefined, new Set()), []);
+});
+
+test("nenhum pedido sem retorno: as palavras do dono não vão para a API, e a falha ensina o próximo passo", async () => {
+  const { motivoDoErro } = await import("../../apps/web/js/domain/mcp.js");
+  const chamadas = [], call = (name, args, chamar = async (m, r, c) => { chamadas.push([m, r, c]); return { id: "x" }; }) => responder({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }, chamar);
+  await call("veos_criar_cliente", { nome: "Cliente TESTE", pedido_do_dono: "cadastra o cliente TESTE" });
+  assert.deepEqual(chamadas[0], ["POST", "comercial/clientes", { nome: "Cliente TESTE" }]);
+  const erro = (await call("veos_painel", {}, async () => { throw new Error("somente direção e finanças"); })).result;
+  assert.equal(erro.isError, true);
+  assert.match(erro.content[0].text, /O QUE FAZER: [\s\S]*veos_pedir_funcao_nova[\s\S]*não pare calado/);
+  assert.equal(motivoDoErro(erro.content[0].text), "Erro do VEOS: somente direção e finanças", "no registro fica só o motivo");
+  assert.match((await call("veos_pedido", {})).result.content[0].text, /Faltou:[\s\S]*pergunte a ele só isso/);
+});
+
+test("ferramentas de 28/12: retorno dos pedidos, teste de chegada e contas que já existiam", async () => {
+  const chamadas = [], call = (name, args) => responder({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }, async (m, r, c) => { chamadas.push([m, r, c]); return { ok: true }; });
+  await call("veos_retorno_dos_pedidos", {});
+  await call("veos_testar_email_cliente", { endereco: "costaazul1201@voiceambientesinteligentes.com" });
+  await call("veos_importar_contas_clientes", { contas: [{ email: "voice.costaazul1201@gmail.com" }] });
+  assert.deepEqual(chamadas, [["GET", "gestao/pedidos", undefined], ["POST", "email/contas/testar", { endereco: "costaazul1201@voiceambientesinteligentes.com" }], ["POST", "email/contas/importar", { contas: [{ email: "voice.costaazul1201@gmail.com" }], so_conferir: false }]]);
 });

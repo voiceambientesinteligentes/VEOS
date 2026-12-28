@@ -59,6 +59,13 @@ export async function avisarPapeis(papeis: string[], aviso: Aviso) {
   return (await Promise.all(inscricoes.map((i) => enviarPush(i, aviso)))).filter((r) => r === "ok").length;
 }
 
+/** Um aviso para os aparelhos de UMA pessoa. Devolve quantos receberam (0 = nenhum aparelho com avisos ligados). */
+export async function avisarPessoa(userId: string, aviso: Aviso) {
+  if (!vapid()) return 0;
+  const dela: Inscricao[] = await servico(`/rest/v1/push_inscricoes?user_id=eq.${userId}&select=id,user_id,endpoint,p256dh,auth,falhas&limit=20`);
+  return (await Promise.all(dela.map((i) => enviarPush(i, aviso)))).filter((r) => r === "ok").length;
+}
+
 /** Alertas ALTO/CRITICO ainda nao avisados -> push para quem acessa o setor. */
 export async function avisarAlertasPorPush() {
   if (!vapid()) return { ativo: false };

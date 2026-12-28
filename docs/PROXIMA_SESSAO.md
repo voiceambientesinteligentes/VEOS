@@ -52,7 +52,7 @@ Nada a publicar (ver ESTADO_ATUAL). Falta, com o Fernando:
 ## 25/12/2026 — Pedidos por e-mail: NO AR
 
 Nada a publicar. Falta:
-1. DEM-00011 (em andamento): cruzar os clientes com as 39 contas da Alexa. A lista está com o muse, que já consegue comparar com `veos_clientes`; depois encerrar com `vigia-pedidos.mjs --encerrar`.
+1. DEM-00011 (em andamento): guardar as contas antigas da Alexa na ficha dos clientes. A lista está com o Muse; desde 28/12 ele tem `veos_importar_contas_clientes` para mandar. Depois, encerrar com `vigia-pedidos.mjs --encerrar`.
 2. O muse mandar os 161 escritórios por `veos_guardar_mercado` (até 200 por vez).
 3. INS-00001: achar o par de cada nome da Alexa na central (51 `sem_par`) e os ajustes de cada Echo.
 4. Cerca de metade dos clientes veio sem telefone porque o Zoho não tinha. O relatório está no computador do Fernando, fora do repositório.
@@ -301,6 +301,7 @@ Tudo do backlog abaixo que não depende do Fernando está feito e testado (ver C
 
 
 ## Pedir função nova (23/12/2026) - FLUXO FINAL
+- **Desde 28/12/2026 não depende da IA**: o VEOS confere cada resposta do painel e cada conversa do conector, abre o pedido, manda o e-mail até chegar e avisa o Fernando quando ele não sai e quando fica pronto (ESTADO_ATUAL, "Nenhum pedido sem retorno"). A evidência do `--encerrar` é o texto que ele lê: escreva em palavras simples o que ficou pronto.
 - A IA do painel e o muse (ChatGPT/Claude pelo link do MCP remoto) NUNCA dizem "não consigo": chamam `veos_pedir_funcao_nova` (pedido, o que faltou, ideia). Isso abre a demanda "[FUNÇÃO NOVA] ..." em Tecnologia e o VEOS manda e-mail (Brevo, remetente contato@, para o Gmail da VOICE) com assunto "VEOS-FUNCAO-NOVA DEM-xxxxx".
 - Rotina na nuvem `trig_01X6sV5NArmAaEeCeQ5rpgRf` (claude.ai/code/routines), de hora em hora: lê o e-mail, debate com subagente especialista do setor + revisor técnico, implementa, roda os testes, dá push na main e põe o rótulo VEOS-processado. Registra em `docs/PEDIDOS_FUNCAO_NOVA.md`. Está DESLIGADA até o VEOS ter uso; um agendamento local liga em 29/12/2026 8h03 (só vale com o VS Code aberto; senão ligar pelo link).
 - O GitHub publica sozinho: `publicar-site` (apps/**) e `publicar-funcoes` (supabase/functions/**, usa o segredo SUPABASE_ACCESS_TOKEN, já criado; token `github-publicar-funcoes-2` no Supabase, sem validade). Testado em 24/12/2026: sucesso.

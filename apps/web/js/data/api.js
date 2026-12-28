@@ -260,6 +260,7 @@ export const api = {
   entrevistaRevogar: () => request("POST", "entrevista/revogar", {}, { "Idempotency-Key": crypto.randomUUID() }),
   mcpRemoto: () => request("GET", "mcp-remoto"),
   mcpRemotoLink: (corpo) => request("POST", "mcp-remoto/link", corpo, { "Idempotency-Key": crypto.randomUUID() }),
+  mcpRemotoRenovar: (id) => request("POST", "mcp-remoto/renovar", { id }, { "Idempotency-Key": crypto.randomUUID() }),
   mcpRemotoRevogar: (id) => request("POST", "mcp-remoto/revogar", id ? { id } : {}, { "Idempotency-Key": crypto.randomUUID() }),
   entrevistaArquivo: () => request("GET", "entrevista/arquivo"),
   entrevistaRespostas: () => request("GET", "entrevista/respostas"),
@@ -306,6 +307,9 @@ export const api = {
   sistemaSaude: () => request("GET", "sistema/saude"),
   sistemaAgentes: () => request("GET", "sistema/agentes"),
   sistemaAgenteRetorno: (parecerId, dados) => request("POST", `sistema/agentes/pareceres/${encodeURIComponent(parecerId)}/retorno`, dados, { "Idempotency-Key": crypto.randomUUID() }),
+  // o que a pessoa pediu às IAs: o que ainda não saiu e o que ficou pronto
+  gestaoPedidos: () => request("GET", "gestao/pedidos"),
+  gestaoPedidoVisto: (id) => request("POST", `gestao/pedidos/${encodeURIComponent(id)}/visto`, {}, { "Idempotency-Key": crypto.randomUUID() }),
   // Gestão interna (demandas, atas, metas, exceções)
   gestaoDemandas: (consulta = "") => request("GET", `gestao/demandas${consulta ? `?${consulta}` : ""}`),
   gestaoDemanda: (id) => request("GET", `gestao/demandas/${encodeURIComponent(id)}`),

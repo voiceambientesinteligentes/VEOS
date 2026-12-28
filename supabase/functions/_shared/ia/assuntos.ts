@@ -8,7 +8,7 @@ import type { DefFerramenta } from "./provedores.ts";
 /** Nunca pela IA do VEOS (so a pessoa, na tela ou confirmando): enviar, dar baixa, aceitar e responder pela pessoa. */
 export const PROIBIDAS = /^veos_(enviar_|pagar_|aceitar_|responder_pergunta|responder_protocolo|perguntas_pendentes|manual_diretor|consultar_precedentes)/;
 /** Ferramentas que gravam alguma coisa (nome sem o prefixo veos_). */
-export const ESCREVE = /^(guardar_|criar_|atualizar_|cancelar_|concluir_|preparar_|registrar_|enviar_|rascunho_|pedir_|onboarding_|agendar_|remarcar_|projeto_|solicitar_|email_conta_)/;
+export const ESCREVE = /^(guardar_|criar_|atualizar_|cancelar_|concluir_|preparar_|registrar_|enviar_|rascunho_|pedir_|onboarding_|agendar_|remarcar_|projeto_|solicitar_|email_conta_|importar_|testar_)/;
 
 export type Assunto = { id: string; sobre: string; re: RegExp; ferramentas: string[] };
 /** Em cada assunto, as ferramentas da mais usada para a menos usada (o corte tira do fim). */
@@ -33,7 +33,7 @@ export const ASSUNTOS: Assunto[] = [
     ferramentas: ["emails_recebidos", "ler_conversa_email", "preparar_email", "caixa_de_saida", "emails_dos_clientes", "buscar_produtos", "historico_contato", "entregabilidade_de_email", "correio_tecnologia"] },
   { id: "alexa", sobre: "Alexa, conta da Amazon e e-mail da VOICE para o cliente",
     re: /\b(alexa|amazon|echos?|rotinas?|e ?mail (?:da )?voice|e ?mail (?:do|da|de um|para o|para a) (?:cliente|conta)|codigo d[ae]|conta d[ao] cliente|skills?)\b/g,
-    ferramentas: ["email_conta_alexa", "emails_dos_clientes", "roteiro_alexa", "backup_alexa", "guardar_backup_alexa", "preparar_migracao_alexa", "instalacao", "instalacoes", "projeto_automacao"] },
+    ferramentas: ["email_conta_alexa", "emails_dos_clientes", "testar_email_cliente", "roteiro_alexa", "backup_alexa", "guardar_backup_alexa", "preparar_migracao_alexa", "instalacao", "instalacoes", "projeto_automacao"] },
   { id: "instalacoes", sobre: "instalações, equipamentos, central da casa, passo a passo técnico",
     re: /\b(instalac(?:ao|oes)|equipamentos?|protocolos?|home assistant|zigbee|smart life|imove(?:l|is)|obras?|backup d[ae]|circuitos?|quadro|rede|wi ?fi|cftv|cameras?)\b/g,
     ferramentas: ["instalacoes", "instalacao", "preparar_instalacao", "atualizar_instalacao", "backup_alexa", "guardar_backup_alexa", "solicitar_protocolo", "protocolos_pendentes", "projeto_automacao"] },
@@ -59,8 +59,8 @@ export const ASSUNTOS: Assunto[] = [
     re: /\b(como (?:eu |voce |a gente )?(?:faco|fazer|faria|devo|deveria|posso|melhor\w*|montar|organiz\w*|captar|vender|cobrar)|estrateg\w*|plan(?:o|ejar|ejamento)|metodos?|melhorar|melhoria|recomend\w*|suger\w*|sugest(?:ao|oes)|opini(?:ao|oes)|o que (?:voce )?acha|vale a pena|devo|politicas?|decis(?:ao|oes)|procedimentos?|passo a passo|por ?que)\b/g,
     ferramentas: ["procedimento_do_manual", "conhecimento_senior", "politica_financeira", "ler_registro_da_biblioteca", "consultar_precedentes", "plano_da_voice", "entrevista_da_empresa", "playbook", "manual_do_diretor", "registrar_ideia_ou_proposta", "implantacao_comercial"] },
   { id: "sistema", sobre: "o próprio VEOS: erros, saúde do sistema, função nova, conversas com a IA",
-    re: /\b(sistema|veos|erros?|bugs?|travou|nao funciona|integrac(?:ao|oes)|saude do|func(?:ao|oes) nova|te pedi|me respondeu|voce respondeu|conversas?|solicitac(?:ao|oes)|foi parar|onde (?:foi|esta|fica|ficou)|cade|desfaz\w*|desfaca|apag(?:a|ue|ar)|cancel(?:a|e|ar))\b/g,
-    ferramentas: ["conversas_diretores", "demandas", "saude_do_sistema", "correio_tecnologia", "contas_a_pagar", "entregabilidade_de_email"] },
+    re: /\b(sistema|veos|erros?|bugs?|travou|nao funciona|integrac(?:ao|oes)|saude do|func(?:ao|oes) nova|te pedi|(?:que|o que) (?:eu )?pedi|(?:ficou|esta|ta) pronto|nao saiu|me respondeu|voce respondeu|conversas?|solicitac(?:ao|oes)|foi parar|onde (?:foi|esta|fica|ficou)|cade|desfaz\w*|desfaca|apag(?:a|ue|ar)|cancel(?:a|e|ar))\b/g,
+    ferramentas: ["retorno_dos_pedidos", "conversas_diretores", "demandas", "saude_do_sistema", "correio_tecnologia", "contas_a_pagar", "entregabilidade_de_email"] },
 ];
 const POR_ID = new Map(ASSUNTOS.map((a) => [a.id, a]));
 

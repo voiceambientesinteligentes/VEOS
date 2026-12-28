@@ -9,7 +9,9 @@
 //   6. limpa o Markdown, confere os valores em reais contra os resultados das ferramentas e
 //      acrescenta o aviso do que nao foi conferido; texto que diz "FEITO"/"criada demanda" sem nenhuma acao executada
 //      ganha o aviso "nada foi executado" e codigo so de zeros (DEM-00000) sai do texto;
-//   7. grava a resposta (rotulada "IA · opiniao, nao decisao") com fontes e procedimento, e a trilha
+//   7. confere se o que ele pediu SAIU (../pedidos.ts): se nao, o VEOS abre o pedido ao Claude Code, manda o e-mail e a resposta
+//      diz isso, sem depender de o modelo lembrar;
+//   8. grava a resposta (rotulada "IA · opiniao, nao decisao") com fontes e procedimento, e a trilha
 //      completa em ia_execucoes. Sem provedor ou com falha, a pergunta volta para a fila do Claude Code.
 // deno-lint-ignore-file no-explicit-any
 import { servico } from "../banco.ts";
@@ -23,6 +25,7 @@ import { ondeVer } from "./feitos.ts";
 import { type Contexto, diretorDoSetor, executarFerramenta, ferramentasDoSetor, procedimentosDoSetor } from "./ferramentas.ts";
 import { ehAcao, executarAcao, ferramentasDeAcao, membroDoPedido } from "./acoes_ia.ts";
 import { pedidoDeAcao } from "../dominio/comandos.js";
+import { enviarAviso, retornoDaResposta } from "../pedidos.ts";
 
 // levantamento previo que so serve para analise: quem pede para FAZER nao precisa dele
 const SO_ANALISE = new Set(["caixa_e_contas", "previsao_de_caixa", "fluxo_13_semanas", "funil_comercial", "metas_comerciais", "diagnostico_dos_orcamentos", "base_comercial"]);
@@ -330,10 +333,10 @@ export async function responderPergunta(perguntaId: string) {
     // afirmou "FEITO"/"criada demanda" sem gravar nada nesta resposta: aviso no topo e o bloco vira NAO EXECUTADO. Falar do que
     // foi feito antes (a conversa tem o que foi gravado) nao e alarme. Codigo so de zeros (DEM-00000) sai do texto sempre.
     const feito = conferirFeito(texto0, gravou() || contatos() || (!pediu && turnos.some((x) => x.feitos.length)) || coletados.some((x) => x.nome === "o_que_foi_feito"));
-    const final = (feito.aviso + aviso + feito.texto + (semDados ? "" : rodapeConferencia(conferirValores(feito.texto, sabidos)))).slice(0, 19_500);
+    const conferida = (feito.aviso + aviso + feito.texto + (semDados ? "" : rodapeConferencia(conferirValores(feito.texto, sabidos)))).slice(0, 19_000);
 
     // fontes: ferramentas usadas + registros da Biblioteca citados na resposta
-    for (const [cod, b] of ctx.bib) if (final.includes(cod)) ctx.fontes.set(cod, { titulo: `${cod} · ${b.titulo}`.slice(0, 200), natureza: `${b.tipo} ${b.estado}`.slice(0, 30), url: null });
+    for (const [cod, b] of ctx.bib) if (conferida.includes(cod)) ctx.fontes.set(cod, { titulo: `${cod} · ${b.titulo}`.slice(0, 200), natureza: `${b.tipo} ${b.estado}`.slice(0, 30), url: null });
     const fontes = [...ctx.fontes.values()].slice(0, 20).map((f) => ({ titulo: f.titulo.slice(0, 200), url: f.url && /^https?:\/\//.test(f.url) ? f.url.slice(0, 400) : null, natureza: f.natureza.slice(0, 30) }));
     const procedimento = [...ctx.procedimentos].join(" · ").slice(0, 300) || null;
     const motor = `${r.provedor.rotulo} · ${r.resultado.modelo}`.slice(0, 80);
@@ -341,7 +344,10 @@ export async function responderPergunta(perguntaId: string) {
     // a pergunta pode ter sido cancelada ou respondida pelo Claude Code enquanto o motor pensava
     const [atual] = await servico(`/rest/v1/perguntas_diretores?id=eq.${perguntaId}&select=estado`);
     if (atual?.estado !== "pendente") return { ok: false, motivo: `pergunta ficou ${atual?.estado ?? "inexistente"} durante a análise` };
-    await servico("/rest/v1/rpc/pergunta_responder", { method: "POST", body: JSON.stringify({ p: { pergunta_id: perguntaId, resposta: final, procedimento, fontes, motor, usuario: null } }) });
+    // NENHUM PEDIDO SEM RETORNO: o que nao saiu vira pedido ao Claude Code e a resposta diz isso
+    const retorno = await retornoDaResposta({ perguntaId, autor: reservada.autor, pedido: texto, anterior: ultimo?.pergunta ?? null, resposta: conferida, mentiu: Boolean(feito.aviso), passos: coletados });
+    await servico("/rest/v1/rpc/pergunta_responder", { method: "POST", body: JSON.stringify({ p: { pergunta_id: perguntaId, resposta: retorno.resposta.slice(0, 19_500), procedimento, fontes, motor, usuario: null } }) });
+    if (retorno.demanda) await enviarAviso(retorno.demanda); // a resposta ja esta na tela; se isto falhar, a vigia manda de novo
     return { ok: true, motor, ms: Date.now() - t0 };
   } catch (e) {
     const msg = (e as Error).message ?? "falha";

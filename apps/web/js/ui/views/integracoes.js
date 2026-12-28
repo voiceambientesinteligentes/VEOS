@@ -10,7 +10,7 @@ import { CANAL_META, idDoAppValido, LINKS_META, PASSOS_META, ROTULO_META, segred
 import { clear, errorNotice, h, method, panel, stamp, table } from "../dom.js";
 
 // validade do link do MCP: "sem validade" (data no ano 2100+) ou a data COM o ano (o formato curto escondia o ano)
-const validadeDoLink = (iso) => (new Date(iso).getFullYear() >= 2100 ? "sem validade (vale até você revogar)" : `vale até ${new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}`);
+const validadeDoLink = (iso) => (new Date(iso).getFullYear() >= 2100 ? "sem validade (vale até você revogar)" : `${Date.parse(iso) <= Date.now() ? "VENCEU em" : "vale até"} ${new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}`);
 const RETORNO = {
   ok: ["Zoho conectado. O VEOS já pode ler orçamentos, faturas, negócios e projetos.", "ok"],
   recusado: ["Você não autorizou no Zoho. Nada foi conectado.", "warn"],
@@ -43,7 +43,7 @@ function copiavel(texto, rotulo = "Copiar") {
 }
 
 // MCP REMOTO DEFINITIVO: link para o ChatGPT ou o Claude consultarem e pedirem coisas ao VEOS como o dono.
-const COMANDO_MCP = "Use o conector VEOS. Comece chamando veos_resumo_do_dia e veos_radar e me diga, em português simples, o que precisa da minha atenção hoje. Daqui em diante, quando eu pedir para FAZER algo em qualquer setor (cadastrar, achar empresas e contatos, preparar e-mails, agendar), execute com as ferramentas do VEOS: procure antes para não duplicar e nunca invente dado. E-mail: prepare com veos_preparar_email, me mostre destinatário, assunto e texto, e só envie com veos_enviar_email(confirmado=true) depois que eu disser que pode. Antes de recomendar algo relevante, consulte veos_consultar_precedentes. Pagar, aceitar orçamento e gerar pedido eu faço na tela.";
+const COMANDO_MCP = "Use o conector VEOS em tudo o que eu pedir. Regra número 1: nenhum pedido meu fica sem retorno. Ou você faz e grava no VEOS, ou me faz UMA pergunta sobre o que falta, ou chama veos_pedir_funcao_nova (o Claude Code cria) e me conta. Nunca pare calado e nunca diga que fez sem a ferramenta confirmar. Em toda chamada, preencha pedido_do_dono com as minhas palavras. Lista, planilha, conta ou contato que você levantar vai inteiro para o VEOS, não fica só com você. Procure antes para não duplicar e nunca invente dado. E-mail: me mostre destinatário, assunto e texto e só envie com veos_enviar_email(confirmado=true) depois que eu disser que pode. Pagar, aceitar orçamento e gerar pedido eu faço na tela. Se vier um recado do VEOS para mim, me passe na hora. Agora chame veos_resumo_do_dia e veos_radar e me diga, em português simples, o que precisa da minha atenção hoje.";
 function painelMcpRemoto(eu) {
   const direcao = eu?.papel === "direcao";
   const corpo = h("div", { class: "stack" });
@@ -86,8 +86,10 @@ function painelMcpRemoto(eu) {
           if (!confirm("Revogar este link? O ChatGPT/Claude conectado com ele deixa de funcionar.")) return;
           try { await api.mcpRemotoRevogar(l.id); clear(saida); await desenhar(); } catch (e) { clear(saida); saida.append(errorNotice(e.message)); }
         });
+        const semPrazo = new Date(l.expira_em).getFullYear() >= 2100 ? null : h("button", { class: "btn btn-linha", type: "button", disabled: !direcao }, "Tirar a validade");
+        semPrazo?.addEventListener("click", async () => { semPrazo.disabled = true; try { await api.mcpRemotoRenovar(l.id); clear(saida); await desenhar(); } catch (e) { semPrazo.disabled = false; clear(saida); saida.append(errorNotice(e.message)); } });
         return h("li", { class: "row" }, stamp(l.escopo === "consulta" ? "Só consulta" : "Consulta e cadastro", l.escopo === "consulta" ? "neutral" : "live"),
-          h("span", null, `${l.rotulo || "sem nome"} · ${validadeDoLink(l.expira_em)} · ${l.usos} chamada(s)${l.ultimo_uso ? ` · último uso ${formatDateTime(l.ultimo_uso)}` : " · ainda não usado"}`), rev);
+          h("span", null, `${l.rotulo || "sem nome"} · ${validadeDoLink(l.expira_em)} · ${l.usos} chamada(s)${l.ultimo_uso ? ` · último uso ${formatDateTime(l.ultimo_uso)}` : " · ainda não usado"}`), semPrazo, rev);
       }))
       : h("p", { class: "field-hint" }, direcao ? "Nenhum link ativo. Crie um abaixo." : "Só a direção cria o link do MCP.");
     const uso = est.chamadas.length
@@ -95,6 +97,7 @@ function painelMcpRemoto(eu) {
       : null;
     corpo.append(...[
       lista,
+      est.links.length ? h("div", { class: "row" }, copiavel(COMANDO_MCP, "Copiar as instruções para o assistente"), h("span", { class: "field-hint" }, "Cole uma vez nas instruções do Muse, do ChatGPT ou do Claude.")) : null,
       h("div", { class: "row" }, escopo, rotulo, dias, criar),
       uso,
       method("Segurança", "Quem tiver o link age como você no VEOS dentro do escopo escolhido, sem pedir senha nem código MFA: trate como uma senha. Só o código do link fica guardado (não dá para recuperá-lo), ele expira e você revoga quando quiser. Cada chamada fica registrada acima. No escopo completo o conector cadastra em todos os setores, pesquisa na web e envia e-mail (pela Brevo ou pelo Gmail da VOICE) SÓ com a sua confirmação explícita (ele mostra o texto e espera o seu OK); não paga, não aceita orçamento, não gera pedido e não altera política, meta, alçada nem imposto.",

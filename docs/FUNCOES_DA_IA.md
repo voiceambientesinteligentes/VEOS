@@ -12,6 +12,8 @@ Fonte: `apps/web/js/domain/mcp.js` (as mesmas funções valem para a IA do paine
 ## Conta Alexa e e-mails
 - Criar o e-mail da VOICE do cliente para a conta Amazon/Alexa numa chamada só, sem perguntar (`veos_email_conta_alexa`): acha ou cadastra o cliente, escolhe o endereço (prédio e número, ou primeiro nome), guarda na ficha e devolve o link da Amazon. A pessoa só resolve o captcha e o código do SMS (28/12).
 - Ver o que chegou nos e-mails dos clientes, por casa, com o código da Amazon em destaque (`veos_emails_dos_clientes`); na tela: Hoje → E-mails dos clientes (28/12).
+- Testar de verdade se o endereço está recebendo (`veos_testar_email_cliente`): manda por fora do Gmail e espera chegar, até 30 segundos (28/12).
+- Guardar de uma vez as contas da Alexa que já existiam (`veos_importar_contas_clientes`, até 100 por chamada): acha o cliente pelo nome ou pelo prédio e apartamento; a dúvida volta como pergunta (28/12).
 - Roteiro de implantação da Alexa de uma casa: dispositivos, nomes e rotinas padrão (`veos_roteiro_alexa`).
 - Preparar e-mail 1:1 com o visual da VOICE, produtos com foto e prospecção (`veos_preparar_email`); enviar pela Brevo ou pelo Gmail, só com o OK do Fernando (`veos_enviar_email`); ver a caixa de saída (`veos_caixa_de_saida`).
 - Ler a caixa de entrada e as conversas do Gmail da VOICE (`veos_emails_recebidos`, `veos_ler_conversa_email`); rascunho de WhatsApp (`veos_rascunho_mensagem`).
@@ -47,7 +49,9 @@ Fonte: `apps/web/js/domain/mcp.js` (as mesmas funções valem para a IA do paine
 - Perguntas pendentes dos diretores (`veos_perguntas_pendentes`, `veos_responder_pergunta`); saúde do sistema (`veos_saude`).
 
 ## Pedir o que não existe
-- `veos_pedir_funcao_nova`: abre a demanda e manda o e-mail; o Claude Code cria, testa e publica.
+- `veos_pedir_funcao_nova`: abre a demanda e manda o e-mail; o Claude Code cria, testa e publica. Pedido repetido não duplica.
+- `veos_retorno_dos_pedidos`: o que ele pediu e ainda não saiu, e o que ficou pronto, com o que foi feito (28/12).
+- Mesmo que a IA esqueça, o VEOS confere cada resposta e cada conversa e abre o pedido sozinho (`_shared/pedidos.ts`). Regras em `domain/pedidos_dono.js`; ferramenta nova que grava precisa começar com um dos prefixos de `ESCRITA` nesse arquivo.
 
 ## Sempre com o Fernando (a IA só registra como ideia/proposta)
 - Pagar, aceitar orçamento, gerar pedido, decidir política, meta, alçada ou imposto, enviar a terceiros sem OK, apagar dados.

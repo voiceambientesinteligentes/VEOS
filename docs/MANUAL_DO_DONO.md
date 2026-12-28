@@ -45,8 +45,10 @@ tags: [uso, ia, gerado]
 *Onde:* menu Hoje
 
 - **Para que serve:** A lista do dia: o que precisa de você agora.
-- **Como pedir:** Toque em Hoje na barra de baixo ou diga “meu dia”. A primeira coisa a fazer vem em destaque; as outras, em lista: toque em Feito, em Abrir ou em “Resolver com o VEOS”. Do lado ficam só os números que pedem ação (orçamentos a aprovar, mensagens a enviar, clientes a responder).
-- **O VEOS faz sozinho:** Ordena as prioridades e fecha a tarefa que você marca como Feita.
+- **Como pedir:** Toque em Hoje na barra de baixo ou diga “meu dia”. A primeira coisa a fazer vem em destaque; as outras, em lista: toque em Feito, em Abrir ou em “Resolver com o VEOS”. Do lado ficam só os números que pedem ação (orçamentos a aprovar, mensagens a enviar, clientes a responder). Quando algo que você pediu a uma IA não saiu, aparece “O que você pediu”: o que ainda falta e o que já ficou pronto (toque em Certo depois de ler). O que falta, o Claude Code faz quando você o abre e diz “veja os pedidos”.
+- **Frases de exemplo:**
+  - “O que eu pedi e ainda não saiu?”
+- **O VEOS faz sozinho:** Ordena as prioridades, fecha a tarefa que você marca como Feita e confere cada pedido feito à IA, ao Muse e ao Claude: o que não saiu vai para o Claude Code sem você precisar cobrar.
 - **Volta para você:** Tudo o que decide ou envia: abre a tela certa para você.
 
 ## Alertas e tarefas
@@ -108,8 +110,8 @@ tags: [uso, ia, gerado]
 
 *Onde:* Ajustes → Minha conta → Avisos no navegador
 
-- **Para que serve:** Aviso de alerta alto/crítico, orçamento na fila da direção e lembrete de atividade, mesmo com o VEOS fechado.
-- **Como pedir:** Em cada aparelho: abra Minha conta, toque em ligar os avisos e permita as notificações; use “Testar” para conferir. No iPhone, instale o VEOS na tela inicial antes.
+- **Para que serve:** Aviso de alerta alto/crítico, orçamento na fila da direção, lembrete de atividade e pedido seu que não saiu ou ficou pronto, mesmo com o VEOS fechado.
+- **Como pedir:** Em cada aparelho: na tela inicial, toque em “Receber avisos neste aparelho” e permita as notificações. Em Minha conta dá para testar e desligar. No iPhone, instale o VEOS na tela inicial antes.
 - **O VEOS faz sozinho:** O servidor confere a cada 10 minutos e avisa só o que é novo.
 - **Volta para você:** Tocar no aviso abre a tela; a decisão continua sua.
 
@@ -118,14 +120,14 @@ tags: [uso, ia, gerado]
 *Onde:* Ajustes → Integrações → “MCP do VEOS”
 
 - **Para que serve:** Mandar no VEOS de dentro do ChatGPT ou do Claude, como se fosse você.
-- **Como pedir:** Crie um link (escopo “consulta” só lê; “completo” também cadastra), com validade de 7, 30 ou 90 dias, e cole no ChatGPT ou no Claude seguindo o passo a passo da tela. O link é uma senha: não compartilhe; revogue na mesma tela se perder. Quando o VEOS ganha função nova, o link continua o MESMO: só abra uma conversa nova (ou atualize o conector) para a lista de ferramentas ser lida de novo. Troque o link apenas se ele vencer ou for revogado.
+- **Como pedir:** Crie um link (escopo “consulta” só lê; “completo” também cadastra), com validade de 7, 30 ou 90 dias, e cole no ChatGPT ou no Claude seguindo o passo a passo da tela. O link é uma senha: não compartilhe; revogue na mesma tela se perder. Quando o VEOS ganha função nova, o link continua o MESMO: só abra uma conversa nova (ou atualize o conector) para a lista de ferramentas ser lida de novo. Se o link tiver validade, o VEOS avisa dias antes: toque em “Tirar a validade” e o mesmo link continua valendo. “Copiar as instruções para o assistente” dá o texto para colar uma vez no Muse, no ChatGPT ou no Claude.
 - **Frases de exemplo:**
   - “Resumo do dia do VEOS.”
   - “Quantos escritórios de arquitetura existem em Balneário Camboriú?”
   - “Mostre o resultado do ano passado.”
   - “Cadastre o fornecedor Elétrica Silva, CNPJ …”
   - “Prepare um e-mail para o escritório X e me mostre antes de enviar.”
-- **O VEOS faz sozinho:** Lê e cadastra com as mesmas permissões do dono; toda chamada fica registrada.
+- **O VEOS faz sozinho:** Lê e cadastra com as mesmas permissões do dono; toda chamada fica registrada. Se o assistente não conseguir e parar, o VEOS percebe, passa o pedido ao Claude Code e avisa você.
 - **Volta para você:** Envio de e-mail só depois de mostrar destinatário, assunto e texto e você dizer que pode. Pagar, aceitar e decidir política ficam na tela do VEOS.
 
 ## Mensagens a enviar (Caixa de saída)
@@ -158,8 +160,9 @@ tags: [uso, ia, gerado]
 *Onde:* Hoje → E-mails dos clientes
 
 - **Para que serve:** Criar o e-mail da VOICE para a conta da Alexa de cada casa e ver, separado por cliente, tudo o que chega nele. O código da Amazon fica à vista.
-- **Como pedir:** Toque em + Novo e-mail e escreva o nome do cliente ou o prédio com o número do apartamento. O VEOS acha o cliente (ou cadastra), cria o endereço e guarda na ficha, sem pedir confirmação. Só pergunta quando já existe um cliente parecido. Depois, “Abrir a Amazon” para o cadastro e “Esperar o código” para ver o código assim que ele chegar.
+- **Como pedir:** Toque em + Novo e-mail e escreva o nome do cliente ou o prédio com o número do apartamento. O VEOS acha o cliente (ou cadastra), cria o endereço e guarda na ficha, sem pedir confirmação. Só pergunta quando já existe um cliente parecido. Depois, “Abrir a Amazon” para o cadastro e “Esperar o código” para ver o código assim que ele chegar. Para saber se um endereço está recebendo, peça à IA para testar: o Gmail esconde a mensagem que a VOICE manda para ela mesma, então testar dali parece que não chegou.
 - **Frases de exemplo:**
+  - “Teste se o e-mail do Costa Azul 1201 está recebendo.”
   - “Cria o e-mail da Alexa para o Costa Azul 1201.”
   - “Chegou o código da Amazon?”
   - “abrir os e-mails dos clientes”

@@ -19,6 +19,7 @@ api.perguntasDiretores = async () => ({ perguntas: enviados.map((d, k) => ({ id:
 api.radar = async () => ({ alertas: [{ id: "a1", chave: "TESTE_ALERTA", setor_id: "vendas", severidade: "CRITICO", titulo: "Lead TESTE sem resposta" }], tarefas: [], setores: ["vendas"] });
 api.comercialOrcamentosAguardando = async () => ({ orcamentos: [{ id: "o1" }, { id: "o2" }] });
 api.mensagens = async () => ({ mensagens: [{ id: "m1" }] });
+api.gestaoPedidos = async () => ({ prontos: [{ id: "p1", visto: false }, { id: "p2", visto: true }], abertos: [{ id: "a1" }, { id: "a2" }] });
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
 rodar(async (v) => {
@@ -40,7 +41,10 @@ rodar(async (v) => {
   }
   if (caso === "inicio") {
     await espera(60);
-    if (v.querySelector(".ia2-agora").textContent !== "1 para fazer hoje2 orçamentos para aprovar1 mensagem para confirmar") throw new Error(`linha do agora: ${v.querySelector(".ia2-agora").textContent}`);
+    const agora = [...v.querySelectorAll(".ia2-agora a")].map((a) => a.textContent).join(" | ");
+    if (agora !== "1 pedido seu ficou pronto | 1 para fazer hoje | 2 orçamentos para aprovar | 1 mensagem para confirmar | 2 pedidos com o Claude Code") throw new Error(`linha do agora: ${agora}`);
+    // aparelho sem aviso ligado: um toque liga (se o navegador deixar)
+    if (Boolean(v.querySelector(".ia2-agora button")) !== ("PushManager" in window && Notification.permission !== "denied")) throw new Error("receber avisos neste aparelho");
     v.querySelector(".ia2-mais").click();
     if (v.querySelector(".ia2-opcoes").hidden) throw new Error("opções");
     const vozes = v.querySelector("#ia2-voz");

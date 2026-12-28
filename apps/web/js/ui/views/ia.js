@@ -9,6 +9,7 @@ import { h } from "../dom.js";
 import { assinarFala, botaoOuvir, destravarFala, escolherVoz, falar, faseDaFala, pararFala, vozEscolhida } from "../fala.js";
 import { icone } from "../icones.js";
 import { temVoz } from "../microfone.js";
+import { ligado, ligarAvisos, pushSuportado } from "../notificar.js";
 import { montarNucleo } from "../nucleo.js";
 import { CAPACIDADES } from "../../domain/capacidades.js";
 import { luzesDosSetores, prioridades } from "./hoje.js";
@@ -17,15 +18,25 @@ const PAUSA = 30 * 60_000; // conversa parada ha mais tempo: a tela abre limpa e
 const saudacao = (h = new Date().getHours()) => (h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite");
 const tentar = async (fn) => { try { return await fn(); } catch { return null; } };
 
+/** Sem nenhum aparelho com aviso ligado, nada chega a pessoa com o VEOS fechado (28/12/2026): um toque liga. */
+function botaoDosAvisos() {
+  if (!pushSuportado() || Notification.permission === "denied" || ligado()) return null;
+  const b = h("button", { class: "ia2-continuar", type: "button" }, "Receber avisos neste aparelho");
+  b.addEventListener("click", async () => { b.disabled = true; try { await ligarAvisos(); b.replaceWith(h("span", null, "Avisos ligados")); } catch (e) { b.replaceWith(h("span", null, e.message)); } });
+  return b;
+}
+
 /** Uma linha do que espera pela pessoa. Nada pendente = nada na tela. */
 async function linhaDoAgora(alvo, eu, signal, nucleo) {
-  const [radar, fila, caixa] = await Promise.all([tentar(() => api.radar()), eu.papel === "direcao" ? tentar(() => api.comercialOrcamentosAguardando()) : null, tentar(() => api.mensagens("rascunho"))]);
+  const [radar, fila, caixa, pedidos] = await Promise.all([tentar(() => api.radar()), eu.papel === "direcao" ? tentar(() => api.comercialOrcamentosAguardando()) : null, tentar(() => api.mensagens("rascunho")), tentar(() => api.gestaoPedidos())]);
   if (signal.aborted) return;
   if (radar) nucleo.setores(luzesDosSetores(radar, eu));
-  const n = [[radar ? prioridades(radar, undefined, 1, eu.user_id, eu.papel).total : 0, (x) => `${x} para fazer hoje`, "#/hoje"],
+  const n = [[(pedidos?.prontos ?? []).filter((p) => !p.visto).length, (x) => (x > 1 ? `${x} pedidos seus ficaram prontos` : "1 pedido seu ficou pronto"), "#/hoje"],
+    [radar ? prioridades(radar, undefined, 1, eu.user_id, eu.papel).total : 0, (x) => `${x} para fazer hoje`, "#/hoje"],
     [fila?.orcamentos?.length ?? 0, (x) => `${x} orçamento${x > 1 ? "s" : ""} para aprovar`, "#/orcamentos"],
-    [caixa?.mensagens?.length ?? 0, (x) => `${x} ${x > 1 ? "mensagens" : "mensagem"} para confirmar`, "#/mensagens"]].filter(([x]) => x > 0);
-  alvo.replaceChildren(...n.map(([x, texto, href]) => h("a", { href }, texto(x))));
+    [caixa?.mensagens?.length ?? 0, (x) => `${x} ${x > 1 ? "mensagens" : "mensagem"} para confirmar`, "#/mensagens"],
+    [pedidos?.abertos?.length ?? 0, (x) => `${x} ${x > 1 ? "pedidos" : "pedido"} com o Claude Code`, "#/hoje"]].filter(([x]) => x > 0);
+  alvo.replaceChildren(...[...n.map(([x, texto, href]) => h("a", { href }, texto(x))), botaoDosAvisos()].filter(Boolean));
 }
 
 /** "O que posso pedir": rotinas de cada setor; tocar num exemplo coloca o texto na caixa para a pessoa ajustar. */

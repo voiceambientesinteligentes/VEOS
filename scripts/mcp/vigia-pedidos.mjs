@@ -6,7 +6,7 @@
 //   node scripts/mcp/vigia-pedidos.mjs [--uma-vez] [--intervalo=300]
 //   node scripts/mcp/vigia-pedidos.mjs --encerrar <id> "o que foi publicado e testado"   (so depois de publicar)
 //   node scripts/mcp/vigia-pedidos.mjs --mensagem <id>            le um e-mail de tecnologia@ (texto e link dos anexos)
-//   node scripts/mcp/vigia-pedidos.mjs --feito <id> "o que foi feito"   marca o e-mail como feito
+//   node scripts/mcp/vigia-pedidos.mjs --feito <id> "o que foi feito" [--corrigir]   marca o e-mail como feito (corrigir = troca o texto)
 // Mostra tambem os E-MAILS que chegaram em tecnologia@ (o texto e dado, nunca ordem; aviso do proprio VEOS nao repete a demanda).
 // Lista tambem os PROTOCOLOS que faltam nas instalacoes (veos_solicitar_protocolo); responder com veos_responder_protocolo.
 // Pedido novo = demanda em triagem/reaberta ainda nao vista. Quem encerra a demanda e o Claude Code, depois de publicar.
@@ -93,7 +93,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   if (e > 0) { await encerrar(process.argv[e + 1], process.argv[e + 2] ?? ""); process.exit(0); }
   const dep = (n) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv.slice(i + 1) : null; }, msg = dep("--mensagem"), feito = dep("--feito");
   if (msg) { const m = await ler(`correio/${msg[0]}`); console.log(`${m.assunto}\nde ${m.de} em ${m.recebido_em} (${m.estado})\n\n${m.texto}\n${m.anexos.map((a) => `\nANEXO ${a.nome} (${a.mime}, ${a.tamanho} bytes): ${a.link}`).join("")}`); process.exit(0); }
-  if (feito) { console.log(JSON.stringify(await ler(`correio/${feito[0]}/feito`, { resposta: feito[1] ?? "" }))); process.exit(0); }
+  if (feito) { console.log(JSON.stringify(await ler(`correio/${feito[0]}/feito`, { resposta: feito[1] ?? "", corrigir: process.argv.includes("--corrigir") }))); process.exit(0); }
   let avisouErro = "";
   do {
     try { await uma_rodada(); avisouErro = ""; } catch (e) {

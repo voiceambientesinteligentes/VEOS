@@ -36,6 +36,7 @@ test("os pedidos reais do dono recebem a ferramenta certa", () => {
     ["marca uma reunião com o fornecedor amanhã às 12:00", "secretaria", ["criar_evento", "agenda"]],
     ["PRECISO DE UM EMAIL VOICE.COSTAAZUL1201 E PRE CONFIGURAÇÃO DA ALEXA PARA UM PROJETO", "tecnologia", ["email_conta_alexa"]],
     ["cadastre o lead Maria, casa na Praia Brava", "vendas", ["criar_lead"]],
+    ["teste se o e-mail da Alexa do Costa Azul 1201 está chegando", "tecnologia", ["testar_email_cliente"]],
   ];
   for (const [t, setor, precisa] of casos) for (const n of precisa) assert.ok(para(t, setor).fazer.includes(n), `${t} -> ${n}`);
   const perguntas: [string, string, string[]][] = [
@@ -43,6 +44,7 @@ test("os pedidos reais do dono recebem a ferramenta certa", () => {
     ["abre a estimativa 991 que importei", "tecnologia", ["buscar_orcamentos", "analisar_orcamento"]],
     ["quantos arquitetos tem em Balneário Camboriú", "vendas", ["mercado"]],
     ["chegou o código da Amazon do cliente?", "secretaria", ["emails_dos_clientes"]],
+    ["por que não saiu o que eu pedi?", "direcao", ["retorno_dos_pedidos"]],
   ];
   for (const [t, setor, precisa] of perguntas) for (const n of precisa) assert.ok(para(t, setor).ler.includes(n), `${t} -> ${n}`);
 });

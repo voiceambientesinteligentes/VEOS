@@ -282,7 +282,7 @@ export async function rotearInstalacoes(req: Request, partes: string[], eu: Memb
   const corpo = post ? await corpoGrande(req) : {};
   const chave = req.headers.get("Idempotency-Key") ?? "";
   if (post && !CHAVE_RE.test(chave)) throw new HttpError(400, "Idempotency-Key obrigatorio");
-  const origem = req.headers.get("X-VEOS-Origem") === "mcp" || req.headers.get("X-VEOS-Origem") === "ia" ? "ia" : "veos";
+  const origem = /^(mcp|ia)\b/.test(req.headers.get("X-VEOS-Origem") ?? "") ? "ia" : "veos";
 
   if (!post && !a) {
     exigir(eu, RESUMO);

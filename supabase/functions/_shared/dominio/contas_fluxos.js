@@ -3,6 +3,7 @@
 // 28/12/2026: a IA "lancou" o aluguel como registro solto porque nao tinha funcao de despesa mensal; o Muse procurou uma conversa
 // e nao achou onde. Aqui cada pedido tem o seu lugar. Sem E/S propria: chamar(metodo, rota, corpo) = a API com o perfil da pessoa.
 import { numeroDigitado } from "./compras.js";
+import { DICA_NAO_CHEGOU } from "./contas_email.js";
 import { hojeSP } from "./dia.js";
 
 const plano = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
@@ -108,5 +109,6 @@ export async function emailsDosClientes({ busca, dias } = {}, chamar) {
   return { contas_no_veos: d.contas, periodo: `últimos ${d.dias} dias`, clientes: d.caixas.slice(0, 40).map((k) => soPreenchidos({ email_da_voice: k.endereco, cliente: k.cliente?.nome ?? "sem cadastro", cliente_id: k.cliente?.id, nao_lidos: k.nao_lidas || null,
     codigo: k.codigo ? `${k.codigo.valor}, chegou ${hora(k.codigo.em)}${k.codigo.vale ? "" : " (já deve ter vencido: peça outro)"}` : null,
     mensagens: k.mensagens.length ? k.mensagens.slice(0, 6).map((m) => soPreenchidos({ quando: hora(m.em), de: m.de, assunto: m.assunto, trecho: String(m.trecho ?? "").replace(/\s+/g, " ").slice(0, 220), thread_id: m.thread_id })) : "nenhuma no período" })),
+    ...(busca && d.caixas.every((k) => !k.mensagens.length) ? { nada_chegou: true, dica: DICA_NAO_CHEGOU } : {}),
     ...(d.mais ? { ha_mais: "há mensagens mais antigas: use busca com o cliente ou mais dias" } : {}), tela: "Hoje → E-mails dos clientes", aviso: d.aviso };
 }

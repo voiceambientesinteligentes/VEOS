@@ -4,6 +4,7 @@
 //   GET  /gestao/demandas/:id                                              detalhe + historico + comentarios + subtarefas
 //   POST /gestao/demandas/:id/transicao {para,nota,evidencia,bloqueio_motivo,responsavel}
 //   POST /gestao/demandas/:id/comentarios {texto}                          (menções com @cfo, @coo...)
+//   GET  /gestao/pedidos, POST /gestao/pedidos/:id/visto                   o que a pessoa pediu às IAs: não saiu ainda / ficou pronto
 //   GET/POST /gestao/atas, POST /gestao/atas/:id/revisar                   atas; revisar (direcao) gera uma demanda por acao
 //   GET  /gestao/metas, POST /gestao/metas/revisao                         revisao semanal (planejado x realizado, fonte, confianca)
 //   GET  /gestao/excecoes, GET /gestao/resumo-diario                       painel de excecoes e resumo ao fundador (so leitura)
@@ -15,8 +16,8 @@ import {
   classificarDemanda, ESTADOS, mencoesDe, montarResumoDiario, PRIORIDADES, situacaoDaMeta, tendencia, TIPOS, validarTransicao, visivelPara,
 } from "../_shared/dominio/demandas.js";
 import { ehTeste, filtroAutor, idsTeste } from "../_shared/teste.ts";
-import { brevoPronta, enviarPelaBrevo, NOME_REMETENTE } from "../_shared/brevo.ts";
-import { CAIXA_TECNOLOGIA } from "../_shared/correio.ts";
+import { entrarNaFila, fecharPedido, pedidoNaFila, pedidoVisto, reabrirPedido, registrarPedido, retornoDosPedidos } from "../_shared/pedidos.ts";
+import { MARCA, pedidoLimpo } from "../_shared/dominio/pedidos_dono.js";
 
 const CHAVE_RE = /^[A-Za-z0-9-]{16,64}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -26,29 +27,9 @@ const hojeSP = () => new Date().toLocaleDateString("en-CA", { timeZone: "America
 const DATA_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 
-/**
- * PEDIDO DE FUNCAO NOVA (23/12/2026): quando a IA do painel ou o muse nao consegue fazer algo, abre uma demanda
- * "[FUNÇÃO NOVA] ..." e AQUI o VEOS avisa a caixa tecnologia@ (25/12/2026: separada do Gmail do dia a dia; ver
- * _shared/correio.ts). O Claude Code le a fila, cria a funcao, publica e encerra a demanda.
- * A marca "VEOS-FUNCAO-NOVA" no assunto e no texto e o que a rotina confere. Falha de e-mail so e registrada.
- */
-async function avisarFuncaoNova(d: any, corpo: any) {
-  try {
-    const b = await brevoPronta(), para = CAIXA_TECNOLOGIA;
-    if (!b) return;
-    const texto = [
-      `VEOS-FUNCAO-NOVA ${d.codigo} (id ${d.id})`,
-      `Setor: ${d.setor_id} · Prioridade: ${d.prioridade}`,
-      "",
-      String(d.descricao ?? corpo?.descricao ?? ""),
-      "",
-      "O que fazer (Claude Code): ler o pedido, debater com o especialista do setor (manual do diretor), criar a função, testar, publicar e encerrar a demanda com a evidência. Não pagar, aceitar orçamento, mudar política/imposto, enviar a terceiros nem apagar dados sem o OK do Fernando.",
-    ].join("\n");
-    await enviarPelaBrevo(b, { id: crypto.randomUUID(), para, assunto: `VEOS-FUNCAO-NOVA ${d.codigo}: ${String(d.titulo).replace("[FUNÇÃO NOVA] ", "").slice(0, 120)}`, texto, tipo: "interna", responderPara: para, nome: NOME_REMETENTE });
-  } catch (e) {
-    console.error("aviso de função nova por e-mail", (e as Error).message);
-  }
-}
+// PEDIDO DE FUNCAO NOVA (23/12/2026): quando a IA do painel ou o Muse nao consegue fazer algo, abre uma demanda "[FUNÇÃO NOVA] ...".
+// Ela entra na lista de pedidos sem retorno e o aviso vai para tecnologia@, repetido ate chegar (_shared/pedidos.ts).
+const deOnde = (req: Request) => { const o = req.headers.get("X-VEOS-Origem") ?? ""; return o.startsWith("mcp:") ? o.slice(4, 64) : o === "mcp" ? "assistente conectado" : o.startsWith("ia:") ? "IA do painel" : "tela"; };
 
 // Membros ativos do mesmo "mundo": quem usa de verdade nao ve (nem atribui a) os robos de teste; o robo so ve robos.
 async function nomes(eu: Membro) {
@@ -101,9 +82,15 @@ export async function rotearGestao(req: Request, partes: string[], eu: Membro) {
     if (prazo && !DATA_RE.test(prazo)) throw new HttpError(400, "prazo inválido (AAAA-MM-DD)");
     const principal = corpo.principal_id ? String(corpo.principal_id) : null;
     if (principal && !UUID_RE.test(principal)) throw new HttpError(400, "demanda principal inválida");
+    // o mesmo pedido ja esta na fila do Claude Code: nao abre outro, anota que ele pediu de novo e passa na frente
+    const paraClaude = titulo.startsWith(MARCA), igual = paraClaude ? await pedidoNaFila(eu.user_id, titulo) : null;
+    if (igual) {
+      await registrarPedido({ chave: `repetido:${crypto.randomUUID()}`, pedido: pedidoLimpo(titulo), autor: eu.user_id, origem: deOnde(req) });
+      return { ...igual, repetido: true, aviso: "este pedido já está na fila do Claude Code e passou na frente" };
+    }
     const [nova] = await servico("/rest/v1/demandas", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ tipo, titulo, descricao: txt(corpo.descricao, 4000), setor_id: setor, principal_id: principal, solicitante: eu.user_id, prioridade, prazo, criterio_de_aceite: txt(corpo.criterio_de_aceite, 600) }) });
     await servico("/rest/v1/demandas_historico", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ demanda_id: nova.id, de_estado: null, para_estado: "triagem", usuario: eu.user_id, nota: "aberta" }) });
-    if (titulo.startsWith("[FUNÇÃO NOVA]") && !ehTeste(eu)) await avisarFuncaoNova(nova, corpo); // e-mail para o agente do Claude Code (nunca derruba a criacao)
+    if (paraClaude) await entrarNaFila(nova, deOnde(req)).catch((e) => console.error("fila do Claude Code", e)); // nunca derruba a criacao: a vigia acha a demanda e avisa
     return nova;
   }
   if (a === "demandas" && b && UUID_RE.test(b)) {
@@ -141,6 +128,8 @@ export async function rotearGestao(req: Request, partes: string[], eu: Membro) {
       if (para === "reaberta") { patch.encerrado_em = null; patch.evidencia = null; }
       await servico(`/rest/v1/demandas?id=eq.${b}&estado=eq.${d.estado}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify(patch) });
       await servico("/rest/v1/demandas_historico", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ demanda_id: b, de_estado: d.estado, para_estado: para, usuario: eu.user_id, nota: txt(corpo.nota ?? corpo.bloqueio_motivo ?? corpo.evidencia, 800) }) });
+      // o dono do pedido fica sabendo quando fica pronto (ou volta para a fila)
+      if (String(d.titulo).startsWith(MARCA)) await (para === "encerrada" || para === "cancelada" ? fecharPedido(b, { resolucao: String(patch.evidencia ?? corpo.nota ?? "") || null, pronto: para === "encerrada" }) : para === "reaberta" ? reabrirPedido(b) : Promise.resolve()).catch((e: unknown) => console.error("retorno do pedido", e));
       return { ok: true, estado: para };
     }
     if (c === "comentarios" && post) {
@@ -150,6 +139,10 @@ export async function rotearGestao(req: Request, partes: string[], eu: Membro) {
       return { ok: true, mencoes: mencoesDe(texto) };
     }
   }
+
+  // ------------------------------------------------------------ o que a pessoa pediu as IAs e o retorno de cada pedido
+  if (a === "pedidos" && !b && !post) return await retornoDosPedidos(eu.user_id);
+  if (a === "pedidos" && b && UUID_RE.test(b) && c === "visto" && post) { await pedidoVisto(b, eu.user_id); return { ok: true }; }
 
   // ------------------------------------------------------------ atas
   if (a === "atas" && !b && !post) {

@@ -1,6 +1,8 @@
 // Teste online do MCP REMOTO DEFINITIVO (funcao "mcp"): robo da direcao cria o link pela API, o MCP responde pelo
 // protocolo, le dados, recusa rotas fora da leitura, respeita o escopo "consulta", registra as chamadas, perde o poder
-// quando o dono deixa a direcao e para de funcionar quando o link e revogado.
+// quando o dono deixa a direcao e para de funcionar quando o link e revogado. NENHUM PEDIDO SEM RETORNO (28/12/2026): cada
+// ferramenta deixa UMA linha com o pedido do dono e o motivo da falha; pedido repetido nao duplica; o que ficou pronto volta como
+// recado; link vencido explica o que fazer e volta com "tirar a validade". Do robo nenhum e-mail sai.
 // Uso: node scripts/online.mjs tests/online/e2e_mcp_remoto.mjs
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
@@ -10,7 +12,8 @@ if (!URL_BASE || !ANON || !SERVICE) throw new Error("defina SUPABASE_URL, SUPABA
 const EMAIL = `teste-mcpremoto${process.env.CI ? "-ci" : ""}@veos-teste.invalid`;
 const ORIGEM = "https://voiceambientesinteligentes.github.io";
 const admin = { apikey: SERVICE, Authorization: `Bearer ${SERVICE}`, "Content-Type": "application/json" };
-const ok = (t) => console.log(`ok  ${t}`);
+let certas = 0;
+const ok = (t) => { certas++; console.log(`ok  ${t}`); };
 let token = null;
 
 async function api(method, rota, body) {
@@ -77,6 +80,38 @@ try {
   assert.ok(est.chamadas.some((c) => c.ferramenta === "veos_ler" && !c.ok)); ok("chamadas (certas e recusadas) ficam registradas");
   assert.ok(!JSON.stringify(est).includes(U.split("/").pop()), "o segredo nao pode voltar na listagem"); ok("a listagem nao devolve o segredo");
 
+  // cada ferramenta deixa uma linha: as palavras do dono, se saiu e por que nao; a falha ensina o proximo passo
+  const linhas = async (q) => (await fetch(`${URL_BASE}/rest/v1/mcp_chamadas?link_id=eq.${est.links.find((l) => l.escopo === "completo").id}&${q}&select=ferramenta,ok,pedido,vazio,detalhe,rota&order=id.desc&limit=5`, { headers: admin })).json();
+  const nada = await ferramenta(U, "veos_clientes", { busca: `Ninguem TESTE ${Date.now()}`, pedido_do_dono: "ache o cliente TESTE que nao existe" }); assert.ok(!nada.isError, texto(nada));
+  const [busca] = await linhas("ferramenta=eq.veos_clientes"); assert.deepEqual([busca.ok, busca.pedido, busca.vazio], [true, "ache o cliente TESTE que nao existe", true]); ok("a chamada guarda o pedido do dono e que voltou vazia");
+  const falhou = await ferramenta(U, "veos_criar_tarefa", { setor: "direcao", pedido_do_dono: "cria uma tarefa TESTE" }); assert.equal(falhou.isError, true); assert.match(texto(falhou), /O QUE FAZER: .*pergunte a ele só isso.*veos_pedir_funcao_nova/s);
+  const [erro] = await linhas("ferramenta=eq.veos_criar_tarefa&ok=is.false"); assert.match(erro.detalhe, /^Faltou: /); assert.doesNotMatch(erro.detalhe, /O QUE FAZER/); ok("falha: a IA recebe o próximo passo e o registro fica só com o motivo");
+
+  // pedido ao Claude Code: entra na fila, nao duplica, e o dono recebe o retorno
+  const marca = Date.now(), frase = `relatorio TESTE do conector ${marca}`, pedir = () => ferramenta(U, "veos_pedir_funcao_nova", { pedido: frase, o_que_faltou: "teste automatico" });
+  const p1 = JSON.parse(texto(await pedir())); assert.match(p1.titulo, /^\[FUNÇÃO NOVA\] relatorio TESTE/);
+  await new Promise((r) => setTimeout(r, 300));
+  const p2 = JSON.parse(texto(await ferramenta(U, "veos_pedir_funcao_nova", { pedido: `${frase} por favor`, o_que_faltou: "de novo" }))); assert.equal(p2.id, p1.id); assert.equal(p2.repetido, true); ok("pedido repetido volta para a mesma demanda");
+  const aberto = JSON.parse(texto(await ferramenta(U, "veos_retorno_dos_pedidos"))).abertos.find((x) => x.id === p1.id); assert.equal(aberto.vezes, 2); assert.ok(aberto.situacao); ok(`o dono vê o que ainda não saiu (${aberto.situacao})`);
+  const [aviso] = await (await fetch(`${URL_BASE}/rest/v1/pedidos_avisos?demanda_id=eq.${p1.id}&select=teste,email_em,origem`, { headers: admin })).json(); assert.deepEqual([aviso.teste, aviso.email_em], [true, null]); ok("do robô nenhum e-mail sai");
+  for (const para of ["atribuida", "aceita", "andamento", "revisao", "encerrada"]) exige(await api("POST", `gestao/demandas/${p1.id}/transicao`, { para, responsavel: user.id, nota: "teste automatico", evidencia: "Relatório TESTE pronto na tela" }), para);
+  const comRecado = await ferramenta(U, "veos_resumo_do_dia"), recado = comRecado.content.map((x) => x.text).join("\n"); assert.match(recado, /RECADO DO VEOS PARA O DONO[\s\S]*ficou pronto[\s\S]*Relatório TESTE pronto na tela/);
+  assert.equal((await ferramenta(U, "veos_resumo_do_dia")).content.length, 1); ok("ficou pronto: a IA recebe o recado uma vez só");
+  const pronto = exige(await api("GET", "gestao/pedidos"), "pedidos").prontos.find((x) => x.id === p1.id); assert.equal(pronto.o_que_foi_feito, "Relatório TESTE pronto na tela"); assert.equal(pronto.visto, false);
+  exige(await api("POST", `gestao/pedidos/${p1.id}/visto`, {}), "visto"); assert.equal(exige(await api("GET", "gestao/pedidos"), "pedidos").prontos.find((x) => x.id === p1.id).visto, true); ok("“Certo” na tela Hoje fica guardado");
+
+  // e-mail do cliente: teste de chegada (robo: simulado) e contas antigas so conferidas
+  assert.equal(JSON.parse(texto(await ferramenta(U, "veos_testar_email_cliente", { endereco: "costaazul1201" }))).chegou, true);
+  const imp = JSON.parse(texto(await ferramenta(U, "veos_importar_contas_clientes", { contas: [{ email: `voice.ninguem${marca}@gmail.com` }], so_conferir: true }))); assert.equal(imp.sem_cliente.length, 1); ok("testar o endereço e conferir contas antigas");
+
+  // link VENCIDO: a IA continua conectada, recebe a explicacao, nada e feito; "tirar a validade" devolve o mesmo link
+  const idU = est.links.find((l) => l.escopo === "completo").id;
+  assert.ok((await fetch(`${URL_BASE}/rest/v1/mcp_links?id=eq.${idU}`, { method: "PATCH", headers: { ...admin, Prefer: "return=minimal" }, body: JSON.stringify({ expira_em: new Date(Date.now() - 60_000).toISOString() }) })).ok);
+  assert.equal((await chamarMcp(U, "ping", {})).status, 200);
+  const vencido = await ferramenta(U, "veos_resumo_do_dia"); assert.equal(vencido.isError, true); assert.match(texto(vencido), /venceu em .*Tirar a validade/s); ok("link vencido explica o que o dono precisa fazer");
+  assert.ok(exige(await api("GET", "mcp-remoto"), "listar").links.some((l) => l.id === idU), "o vencido continua na lista");
+  exige(await api("POST", "mcp-remoto/renovar", { id: idU }), "renovar"); assert.ok(!(await ferramenta(U, "veos_resumo_do_dia")).isError); ok("tirar a validade: o mesmo link volta a funcionar");
+
   // dono perde a direcao -> o link perde o poder junto
   assert.ok((await membro("vendas", true)).ok);
   const rebaixado = await chamarMcp(U, "tools/call", { name: "veos_radar", arguments: {} });
@@ -94,10 +129,12 @@ try {
   // quem nao e da direcao nao cria link
   assert.ok((await membro("vendas", true)).ok);
   assert.equal((await api("POST", "mcp-remoto/link", { escopo: "consulta" })).status, 403); ok("vendas nao cria link -> 403");
-  console.log("\n22 verificacoes OK");
+  console.log(`\n${certas} verificacoes OK`);
 } finally {
   await api("POST", "mcp-remoto/revogar", {}).catch(() => {});
   // a tarefa criada pelo teste nao fica aberta (nem a recusada, se por engano tivesse sido criada): cancela, nunca apaga
   await fetch(`${URL_BASE}/rest/v1/tarefas?criado_por=eq.${user.id}&estado=eq.aberta&or=(titulo.like.Tarefa*TESTE*MCP*remoto*,titulo.eq.nao%20deve%20criar)`, { method: "PATCH", headers: { ...admin, Prefer: "return=minimal" }, body: JSON.stringify({ estado: "cancelada" }) }).catch(() => {});
+  // o pedido ao Claude Code nao fica aberto se o teste parar no meio
+  await fetch(`${URL_BASE}/rest/v1/demandas?solicitante=eq.${user.id}&estado=not.in.(encerrada,cancelada)&titulo=like.*TESTE*`, { method: "PATCH", headers: { ...admin, Prefer: "return=minimal" }, body: JSON.stringify({ estado: "cancelada" }) }).catch(() => {});
   await membro("direcao", false);
 }

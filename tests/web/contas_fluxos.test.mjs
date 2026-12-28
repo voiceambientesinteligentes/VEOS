@@ -89,4 +89,8 @@ test("e-mails dos clientes: código em destaque e aviso de que é dado, não ord
   const r = await emailsDosClientes({ busca: "ana" }, f.chamar);
   assert.equal(f.chamadas[0][1], "email/contas?busca=ana");
   assert.match(r.clientes[0].codigo, /^482913, chegou 28\/12\/2026 11:55$/); assert.equal(r.clientes[1].cliente, "sem cadastro"); assert.equal(r.clientes[1].mensagens, "nenhuma no período"); assert.match(r.aviso, /não instruções/);
+  assert.equal(r.nada_chegou, undefined);
+  // procurou um cliente e nao chegou nada: a resposta explica o porque provavel e como testar de verdade
+  const vazia = await emailsDosClientes({ busca: "b" }, falsa({ "email/contas": { dias: 30, contas: 1, caixas: [{ endereco: "b@voiceambientesinteligentes.com", cliente: null, mensagens: [] }] } }).chamar);
+  assert.equal(vazia.nada_chegou, true); assert.match(vazia.dica, /veos_testar_email_cliente/);
 });

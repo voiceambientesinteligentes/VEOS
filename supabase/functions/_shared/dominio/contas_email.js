@@ -115,6 +115,48 @@ export function buscaDaCaixa({ dias = 30, texto = "", enderecos = [], antes = nu
   return [para, `newer_than:${d}d`, antes ? `before:${Math.floor(Number(antes))}` : "", livre ? `"${livre}"` : ""].filter(Boolean).join(" ");
 }
 
+// ---------------------------------------------------------------- o endereco esta recebendo?
+/** O Gmail esconde a copia do que ele manda para si mesmo: testar do Gmail da VOICE parece "nao chegou" (aconteceu em 28/12/2026). */
+export const DICA_NAO_CHEGOU = "Não chegou nada para esse endereço no período. Se o teste saiu do próprio Gmail da VOICE, ele esconde a cópia do que manda para si mesmo: confira com veos_testar_email_cliente, que manda por fora e espera chegar.";
+export const assuntoDoTeste = (numero) => `Teste VEOS ${numero}`;
+export const ehTesteDeChegada = (assunto) => /^(?:(?:re|fwd?|enc): )*teste veos \d{6}\b/i.test(String(assunto ?? "").trim());
+
+// ---------------------------------------------------------------- contas da Alexa que ja existiam (ex.: voice.costaazul1201@gmail.com)
+const GERAIS = new Set("tower towers residence residences residencial residencia edificio avenida alameda travessa rodovia centro praia home house park garden gardens torre club beach empreendimentos construtora arquitetura loja sala casa apto apartamento cobertura voice alexa conta brasil atlantica".split(" "));
+/**
+ * De quem e cada conta que ja existia? contas = [{email, cliente?, imovel?, cliente_id?}]; clientes = [{id, codigo, nome, endereco_obra, emails_voice}].
+ * certa = um cliente so, com o numero do apartamento E o nome do predio (ou o nome dito); o resto volta para a pessoa escolher.
+ * Devolve [{email, situacao: "certa"|"ja_esta"|"duvida"|"sem_cliente"|"invalida", cliente?, opcoes?}].
+ */
+export function casarContas(contas = [], clientes = []) {
+  const donos = new Map(clientes.flatMap((c) => enderecosDoCliente(c).map((e) => [e, c]))), vistos = new Set(), de = (c, motivo) => ({ cliente_id: c.id, nome: c.nome, ...(motivo ? { motivo } : {}) });
+  const fichas = clientes.map((c) => { const p = partes(`${c.nome} ${c.endereco_obra ?? ""}`); return { c, numeros: p.numeros.flatMap((n) => n.match(/\d+/g) ?? []), palavras: [...new Set(p.palavras.filter((w) => w.length >= 4 && !GERAIS.has(w)).map(som))] }; });
+  const saida = [];
+  for (const k of contas) {
+    const email = emailsDoTexto(k?.email)[0];
+    if (!email) { saida.push({ email: String(k?.email ?? "").slice(0, 80), situacao: "invalida" }); continue; }
+    if (vistos.has(email)) continue;
+    vistos.add(email);
+    const dono = donos.get(email);
+    if (dono) { saida.push({ email, situacao: "ja_esta", cliente: de(dono) }); continue; }
+    if (k.cliente_id) {
+      const c = clientes.find((x) => x.id === k.cliente_id || plano(x.codigo) === plano(k.cliente_id));
+      saida.push(c ? { email, situacao: "certa", cliente: de(c) } : { email, situacao: "sem_cliente" });
+      continue;
+    }
+    // 1. pelo nome que a pessoa deu
+    const nome = String(k.cliente ?? "").trim(), achou = nome ? acharNoCadastro({ nome, imovel: k.imovel }, clientes) : { iguais: [], parecidos: [] };
+    if (achou.iguais.length === 1) { saida.push({ email, situacao: "certa", cliente: de(achou.iguais[0]) }); continue; }
+    // 2. pelo predio e pelo apartamento, no que foi dito ou no proprio endereco
+    const lido = partes(`${k.imovel ?? ""} ${email.split("@")[0].replace(/^voice/, "").replace(/(\d+)/g, " $1 ")}`), letras = som(lido.palavras.join("")), numeros = lido.numeros.filter((n) => n.length >= 2);
+    const doPredio = fichas.filter((f) => f.palavras.some((w) => letras.includes(w))), casa = doPredio.filter((f) => numeros.some((n) => f.numeros.includes(n)));
+    if (casa.length === 1 && !achou.parecidos.length) { saida.push({ email, situacao: "certa", cliente: de(casa[0].c, "mesmo prédio e número") }); continue; }
+    const opcoes = [...new Map([...achou.iguais, ...achou.parecidos, ...casa.map((f) => f.c)].map((c) => [c.id, de(c, c.motivo)])).values()].slice(0, 6);
+    saida.push(opcoes.length ? { email, situacao: "duvida", opcoes } : { email, situacao: "sem_cliente", ...(doPredio.length ? { mesmo_predio: doPredio.slice(0, 4).map((f) => de(f.c)) } : {}) });
+  }
+  return saida;
+}
+
 const FALA_DE_CODIGO = /c[oó]digo|verifica|verify|verification|\bcode\b|\botp\b|\bpin\b|senha (?:de uso )?[uú]nic|uso [uú]nico|one[- ]time/i;
 /** Codigo de verificacao de um e-mail (Amazon, Google...), ou null. Ano e telefone nao contam. */
 export function codigoDoEmail(assunto, trecho) {
@@ -130,7 +172,7 @@ export const MINUTOS_DO_CODIGO = 15;
 export function caixasDosClientes(conversas = [], contas = [], { agora = Date.now() } = {}) {
   const dono = new Map(contas.map((c) => [c.endereco, c.cliente ?? null])), caixas = new Map();
   const abrir = (e) => { if (!caixas.has(e)) caixas.set(e, { endereco: e, cliente: dono.get(e) ?? null, nao_lidas: 0, ultima_em: null, codigo: null, mensagens: [] }); return caixas.get(e); };
-  for (const c of conversas) for (const e of enderecosDeCliente(c.para)) {
+  for (const c of conversas) for (const e of ehTesteDeChegada(c.assunto) ? [] : enderecosDeCliente(c.para)) {
     const k = abrir(e), em = c.ultima_em ?? null, codigo = codigoDoEmail(c.assunto, c.trecho);
     k.mensagens.push({ thread_id: c.thread_id, assunto: c.assunto || "(sem assunto)", de: c.de ?? "", em, nao_lida: Boolean(c.nao_lida), trecho: c.trecho ?? "", ...(codigo ? { codigo } : {}) });
     if (c.nao_lida) k.nao_lidas += 1;

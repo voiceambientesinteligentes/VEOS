@@ -1,7 +1,7 @@
 // E-mail da VOICE de cada cliente (28/12/2026): o endereco, quem e o cliente, o codigo da Amazon e a caixa separada por casa.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { acharNoCadastro, buscaDaCaixa, caixasDosClientes, codigoDoEmail, emailsDoTexto, enderecoPara, enderecoPedido, enderecosDeCliente, enderecosDoCliente, faltaNoCadastro } from "../../apps/web/js/domain/contas_email.js";
+import { acharNoCadastro, assuntoDoTeste, buscaDaCaixa, caixasDosClientes, casarContas, codigoDoEmail, ehTesteDeChegada, emailsDoTexto, enderecoPara, enderecoPedido, enderecosDeCliente, enderecosDoCliente, faltaNoCadastro } from "../../apps/web/js/domain/contas_email.js";
 
 const D = "@voiceambientesinteligentes.com";
 const usuario = (quem, usados) => enderecoPara(quem, usados).split("@")[0];
@@ -69,4 +69,27 @@ test("busca do Gmail, endereços da ficha e o que falta no cadastro", () => {
   assert.deepEqual(enderecosDoCliente({ email: "ana@gmail.com" }), []);
   assert.deepEqual(emailsDoTexto("Ana <ANA@x.com>, ana@x.com."), ["ana@x.com"]);
   assert.deepEqual(faltaNoCadastro({ email: `a${D}`, cidade: "Itajaí" }, { provisorio: true }), ["o nome do dono", "o telefone", "o e-mail pessoal"]);
+});
+
+test("contas da Alexa que já existiam: vão para a ficha certa; na dúvida, volta a pergunta", () => {
+  const cs = [{ id: "a", nome: "Ana Lima", endereco_obra: "Edifício Costa Azul, apto 1201" }, { id: "b", nome: "Bruno Reis", endereco_obra: "Edifício Costa Azul, apto 1203" }, { id: "c", nome: "Vista Mar 501" }, { id: "d", nome: "Vista Mar 501 cobertura" },
+    { id: "e", nome: "Clara Dias", emails_voice: "voice.clara@gmail.com" }];
+  const r = (x) => { const [k] = casarContas([x], cs); return [k.situacao, k.cliente?.cliente_id ?? k.opcoes?.map((o) => o.cliente_id).sort() ?? null]; };
+  assert.deepEqual(r({ email: "voice.costaazul1201@gmail.com" }), ["certa", "a"], "pelo prédio e pelo apartamento");
+  assert.deepEqual(r({ email: "x1@gmail.com", imovel: "Costa Azul 1203" }), ["certa", "b"]);
+  assert.deepEqual(r({ email: "x2@gmail.com", cliente: "Ana Lima" }), ["certa", "a"]);
+  assert.deepEqual(r({ email: "voice.costaazul1999@gmail.com" }), ["sem_cliente", null], "outro apartamento é outra pessoa");
+  assert.deepEqual(r({ email: "voice.vistamar501@gmail.com" }), ["duvida", ["c", "d"]]);
+  assert.deepEqual(r({ email: "voice.vistamar501@gmail.com", cliente_id: "d" }), ["certa", "d"], "a resposta dele resolve");
+  assert.deepEqual(r({ email: "voice.clara@gmail.com" }), ["ja_esta", "e"]);
+  assert.deepEqual(r({ email: "sem arroba" }), ["invalida", null]);
+  assert.equal(casarContas([{ email: "VOICE.costaazul1201@gmail.com" }, { email: "voice.costaazul1201@gmail.com" }], cs).length, 1);
+});
+
+test("teste de chegada: some da caixa dos clientes e é reconhecido na resposta", () => {
+  assert.equal(ehTesteDeChegada(assuntoDoTeste(482913)), true);
+  assert.equal(ehTesteDeChegada("Re: Teste VEOS 482913"), true);
+  assert.equal(ehTesteDeChegada("Teste do som na sala"), false);
+  const m = (assunto) => ({ thread_id: assunto, assunto, trecho: "", para: `ana${D}`, de: "x", ultima_em: "2026-12-28T14:00:00Z" });
+  assert.deepEqual(caixasDosClientes([m(assuntoDoTeste(482913)), m("Bem-vinda")], [], {}).map((k) => k.mensagens.map((x) => x.assunto)), [["Bem-vinda"]]);
 });

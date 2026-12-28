@@ -43,6 +43,7 @@ try {
   assert.equal((await api("GET", `correio/${m.id}`)).d.texto, "Quero o painel maior"); ok("le a mensagem inteira");
   assert.equal((await api("POST", `correio/${m.id}/feito`, {})).s, 400); assert.equal((await api("POST", `correio/${m.id}/feito`, { resposta: "Painel ajustado" })).d.estado, "feita");
   assert.equal((await api("POST", `correio/${m.id}/feito`, { resposta: "de novo" })).d.repetido, true); assert.ok(!(await api("GET", "correio")).d.mensagens.some((x) => x.id === m.id)); ok("feito sai da lista e nao muda duas vezes");
+  await api("POST", `correio/${m.id}/feito`, { resposta: "Painel ajustado e maior", corrigir: true }); const [c] = await (await fetch(`${linha}?id=eq.${m.id}&select=estado,resposta`, { headers: admin })).json(); assert.deepEqual([c.estado, c.resposta], ["feita", "Painel ajustado e maior"]); ok("o texto de uma feita pode ser corrigido");
   await membro(true, "vendas"); await new Promise((f) => setTimeout(f, 300));
   assert.equal((await api("GET", "correio")).s, 403); ok("outros setores nao abrem a caixa");
 } finally {

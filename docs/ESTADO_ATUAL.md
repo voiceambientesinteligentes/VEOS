@@ -7,6 +7,31 @@ tags: [estado, novidades]
 
 # Estado atual — 28/12/2026 (as seções do topo são as mais recentes)
 
+## 28/12/2026 — Nenhum pedido sem retorno
+
+**Pedido do Fernando**: "faça varredura por que o Muse não conseguiu fazer o que foi pedido e não notificou ou enviou o e-mail; esses erros não podem acontecer".
+
+**Por que aconteceu (fatos)**
+- O aviso ao Claude Code só saía quando a IA lembrava de chamar `veos_pedir_funcao_nova`. O VEOS registrava a falha e ninguém olhava.
+- O teste do e-mail do cliente saiu do próprio Gmail da VOICE, que esconde a cópia do que manda para si mesmo. O Muse procurou duas vezes, não achou e parou calado. O endereço estava recebendo: o teste feito de fora e o código da Amazon chegaram.
+- As contas antigas da Alexa ficaram na área de trabalho do Muse: não havia ferramenta para mandar a lista ao VEOS.
+- A IA do painel dizia "lancei" ou "não consigo" e nada mais acontecia.
+- Nenhum aparelho do Fernando tem os avisos ligados, então nem os alertas graves tinham para onde ir.
+- Se o e-mail do aviso falhasse, falhava em silêncio. E ninguém contava a ele quando o pedido ficava pronto.
+- O acesso do Muse ao VEOS tem validade e, ao vencer, só devolveria um erro mudo.
+
+**O que mudou**
+- **O VEOS confere sozinho** (`domain/pedidos_dono.js`, `_shared/pedidos.ts`, tabela `pedidos_avisos`, migração `20261228180000`). No painel, cada resposta é conferida na hora: disse que fez e não gravou, disse que não consegue, prometeu passar adiante e não passou, fez só uma parte, ou ele reclamou de algo. No Muse, no Claude e no ChatGPT, cada conversa é conferida 15 minutos depois de parar (45 se pode estar esperando resposta dele): a ferramenta recusou e a IA parou, procurou duas vezes e não achou, ou o pedido era para gravar e nada foi gravado.
+- **O que não saiu vira pedido ao Claude Code**: demanda "[FUNÇÃO NOVA]" e e-mail para tecnologia@, sem depender da IA. Pedido repetido não duplica: passa na frente.
+- **O e-mail só vale quando chega**: o VEOS confere a caixa e manda de novo (Brevo; depois também pelo Gmail) até ele entrar. Uma hora sem chegar vira alerta alto.
+- **Ele fica sabendo**: tela Hoje, "O que você pediu" (o que ficou pronto, com "Certo", e o que ainda não saiu); uma linha na tela inicial; aviso no aparelho; a IA do painel conta no fim da resposta; o Muse e o Claude recebem um "RECADO DO VEOS PARA O DONO" junto da próxima chamada. Ferramenta: `veos_retorno_dos_pedidos`.
+- **Conector**: toda ferramenta pede `pedido_do_dono` (as palavras dele) e cada chamada fica registrada, com o motivo da falha ou "voltou vazia". O erro ensina o próximo passo. As instruções foram reescritas com a regra nº 1 no começo e cabem inteiras (os aplicativos cortam perto de 4.000 letras).
+- **Acesso que vence**: alerta 10 dias antes e botão "Tirar a validade" em Integrações, com o mesmo link. Depois de vencido, a IA recebe a explicação do que fazer, em vez de um erro.
+- **E-mail do cliente**: `veos_testar_email_cliente` manda uma mensagem por fora do Gmail e espera chegar; busca vazia já explica o motivo provável. `veos_importar_contas_clientes` recebe a lista das contas antigas e guarda cada uma na ficha certa; na dúvida, pergunta.
+- **Avisos**: a tela inicial oferece "Receber avisos neste aparelho" enquanto eles estiverem desligados.
+
+**Limite conhecido**: o que a IA de fora nem manda ao VEOS, ele não tem como ver. E o Claude Code lê a fila quando o Fernando o abre (decisão dele de 25/12: sem rotina automática de IA).
+
 ## 28/12/2026 — Documentos organizados: a IA lê o índice, não tudo
 
 **Pedido do Fernando**: usar a skill do Google que organiza os documentos, para as IAs não lerem tudo. É o OKF (Open Knowledge Format), com as skills oficiais `okf-consume` e `okf-generate`, instaladas neste computador para o Claude Code e o Codex.

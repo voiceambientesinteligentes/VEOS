@@ -3,7 +3,7 @@
 // o resto vai ao diretor indicado aqui, que responde pelo motor de IA do servidor (ui/assistente.js).
 import { intencaoDaFala } from "./intencoes.js";
 
-const normalizar = (t) =>
+export const normalizar = (t) =>
   String(t || "")
     .toLowerCase()
     .normalize("NFD")
