@@ -16,6 +16,7 @@ import { SEGMENTOS } from "./mercado.js";
 import { buscar, buscarSolto } from "./busca.js";
 import { roteiroAlexa, ROTINAS_PADRAO, TIPOS_DISPOSITIVO, AMBIENTES_PADRAO } from "./alexa_padrao.js";
 import { PLAYBOOKS, playbook } from "./playbooks.js";
+import { CATALOGO_CADASTROS } from "./cadastros.js";
 import { agendarVisita, contasNoEmail, fechamento, historicoContato, onboardingCliente, projetoDeAutomacao, tudoSobre } from "./fluxos.js";
 import { atualizarContaRecorrente, contasAPagar, conversasDiretores, criarContaAPagar, criarContaRecorrente, emailsDosClientes, TIPOS_DESPESA } from "./contas_fluxos.js";
 
@@ -78,6 +79,7 @@ export function faltouCampo(esquema, faltando) {
 
 const obj = (props, req = []) => ({ type: "object", properties: props, required: req, additionalProperties: false });
 const str = (description, extra = {}) => ({ type: "string", description, ...extra });
+const TIPOS_CADASTRO = CATALOGO_CADASTROS.map((t) => t.id);
 
 // Texto devolvido ao Claude: no maximo 60 mil caracteres e SEMPRE JSON valido. Se passar, corta as maiores listas
 // (nao o texto no meio) e avisa em "truncado" quantos itens existem e quantos foram mostrados.
@@ -136,7 +138,7 @@ const FERRAMENTAS_TODAS = [
   { name: "veos_pedido", description: "Pedido completo: itens, estoque, parcelas, NF, caixa (V1.1), compras, horas, margem orçada x realizada.", inputSchema: obj({ id: str("uuid do pedido") }, ["id"]), rota: (a) => ["GET", `fluxo/pedidos/${encodeURIComponent(a.id)}`] },
   { name: "veos_faltas_e_compras", description: "Faltas de estoque dos pedidos e o que já está em compra.", inputSchema: obj({}), rota: () => ["GET", "fluxo/compras/faltas"] },
   { name: "veos_previsao_caixa", description: "Previsão de caixa (entradas − saídas) de 2 meses atrás a 6 à frente (direção e finanças).", inputSchema: obj({}), rota: () => ["GET", "fluxo/caixa"] },
-  { name: "veos_criar_tarefa", description: "Cria uma tarefa num setor (aparece no Radar).", inputSchema: obj({ setor: str("id do setor"), titulo: str("o que fazer"), prazo: str("AAAA-MM-DD (opcional)") }, ["setor", "titulo"]),
+  { name: "veos_criar_tarefa", description: "Cria uma tarefa num setor (aparece no Radar).", inputSchema: obj({ setor: str("setor que faz", { enum: SETORES }), titulo: str("o que fazer"), prazo: str("AAAA-MM-DD (opcional)") }, ["setor", "titulo"]),
     rota: (a) => ["POST", "tarefas", { setor: a.setor, titulo: a.titulo, prazo: a.prazo ?? null }] },
   // ---- criacao pela API com as permissoes da pessoa (cadastros e rascunhos; nada e pago, enviado ou aceito por aqui)
   { name: "veos_clientes", description: "Busca clientes do VEOS por nome, código, telefone, e-mail ou cidade. Use antes de criar para não duplicar.", inputSchema: obj({ busca: str("texto da busca (opcional)") }),
@@ -192,10 +194,10 @@ const FERRAMENTAS_TODAS = [
   { name: "veos_cadastros_tipos", description: "Tipos de CADASTRO INTERNO que a pessoa pode ver (equipe, treinamentos, equipamentos, reuniões, integrações...), com os campos de cada um e quantos existem.",
     inputSchema: obj({}), rota: () => ["GET", "cadastros/tipos"] },
   { name: "veos_cadastros", description: "Lista os cadastros internos de um tipo (veos_cadastros_tipos). Use antes de criar para não duplicar.",
-    inputSchema: obj({ tipo: str("id do tipo"), estado: str("ativo, arquivado ou todos (padrão ativo)") }, ["tipo"]),
+    inputSchema: obj({ tipo: str("tipo de cadastro", { enum: TIPOS_CADASTRO }), estado: str("ativo, arquivado ou todos (padrão ativo)") }, ["tipo"]),
     rota: (a) => ["GET", `cadastros/lista${qs({ tipo: a.tipo, estado: a.estado ?? "ativo" })}`] },
   { name: "veos_criar_cadastro", description: "Cria um CADASTRO INTERNO (ex.: colaborador, treinamento, equipamento, reunião na agenda). Os campos de 'dados' são os do tipo (veos_cadastros_tipos). Dados de pessoas são restritos à direção e a Pessoas. Não invente dado.",
-    inputSchema: obj({ tipo: str("id do tipo"), dados: { type: "object", description: "campos do tipo: {<campo>: <valor>}" } }, ["tipo", "dados"]),
+    inputSchema: obj({ tipo: str("tipo de cadastro", { enum: TIPOS_CADASTRO }), dados: { type: "object", description: "campos do tipo, que veos_cadastros_tipos mostra: {<campo>: <valor>}" } }, ["tipo", "dados"]),
     rota: (a) => ["POST", "cadastros", { tipo: a.tipo, dados: a.dados }] },
   { name: "veos_demandas", description: "Demandas internas (Gestão interna): solicitações, tarefas, projetos internos, decisões e incidentes, com estado e responsável.",
     inputSchema: obj({ visao: str("minhas, setor ou todas (padrão minhas)"), estado: str("filtro de estado (opcional)"), q: str("busca (opcional)") }),
@@ -227,7 +229,7 @@ const FERRAMENTAS_TODAS = [
     inputSchema: obj({ setor: str("setor", { enum: SETORES }), tipo: str("tipo (opcional)"), estado: str("estado (opcional)"), busca: str("texto no título ou nos campos (opcional)"), limite: str("quantos (padrão 30, máx. 200)") }, ["setor"]),
     rota: (a) => ["GET", `setor/${encodeURIComponent(a.setor)}${qs({ tipo: a.tipo, estado: a.estado, busca: a.busca, limite: a.limite ?? 30 })}`] },
   { name: "veos_criar_registro", description: "Cria um registro em qualquer setor (lead, parceiro, chamado, obra, compra, colaborador, reunião, contato, risco...). Veja os campos com veos_tipos_de_registro(setor). Procure antes com veos_registros para não duplicar. O VEOS valida campos e opções; o registro entra na varredura do setor (alertas, cadências e tarefas reagem na hora). Não invente dado: o que não souber fica em branco ou 'a confirmar'.",
-    inputSchema: obj({ setor: str("setor", { enum: SETORES }), tipo: str("tipo de registro"), titulo: str("título curto (até 200)"), estado: str("estado (opcional: padrão é o inicial)"), prazo: str("AAAA-MM-DD (opcional)"), valor: str("valor em reais 1234.56 (opcional)"),
+    inputSchema: obj({ setor: str("setor", { enum: SETORES }), tipo: str("tipo de registro do setor (a lista está em veos_tipos_de_registro)"), titulo: str("título curto (até 200)"), estado: str("estado (opcional: padrão é o inicial)"), prazo: str("AAAA-MM-DD (opcional)"), valor: str("valor em reais 1234.56 (opcional)"),
       dados: { type: "object", description: "campos do tipo, ex.: {\"tipo_parceiro\":\"arquiteto\",\"escritorio\":\"Studio X\",\"contato\":\"Ana\",\"email\":\"ana@x.com\",\"telefone\":\"47999990000\",\"endereco\":\"Rua X, 100, sala 2\",\"bairro\":\"Centro\",\"cidade\":\"Itajaí\",\"uf\":\"SC\",\"cep\":\"88300-000\",\"nivel\":\"B\",\"ultimo_contato\":\"2026-11-10\"}" } }, ["setor", "tipo", "titulo", "dados"]),
     rota: (a) => {
       if (a.setor === "financas" && a.tipo === "conta" && (a.dados?.natureza ?? "A pagar") !== "A receber") throw new Error("conta a pagar não é registro (não entraria na previsão de caixa): use veos_criar_conta_recorrente se ela se repete todo mês ou veos_criar_conta_a_pagar se é uma vez só");

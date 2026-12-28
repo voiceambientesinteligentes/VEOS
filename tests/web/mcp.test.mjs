@@ -45,6 +45,8 @@ test("campo que faltou volta com a explicação, as opções e o formato", async
   assert.match(t, /Faltou: tipo \(o tipo; opções: a, b\)/); assert.match(t, /"tipo":"a","itens":\[\]/);
   const r = await chamarFerramenta("veos_criar_conta_recorrente", { descricao: "Aluguel" }, async () => ({}));
   assert.ok(r.erro); assert.match(r.texto, /valor/); assert.match(r.texto, /dia_vencimento/);
+  assert.match((await chamarFerramenta("veos_criar_cadastro", {}, async () => ({}))).texto, /opções: .*colaborador/);
+  assert.match((await chamarFerramenta("veos_criar_tarefa", { titulo: "Ligar" }, async () => ({}))).texto, /opções: direcao/);
 });
 
 test("ferramentas novas usam a rota certa e conta a pagar não vira registro", async () => {

@@ -5,6 +5,7 @@
 // cadastros e rascunhos. Pagar, enviar, aceitar orcamento e gerar pedido nunca sao feitos por aqui. Toda chamada fica em
 // mcp_chamadas. Sem JWT do Supabase (o ChatGPT/Claude nao enviam): a autenticacao e o segredo da URL (--no-verify-jwt).
 import { HttpError, type Membro, servico } from "../_shared/banco.ts";
+import { idsTeste } from "../_shared/teste.ts";
 import { rotearComMembro } from "../api/roteador.ts";
 import { RegraError } from "../_shared/regras/vigia.ts";
 import { criarMcp, manualDiretorCom } from "../_shared/dominio/mcp.js";
@@ -50,7 +51,8 @@ async function donoDoLink(userId: string): Promise<Membro> {
   const [m] = await servico(`/rest/v1/membros?user_id=eq.${encodeURIComponent(userId)}&ativo=is.true&select=user_id,nome,papel,cargo`);
   if (!m) throw new HttpError(403, "o dono deste link não tem mais acesso ao VEOS");
   if (m.papel !== "direcao") throw new HttpError(403, "o MCP remoto só funciona para quem é da direção");
-  return { ...m, email: "mcp-remoto" } as Membro;
+  // robo de teste continua no mundo dele tambem por aqui (nao ve nem mistura os dados reais)
+  return { ...m, email: (await idsTeste()).includes(userId) ? "mcp-remoto@veos-teste.invalid" : "mcp-remoto" } as Membro;
 }
 
 const manualDiretor = (args: { setor: string; pedido?: string }) =>

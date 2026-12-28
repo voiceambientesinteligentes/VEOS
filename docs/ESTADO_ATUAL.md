@@ -19,11 +19,17 @@
 - **Contas** (`domain/contas_fluxos.js`): despesa que se repete, conta de uma vez só, mudar, encerrar e cancelar pela conversa. Confere antes para não repetir. O dia do vencimento vai de 1 a 31, e 31 é o último dia do mês (migração `20261228120000`).
 - **E-mail da VOICE do cliente** (`domain/contas_email.js`, `api/contas_email.ts`): uma chamada acha ou cadastra o cliente, escolhe o endereço (prédio e número do apartamento, ou primeiro nome) e guarda na ficha, sem perguntar. Só pergunta quando há um cliente parecido.
 - **Tela nova** Hoje → E-mails dos clientes (`#/emails-clientes`): uma linha por casa, com o código da Amazon à vista. É uma busca do Gmail da VOICE separada por endereço; nada é copiado para o banco.
-- **MCP**: campo que falta volta com as opções e o formato; `veos_conversas_diretores` mostra o que foi conversado com a IA do painel.
+- **MCP**: campo que falta volta com as opções e o formato (também em tarefas e cadastros internos); o robô de teste, pelo conector remoto, só vê os dados dele; `veos_conversas_diretores` mostra o que foi conversado com a IA do painel.
 - **"Resposta pronta"** deixou de aparecer com o "!" vermelho, que parecia alarme.
 - **Aviso "Agendamento … com falhas"** (migração `20261228150000`): só aparece quando a tarefa automática para de verdade (três rodadas seguidas, ou mais de 5% das rodadas do dia). Antes, uma rodada perdida e recuperada no minuto seguinte deixava o aviso aceso o dia inteiro.
 
-**Não testado** (combinado: só quando ele pedir): o uso dele no dia a dia, celular de verdade e o cadastro de verdade na Amazon. Os testes de unidade e as telas novas (1366 e 390 px, dados simulados) passaram neste computador.
+**Conferido no ar em 28/12**
+- Tela E-mails dos clientes, na conta dele: abriu com a casa que já tem endereço e o código da Amazon.
+- Com o robô de teste, separado dos dados reais: criar o e-mail da casa numa chamada, pedir de novo sem duplicar, achar o cliente pelo endereço e ler a caixa; pelo conector remoto (o que o Muse usa), as seis ferramentas novas e o aviso de campo que falta.
+- Conversa com a IA: "lança o aluguel de 8.200 todo último dia do mês" escolheu a conta que se repete, com o valor e o dia certos; "marca uma reunião com o fornecedor" fez perguntar o dia e a hora; "amanhã às 15h" marcou certo, lembrando do que veio antes; perguntado em outro setor, sabia da reunião.
+- A conta fixa no último dia do mês foi testada direto no banco, com tudo desfeito (27 de 27): o robô não grava no caixa.
+
+**Não testado** (combinado: só quando ele pedir): o uso dele no dia a dia, celular de verdade e o cadastro de verdade na Amazon.
 
 ## 26 a 28/12/2026 — Azul da VOICE, resposta calada e voz natural
 
