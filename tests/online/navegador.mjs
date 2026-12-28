@@ -38,6 +38,8 @@ const sessao = JSON.stringify({ access_token: tok.access_token, refresh_token: t
 const navegador = await chromium.launch(process.env.CI ? {} : { channel: "msedge" });
 const falhas = [], oks = [];
 const falhasTela = []; // { nome, viewport, t, texto } para repetir uma vez (propagacao do GitHub Pages)
+/** Zoho desligado e um estado previsto: a consulta responde 409 e a tela avisa. Vale o endereco, porque a resposta pode chegar ja na tela seguinte. */
+const previsto = (m) => /status of 409/.test(m.text()) && m.location().url.includes("/api/zoho/");
 /** Abre a tela e espera a rede parar. Servidor ocupado: a tela conta como falha e entra na repeticao, em vez de derrubar o teste inteiro. */
 const abrir = (pg, t) => pg.goto(`${SITE}${t}`, { waitUntil: "networkidle" }).then(() => null, (e) => (/Timeout/.test(e.message) ? "não terminou de carregar em 30 s" : e.message.split("\n")[0]));
 async function percorrer(nome, viewport, telas, { extras = true } = {}) {
@@ -46,7 +48,7 @@ async function percorrer(nome, viewport, telas, { extras = true } = {}) {
   const pg = await ctx.newPage();
   const errosJs = [];
   pg.on("pageerror", (e) => errosJs.push(e.message));
-  pg.on("console", (m) => m.type() === "error" && !/Content Security Policy|favicon/.test(m.text()) && errosJs.push(m.text()));
+  pg.on("console", (m) => m.type() === "error" && !/Content Security Policy|favicon/.test(m.text()) && !previsto(m) && errosJs.push(m.text()));
   await abrir(pg, "#/orbita");
   for (const t of telas) {
     errosJs.length = 0;
@@ -63,8 +65,6 @@ async function percorrer(nome, viewport, telas, { extras = true } = {}) {
     if (/\b(undefined|NaN)\b/.test(r.texto)) prob.push("texto undefined/NaN");
     if (t !== "#/ia" && r.titulo === "IA VEOS") prob.push("rota caiu na tela inicial (tela não publicada?)");
     if (r.lateral) prob.push("rolagem lateral");
-    // Zoho desligado e um estado previsto: a tela avisa e funciona a mao; o 409 da consulta so vale como erro sem o aviso
-    if (r.texto.includes("Zoho não conectado")) errosJs.splice(0, Infinity, ...errosJs.filter((x) => !/status of 409/.test(x)));
     if (errosJs.length) prob.push(`erro JS: ${errosJs.join(" | ").slice(0, 300)}`);
     const linha = `${nome} ${t}${prob.length ? ` -> ${prob.join("; ")}` : ""}`;
     (prob.length ? falhas : oks).push(linha);
@@ -111,7 +111,7 @@ try {
   if (falhasTela.length) {
     const repetir = falhasTela.splice(0);
     for (const f of repetir) falhas.splice(falhas.indexOf(f.texto), 1);
-    console.log(`${repetir.length} tela(s) falharam; repetindo em 90 s (propagação do site)`);
+    console.log(`${repetir.length} tela(s) falharam; repetindo em 90 s (propagação do site): ${repetir.map((f) => f.texto).join(" || ")}`);
     await new Promise((r) => setTimeout(r, 90000));
     for (const nome of [...new Set(repetir.map((f) => f.nome))]) {
       const daVez = repetir.filter((f) => f.nome === nome);
