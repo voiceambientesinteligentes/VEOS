@@ -392,7 +392,8 @@ function comecar(perfil) {
   conferirTour();
   // com a tela pronta, adianta o que a pessoa mais abre
   const folga = window.requestIdleCallback ?? ((f) => setTimeout(f, 1500));
-  folga(() => { for (const href of [...telasRecentes(menu, 3).map((t) => t.href), "#/hoje", "#/radar", "#/mensagens"]) adiantar(href); import("./ui/modo_voz.js").catch(() => {}); });
+  folga(() => { for (const href of [...telasRecentes(menu, 3).map((t) => t.href), "#/hoje", "#/radar", "#/mensagens"]) adiantar(href); import("./ui/modo_voz.js").catch(() => {});
+    import("./ui/descanso.js").then((m) => m.iniciarDescanso(() => eu)).catch(() => {}); }); // VEOS aberto sem ninguem usando
 }
 
 /** Primeiro acesso da direcao: o tour guiado abre uma vez neste aparelho; depois ele fica no menu Hoje. */

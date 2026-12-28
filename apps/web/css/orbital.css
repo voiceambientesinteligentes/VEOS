@@ -234,8 +234,46 @@ body { background: var(--bg-0); }
 .mv-pe .btn { min-height: 46px; padding: 0 18px; border-radius: 999px; }
 .mv-pe .ico { width: 19px; height: 19px; }
 .mv-pe .mv-seguir[aria-pressed="true"] { border-color: var(--cyan-line); background: var(--cyan-dim); color: #d3eafd; }
+/* ---------------- tela de descanso (js/ui/descanso.js): a abertura, viva, quando o VEOS esta aberto e ninguem usando. Mesma caixa da abertura
+   (css/abertura.css): nucleo e nome no mesmo tamanho. As luzes so mexem com transform e opacity: a placa de video cuida sozinha. */
+.descanso { --lado: min(58vh, 92vw, 640px); position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; color: var(--text-2); background: #07080a; cursor: none; touch-action: none; user-select: none; }
+.descanso[open] { display: grid; place-items: center; }
+.descanso:focus { outline: none; box-shadow: none; }
+.descanso::backdrop { background: none; }
+html:has(> .descansando) { scrollbar-color: #07080a #07080a; } /* a barra de rolagem da tela de baixo some no fundo */
+.descanso-ceu { position: absolute; inset: 0; pointer-events: none; }
+.descanso-ceu > * { position: absolute; }
+/* dois claroes, o ouro em cima e o azul da VOICE embaixo, como no logo, passeando devagar por tras do nucleo */
+.descanso-aura { --d: 88vmax; left: calc(50% - var(--d) / 2); top: calc(50% - var(--d) / 2); width: var(--d); height: var(--d); background: radial-gradient(closest-side, rgba(242, 197, 61, 0.062), rgba(242, 197, 61, 0.018) 55%, transparent); animation: descanso-aura 47s ease-in-out infinite alternate; }
+.descanso-aura.azul { background: radial-gradient(closest-side, rgba(20, 150, 240, 0.092), rgba(20, 150, 240, 0.026) 55%, transparent); animation-name: descanso-aura-azul; animation-duration: 61s; }
+@keyframes descanso-aura { from { transform: translate3d(-21vw, -15vh, 0) scale(0.92); } to { transform: translate3d(3vw, 2vh, 0) scale(1.12); } }
+@keyframes descanso-aura-azul { from { transform: translate3d(20vw, 17vh, 0) scale(1.05); } to { transform: translate3d(-4vw, 4vh, 0) scale(0.86); } }
+/* granulado minimo por cima dos claroes: sem ele o preto mostra degraus */
+.descanso-ceu::after { content: ""; position: absolute; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .12 -.062'/%3E%3C/filter%3E%3Cpath d='M0 0h180v180H0z' filter='url(%23g)'/%3E%3C/svg%3E"); }
+.descanso-po { inset: 0 calc(var(--l) * -1) calc(var(--a) * -1) 0; background-size: var(--l) var(--a); animation: descanso-po var(--t) linear infinite; }
+.descanso-po + .descanso-po { animation-direction: reverse; }
+@keyframes descanso-po { to { transform: translate3d(calc(var(--l) * -1), calc(var(--a) * -1), 0); } }
+.descanso-brilho { width: 14px; height: 14px; margin: -7px; background: radial-gradient(closest-side, #fff, rgba(255, 230, 171, 0.5) 16%, rgba(255, 223, 142, 0.12) 42%, transparent); opacity: 0; animation: descanso-pisca var(--t) var(--a) ease-in-out infinite; }
+.descanso-brilho:nth-child(3n) { background: radial-gradient(closest-side, #fff, rgba(124, 200, 255, 0.55) 16%, rgba(87, 182, 244, 0.14) 42%, transparent); }
+@keyframes descanso-pisca { 0%, 24%, 100% { opacity: 0; transform: scale(0.5); } 52% { opacity: 0.9; transform: none; } }
+.descanso-risco { --cor: 255, 214, 122; height: 1.6px; border-radius: 2px; background: linear-gradient(270deg, #fff, rgba(var(--cor), 0.8) 5%, rgba(var(--cor), 0.22) 40%, transparent); transform-origin: 0 50%; opacity: 0; }
+.descanso-risco.azul { --cor: 124, 200, 255; }
+/* o conjunto passeia um pouco: nada fica aceso no mesmo ponto da tela por horas */
+.descanso-cena { position: relative; display: grid; justify-items: center; text-align: center; animation: descanso-passeia 190s ease-in-out infinite; }
+@keyframes descanso-passeia { 25% { transform: translate3d(1.4vw, -1.2vh, 0); } 50% { transform: translate3d(0, 1.4vh, 0); } 75% { transform: translate3d(-1.4vw, -0.8vh, 0); } }
+.descanso-nucleo { position: relative; width: var(--lado); aspect-ratio: 1.24; view-transition-name: nucleo; }
+.descanso-onda { position: absolute; left: 50%; top: 50%; width: calc(var(--lado) * 0.446); aspect-ratio: 1; margin: calc(var(--lado) * -0.223) 0 0 calc(var(--lado) * -0.223); border: 1.5px solid #7cc8ff; border-radius: 50%; opacity: 0; pointer-events: none; }
+.descanso-nome { opacity: 0.88; }
+.descanso-luz { stroke: #ffdf8e; stroke-width: 12; stroke-linecap: round; stroke-dasharray: 14 200; stroke-dashoffset: 14; opacity: 0; }
+.descanso-luz.ab-azul { stroke: #a9dfff; }
+.descanso-hora { margin: clamp(22px, 4.4vh, 44px) 0 0; color: var(--text-0); font: 300 clamp(2rem, 1.5rem + 1.7vw, 3.2rem)/1 var(--font-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.descanso-dia { margin: 9px 0 0; }
+.descanso-linha { min-height: 1.5em; margin: 16px 20px 0; color: var(--text-1); text-wrap: balance; }
+.descanso-linha:not(:empty)::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 10px; border-radius: 50%; background: var(--gold); vertical-align: 0.1em; }
+.descanso-dica { position: absolute; inset: auto 0 calc(20px + env(safe-area-inset-bottom)); margin: 0; font-size: var(--fs-s); text-align: center; animation: sai 1.6s 7s ease-out forwards; }
+@media (max-height: 520px) { .descanso-dia, .descanso-dica { display: none; } }
 /* o nome que viaja so pode existir uma vez na tela */
-.voz-aberta .doca-nucleo, .voz-aberta .ia2-orbe, .voz-aberta .subnav-traco, body:has(> .abertura) .doca-nucleo { view-transition-name: none; }
+:is(.voz-aberta, .descansando) :is(.doca-nucleo, .ia2-orbe, .orb-nucleo, .subnav-traco), body:has(> .abertura) .doca-nucleo { view-transition-name: none; }
 
 /* ---------------- tela inicial */
 .tela-inicio .topbar { width: auto; min-height: 0; padding: 7px; border: 0; }
@@ -781,6 +819,10 @@ a.in-cartao:hover .in-abrir { color: var(--text-0); }
 ::view-transition-group(nucleo) { animation-duration: 460ms; animation-timing-function: cubic-bezier(0.3, 0.9, 0.25, 1); z-index: 5; }
 ::view-transition-old(nucleo), ::view-transition-new(nucleo) { height: 100%; width: 100%; object-fit: contain; }
 ::view-transition-group(aba) { animation-duration: 260ms; animation-timing-function: var(--ease); }
+/* entrar na tela de descanso e sem pressa; sair e na hora */
+:root[data-passagem="descanso"]::view-transition-old(root) { animation-duration: 800ms; }
+:root[data-passagem="descanso"]::view-transition-new(root) { animation-duration: 1100ms; }
+:root[data-passagem="descanso"]::view-transition-group(nucleo) { animation-duration: 1100ms; }
 /* o nome tocado na lista voa e vira o titulo da ficha */
 ::view-transition-group(ficha) { animation-duration: 420ms; animation-timing-function: cubic-bezier(0.3, 0.9, 0.25, 1); z-index: 4; }
 ::view-transition-old(ficha) { display: none; }
@@ -855,6 +897,7 @@ a.in-cartao:hover .in-abrir { color: var(--text-0); }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
   .brilha { -webkit-text-fill-color: currentColor; background: none; }
+  .descanso *:not(.descanso-dica) { animation: none; }
 }
 @media print {
   @page { margin: 14mm 15mm; }

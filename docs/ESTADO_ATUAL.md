@@ -7,6 +7,19 @@ tags: [estado, novidades]
 
 # Estado atual — 28/12/2026 (as seções do topo são as mais recentes)
 
+## 28/12/2026 — Tela de descanso: o VEOS aberto e ninguém usando
+
+**Pedido do Fernando**: "quando o VEOS estiver aberto sem nada, ele fica com a tela inicial parada com efeitos rolando", sem gastar IA.
+
+- Com 1 minuto parado na tela inicial vazia (5 nas outras telas) entra a abertura viva: o núcleo, o nome VEOS se escrevendo, estrelas, riscos de luz em ouro e azul, a hora e uma linha do que espera por ele.
+- **Não usa IA.** São as mesmas leituras do banco da tela inicial, ao entrar, a cada 30 minutos e quando chega aviso novo. A linha mostra só a contagem: quem passa perto da tela não lê nome nem valor.
+- Sai no primeiro toque, tecla ou movimento do mouse, e tudo está como ficou. O toque que acorda não aperta o que está embaixo, e a primeira letra digitada não se perde. Depois de horas, a tela inicial confere os números e o "Bom dia" de novo.
+- Não cobre quem está no meio de algo: resposta a caminho, voz, gravação, vídeo, janela aberta nem a Órbita.
+- No "..." da tela inicial: depois de 1, 5 ou 15 minutos, "Nunca" (vale no aparelho) e "Ver a tela de descanso". Por voz: "mostre a tela de descanso".
+- Peças: `ui/descanso.js`, bloco "tela de descanso" do `orbital.css`, `oQueEspera()` em `ui/views/ia.js`.
+
+**Conferido**: a página de teste nova (3 casos, computador e celular) e o desenho na placa de vídeo dele: 60 quadros por segundo com cerca de 10% de um núcleo do processador. **Falta**: ver no uso real e no celular.
+
 ## 28/12/2026 — Margem do orçamento: uma conta só, a do painel do Fernando
 
 **Pedido do Fernando**: "ver o que a conversa com nome Divergência está fazendo, pois está com algum erro na parte financeira".

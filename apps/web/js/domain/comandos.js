@@ -15,6 +15,7 @@ export const normalizar = (t) =>
 const NAVEGACAO = [
   { rota: "#/agenda", fala: "Abrindo a agenda.", termos: ["agenda", "calendario"] },
   { rota: "#/hoje", fala: "Abrindo o seu dia.", termos: ["hoje", "meu dia"] },
+  { rota: "#/ia?descanso=1", fala: "Tela de descanso.", termos: ["tela de descanso", "descanso de tela", "modo descanso", "modo de descanso", "protetor de tela"] },
   { rota: "#/ia", fala: "Voltando para o início.", termos: ["inicio", "tela inicial", "pagina inicial"] },
   { rota: "#/mensagens", fala: "Abrindo as mensagens a enviar.", termos: ["caixa de saida", "mensagens a enviar", "mensagens para enviar", "rascunhos"] },
   { rota: "#/modelos", fala: "Abrindo os modelos de e-mail.", termos: ["modelos de email", "modelos de e mail", "modelo de email"] },

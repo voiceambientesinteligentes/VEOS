@@ -9,6 +9,8 @@ test("navegacao por voz", () => {
   assert.equal(interpretar("Histórico").rota, "#/historico");
   assert.equal(interpretar("ir para a visão geral").rota, "#/visao");
   assert.equal(interpretar("VEOS, abre o histórico de orçamentos!").rota, "#/historico");
+  assert.equal(interpretar("mostre a tela de descanso").rota, "#/ia?descanso=1");
+  assert.equal(interpretar("voltar para a tela inicial").rota, "#/ia");
 });
 
 test("pedido de negocio indica o diretor, sem navegar", () => {

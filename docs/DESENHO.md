@@ -55,6 +55,7 @@ redesenho com liberdade total, com as animações de que ele gosta).
 |---|---|---|
 | Núcleo | `nucleo.js` | A esfera viva dentro do "O" da marca VOICE (o botão de ligar: contorno aberto no alto e a barra mais clara). É uma só: vai da tela inicial para a barra de baixo, o modo voz e o centro da Órbita. As proporções estão em `MARCA`; a forma nunca muda, só a luz. |
 | Abertura | `index.html` + `css/abertura.css` | O logo e o nome VEOS se escrevem (contorno, barra, a esfera acende, V-E-O-S) e o logo vira o núcleo da primeira tela. Dura 1,9 s; a primeira tela espera a escrita acabar (`escrita()` em `main.js`), com limite de tempo. |
+| Tela de descanso | `descanso.js` | A abertura, viva, quando ninguém está usando: núcleo, o nome, estrelas, riscos de luz, a hora e uma linha do que espera por ele (só a contagem, sem nome nem valor). Entra com 1 minuto parado na tela inicial vazia e 5 nas outras; o tempo, "Nunca" e "Ver a tela de descanso" ficam no "..." da tela inicial, e dá para pedir por voz. Sai no primeiro toque, tecla ou movimento do mouse. **Não usa IA.** Não cobre resposta a caminho, voz, gravação, vídeo, janela aberta nem a Órbita (`livre()`). |
 | Símbolos dos setores | `simbolos.js` | Um desenho por setor, em dois tons, para o medalhão da Órbita (Phosphor, licença MIT em `icons/LICENSE-Phosphor.txt`). |
 | Modo voz | `modo_voz.js`, `microfone.js` | Tela cheia ao falar (tocar no núcleo ou Ctrl + Espaço). Mostra o que entendeu e o que está fazendo. Só com "Conversa contínua" ligada ele responde falando e volta a ouvir sozinho; a resposta fica na tela até a pessoa começar a falar. |
 | Fala | `fala.js` + `domain/voz.js` | **O VEOS não fala sozinho.** `botaoOuvir(texto, id)` põe o "Ouvir" embaixo de um texto (o mesmo botão para) e `falar()` fala. A voz é natural, vem do servidor e começa a tocar enquanto o resto ainda chega; sem ela, fala a voz do aparelho e o botão avisa. Quem desenha a fala usa `assinarFala()`, que traz o volume de verdade. |
@@ -95,7 +96,7 @@ Estilo: `css/orbital.css` é o último da fila e vence os outros; `css/orbita.cs
 abertura, antes de tudo. As medidas e cores comuns estão no começo do `orbital.css`.
 
 O logo está desenhado em quatro lugares que precisam combinar: `nucleo.js` (o de verdade), o núcleo em CSS do `orbital.css` (aparelho sem placa de
-vídeo), a abertura no `index.html` e a marca do menu. A esfera da abertura é uma foto do núcleo (`icons/nucleo.webp`): se a esfera mudar, tire outra
+vídeo), a abertura no `index.html` e a marca do menu. As letras VEOS estão na abertura e na tela de descanso (um teste confere). A esfera da abertura é uma foto do núcleo (`icons/nucleo.webp`): se a esfera mudar, tire outra
 com `node scripts/foto-nucleo.mjs`, senão o logo dá um salto ao virar o núcleo.
 
 O logo é ouro em cima e azul embaixo à direita, no contorno e na esfera. Quando o VEOS ouve ou pensa, o azul toma tudo; falando ou parado, volta o ouro.
