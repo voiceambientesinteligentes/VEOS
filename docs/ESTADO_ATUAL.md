@@ -7,6 +7,12 @@ tags: [estado, novidades]
 
 # Estado atual — 28/12/2026 (as seções do topo são as mais recentes)
 
+## 28/12/2026 — contas antigas da Alexa: o VEOS reconhece o nome emendado
+
+- O Muse mandou a lista das contas que já existiam (`veos_importar_contas_clientes`) e o VEOS deixou de achar vários clientes que estão no cadastro: comparava palavra por palavra, e no endereço o nome vem emendado (`voice.estudiolinha` e ESTUDIO LINHA).
+- Agora o nome inteiro, ou as duas primeiras palavras dele, no endereço decide sozinho quando é de um cliente só. Só um dos nomes, cadastro repetido ou cadastro com menos nome que o endereço viram pergunta, com as opções. Endereço com número de apartamento continua valendo pela regra do prédio e do número.
+- O que fica sem dono é anotado no pedido que esperava a lista (Gestão interna), para não ficar só na conversa da IA.
+
 ## 28/12/2026 — VEOS fora do ar das 17h33 às 17h56: memória do banco
 
 - **O que houve**: o banco (plano grátis do Supabase, 0,4 GB de memória) ficou sem memória e parou de responder. Login, telas e IA pararam juntos. Reiniciado pelo painel do Supabase (Configurações → Geral → Restart project); nada foi apagado.

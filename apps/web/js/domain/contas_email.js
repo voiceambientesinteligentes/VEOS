@@ -123,8 +123,26 @@ export const ehTesteDeChegada = (assunto) => /^(?:(?:re|fwd?|enc): )*teste veos 
 // ---------------------------------------------------------------- contas da Alexa que ja existiam (ex.: voice.costaazul1201@gmail.com)
 const GERAIS = new Set("tower towers residence residences residencial residencia edificio avenida alameda travessa rodovia centro praia home house park garden gardens torre club beach empreendimentos construtora arquitetura loja sala casa apto apartamento cobertura voice alexa conta brasil atlantica".split(" "));
 /**
+ * O nome do cliente vem emendado no endereco ("voice.estudiolinha" e ESTUDIO LINHA)? Compara palavra por palavra, do comeco:
+ * inteiro = o nome todo; comeco = as duas primeiras palavras ou mais; parte = so um dos nomes (o sobrenome tambem), ou o cadastro
+ * tem menos nome que o endereco. "parte" nunca decide: vira pergunta.
+ */
+function nomeEmendado(chave, nome) {
+  const palavras = plano(nome).replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean), uteis = palavras.filter((p) => !SOLTAS.has(p));
+  let melhor = null;
+  for (const l of [palavras, uteis]) for (let i = 0, junto = ""; i < l.length; i++) {
+    junto += l[i];
+    if (som(junto) !== chave) continue;
+    if (i === l.length - 1 && l.length > 1) return "inteiro";
+    melhor = i >= 1 ? "comeco" : melhor ?? (l.length === 1 ? "inteiro" : "parte");
+  }
+  const todo = som(uteis.join(""));
+  return melhor ?? ((todo.length >= 5 && chave.startsWith(todo)) || uteis.some((p) => !GERAIS.has(p) && som(p) === chave) ? "parte" : null);
+}
+/**
  * De quem e cada conta que ja existia? contas = [{email, cliente?, imovel?, cliente_id?}]; clientes = [{id, codigo, nome, endereco_obra, emails_voice}].
- * certa = um cliente so, com o numero do apartamento E o nome do predio (ou o nome dito); o resto volta para a pessoa escolher.
+ * certa = um cliente so, com o numero do apartamento E o nome do predio, o nome dito ou o nome emendado no endereco (inteiro, ou
+ * as duas primeiras palavras); o resto volta para a pessoa escolher.
  * Devolve [{email, situacao: "certa"|"ja_esta"|"duvida"|"sem_cliente"|"invalida", cliente?, opcoes?}].
  */
 export function casarContas(contas = [], clientes = []) {
@@ -150,7 +168,12 @@ export function casarContas(contas = [], clientes = []) {
     const lido = partes(`${k.imovel ?? ""} ${email.split("@")[0].replace(/^voice/, "").replace(/(\d+)/g, " $1 ")}`), letras = som(lido.palavras.join("")), numeros = lido.numeros.filter((n) => n.length >= 2);
     const doPredio = fichas.filter((f) => f.palavras.some((w) => letras.includes(w))), casa = doPredio.filter((f) => numeros.some((n) => f.numeros.includes(n)));
     if (casa.length === 1 && !achou.parecidos.length) { saida.push({ email, situacao: "certa", cliente: de(casa[0].c, "mesmo prédio e número") }); continue; }
-    const opcoes = [...new Map([...achou.iguais, ...achou.parecidos, ...casa.map((f) => f.c)].map((c) => [c.id, de(c, c.motivo)])).values()].slice(0, 6);
+    // 3. pelo nome emendado no endereco, quando ele nao traz apartamento
+    const usuario = plano(email.split("@")[0]).replace(/^voice/, "").replace(/[^a-z0-9]/g, ""), chaves = numeros.length ? [] : [...new Set([som(usuario), letras])].filter((c) => c.length >= 5);
+    const porNome = (tipo) => clientes.filter((c) => chaves.some((ch) => nomeEmendado(ch, c.nome) === tipo)), [nome1, nome2, nome3] = ["inteiro", "comeco", "parte"].map(porNome);
+    const doNome = nome1.length ? nome1 : nome2;
+    if (doNome.length === 1 && !achou.iguais.length && !achou.parecidos.some((c) => c.id !== doNome[0].id)) { saida.push({ email, situacao: "certa", cliente: de(doNome[0], "o nome dele está no endereço") }); continue; }
+    const opcoes = [...new Map([...achou.iguais, ...achou.parecidos, ...casa.map((f) => f.c), ...(doNome.length ? doNome : nome3).map((c) => ({ ...c, motivo: "o nome parece o do endereço" }))].map((c) => [c.id, de(c, c.motivo)])).values()].slice(0, 6);
     saida.push(opcoes.length ? { email, situacao: "duvida", opcoes } : { email, situacao: "sem_cliente", ...(doPredio.length ? { mesmo_predio: doPredio.slice(0, 4).map((f) => de(f.c)) } : {}) });
   }
   return saida;

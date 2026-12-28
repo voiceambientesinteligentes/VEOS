@@ -86,6 +86,25 @@ test("contas da Alexa que já existiam: vão para a ficha certa; na dúvida, vol
   assert.equal(casarContas([{ email: "VOICE.costaazul1201@gmail.com" }, { email: "voice.costaazul1201@gmail.com" }], cs).length, 1);
 });
 
+test("conta que já existia: o nome emendado no endereço também acha o cliente", () => {
+  const cs = [{ id: "a", nome: "ESTUDIO LINHA" }, { id: "b", nome: "CLARA MENDES NETO" }, { id: "c", nome: "K9 VIAGENS" }, { id: "d", nome: "JOANA PRADO" }, { id: "e", nome: "SANDRA." }, { id: "f", nome: "Maria da Luz" },
+    { id: "g", nome: "Bella Forma Arquitetura" }, { id: "h", nome: "BELLA FORMA ARQUITETURA por Lia" }, { id: "i", nome: "Rita" }];
+  const r = (email, mais) => { const [k] = casarContas([{ email: `${email}@gmail.com`, ...mais }], cs); return [k.situacao, k.cliente?.cliente_id ?? k.opcoes?.map((o) => o.cliente_id).sort() ?? null]; };
+  assert.deepEqual(r("voice.estudiolinha"), ["certa", "a"], "o nome inteiro");
+  assert.deepEqual(r("voice.claramendes"), ["certa", "b"], "as duas primeiras palavras, e só um cliente assim");
+  assert.deepEqual(r("voice.k9viagens"), ["certa", "c"], "número que faz parte do nome não é apartamento");
+  assert.deepEqual(r("voice.marialuz"), ["certa", "f"], "sem o 'da'");
+  assert.deepEqual(r("voice.joana"), ["duvida", ["d"]], "só o primeiro nome: pergunta");
+  assert.deepEqual(r("voice.mendes"), ["duvida", ["b"]], "só o sobrenome: pergunta");
+  assert.deepEqual(r("voice.sandraferraz"), ["duvida", ["e"]], "o cadastro tem menos nome que o endereço: pergunta");
+  assert.deepEqual(r("voice.bellaforma"), ["duvida", ["g", "h"]], "cadastro repetido: pergunta qual");
+  assert.deepEqual(r("voice.bellaforma2"), ["duvida", ["g", "h"]]);
+  assert.deepEqual(r("voice.claraazul"), ["sem_cliente", null], "outro sobrenome é outra pessoa");
+  assert.deepEqual(r("voice.rita"), ["sem_cliente", null], "nome curto demais não decide");
+  assert.deepEqual(r("voice.claramendes501"), ["sem_cliente", null], "com apartamento, vale a regra do prédio e do número");
+  assert.deepEqual(r("voice.estudiolinha", { cliente: "Joana Prado" }), ["certa", "d"], "o nome que a pessoa disse vale mais");
+});
+
 test("teste de chegada: some da caixa dos clientes e é reconhecido na resposta", () => {
   assert.equal(ehTesteDeChegada(assuntoDoTeste(482913)), true);
   assert.equal(ehTesteDeChegada("Re: Teste VEOS 482913"), true);
