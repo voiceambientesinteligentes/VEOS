@@ -9,7 +9,8 @@ const { AGENDA_PAPEIS, horarioDoEvento } = await import("../../supabase/function
 const { CAPACIDADES } = await import("../../apps/web/js/domain/capacidades.js");
 const { menuDoPerfil, itensDeBusca } = await import("../../apps/web/js/data/navegacao.js");
 
-const daquiA = (h) => new Date(Date.now() + h * 3_600_000);
+const AGORA = Date.now(); // um relogio so: o minuto pode virar no meio do teste
+const daquiA = (h) => new Date(AGORA + h * 3_600_000);
 const local = (d) => d.toLocaleString("sv-SE", { timeZone: "America/Sao_Paulo" }).slice(0, 16).replace(" ", "T");
 
 test("agenda: os papeis da rota sao os mesmos do menu e da promessa das capacidades", () => {
