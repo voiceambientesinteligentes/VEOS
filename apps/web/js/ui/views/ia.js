@@ -22,7 +22,7 @@ const tentar = async (fn) => { try { return await fn(); } catch { return null; }
 function botaoDosAvisos() {
   if (!pushSuportado() || Notification.permission === "denied" || ligado()) return null;
   const b = h("button", { class: "ia2-continuar", type: "button" }, "Receber avisos neste aparelho");
-  b.addEventListener("click", async () => { b.disabled = true; try { b.replaceWith(h("span", null, (await ligarAvisos()) ? "Avisos ligados neste aparelho" : "Este aparelho só avisa com o VEOS aberto")); } catch (e) { b.replaceWith(h("span", null, e.message)); } });
+  b.addEventListener("click", async () => { b.disabled = true; b.textContent = "Toque em Permitir quando o navegador perguntar"; try { b.replaceWith(h("span", null, (await ligarAvisos()) ? "Avisos ligados neste aparelho" : "Este aparelho só avisa com o VEOS aberto")); } catch (e) { b.replaceWith(h("span", null, e.message)); } });
   return b;
 }
 

@@ -69,15 +69,22 @@ export async function pushInscrito() {
   try { return Boolean(await (await navigator.serviceWorker.ready).pushManager.getSubscription()); } catch { return false; }
 }
 
-/** Liga os avisos e manda um na hora para este aparelho. true = ele recebe com o VEOS fechado; false = so com o VEOS aberto. */
-export async function ligarAvisos() {
+/** Liga os avisos e manda um na hora para este aparelho. true = ele recebe com o VEOS fechado; false = so com o VEOS aberto.
+ * O servico de push leva uns segundos para conhecer um aparelho novo e recusa o primeiro envio (visto em 28/12/2026):
+ * antes de desistir, inscreve e manda de novo. */
+export async function ligarAvisos(pausa = 3000) {
   if (!suportado()) throw new Error("Este navegador não tem avisos.");
   const p = await Notification.requestPermission();
   if (p !== "granted") throw new Error("Permissão negada no navegador.");
   gravar(LIGADO, true);
   iniciarAvisos();
-  const endpoint = await inscreverPush().catch(() => false); // se falhar, continuam os avisos com o VEOS aberto
-  return Boolean(endpoint) && (await api.pushTestar({ endpoint, ligou: true }).catch(() => null))?.resultados?.[0] === "ok";
+  for (let vez = 0; vez < 4; vez++) {
+    if (vez) await new Promise((r) => setTimeout(r, pausa));
+    const endpoint = await inscreverPush().catch(() => null); // null = falhou agora; false = sem suporte ou sem chaves: nao adianta insistir
+    if (endpoint === false) break;
+    if (endpoint && (await api.pushTestar({ endpoint, ligou: true }).catch(() => null))?.resultados?.[0] === "ok") return true;
+  }
+  return false; // continuam os avisos com o VEOS aberto
 }
 
 export function desligarAvisos() {

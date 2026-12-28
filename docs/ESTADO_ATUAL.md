@@ -7,6 +7,13 @@ tags: [estado, novidades]
 
 # Estado atual — 28/12/2026 (as seções do topo são as mais recentes)
 
+## 28/12/2026 — avisos no aparelho: ligados no computador do Fernando
+
+- O primeiro aviso chegou no Chrome dele às 19h46, mandado pelo servidor. É o primeiro aparelho real com os avisos ligados.
+- **Defeito achado ao ligar**: o serviço de avisos do Google leva alguns segundos para reconhecer um aparelho novo e recusa o primeiro envio. O VEOS tentava uma vez só e dizia, errado, "Este aparelho só avisa com o VEOS aberto". Agora inscreve e manda de novo, até quatro vezes, antes de dizer isso.
+- O botão passa a lembrar "Toque em Permitir quando o navegador perguntar": o pedido do Chrome aparece só na aba em que o botão foi tocado, e passou despercebido.
+- **Sem teste**: ligar pelo celular.
+
 ## 28/12/2026 — contas antigas da Alexa: o VEOS reconhece o nome emendado
 
 - O Muse mandou a lista das contas que já existiam (`veos_importar_contas_clientes`) e o VEOS deixou de achar vários clientes que estão no cadastro: comparava palavra por palavra, e no endereço o nome vem emendado (`voice.estudiolinha` e ESTUDIO LINHA).

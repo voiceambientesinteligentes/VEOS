@@ -234,10 +234,19 @@ function painelAvisos() {
   const b = h("button", { class: "btn btn-ghost", type: "button", disabled: !suportado() }, ligado() ? "Desligar avisos" : "Ligar avisos no navegador");
   b.addEventListener("click", async () => {
     clear(saida);
+    b.disabled = true;
     try {
-      if (ligado()) { desligarAvisos(); b.textContent = "Ligar avisos no navegador"; }
-      else { const fechado = await ligarAvisos(); b.textContent = "Desligar avisos"; if (!fechado) saida.append(errorNotice("Este aparelho só avisa com o VEOS aberto. Para tentar de novo, desligue e ligue os avisos.")); }
-    } catch (e) { saida.append(errorNotice(e.message)); }
+      if (ligado()) desligarAvisos();
+      else {
+        saida.append(h("p", { class: "field-hint" }, "Toque em Permitir quando o navegador perguntar. Leva alguns segundos."));
+        const fechado = await ligarAvisos();
+        clear(saida);
+        if (!fechado) saida.append(errorNotice("Este aparelho só avisa com o VEOS aberto. Para tentar de novo, desligue e ligue os avisos."));
+      }
+    } catch (e) { clear(saida); saida.append(errorNotice(e.message)); }
+    b.textContent = ligado() ? "Desligar avisos" : "Ligar avisos no navegador";
+    b.disabled = false;
+    teste.hidden = !pushSuportado() || !ligado();
   });
   const teste = h("button", { class: "btn btn-ghost", type: "button", hidden: !pushSuportado() || !ligado() }, "Enviar aviso de teste");
   teste.addEventListener("click", async () => {
