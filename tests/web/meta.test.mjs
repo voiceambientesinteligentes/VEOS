@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { test } from "node:test";
-import { assinaturaMetaValida, eventosDaMeta, identidadeDoEvento, quandoMeta, segredoDoAppValido, tokenMetaValido } from "../../apps/web/js/domain/meta.js";
+import { assinaturaMetaValida, avisoDaLeitura, eventosDaMeta, identidadeDoEvento, quandoMeta, segredoDoAppValido, tokenMetaValido } from "../../apps/web/js/domain/meta.js";
 
 const AGORA = Date.parse("2026-12-25T12:00:00Z");
 const seg = String(AGORA / 1000);
@@ -47,4 +47,18 @@ test("aviso estranho nao derruba e data absurda vira agora", () => {
   assert.equal(quandoMeta(AGORA * 10, AGORA), new Date(AGORA).toISOString());
   assert.equal(segredoDoAppValido("a".repeat(32)), true);
   assert.equal(tokenMetaValido("curto"), false);
+});
+
+test("leitura do Instagram: vira o mesmo evento do aviso, sem repetir, sem antigo e sem comentario da VOICE", () => {
+  const em = "2026-12-25T11:00:00+0000", velho = "2026-12-01T11:00:00+0000", voice = { id: "7", username: "voice" }, ana = { id: "c", username: "ana" };
+  const conversas = [{ messages: { data: [
+    { id: "m2", created_time: em, from: voice, to: { data: [ana] }, message: "bom dia" },
+    { id: "m1", created_time: "2026-12-25T10:00:00+0000", from: ana, to: { data: [voice] }, message: "", attachments: { data: [{ image_data: { url: "https://x.fbcdn.net/a" } }] } },
+    { id: "m0", created_time: velho, from: ana, to: { data: [voice] }, message: "antiga" },
+    { id: "mj", created_time: em, from: ana, to: { data: [voice] }, message: "ja tenho" }] } }];
+  const publicacoes = [{ id: "p", comments: { data: [{ id: "k1", text: "lindo", timestamp: em, from: ana }, { id: "k2", text: "obrigado", timestamp: em, from: voice }, { id: "k3", text: "sem autor", timestamp: em }] } }, { id: "q" }];
+  const ev = eventosDaMeta(avisoDaLeitura({ id: "7", usuario: "voice" }, conversas, publicacoes, AGORA - 7 * 86_400_000, new Set(["mj"])), AGORA);
+  assert.deepEqual(ev.map((e) => [e.tipo, e.contato, e.provedor_id, e.texto]), [["mensagem", "c", "m1", "[image]"], ["eco", "c", "m2", "bom dia"], ["comentario", "c", "k1", "lindo"]]);
+  assert.equal(ev[2].ocorrido_em, "2026-12-25T11:00:00.000Z");
+  assert.deepEqual(eventosDaMeta(avisoDaLeitura({ id: "7" }, [], undefined, 0), AGORA), []);
 });

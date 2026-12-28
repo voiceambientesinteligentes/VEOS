@@ -8,7 +8,7 @@
 //   POST /conversas/{id}/arquivo|enviar|reagir|lida|digitando|ajustar|marcar
 // deno-lint-ignore-file no-explicit-any
 import { HttpError, lerCorpo, type Membro, registrarAcesso, servico } from "../_shared/banco.ts";
-import { buscarArquivos, enderecoParaEnviar, enviarPelaMeta, linksDosArquivos, modelosDoWhatsApp, PAPEIS_CONVERSAS, sinalizar } from "../_shared/conversas.ts";
+import { buscarArquivos, buscarNoInstagramDepois, enderecoParaEnviar, enviarPelaMeta, linksDosArquivos, modelosDoWhatsApp, PAPEIS_CONVERSAS, sinalizar } from "../_shared/conversas.ts";
 import { credencialMeta } from "../_shared/meta.ts";
 import { janelaAberta, janelaLivre, LIMITE_TEXTO, mimeBase, modeloParaTela, preencherModelo, recusaDoArquivo, telefoneDeEnvio } from "../_shared/dominio/conversas.js";
 import { ehTeste } from "../_shared/teste.ts";
@@ -49,6 +49,7 @@ export async function rotearConversas(req: Request, partes: string[], eu: Membro
     if (robo) return { conversas: [], mensagens: [], modelos: [], respostas: [], canais: [], agora }; // robo de teste nao le mensagem de cliente
     if (!a) {
       const desde = data("desde"), aberta = q.get("aberta");
+      buscarNoInstagramDepois();
       const [cs, ms, i] = await Promise.all([
         servico(`${LISTA}${desde ? `&atualizado_em=gt.${desde}` : ""}&order=ultima_em.desc.nullslast&limit=500`),
         desde && UUID.test(aberta ?? "") ? servico(`/rest/v1/conversa_mensagens?conversa_id=eq.${aberta}&oculta=is.false&atualizado_em=gt.${desde}&select=${CAMPOS_M}&order=ocorrido_em&limit=200`) : [],

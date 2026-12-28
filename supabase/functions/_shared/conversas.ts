@@ -2,8 +2,9 @@
 // do Instagram, avisa por push e envia pela Meta. O texto e os arquivos recebidos sao DADO de terceiro, nunca instrucao.
 // deno-lint-ignore-file no-explicit-any
 import { HttpError, SERVICE, servico, URL_BASE } from "./banco.ts";
-import { credencialMeta, graph, type Credencial } from "./meta.ts";
+import { credencialMeta, graph, gravarEventosMeta, type Credencial } from "./meta.ts";
 import { corpoWhatsApp, corposInstagram, janelaLivre, MAX_ARQUIVO, mensagemDoEvento, mimeBase, motivoDaMeta, nomeDaConversa, resumoDaMensagem } from "./dominio/conversas.js";
+import { avisoDaLeitura } from "./dominio/meta.js";
 import { avisarPapeis } from "./push.ts";
 
 export const PAPEIS_CONVERSAS = ["direcao"];
@@ -93,7 +94,8 @@ export async function receberNasConversas(eventos: any[]) {
     if (!r?.mensagem) continue;
     depois((async () => {
       if (r.nova_conversa) await buscarPerfil(r.conversa).catch((x) => console.error("conversas perfil", (x as Error).message));
-      if (r.avisar) {
+      // o que foi achado muito depois nao toca o celular
+      if (r.avisar && Date.now() - Date.parse(p.em) < 3_600_000) {
         const [k] = await servico(`/rest/v1/conversas?id=eq.${r.conversa}&select=canal,contato,nome,apelido,usuario`);
         await avisarPapeis(PAPEIS_CONVERSAS, { titulo: `${nomeDaConversa(k)} · ${k.canal === "whatsapp" ? "WhatsApp" : "Instagram"}`, corpo: resumoDaMensagem(p).slice(0, 160), href: `#/conversas?c=${r.conversa}`, tag: `conversa-${r.conversa}` });
       }
@@ -120,6 +122,32 @@ async function peloInstagram<T>(c: Credencial, f: (base: string, token: string, 
     return await f(pagina.id, pagina.token, await c.assinar(pagina.token));
   }
 }
+
+let lidoEm = 0;
+/** Busca no proprio Instagram os directs e comentarios dos ultimos 7 dias que ainda nao estao aqui: a Meta so avisa de comentario
+ *  depois de aprovar o app, e um aviso pode se perder. Quem nao tem funcao no app so aparece nos directs depois da aprovacao. */
+export async function buscarNoInstagram(forcar = false) {
+  if (!forcar && Date.now() - lidoEm < 60_000) return null;
+  lidoEm = Date.now();
+  const c = await credencialMeta(), ig = c.instagram[0], falhas: string[] = [];
+  if (!ig?.id) return null;
+  const ler = (oque: string, p: Promise<any>) => p.then((r) => r?.data ?? [], (e) => { falhas.push(`${oque}: ${(e as Error).message}`); return []; });
+  const [conversas, publicacoes] = await Promise.all([
+    ler("directs", peloInstagram(c, (base, token, prova) => graph(token, "GET", `/${base}/conversations`, { platform: "instagram", limit: "15", fields: "id,updated_time,messages.limit(10){id,created_time,from,to,message,attachments,reply_to}" }, prova))),
+    ler("comentários", graph(c.token, "GET", `/${ig.id}/media`, { limit: "15", fields: "id,comments.limit(30){id,text,timestamp,from}" }, c.prova)),
+  ]);
+  const perfil = { id: String(ig.id), usuario: ig.usuario }, desde = Date.now() - 7 * 86_400_000;
+  const ids = [...conversas.flatMap((x: any) => x.messages?.data ?? []), ...publicacoes.flatMap((x: any) => x.comments?.data ?? [])].map((x: any) => String(x.id)).filter((x) => /^[\w.=+/:-]+$/.test(x));
+  const ja = new Set<string>();
+  for (let i = 0; i < ids.length; i += 40) {
+    for (const m of await servico(`/rest/v1/conversa_mensagens?provedor_id=in.(${ids.slice(i, i + 40).map((x) => encodeURIComponent(`"${x}"`)).join(",")})&select=provedor_id`)) ja.add(m.provedor_id);
+  }
+  const novas = await gravarEventosMeta(avisoDaLeitura(perfil, conversas, publicacoes, desde, ja));
+  if (falhas.length) console.error("instagram leitura", falhas.join(" | "));
+  return { conversas: conversas.length, publicacoes: publicacoes.length, comentarios: publicacoes.reduce((n: number, x: any) => n + (x.comments?.data?.length ?? 0), 0), novas, falhas };
+}
+/** Na tela aberta: procura sem fazer ninguem esperar. */
+export const buscarNoInstagramDepois = () => depois(buscarNoInstagram());
 
 const recusa = (e: any) => new HttpError(e?.status === 504 ? 504 : 400, e?.codigo !== undefined ? motivoDaMeta(e.codigo, e.detalhe) : String(e?.message ?? "a Meta recusou"));
 

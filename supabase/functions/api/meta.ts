@@ -4,6 +4,7 @@
 //   POST /meta/reconectar {whatsapp_id?, instagram_id?}  tenta de novo com as chaves guardadas
 //   POST /meta/desconectar                          apaga o webhook na Meta e esquece as chaves
 import { HttpError, lerCorpo, type Membro, registrarAcesso } from "../_shared/banco.ts";
+import { buscarNoInstagram } from "../_shared/conversas.ts";
 import { registrarAcao } from "../_shared/integracoes.ts";
 import { conectarMeta, desconectarMeta, reconectarMeta, situacaoMeta } from "../_shared/meta.ts";
 import { idDoAppValido, segredoDoAppValido, tokenMetaValido } from "../_shared/dominio/meta.js";
@@ -40,7 +41,7 @@ export async function rotearMeta(req: Request, partes: string[], eu: Membro) {
       };
       const r = await reconectarMeta({ whatsapp_id: id(corpo.whatsapp_id), instagram_id: id(corpo.instagram_id) }, eu.user_id);
       await registrarAcao(eu.user_id, "integracao", `Meta: ${r.whatsapp.length} conta(s) de WhatsApp e ${r.instagram.length} Instagram ligados`, r.conectado, origem);
-      return r;
+      return { ...r, leitura: await buscarNoInstagram(true).catch((e) => ({ falhas: [(e as Error).message] })) };
     }
     if (a === "desconectar") {
       const r = await desconectarMeta();
