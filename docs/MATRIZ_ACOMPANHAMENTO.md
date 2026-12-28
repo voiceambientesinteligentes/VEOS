@@ -1,7 +1,7 @@
 ---
-type: Situação
-title: "Matriz de acompanhamento"
-description: "Fotografia de 21/12/2026 de cada tópico do projeto, por ID e diretoria; não reflete o que mudou depois. Grande: buscar pelo ID (ex.: CFO-01)."
+type: Histórico
+title: "Matriz de acompanhamento (21/12/2026)"
+description: "Fotografia de 21/12/2026 de cada tópico do projeto, por ID e diretoria; substituída pela tela Pendências do projeto. Grande: buscar pelo ID (ex.: CFO-01)."
 tags: [pendencias, gerado]
 ---
 

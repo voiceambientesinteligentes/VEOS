@@ -12,7 +12,6 @@ Leia só esta página e abra o documento que serve ao pedido. Em arquivo grande,
 
 * [Continuidade](CONTINUIDADE.md) - Diário das sessões: última ação, resultado e próximo passo, do mais novo para o mais antigo. Ler só a primeira seção.
 * [Estado atual](ESTADO_ATUAL.md) - O que mudou nos últimos dias, com evidência, o que falta e o que não foi testado. O mais antigo está em historico/.
-* [Matriz de acompanhamento](MATRIZ_ACOMPANHAMENTO.md) - Fotografia de 21/12/2026 de cada tópico do projeto, por ID e diretoria; não reflete o que mudou depois. Grande: buscar pelo ID (ex.: CFO-01).
 * [Próxima sessão](PROXIMA_SESSAO.md) - Ponto de partida de cada retomada, o que falta no programa e como rodar. Ler as primeiras seções; as de baixo são históricas.
 * [Reconciliação das pendências (21/12/2026)](RECONCILIACAO_PENDENCIAS.md) - Diferenças entre o painel de pendências e a realidade, duplicatas e decisões do Fernando.
 
@@ -50,6 +49,7 @@ Leia só esta página e abra o documento que serve ao pedido. Em arquivo grande,
 
 * [Teste do CFO com orçamentos antigos](BACKTEST_AGENTES_2026-12-21.md) - Resultado do agente CFO em 12 orçamentos antigos (21/12/2026).
 * [Checklist da execução de 21/12/2026](CHECKLIST_EXECUCAO_2026-12-21.md) - O que foi feito no comando de 21/12/2026, por lote.
+* [Matriz de acompanhamento (21/12/2026)](MATRIZ_ACOMPANHAMENTO.md) - Fotografia de 21/12/2026 de cada tópico do projeto, por ID e diretoria; substituída pela tela Pendências do projeto. Grande: buscar pelo ID (ex.: CFO-01).
 * [Migração do Obsidian para o VS Code](MIGRACAO_VSCODE.md) - Inventário e reversão da migração de 30/09/2026.
 * [Plano dos diretores-agentes](PLANO_AGENTES_REATIVOS.md) - Plano de 21/12/2026 para os diretores agirem sozinhos quando algo acontece.
 * [Plano de execução original](PLANO_EXECUCAO.md) - Plano de 30/09/2026. Não reflete o estado atual; ver Estado atual e Próxima sessão.
