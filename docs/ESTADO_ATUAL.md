@@ -18,8 +18,8 @@ tags: [estado, novidades]
 
 ## 28/12/2026 — custo do orçamento: fator de importação só no que é importado
 
-- Pedido do Fernando: o orçamento ORV-00001 (retomado do EST-000986) saiu com margem 20,2% e o Zoho mostrava outro custo.
-- Causa: a tela e a alçada aplicavam o fator de importação em tudo, inclusive mão de obra e compra no Brasil. Custo dos 22 itens: R$ 116.634,89 no VEOS contra R$ 75.764,11 no cadastro. As ordens de compra do Zoho (fornecedores no Brasil, em reais) têm os mesmos valores do cadastro.
+- Pedido do Fernando: um orçamento retomado do Zoho saiu com margem baixa, com custo diferente do cadastro.
+- Causa: a tela e a alçada aplicavam o fator de importação em tudo, inclusive mão de obra e compra no Brasil. Exemplo com números inventados: custo de R$ 150,00 no cadastro entrava como R$ 180,75. As ordens de compra do Zoho (fornecedores no Brasil, em reais) têm os mesmos valores do cadastro.
 - Regra agora: fator e dólar só em produto de origem AliExpress; serviço e compra no Brasil entram com o custo do cadastro. Vale na tela, na alçada do servidor, na formação de preço e na conversa.
 - Testes de regra 606/606. Não recalcula orçamento já gravado: para isso, nova versão.
 
@@ -61,7 +61,7 @@ tags: [estado, novidades]
 
 - **Causas das diferenças**: "Retomar do Zoho" trocava os preços pelos de hoje, transformava quantidade 0 em 1 e não trazia desconto, imposto nem ajuste; o CRM ignorava o ajuste e não tinha a folha no layout do Zoho.
 - **No ar**: banco (`20261228200000`), função `api`, site `veos-v67` e programa do CRM (cópia anterior em `VOS-CRM/copias-seguranca`).
-- **Conferido**: os 193 orçamentos do espelho dão o mesmo total no VEOS e no CRM; na tela publicada, o EST-000995 retomado deu R$ 14.194,72 com os mesmos itens, desconto e ajuste (sem salvar). A folha do CRM foi conferida fora do site; falta abrir com login.
+- **Conferido**: os 193 orçamentos do espelho dão o mesmo total no VEOS e no CRM; na tela publicada, um orçamento retomado deu o mesmo total, itens, desconto e ajuste (sem salvar). A folha do CRM foi conferida fora do site; falta abrir com login.
 - **Falta**: orçamento sem cliente cadastrado não chega ao CRM (defeito antigo da ponte). Correção pronta e NÃO aplicada em `docs/PENDENTE_ponte_crm_sem_cliente.sql`.
 
 ## 28/12/2026 — Nenhum pedido sem retorno
