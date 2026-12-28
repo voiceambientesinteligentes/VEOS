@@ -75,7 +75,7 @@ export function distribuirAlertas<A extends { id: string; setor_id: string; regi
   return { pessoas, avisados: novos.filter((a) => vao.has(a) || !reais.includes(a)).map((a) => a.id) };
 }
 
-/** Alertas ALTO/CRITICO ainda nao avisados -> push para quem acessa o setor. */
+/** Alertas ALTO/CRITICO ainda nao avisados -> push para quem acessa o setor. Chamada pela "saude" (10 min) e pela "ia-fila" (5 min): se uma parar, a outra avisa. */
 export async function avisarAlertasPorPush() {
   if (!vapid()) return { ativo: false };
   const novos: any[] = await servico("/rest/v1/alertas?estado=eq.ativo&severidade=in.(ALTO,CRITICO)&push_enviado_em=is.null&select=id,setor_id,severidade,titulo,registro_id,chave&order=atualizado_em&limit=100");
@@ -89,10 +89,13 @@ export async function avisarAlertasPorPush() {
   const membros: any[] = await servico("/rest/v1/membros?ativo=is.true&select=user_id,papel&limit=500");
   const inscricoes: Inscricao[] = await servico("/rest/v1/push_inscricoes?select=id,user_id,endpoint,p256dh,auth,falhas&limit=2000");
   const { pessoas, avisados } = distribuirAlertas(novos, registrosTeste, membros.filter((m) => !testes.includes(m.user_id)), inscricoes);
-  // marca antes de enviar: nunca avisa duas vezes o mesmo alerta, mesmo que o envio falhe
-  if (avisados.length) await servico(`/rest/v1/alertas?id=in.(${avisados.join(",")})`, { method: "PATCH", body: JSON.stringify({ push_enviado_em: new Date().toISOString() }) });
+  // reserva antes de enviar: nunca avisa duas vezes o mesmo alerta, mesmo que o envio falhe ou que as duas rodadas caiam juntas
+  const reservados: { id: string }[] = avisados.length ? await servico(`/rest/v1/alertas?id=in.(${avisados.join(",")})&push_enviado_em=is.null&select=id`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ push_enviado_em: new Date().toISOString() }) }) : [];
+  const minhaVez = new Set(reservados.map((a) => a.id));
   let enviados = 0;
-  for (const { aparelhos: minhas, alertas: meus } of pessoas) {
+  for (const { aparelhos: minhas, alertas } of pessoas) {
+    const meus = alertas.filter((a) => minhaVez.has(a.id));
+    if (!meus.length) continue;
     const avisos: Aviso[] = meus.length <= 3
       ? meus.map((a) => ({ titulo: `VEOS · ${a.severidade === "CRITICO" ? "Crítico" : "Alerta"}`, corpo: alertaDoSistema(a.titulo).slice(0, 160), href: `#/setor/${a.setor_id}`, tag: `alerta-${a.id}` }))
       : [{ titulo: "VEOS · alertas novos", corpo: `${meus.length} alertas altos ou críticos novos. Abra o VEOS para ver.`, href: "#/radar", tag: "alertas-resumo" }];

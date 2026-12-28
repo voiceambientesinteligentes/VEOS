@@ -43,9 +43,13 @@ begin
   insert into resultado (passo, ok, detalhe) values ('6. problema que volta reativa o mesmo alerta (sem duplicar)',
     (select count(*) = 1 and bool_and(estado = 'ativo' and resolvido_em is null) from public.alertas where chave = 'SIS_ZOHO_SYNC_PARADO'), null);
 
-  s := public.sistema_saude(now() + interval '30 hours');
-  insert into resultado (passo, ok, detalhe) values ('7. sem varredura há mais de 26 h gera alerta',
-    exists (select 1 from jsonb_array_elements(s -> 'alertas') x where x ->> 'codigo' = 'SIS_VARREDURA_PARADA'), null);
+  insert into public.varreduras (em, origem, alertas_ativos, novos, resolvidos, ms) values (now() + interval '30 hours', 'automatica', 0, 0, 0, 1), (now() + interval '31 hours 55 minutes', 'registro:TESTE', 0, 0, 0, 1);
+  s := public.sistema_saude(now() + interval '30 hours 50 minutes');
+  insert into resultado (passo, ok, detalhe) values ('7a. rodada automática há 50 min: sem alerta',
+    not exists (select 1 from jsonb_array_elements(s -> 'alertas') x where x ->> 'codigo' = 'SIS_VARREDURA_PARADA'), null);
+  s := public.sistema_saude(now() + interval '32 hours');
+  insert into resultado (passo, ok, detalhe) values ('7. sem rodada automática há mais de 1 h gera alerta alto, mesmo com a varredura de um setor agora há pouco',
+    exists (select 1 from jsonb_array_elements(s -> 'alertas') x where x ->> 'codigo' = 'SIS_VARREDURA_PARADA' and x ->> 'severidade' = 'ALTO'), null);
   insert into resultado (passo, ok, detalhe) values ('8. só o servidor executa (anon e authenticated sem permissão)',
     not has_function_privilege('anon', 'public.sistema_saude(timestamptz)', 'execute') and not has_function_privilege('authenticated', 'public.sistema_vigiar(timestamptz)', 'execute'), null);
 

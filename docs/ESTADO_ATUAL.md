@@ -18,6 +18,7 @@ tags: [estado, novidades]
 - A IA do painel dizia "lancei" ou "não consigo" e nada mais acontecia.
 - Nenhum aparelho do Fernando tem os avisos ligados, então nem os alertas graves tinham para onde ir. E o VEOS os marcava como avisados mesmo assim.
 - Alerta de uma vigia era fechado por outra em até 10 minutos (saúde do sistema e acesso do Muse), e alerta que voltava não avisava de novo.
+- A rodada que manda os avisos era pulada quando alguém gravava algo nos 10 minutos anteriores, e por segundos de oscilação do agendador: em 7 dias rodou 553 vezes das 1.008 previstas, e um aviso levava 20 minutos, às vezes 60.
 - Se o e-mail do aviso falhasse, falhava em silêncio. E ninguém contava a ele quando o pedido ficava pronto.
 - O acesso do Muse ao VEOS tem validade e, ao vencer, só devolveria um erro mudo.
 
@@ -31,6 +32,7 @@ tags: [estado, novidades]
 - **E-mail do cliente**: `veos_testar_email_cliente` manda uma mensagem por fora do Gmail e espera chegar; busca vazia já explica o motivo provável. `veos_importar_contas_clientes` recebe a lista das contas antigas e guarda cada uma na ficha certa; na dúvida, pergunta.
 - **Avisos no aparelho**: a tela inicial oferece "Receber avisos neste aparelho" enquanto eles estiverem desligados; ao ligar, chega um na hora, e a tela diz se o aparelho não aceitou. Sem aparelho ligado, o alerta espera em vez de contar como avisado. O que se resolveu e voltou avisa de novo (gatilho `alertas_que_volta`, migração `20261228190000`).
 - **Um alerta não apaga o outro**: `VIGIAS_PROPRIAS` (`_shared/setores/varredura.ts`) lista as vigias; o teste `tests/ia/vigias.test.ts` barra uma vigia nova fora da lista. Pedido, compra, conta e pergunta de robô de teste não geram mais alerta. "A IA parou de responder" só é grave quando nenhum provedor respondeu.
+- **Rodada dos avisos** (função `saude`): só ela conta para o intervalo, então roda de 10 em 10 minutos de verdade. A `ia-fila` (5 em 5) também manda os avisos altos: se uma parar, a outra avisa. Uma hora sem rodada vira alerta alto (migração `20261228193000`).
 - **Parado por falta de algo**: `vigia-pedidos.mjs --esperar <id> "o que falta e com quem está"` mostra o motivo ao Fernando e manda o recado à IA que pode resolver. E `--uma-vez` lista tudo o que está aberto: antes, o que uma sessão lia e não terminava sumia da lista na seguinte.
 
 **Limite conhecido**: o que a IA de fora nem manda ao VEOS, ele não tem como ver. E o Claude Code lê a fila quando o Fernando o abre (decisão dele de 25/12: sem rotina automática de IA).

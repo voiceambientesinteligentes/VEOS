@@ -18,7 +18,8 @@ import { manterChaveViva } from "../_shared/brevo.ts";
 import { vigiarLembretes } from "../_shared/atividades_vigia.ts";
 import { baixarFotosZoho } from "../_shared/fotos_zoho_vigia.ts";
 
-const INTERVALO_MS = 10 * 60 * 1000;
+// a rodada roda a cada 10 min pelo agendador. A folga de 1 min cobre a oscilacao dele: com 10 exatos, uma em cada duas era pulada
+const INTERVALO_MS = 9 * 60 * 1000;
 
 Deno.serve(async (req) => {
   if (req.method !== "GET") return new Response(null, { status: 405 });
@@ -28,7 +29,8 @@ Deno.serve(async (req) => {
   let lembretes: unknown = null;
   try {
     if (!URL_BASE || !SERVICE) throw new Error("configuracao");
-    const [ultima] = await servico("/rest/v1/varreduras?select=em&order=em.desc&limit=1");
+    // so a rodada automatica conta: a varredura de um setor (quando alguem grava algo) nao manda os avisos nem roda as outras vigias
+    const [ultima] = await servico("/rest/v1/varreduras?origem=eq.automatica&select=em&order=em.desc&limit=1");
     banco = "ok";
     if (!ultima || Date.now() - Date.parse(ultima.em) > INTERVALO_MS) {
       const r = await varrer(CATALOGO as unknown as Setor[], null, "automatica");
