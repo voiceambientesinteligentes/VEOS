@@ -19,17 +19,25 @@ Nenhuma chave fica neste arquivo: estão cifradas no banco. Detalhes técnicos e
 - Análise do app enviada à Meta em 28/12/2026 pelo Fernando: `instagram_basic`, `instagram_manage_messages`, `instagram_manage_comments` e Human Agent. Status: "Análise em andamento".
 
 **Provado com mensagem real (Instagram):** receber direct e comentário; responder direct; responder comentário em particular.
-**Não testado:** enviar e receber no WhatsApp; resposta depois de 24 horas (Human Agent); direct de cliente comum.
+**WhatsApp pronto para receber (28/12/2026, 15h22):** número "Conectado" na Meta, ligação renovada sem erro e avisos da conta chegando ao VEOS. Falta só a primeira mensagem real.
+**Não testado:** enviar e receber mensagem no WhatsApp; resposta depois de 24 horas (Human Agent); direct de cliente comum.
 
 ## O que falta
 
 | O quê | Quem | Quando |
 |---|---|---|
 | Resultado da análise do Instagram | Meta | até cerca de 17/01/2027 |
-| Liberar o nome do número do WhatsApp | Meta | até 5 dias úteis |
-| Forma de pagamento no WhatsApp | Fernando, na Meta | antes de a VOICE iniciar conversas |
-| Teste real do WhatsApp, ida e volta | Fernando e Claude Code | depois do nome liberado |
+| Forma de pagamento no WhatsApp | Fernando, na Meta | antes de a VOICE iniciar conversas ou passar de 1.000 respostas no mês |
+| Teste real do WhatsApp, ida e volta | Fernando e Claude Code | já pode: mandar um "oi" para +1 555-337-4153 |
 | Trocar as chaves provisórias pelas definitivas | Fernando cola em Integrações → "Trocar as chaves" | no fim, e antes de 24/02/2027 |
+
+## WhatsApp sem cartão
+
+Regra da Meta desde 01/10/2026 ([preços](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing)):
+
+- Receber mensagem não é cobrado.
+- Responder em até 24 h: 1.000 mensagens grátis por mês. Depois disso, sem cartão, a Meta não entrega.
+- A Meta não diz se a falta do cartão atrapalha o recebimento; o teste real confirma.
 
 ## Quando a Meta responder
 
@@ -48,7 +56,7 @@ Nenhuma chave fica neste arquivo: estão cifradas no banco. Detalhes técnicos e
 | Texto recusado depois de 24 h | Regra da Meta | WhatsApp: usar modelo aprovado. Instagram: só com Human Agent aprovado |
 | Tudo para em 24/02/2027 | O token vence nesse dia | Gerar outro e usar "Trocar as chaves" |
 | "does not exist" ao trocar a conta do WhatsApp | O usuário do sistema "Integracao VEOS" não tem acesso à conta de mensagens | Dar acesso à conta de mensagens e à do WhatsApp, e clicar em "Atualizar a ligação" |
-| A VOICE não consegue iniciar conversa no WhatsApp | Falta a forma de pagamento, ou o nome não foi liberado | Resolver na Meta |
+| A VOICE não consegue iniciar conversa no WhatsApp | Falta a forma de pagamento | Resolver na Meta |
 
 ## O que foi declarado à Meta
 
