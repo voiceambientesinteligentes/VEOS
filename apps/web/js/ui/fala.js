@@ -27,8 +27,9 @@ const ouvintes = new Set();
 /** Quem desenha a fala (o nucleo) assina aqui: { fase: "preparando" | "falando" | null, nivel: 0..1 | null }. */
 export function assinarFala(f) { ouvintes.add(f); return () => ouvintes.delete(f); }
 export const faseDaFala = () => atual?.fase ?? null;
-/** "Conversa continua" do modo voz: as respostas sao faladas e o microfone reabre sozinho. */
-const CONTINUA = "veos.voz.continua";
+/** "Conversa continua" do modo voz: as respostas sao faladas e o microfone reabre sozinho. Comeca desligada para todos: a escolha
+ *  antiga ("veos.voz.continua") so reabria o microfone; herdada, o VEOS voltaria a falar sem ninguem pedir. */
+const CONTINUA = "veos.voz.conversa";
 export const conversaContinua = () => localStorage.getItem(CONTINUA) === "1";
 export const guardarContinua = (liga) => localStorage.setItem(CONTINUA, liga ? "1" : "0");
 function avisar(nivel = null) {
