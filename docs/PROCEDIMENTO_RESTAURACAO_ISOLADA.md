@@ -1,3 +1,10 @@
+---
+type: Segurança e backup
+title: "Restauração em projeto isolado"
+description: "Passo a passo para testar a restauração do backup em um projeto separado. Preparado, ainda não executado."
+tags: [backup, restauracao]
+---
+
 # Procedimento de restauração em projeto Supabase ISOLADO
 
 Lote E, tarefa 6. É um PROCEDIMENTO PREPARADO, NÃO EXECUTADO. Nada aqui roda em produção; nenhum passo foi testado (AGUARDANDO TESTE). Base: `scripts/backup.mjs`, `scripts/restaurar-backup.mjs`, as 59 migrações, os workflows e `AUDITORIA_BACKUP.md`.

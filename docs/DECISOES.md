@@ -1,3 +1,10 @@
+---
+type: Referência
+title: "Decisões"
+description: "Decisões confirmadas pelo Fernando, com data e origem, separadas das propostas."
+tags: [decisoes]
+---
+
 # Decisões
 
 Formato: data · decisão · quem · origem. Propostas ficam separadas até o Fernando confirmar.

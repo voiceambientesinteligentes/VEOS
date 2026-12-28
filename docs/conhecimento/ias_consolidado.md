@@ -1,3 +1,10 @@
+---
+type: Conhecimento da VOICE
+title: "Conhecimento das outras IAs"
+description: "O que ChatGPT, Claude e Manus sabiam da VOICE, sem dado pessoal (25/12/2026)."
+tags: [negocio]
+---
+
 # Conhecimento consolidado das outras IAs (ChatGPT, Claude, Manus) — 25/12/2026
 
 Fonte: exportações que o Fernando baixou em 25/12/2026 (ChatGPT pessoal, Claude empresa, Manus VOICE) e seus anexos. Os resumos brutos de cada IA ficaram fora do repositório (têm nome de cliente e valores). Aqui só entra o que é útil e sem dado pessoal. Legenda: **FIRME** = dito pelo Fernando ou fato de documento real; **NÃO VALIDADO** = veio de IA ou de rascunho, usar com aviso; **ABERTO** = contradição ou decisão que só o Fernando resolve.

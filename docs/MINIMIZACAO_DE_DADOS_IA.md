@@ -1,3 +1,10 @@
+---
+type: Segurança e backup
+title: "Minimização de dados para a IA"
+description: "Que campos saem para os provedores de IA, riscos e lista permitida."
+tags: [ia, lgpd, privacidade]
+---
+
 # Minimização de dados para provedores de IA: campos que saem, riscos e lista permitida
 
 Lote E, tarefa 7. Base: `supabase/functions/_shared/ia/ferramentas.ts`, `acoes_ia.ts`, `agentes.ts`, `motor.ts`, `texto.ts`, `provedores.ts`. **Nenhum código foi alterado**: este é o documento de especificação para a implementação do filtro (feita por Fernando). Consultas ao banco: nenhuma sobre este tema.

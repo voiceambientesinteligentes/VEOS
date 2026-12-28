@@ -1,3 +1,10 @@
+---
+type: Guia
+title: "Desenho do VEOS"
+description: "Regras visuais do painel e onde mexer. Ler antes de criar ou mudar uma tela."
+tags: [telas, css, design]
+---
+
 # Desenho do VEOS
 
 Como o painel é desenhado e onde mexer. Leia antes de criar ou mudar uma tela. Vigente desde 25/12/2026 (pedido do Fernando:

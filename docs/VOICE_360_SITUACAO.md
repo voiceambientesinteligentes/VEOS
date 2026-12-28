@@ -1,3 +1,10 @@
+---
+type: Referência
+title: "Situação do VOICE_360 original"
+description: "O que restou do projeto VOICE_360 e onde está (21/12/2026)."
+tags: [voice360]
+---
+
 # VOICE_360 original: situação (21/12/2026)
 
 Levantamento somente de leitura/listagem, nesta máquina (usuário `ferna`). Nada foi restaurado, movido, regravado nem lido

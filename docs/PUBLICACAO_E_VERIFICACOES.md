@@ -1,3 +1,10 @@
+---
+type: Referência
+title: "Publicação e verificações do GitHub"
+description: "Como a publicação do site e os testes automáticos se encadeiam (desenho de 21/12/2026)."
+tags: [github, ci, publicacao]
+---
+
 # Publicação e verificações do GitHub (desenho de 21/12/2026)
 
 Estado: **alteração local, não commitada, nenhum workflow foi executado**. Nada abaixo foi provado no GitHub:

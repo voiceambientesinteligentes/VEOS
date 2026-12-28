@@ -1,3 +1,10 @@
+---
+type: Especificação
+title: "Perfis externos"
+description: "Acesso futuro de proprietário, escritório, arquiteto e equipe."
+tags: [acesso, arquiteto]
+---
+
 # Especificação: perfis externos (proprietário, escritório, arquiteto, equipe)
 
 Data: 21/12/2026. Natureza: DESENHO. Nada aqui está implementado. Nenhum portal, link externo, tabela ou tela foi criado.

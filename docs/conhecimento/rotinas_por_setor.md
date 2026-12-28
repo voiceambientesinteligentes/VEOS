@@ -1,3 +1,10 @@
+---
+type: Conhecimento da VOICE
+title: "Rotinas por setor"
+description: "Rotinas de cada setor: gatilho, passos e estado (25/12/2026)."
+tags: [rotinas, setores]
+---
+
 # Rotinas por setor tiradas das outras IAs (25/12/2026)
 
 Todas são **rascunho para o dono**: a rotina prepara e recomenda; pagar, aceitar orçamento, contrato, exceção de margem, mudança sensível no CRM e mensagem a terceiros ficam com o Fernando. Estado: **PLAYBOOK** = já virou `veos_playbook` (dado, sem agente ligado); **EXISTE** = o VEOS já faz; **CRIAR** = próxima a implementar; **ESPERA** = depende de decisão dele (ver `ias_consolidado.md`, seção 7).

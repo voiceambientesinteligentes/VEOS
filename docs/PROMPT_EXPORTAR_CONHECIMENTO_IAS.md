@@ -1,3 +1,10 @@
+---
+type: Guia
+title: "Exportar o conhecimento das outras IAs"
+description: "Comando para colar em cada IA e trazer o que ela sabe da VOICE."
+tags: [ia, prompt]
+---
+
 # Comando para tirar o conhecimento das outras IAs (ChatGPT, Claude, Gemini etc.)
 
 Como usar: abrir CADA IA, em CADA conta que o Fernando usou, e colar o comando abaixo (o bloco inteiro). Se a IA parar no meio, responder "continue". Salvar a resposta como arquivo `.md` com o nome `IA_<nome>_<conta>_<AAAA-MM-DD>.md` (ex.: `IA_chatgpt_pessoal_2026-12-25.md`). Se a IA gerar arquivos (orçamento em PDF, planilha, imagem de design), baixar também e mandar junto.

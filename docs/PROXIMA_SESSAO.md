@@ -1,3 +1,10 @@
+---
+type: Situação
+title: "Próxima sessão"
+description: "Ponto de partida de cada retomada, o que falta no programa e como rodar. Ler as primeiras seções; as de baixo são históricas."
+tags: [retomada, pendencias]
+---
+
 # Próxima sessão — ponto de partida (atualizado em 28/12/2026)
 
 Este arquivo trata só do **PROGRAMA** (o VEOS: telas, servidor, banco, IA, integrações).

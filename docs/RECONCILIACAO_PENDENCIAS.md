@@ -1,3 +1,10 @@
+---
+type: Situação
+title: "Reconciliação das pendências (21/12/2026)"
+description: "Diferenças entre o painel de pendências e a realidade, duplicatas e decisões do Fernando."
+tags: [pendencias]
+---
+
 # Reconciliação do painel de pendências (21/12/2026)
 
 Base: `apps/web/js/data/pendencias_projeto.js` **sem alteração** (histórico preservado), repositório local `1f8f8ca`.

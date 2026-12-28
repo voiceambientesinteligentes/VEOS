@@ -1,3 +1,10 @@
+---
+type: Referência
+title: "Esquema dos setores"
+description: "Formato dos catálogos de setor: registros, rotinas, indicadores e regras vivas."
+tags: [setores, catalogo]
+---
+
 # Esquema dos setores do VEOS
 
 Cada setor é um arquivo `VEOS/setores/<id>.json`. O VEOS lê esses catálogos para montar

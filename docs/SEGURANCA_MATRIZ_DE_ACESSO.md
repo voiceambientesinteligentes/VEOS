@@ -1,3 +1,10 @@
+---
+type: Segurança e backup
+title: "Matriz de acesso"
+description: "Quem pode ver e fazer o quê, por papel e por agente, e conferência das regras do banco."
+tags: [acesso, rls, papeis]
+---
+
 # Matriz de acesso humano e dos agentes, e conferência de RLS, grants e visões
 
 Lote E, tarefa 2. Fonte: constantes de papel em `supabase/functions/api/*.ts`, migrações e consultas agregadas (`pg_class`, `pg_policy`, `pg_proc`, `information_schema`, `storage.buckets`, `cron.job` sem comando) ao projeto vinculado em 21/12/2026. Nenhum dado de negócio foi lido. Nada foi aplicado ao banco.

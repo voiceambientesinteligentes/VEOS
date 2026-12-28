@@ -1,3 +1,10 @@
+---
+type: Guia
+title: "Manual do dono"
+description: "Como o Fernando comanda o VEOS falando: frases de exemplo, o que o sistema faz sozinho e o que volta para ele. Gerado por programa."
+tags: [uso, ia, gerado]
+---
+
 # Manual do dono — como comandar o VEOS
 
 > Gerado por `node scripts/gerar-manual-dono.mjs` a partir de `apps/web/js/data/manual_dono.js`. Não edite aqui: edite o arquivo de dados.

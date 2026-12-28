@@ -1,3 +1,10 @@
+---
+type: Guia
+title: "Funções da IA"
+description: "Lista do que a IA do painel, o Muse e o Claude já sabem fazer pelo VEOS. Conferir antes de criar função nova."
+tags: [ia, mcp, funcoes]
+---
+
 # O que a IA do VEOS e o muse já sabem fazer (28/12/2026)
 
 Fonte: `apps/web/js/domain/mcp.js` (as mesmas funções valem para a IA do painel, o muse e o Claude Code). Tudo passa pela API do VEOS, com as permissões do Fernando. Pedir/fazer algo que não está aqui = `veos_pedir_funcao_nova`.

@@ -1,3 +1,10 @@
+---
+type: Especificação
+title: "Independência do Zoho por módulo"
+description: "O que o VEOS já cobre de cada módulo do Zoho e quando dá para desligar."
+tags: [zoho]
+---
+
 # Especificação: independência do Zoho por módulo
 
 Data: 21/12/2026. Natureza: MAPA e DESENHO. Nada foi desligado, migrado, apagado ou alterado. A sincronização e o histórico atuais ficam preservados. A maior parte dos módulos pertence a fluxos da seção 5; por isso a transição real é ADIADO-SEÇÃO-5.

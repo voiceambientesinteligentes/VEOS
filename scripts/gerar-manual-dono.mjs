@@ -2,6 +2,7 @@
 // Uso: node scripts/gerar-manual-dono.mjs
 import { writeFileSync } from "node:fs";
 import { ATALHOS, JEITOS, REGRA_DE_OURO } from "../apps/web/js/data/manual_dono.js";
+import { cabecalhoDe } from "./lib/cabecalho.mjs";
 
 const l = [
   "# Manual do dono — como comandar o VEOS", "",
@@ -13,5 +14,5 @@ for (const j of JEITOS) {
   if (j.frases.length) l.push("- **Frases de exemplo:**", ...j.frases.map((f) => `  - ${f}`));
   l.push(`- **O VEOS faz sozinho:** ${j.sozinho}`, `- **Volta para você:** ${j.volta}`, "");
 }
-writeFileSync("docs/MANUAL_DO_DONO.md", l.join("\n"));
+writeFileSync("docs/MANUAL_DO_DONO.md", cabecalhoDe("docs/MANUAL_DO_DONO.md") + l.join("\n"));
 console.log("docs/MANUAL_DO_DONO.md gerado");

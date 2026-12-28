@@ -1,3 +1,10 @@
+---
+type: Conhecimento da VOICE
+title: "Design da VOICE"
+description: "Famílias visuais da marca por finalidade, cores e regras (25/12/2026)."
+tags: [marca, design, proposta]
+---
+
 # Design da VOICE consolidado (25/12/2026)
 
 Fonte: acervo visual (71 peças, ~92 MB, fora do repositório), anexos de design do Claude e do Manus e o ChatGPT. Só a proposta FORMMA escura tem aprovação explícita ("ok, pode fechar essa será a versão final"); o resto é "aprovação não confirmada" ou conceito. Logos e dois manuais leves estão em `docs/conhecimento/marca/`.

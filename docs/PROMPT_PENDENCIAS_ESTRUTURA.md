@@ -1,3 +1,10 @@
+---
+type: Histórico
+title: "Prompt para terminar a estrutura"
+description: "Texto usado para abrir a conversa que terminou a estrutura do VEOS (22/12/2026)."
+tags: [prompt]
+---
+
 # PROMPT PARA NOVA CONVERSA: terminar a estrutura do VEOS
 
 Cole tudo abaixo (a partir de "Você é...") no início de uma conversa nova do Claude Code, com a pasta `C:\Users\ferna\VEOS` aberta.

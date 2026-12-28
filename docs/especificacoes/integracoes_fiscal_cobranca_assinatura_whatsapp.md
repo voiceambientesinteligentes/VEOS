@@ -1,3 +1,10 @@
+---
+type: Especificação
+title: "Integrações: fiscal, cobrança, assinatura e WhatsApp"
+description: "Comparação de opções, sem nada contratado."
+tags: [fiscal, cobranca, assinatura, whatsapp]
+---
+
 # Especificação: comparação de integrações (fiscal, cobrança, assinatura, WhatsApp oficial)
 
 Data: 21/12/2026. Natureza: COMPARAÇÃO e DESENHO. Nenhuma conta foi criada, nada foi contratado, conectado, testado ou configurado. Nenhum preço, plano, cobertura ou permissão foi assumido. Todas as integrações tocam fluxos financeiros e comerciais: a ligação operacional é ADIADO-SEÇÃO-5.

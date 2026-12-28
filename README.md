@@ -31,6 +31,7 @@ Requisitos: Python 3.10+ e Node 18+ (só para testes JS). Sem dependências exte
 
 | Documento | Conteúdo |
 |---|---|
+| [**ÍNDICE**](docs/index.md) | comece aqui: uma linha por documento |
 | [ARQUITETURA](docs/ARQUITETURA.md) | VOICE_360, VEOS, vigia, MCP, dados, hospedagem |
 | [ESTADO_ATUAL](docs/ESTADO_ATUAL.md) | o que funciona, evidências, bloqueios |
 | [PLANO_EXECUCAO](docs/PLANO_EXECUCAO.md) | etapas e critérios verificáveis |

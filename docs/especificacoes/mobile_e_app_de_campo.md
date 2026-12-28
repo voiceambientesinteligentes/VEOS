@@ -1,3 +1,10 @@
+---
+type: Especificação
+title: "Celular e aplicativo de campo"
+description: "Navegação no celular e plano do aplicativo de campo."
+tags: [celular, campo]
+---
+
 # Especificação: navegação móvel e aplicação de campo
 
 Data: 21/12/2026. Natureza: DESENHO. Nada foi implementado nesta especificação. O fluxo de campo é ADIADO-SEÇÃO-5.

@@ -7,6 +7,7 @@
     "test": "npm run test:regras && npm run test:portal",
     "test:regras": "node scripts/gerar-catalogo.mjs --verificar && node --test \"tests/regras/*.test.ts\" \"tests/setores/*.test.ts\" \"tests/web/*.test.mjs\" \"tests/scripts/*.test.mjs\" \"tests/ia/*.test.ts\"",
     "catalogo": "node scripts/gerar-catalogo.mjs",
+    "docs": "node scripts/gerar-indice-docs.mjs",
     "test:portal": "cd apps/portal && python -m unittest discover -s tests && node --test tests/js/domain.test.mjs tests/js/controls.test.mjs",
     "paridade:gerar": "python tests/regras/gerar_paridade.py",
     "supabase": "npx -y supabase@2.118.0",

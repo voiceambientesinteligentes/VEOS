@@ -1,3 +1,10 @@
+---
+type: Conhecimento da VOICE
+title: "Vídeos do Instagram"
+description: "Transcrição das falas do Fernando nos vídeos."
+tags: [instagram, fala]
+---
+
 # Vídeos do Instagram da VOICE — transcrição da fala do Fernando (24/12/2026)
 
 Fonte: reels públicos de @voiceambientesinteligentes, áudio capturado com a reprodução do próprio Chrome do Fernando e transcrito localmente (Whisper "small", gratuito, rodando no computador). A transcrição é automática: nomes próprios e termos técnicos podem sair errados (ex.: "Voice" aparece como "voz"). Conferir antes de citar literalmente.

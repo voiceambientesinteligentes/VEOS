@@ -11,6 +11,7 @@
 //    a situacao de base fica entre parenteses.
 //  - Pendencia do SOFTWARE (quem constroi e o Claude) fica separada da pendencia OPERACIONAL da VOICE (a
 //    empresa decide, faz ou fornece dados). Ao reabrir um item adiado, so Fernando pode faze-lo.
+import { cabecalhoDe } from "./lib/cabecalho.mjs";
 import { execSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -258,6 +259,6 @@ ${linhas.filter((l) => l.dup || l.nota).map((l) => `| ${l.id} | ${[l.dup, l.nota
 if (process.argv.includes("--stdout")) {
   console.log(resumo);
 } else {
-  writeFileSync(join(RAIZ, "docs/MATRIZ_ACOMPANHAMENTO.md"), md.replace(/\r?\n/g, "\n"), "utf8");
+  writeFileSync(join(RAIZ, "docs/MATRIZ_ACOMPANHAMENTO.md"), cabecalhoDe(join(RAIZ, "docs/MATRIZ_ACOMPANHAMENTO.md")) + md.replace(/\r?\n/g, "\n"), "utf8");
   console.log(`Matriz gerada: ${linhas.length} topicos (repo ${sha})\n${resumo}`);
 }

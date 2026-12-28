@@ -1,3 +1,10 @@
+---
+type: Especificação
+title: "Fila de retomada da seção 5"
+description: "Eventos reservados e riscos dos fluxos adiados."
+tags: [adiado]
+---
+
 # Fila de retomada da seção 5 (eventos reservados e riscos registrados)
 
 Data: 21/12/2026. Natureza: LISTA RESERVADA. Nada foi implementado, instalado ou ativado. Nenhum gatilho foi criado, nenhum fluxo existente foi alterado e nenhuma mensagem foi disparada.

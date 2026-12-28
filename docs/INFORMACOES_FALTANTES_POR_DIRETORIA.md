@@ -1,3 +1,10 @@
+---
+type: Referência
+title: "Informações faltantes por diretoria"
+description: "Campos que cada diretoria ainda precisa receber da VOICE, com a finalidade de cada um."
+tags: [setores, dados]
+---
+
 # Informações faltantes por diretoria
 
 Data: 21/12/2026. Documento versionável e público: contém apenas CAMPOS, FINALIDADES e EXEMPLOS FICTÍCIOS. Nenhum dado real da VOICE, de pessoas, de clientes, de saldos ou da Biblioteca foi copiado. Exemplos com nomes como "Fulana Exemplo" ou "R$ 0,00" são inventados só para mostrar o formato.

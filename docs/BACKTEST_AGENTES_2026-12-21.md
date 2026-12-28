@@ -1,3 +1,10 @@
+---
+type: Histórico
+title: "Teste do CFO com orçamentos antigos"
+description: "Resultado do agente CFO em 12 orçamentos antigos (21/12/2026)."
+tags: [ia, cfo, teste]
+---
+
 # Teste do CFO com orçamentos antigos do Zoho (2026-12-21)
 
 Método: o CFO-agente reanalisa orçamentos antigos; o veredito é comparado com a faixa de margem calculada pela ferramenta oficial (VERDE/ACEITÁVEL = OK, ATENÇÃO = ATENCAO, NÃO APROVADO = CRITICO). Mede concordância com o cálculo, não se o negócio foi bom.

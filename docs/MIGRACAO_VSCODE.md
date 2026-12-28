@@ -1,3 +1,10 @@
+---
+type: Histórico
+title: "Migração do Obsidian para o VS Code"
+description: "Inventário e reversão da migração de 30/09/2026."
+tags: [migracao]
+---
+
 # Migração Obsidian → VS Code
 
 ## Inventário de dependências do Obsidian (30/09/2026)

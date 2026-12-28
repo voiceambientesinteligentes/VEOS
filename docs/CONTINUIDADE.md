@@ -1,3 +1,10 @@
+---
+type: Situação
+title: "Continuidade"
+description: "Diário das sessões: última ação, resultado e próximo passo, do mais novo para o mais antigo. Ler só a primeira seção."
+tags: [retomada, diario]
+---
+
 # Continuidade
 
 Atualize este arquivo ao fim de cada sessão: última ação, resultado e próximo passo.

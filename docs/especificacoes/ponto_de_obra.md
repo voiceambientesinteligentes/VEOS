@@ -1,3 +1,10 @@
+---
+type: Especificação
+title: "Ponto de obra"
+description: "Apontamento de horas em campo. Só depois do projeto 100% concluído."
+tags: [obra, horas]
+---
+
 # Ponto de obra (apontamento de horas em campo)
 
 Data: 24/12/2026. Natureza: DESENHO. Nada foi implementado.

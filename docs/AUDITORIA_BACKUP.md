@@ -1,3 +1,10 @@
+---
+type: Segurança e backup
+title: "Auditoria do backup semanal"
+description: "O que o backup guarda, o que não guarda e os riscos."
+tags: [backup]
+---
+
 # Auditoria do backup semanal
 
 Lote E, tarefa 5. Arquivos lidos: `.github/workflows/backup-semanal.yml`, `scripts/backup.mjs`, `scripts/restaurar-backup.mjs`, `scripts/lib/cofre.mjs`, `supabase/config.toml`, migrações e contagens agregadas do projeto vinculado (21/12/2026). **Nenhum backup foi gerado, nenhuma restauração foi executada, nenhum arquivo `.veosbk` foi aberto.**

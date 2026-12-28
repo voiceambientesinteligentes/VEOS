@@ -1,3 +1,10 @@
+---
+type: Referência
+title: "Mapa de pastas do computador antigo"
+description: "Onde ficava cada coisa no disco em 30/09/2026, no computador anterior."
+tags: [pastas]
+---
+
 # Mapa de pastas — C:\Users\voice
 
 Levantado em 30/09/2026. **Congelada** = não mover nem editar (o caminho ou o conteúdo participa

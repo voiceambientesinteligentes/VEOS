@@ -1,3 +1,10 @@
+---
+type: Segurança e backup
+title: "Repositório público: achados e opções"
+description: "Varredura do repositório público e opções de visibilidade (BIB-0104)."
+tags: [github, privacidade]
+---
+
 # BIB-0104 e exposição do repositório público: achados e opções de visibilidade
 
 Lote E, tarefa 4. Varredura somente leitura dos arquivos versionados (`git grep` nos 667 arquivos rastreados e no histórico de 157 commits). Nenhum valor sensível é reproduzido: só arquivo, linha e tipo. Nenhuma credencial foi testada ou usada.

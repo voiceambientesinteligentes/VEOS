@@ -1,3 +1,10 @@
+---
+type: Histórico
+title: "Plano dos diretores-agentes"
+description: "Plano de 21/12/2026 para os diretores agirem sozinhos quando algo acontece."
+tags: [ia, agentes]
+---
+
 # Plano: diretores-agentes que agem sozinhos (21/12/2026)
 
 Objetivo (Fernando): cada diretor tem o conhecimento do seu setor e **age sozinho quando algo acontece**, sem esperar

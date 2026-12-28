@@ -1,3 +1,10 @@
+---
+type: Guia
+title: "Conectar o claude.ai ao VEOS"
+description: "Passo a passo para usar o claude.ai como cabine de comando do VEOS."
+tags: [claude, mcp, conector]
+---
+
 # Usar o Claude (claude.ai, plano Pro/Max) como cabine de comando do VEOS
 
 Criado em 25/12/2026. Nenhum segredo neste arquivo: o link do MCP aparece uma única vez, na tela Integrações.

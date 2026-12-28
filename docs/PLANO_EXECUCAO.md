@@ -1,3 +1,12 @@
+---
+type: Histórico
+title: "Plano de execução original"
+description: "Plano de 30/09/2026. Não reflete o estado atual; ver Estado atual e Próxima sessão."
+tags: [plano]
+status: deprecated
+superseded_by: "/ESTADO_ATUAL.md"
+---
+
 # Plano de execução
 
 Base: Plano Mestre V1 (30/09/2026), P01–P15. Status: NÃO INICIADA · EM EXECUÇÃO · BLOQUEADA ·

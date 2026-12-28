@@ -1,3 +1,10 @@
+---
+type: Especificação
+title: "Base técnica e assistente de projeto"
+description: "Desenho da base técnica interna e de um assistente de projeto."
+tags: [projeto, tecnica]
+---
+
 # Especificação: base técnica interna e assistente de projeto
 
 Data: 21/12/2026. Natureza: DESENHO e organização de fontes. Nenhum assistente foi implementado. A integração com orçamento e obra fica ADIADO-SEÇÃO-5.

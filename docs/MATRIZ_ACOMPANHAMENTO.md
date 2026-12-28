@@ -1,3 +1,10 @@
+---
+type: Situação
+title: "Matriz de acompanhamento"
+description: "Fotografia de 21/12/2026 de cada tópico do projeto, por ID e diretoria; não reflete o que mudou depois. Grande: buscar pelo ID (ex.: CFO-01)."
+tags: [pendencias, gerado]
+---
+
 # Matriz de acompanhamento e verdade do projeto
 
 > **Gerado por `node scripts/gerar-matriz.mjs`. Não editar à mão**: edite o mapa de reconciliação no script e gere de novo.

@@ -1,3 +1,10 @@
+---
+type: Histórico
+title: "Checklist da execução de 21/12/2026"
+description: "O que foi feito no comando de 21/12/2026, por lote."
+tags: [checklist]
+---
+
 # Checklist da execução do comando de 21/12/2026 (ramo `trabalho/escopo-2026-12-21`)
 
 Estado: **tudo abaixo está só no ramo local. Nada foi enviado ao GitHub (que dispararia testes e publicação) nem publicado no Supabase.** A seção 5 da auditoria ficou integralmente adiada.

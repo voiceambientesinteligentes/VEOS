@@ -1,3 +1,10 @@
+---
+type: Segurança e backup
+title: "Mapa de leituras e escritas"
+description: "Que parte do sistema lê e grava cada dado, e como TESTE fica separado do real."
+tags: [dados, teste, isolamento]
+---
+
 # Mapa de leituras e escritas compartilhadas e do isolamento TESTE x real
 
 Lote E (segurança, qualidade dos dados e continuidade), tarefa 1. Gerado em 21/12/2026 por leitura do código do ramo `trabalho/escopo-2026-12-21` e por consultas agregadas (só contagens) ao projeto Supabase vinculado. Nenhum código foi alterado e nenhum dado real foi lido.

@@ -1,3 +1,10 @@
+---
+type: Guia
+title: "Instagram e WhatsApp (Meta)"
+description: "Ligação com a Meta: o que foi feito, o que falta, o que pode dar errado e o que foi declarado na análise do app."
+tags: [meta, instagram, whatsapp, conversas]
+---
+
 # Instagram e WhatsApp no VEOS: o que foi feito, o que falta e o que pode dar errado
 
 Situação em 28/12/2026. Tela: Vender → Conversas (`#/conversas`, só direção). Ligação: Integrações → "Instagram e WhatsApp — Meta".

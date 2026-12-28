@@ -1,3 +1,10 @@
+---
+type: Segurança e backup
+title: "MFA e recuperação de acesso"
+description: "Segundo fator da direção, recuperação de acesso e efeito no MCP."
+tags: [login, mfa]
+---
+
 # MFA da direção, recuperação de acesso e compatibilidade com o MCP
 
 Lote E, tarefa 3. Descrição do ESTADO REAL a partir do código (`apps/web/js/auth.js`, `apps/web/js/main.js`, `apps/web/js/ui/views/usuarios.js`, `supabase/functions/api/index.ts`, `conta.ts`, `sistema.ts`, `mcp_remoto.ts`, `functions/mcp/index.ts`, migração `20261001150000_membros_gestao.sql`, `docs/DECISOES.md`) e de contagens agregadas. **Nada foi ativado, nada foi alterado no banco ou no Auth.**

@@ -1,3 +1,10 @@
+---
+type: Especificação
+title: "Prontuário digital do imóvel"
+description: "Histórico técnico do imóvel que acompanha a casa, não o dono."
+tags: [imovel]
+---
+
 # Especificação: prontuário digital do imóvel
 
 Data: 21/12/2026. Natureza: DESENHO. Nenhuma tabela, tela ou ligação operacional foi criada. A ligação com pedidos, obras e garantias fica ADIADO-SEÇÃO-5.

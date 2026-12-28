@@ -1,3 +1,10 @@
+---
+type: Referência
+title: "Arquitetura"
+description: "Camadas do VEOS e do VOICE_360: site, API, vigia, MCP, banco e hospedagem."
+tags: [arquitetura, supabase]
+---
+
 # Arquitetura — VEOS + VOICE_360
 
 Atualizado: 30/09/2026. Itens marcados **(proposta)** ainda não foram decididos nem implantados.

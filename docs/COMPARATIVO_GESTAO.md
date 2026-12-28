@@ -1,3 +1,10 @@
+---
+type: Referência
+title: "Comparativo com sistemas de gestão"
+description: "O que o VEOS tem e o que falta diante de sistemas de gestão de empresa (21/12/2026)."
+tags: [gestao, comparativo]
+---
+
 # Comparativo do VEOS com sistemas de gestão de empresa (21/12/2026)
 
 Correção de rumo (Fernando, 21/12): o VEOS não é software de automação; é a **gestão da empresa**, com um diretor-agente
