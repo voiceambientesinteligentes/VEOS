@@ -19,7 +19,21 @@ export const MARCA_EMAIL = Object.freeze({
   cidades: "Balneário Camboriú · Curitiba",
 });
 
-const COR = { escuro: "#080808", azul: "#2fa8d5", azul_escuro: "#1a6e8e", creme: "#f5f2ee", texto: "#1f1f1f", suave: "#5b5650", fraco: "#8a837a", borda: "#e6e1da" };
+// IMAGENS DO E-MAIL (29/12/2026): a planta 3D da VOICE, um apartamento inventado, sem dado de cliente (scripts/planta/). Animação em
+// e-mail só anda em GIF: Gmail e Outlook ignoram animação de CSS e desenho SVG. O 1º quadro vale sozinho (é o que o Outlook do Windows mostra).
+const PASTA = "https://voiceambientesinteligentes.github.io/VEOS/email/";
+export const IMAGENS_EMAIL = Object.freeze({
+  voz: { url: `${PASTA}casa-voz.gif`, alto: 480, alt: "Apartamento visto de cima: as luzes mudam quando a pessoa fala com a Alexa" },
+  dutos: { url: `${PASTA}casa-dutos.gif`, alto: 480, alt: "Apartamento visto de cima, com os eletrodutos saindo do rack até cada ambiente" },
+  casa: { url: `${PASTA}casa.jpg`, alto: 432, alt: "Apartamento visto de cima, com as luzes acesas" },
+});
+const FOTOS = ["sala", "jantar", "cozinha", "suite", "escritorio", "rack"];
+/** Página em que a pessoa toca na planta e a casa responde (apps/web/planta/). */
+export const PAGINA_PLANTA = "https://voiceambientesinteligentes.github.io/VEOS/planta/";
+/** O que cada tipo de e-mail mostra no topo quando ninguém escolheu. Resposta, cobrança e aviso interno continuam só com a carta. */
+const TOPO_DO_TIPO = { prospeccao: { imagem: "voz" }, proposta: { titulo: "Sua proposta", destaque: "está pronta", imagem: "casa" } };
+
+const COR = { escuro: "#080808", azul: "#2fa8d5", azul_claro: "#7fd0ee", azul_escuro: "#1a6e8e", creme: "#f5f2ee", texto: "#1f1f1f", suave: "#5b5650", fraco: "#8a837a", borda: "#e6e1da" };
 const FONTE = "Arial,Helvetica,sans-serif";
 
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
@@ -30,7 +44,7 @@ function comLinks(trecho) {
   return String(trecho).split(/(https?:\/\/[^\s<>"']+)/g).map((p, i) => {
     if (i % 2 === 0) return esc(p);
     const [, url, resto] = /^(.*?)([.,;:!?)\]]*)$/.exec(p);
-    return `<a href="${esc(url)}" target="_blank" style="color:${COR.azul_escuro};text-decoration:underline">${esc(url)}</a>${esc(resto)}`;
+    return `<a href="${esc(url)}" target="_blank" style="color:${COR.azul_escuro};text-decoration:underline;word-break:break-word;overflow-wrap:anywhere">${esc(url)}</a>${esc(resto)}`;
   }).join("");
 }
 
@@ -124,24 +138,66 @@ export function previaDoEmail(corpo) {
 
 function cartao(p) {
   const foto = p.foto
-    ? `<tr><td align="center" style="padding:22px 22px 6px"><img src="${esc(p.foto)}" width="240" alt="${esc(p.titulo)}" style="display:block;width:240px;max-width:100%;height:auto;border:0;border-radius:6px"></td></tr>`
+    ? `<tr><td align="center" bgcolor="#ffffff" style="padding:22px 22px 6px"><img src="${esc(p.foto)}" width="240" alt="${esc(p.titulo)}" style="display:block;width:240px;max-width:100%;height:auto;border:0;border-radius:6px"></td></tr>`
     : "";
   const destaque = p.destaque ? `<div style="font-size:15px;line-height:23px;color:${COR.suave};padding-top:8px">${esc(p.destaque)}</div>` : "";
-  return `<tr><td style="padding:6px 36px 14px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid ${COR.borda};border-radius:8px;border-collapse:separate">
+  return `<tr><td class="lado" style="padding:6px 36px 14px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid ${COR.borda};border-radius:12px;border-collapse:separate">
 ${foto}<tr><td align="center" style="padding:${p.foto ? "10px" : "22px"} 24px 22px;font-family:${FONTE};text-align:center">
-<div style="font-size:11px;line-height:16px;letter-spacing:2px;text-transform:uppercase;color:${COR.azul_escuro};font-weight:bold">Em destaque</div>
-<div style="font-size:18px;line-height:25px;color:${COR.escuro};font-weight:bold;padding-top:6px">${esc(p.titulo)}</div>
+<div style="font-size:13px;line-height:18px;color:${COR.azul_escuro};font-weight:bold">Em destaque</div>
+<div style="font-size:19px;line-height:26px;color:${COR.escuro};font-weight:bold;padding-top:4px">${esc(p.titulo)}</div>
 ${destaque}</td></tr>
 </table>
 </td></tr>`;
 }
 
+/** Botão que funciona sem imagem. No topo escuro ele é claro; na carta, azul-escuro. */
+const botaoLink = (rotulo, url, noEscuro) => `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto"><tr>
+<td align="center" bgcolor="${noEscuro ? COR.azul : COR.azul_escuro}" style="background-color:${noEscuro ? COR.azul : COR.azul_escuro};border-radius:999px">
+<a href="${esc(url)}" target="_blank" style="display:inline-block;padding:15px 32px;font-family:${FONTE};font-size:16px;line-height:20px;font-weight:bold;color:${noEscuro ? "#04131b" : "#ffffff"};text-decoration:none;border-radius:999px">${esc(rotulo)}</a>
+</td></tr></table>`;
+
+/** Topo escuro: título em duas linhas (a segunda em azul), uma frase, o botão e a imagem até a borda. */
+function topo(v, rotulo, url) {
+  const img = IMAGENS_EMAIL[v.imagem];
+  const titulo = v.titulo ? `<tr><td class="lado" align="center" bgcolor="${COR.escuro}" style="background-color:${COR.escuro};padding:14px 36px 6px;font-family:${FONTE};text-align:center">
+<h1 class="titulo" style="margin:0;font-family:${FONTE};font-size:38px;line-height:44px;font-weight:normal;letter-spacing:-0.5px;color:#ffffff">${esc(v.titulo)}${v.destaque ? `<br><span style="color:${COR.azul_claro}">${esc(v.destaque)}</span>` : ""}</h1>
+${v.frase ? `<div style="font-size:17px;line-height:26px;color:#c4c9ce;padding:14px 0 0">${esc(v.frase)}</div>` : ""}
+</td></tr>${v.botao === false ? "" : `<tr><td align="center" bgcolor="${COR.escuro}" style="background-color:${COR.escuro};padding:22px 36px 6px">${botaoLink(rotulo, url, true)}</td></tr>`}` : "";
+  const figura = img ? `<tr><td align="center" bgcolor="${COR.escuro}" style="background-color:${COR.escuro};padding:${v.titulo ? "10px" : "0"} 0 0;font-size:0;line-height:0">
+<a href="${esc(PAGINA_PLANTA)}" target="_blank" style="text-decoration:none"><img src="${esc(img.url)}" width="600" height="${img.alto}" alt="${esc(img.alt)}" style="display:block;width:100%;max-width:600px;height:auto;border:0;color:#c4c9ce;font-family:${FONTE};font-size:14px;line-height:20px"></a></td></tr>
+<tr><td align="center" bgcolor="${COR.escuro}" style="background-color:${COR.escuro};padding:2px 24px 20px;font-family:${FONTE};font-size:14px;line-height:20px"><a href="${esc(PAGINA_PLANTA)}" target="_blank" style="color:${COR.azul_claro};text-decoration:underline">Toque na planta e veja a casa responder</a></td></tr>` : "";
+  return titulo + figura;
+}
+
+/** Cartões com foto à esquerda e texto à direita: um assunto por cartão, uma frase cada. */
+function blocoLinhas(v) {
+  const linhas = v.linhas.map((l) => `<tr><td style="padding:0 0 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="background-color:#ffffff;border-radius:12px;border-collapse:separate"><tr>
+${l.foto ? `<td class="foto" width="150" valign="middle" bgcolor="${COR.escuro}" style="width:150px;background-color:${COR.escuro};border-radius:12px 0 0 12px;font-size:0;line-height:0"><img src="${esc(`${PASTA}foto-${l.foto}.jpg`)}" width="150" height="150" alt="" style="display:block;width:100%;max-width:150px;height:auto;border:0;border-radius:12px 0 0 12px"></td>` : ""}
+<td valign="middle" style="padding:16px 20px;font-family:${FONTE}"><div style="font-size:18px;line-height:24px;font-weight:bold;color:${COR.escuro}">${esc(l.titulo)}</div><div style="font-size:15px;line-height:22px;color:${COR.suave};padding-top:4px">${esc(l.texto)}</div></td>
+</tr></table></td></tr>`).join("\n");
+  return `<tr><td class="lado" bgcolor="${COR.creme}" style="background-color:${COR.creme};padding:28px 36px 18px">
+${v.sobre ? `<h2 style="margin:0 0 16px;font-family:${FONTE};font-size:23px;line-height:30px;font-weight:normal;color:${COR.escuro}">${esc(v.sobre)}</h2>` : ""}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${linhas}</table>
+</td></tr>`;
+}
+
+const umaLinha = (s, max) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+/** Confere o visual pedido (texto numa linha, foto e imagem da lista). Nada de fora entra como endereço. */
+function visualLimpo(v, tipo, titulo) {
+  const b = { ...(TOPO_DO_TIPO[tipo] ?? {}), ...(v ?? {}) };
+  const linhas = (Array.isArray(b.linhas) ? b.linhas : []).map((l) => ({ foto: FOTOS.includes(l?.foto) ? l.foto : null, titulo: umaLinha(l?.titulo, 60), texto: umaLinha(l?.texto, 160) })).filter((l) => l.titulo).slice(0, 4);
+  return { titulo: umaLinha(b.titulo || titulo, 120), destaque: umaLinha(b.destaque, 80), frase: umaLinha(b.frase, 180), imagem: IMAGENS_EMAIL[b.imagem] ? b.imagem : null, sobre: umaLinha(b.sobre, 90), linhas, ps: umaLinha(b.ps, 240), previa: umaLinha(b.previa, 120) };
+}
+
 /**
  * E-mail pronto para enviar: {html, texto, previa}. produtos: [{titulo, destaque?, foto?}] (foto ja publica).
  * tipo "interna" (aviso para a propria VOICE) sai sem o botao do WhatsApp.
+ * visual (29/12/2026): {titulo, destaque, frase, imagem: "voz"|"dutos"|"casa", sobre, linhas: [{foto, titulo, texto}], ps, previa}. A ordem segue os
+ * e-mails que vendem (estudo em docs/conhecimento/email_que_vende.md): título e botão antes de rolar, imagem que explica, carta curta,
+ * cartões de um assunto só, o mesmo convite de novo e o P.S.
  */
-export function montarEmail({ texto, assunto = "", tipo = "avulsa", produtos = [], titulo = "", chamada = null } = {}) {
+export function montarEmail({ texto, assunto = "", tipo = "avulsa", produtos = [], titulo = "", chamada = null, visual = null } = {}) {
   const M = MARCA_EMAIL;
   const { corpo, fecho, nome, cargo, extras, saida } = separarPartes(texto);
   const itens = (Array.isArray(produtos) ? produtos : [])
@@ -149,37 +205,39 @@ export function montarEmail({ texto, assunto = "", tipo = "avulsa", produtos = [
     .filter((p) => p.titulo)
     .slice(0, 3);
   const comBotao = tipo !== "interna";
-  const tituloLimpo = String(titulo ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
+  const v = visualLimpo(visual, tipo, titulo), noTopo = Boolean(v.titulo || v.imagem);
+  const tituloLimpo = [v.titulo, v.destaque].filter(Boolean).join(" ");
   const rotuloBotao = String(chamada?.rotulo ?? "").replace(/\s+/g, " ").trim().slice(0, 40) || "Conversar no WhatsApp";
   const wa = linkWhatsApp(chamada?.mensagem ? chamada.mensagem : itens.length === 1 ? `Olá! Vi no e-mail da VOICE: ${itens[0].titulo}. Quero saber mais.` : "Olá! Recebi o e-mail da VOICE e quero conversar.");
-  const previa = previaDoEmail(corpo);
+  const previa = v.previa || previaDoEmail(corpo);
 
   // ---- versao em texto (mesmo conteudo do HTML)
-  const partes = [tituloLimpo, corpo].filter(Boolean);
+  const partes = [[tituloLimpo, v.frase].filter(Boolean).join("\n"), corpo].filter(Boolean);
+  if (v.linhas.length) partes.push([v.sobre, ...v.linhas.map((l) => `• ${l.titulo}: ${l.texto}`)].filter(Boolean).join("\n"));
   if (itens.length) partes.push(itens.map((p) => `• ${p.titulo}${p.destaque ? ` — ${p.destaque}` : ""}`).join("\n"));
   if (comBotao) partes.push(`${rotuloBotao}: ${wa}\n(ou é só responder este e-mail)`);
   partes.push([fecho, nome, cargo, M.nome, ...extras, `WhatsApp ${M.whatsapp_rotulo} · ${M.site_rotulo}`].filter(Boolean).join("\n"));
+  if (v.ps) partes.push(`P.S. ${v.ps}`);
+  if (v.imagem) partes.push(`Veja a casa responder: ${PAGINA_PLANTA}`);
   if (saida) partes.push(`—\n${saida}`);
   const textoFinal = partes.filter(Boolean).join("\n\n");
 
   // ---- HTML
   const paragrafos = corpo.split(/\n{2,}/).map((b) => b.trim()).filter(Boolean)
     .map((b) => `<p style="margin:0 0 18px">${comLinks(b).replace(/\n/g, "<br>")}</p>`).join("\n");
-  const botao = comBotao ? `<tr><td align="center" style="padding:14px 36px 6px">
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto"><tr>
-<td align="center" bgcolor="${COR.azul_escuro}" style="background-color:${COR.azul_escuro};border-radius:6px">
-<a href="${esc(wa)}" target="_blank" style="display:inline-block;padding:14px 30px;font-family:${FONTE};font-size:16px;line-height:20px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:6px">${esc(rotuloBotao)}</a>
-</td></tr></table>
-<div style="font-family:${FONTE};font-size:13px;line-height:20px;color:${COR.suave};padding-top:10px">ou é só responder este e-mail</div>
+  const botao = comBotao ? `<tr><td class="lado" align="center" style="padding:${v.linhas.length ? "28px" : "14px"} 36px 6px">
+${botaoLink(rotuloBotao, wa, false)}
+<div style="font-family:${FONTE};font-size:14px;line-height:20px;color:${COR.suave};padding-top:10px">ou é só responder este e-mail</div>
 </td></tr>` : "";
   const negrito = `font-size:16px;line-height:23px;font-weight:bold;color:${COR.escuro}`;
-  const assinatura = `<tr><td style="padding:26px 36px 32px">
+  const assinatura = `<tr><td class="lado" style="padding:26px 36px ${v.ps ? "20px" : "32px"}">
 ${fecho ? `<p style="margin:0 0 14px;font-family:${FONTE};font-size:16px;line-height:26px;color:${COR.texto}">${esc(fecho)}</p>\n` : ""}<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-<td style="border-left:3px solid ${COR.azul};padding:2px 0 2px 14px;font-family:${FONTE};font-size:14px;line-height:21px;color:${COR.suave}">
+<td style="font-family:${FONTE};font-size:14px;line-height:21px;color:${COR.suave}">
 ${nome ? `<div style="${negrito}">${esc(nome)}</div>\n` : ""}${cargo ? `<div>${esc(cargo)}</div>\n` : ""}<div${nome ? "" : ` style="${negrito}"`}>${esc(M.nome)}</div>
 ${extras.map((x) => `<div>${esc(x)}</div>\n`).join("")}<div><a href="${esc(linkWhatsApp())}" target="_blank" style="color:${COR.azul_escuro};text-decoration:none">WhatsApp ${esc(M.whatsapp_rotulo)}</a> &middot; <a href="${esc(M.site)}" target="_blank" style="color:${COR.azul_escuro};text-decoration:none">${esc(M.site_rotulo)}</a></div>
 </td></tr></table>
-</td></tr>`;
+</td></tr>${v.ps ? `
+<tr><td class="lado" style="padding:0 36px 32px;font-family:${FONTE};font-size:16px;line-height:25px;color:${COR.texto}"><strong>P.S.</strong> ${esc(v.ps)}</td></tr>` : ""}`;
   const rodape = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px">
 <tr><td align="center" style="padding:18px 24px 6px;font-family:${FONTE};font-size:12px;line-height:18px;color:${COR.fraco}">
 ${esc(M.nome)} &middot; ${esc(M.cidades)}<br>
@@ -196,6 +254,7 @@ ${esc(M.nome)} &middot; ${esc(M.cidades)}<br>
 <meta name="color-scheme" content="light">
 <meta name="supported-color-schemes" content="light">
 <title>${esc(assunto || M.nome)}</title>
+<style>@media (max-width:520px){.lado{padding-left:22px!important;padding-right:22px!important}.titulo{font-size:30px!important;line-height:36px!important}.foto{width:112px!important}}</style>
 </head>
 <body style="margin:0;padding:0;width:100%;background-color:${COR.creme}">
 <div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all">${esc(previa)}${"&#847;&zwnj;&nbsp;".repeat(30)}</div>
@@ -206,12 +265,11 @@ ${esc(M.nome)} &middot; ${esc(M.cidades)}<br>
 <tr><td bgcolor="${COR.escuro}" style="background-color:${COR.escuro};border-radius:9px 9px 0 0;font-size:0;line-height:0">
 <a href="${esc(M.site)}" target="_blank" style="text-decoration:none"><img src="${esc(M.cabecalho)}" width="600" height="130" alt="VOICE Ambientes Inteligentes" style="display:block;width:100%;max-width:600px;height:auto;border:0;border-radius:9px 9px 0 0;color:#ffffff;font-family:${FONTE};font-size:20px;font-weight:bold"></a>
 </td></tr>
-<tr><td bgcolor="${COR.azul}" height="3" style="background-color:${COR.azul};height:3px;font-size:0;line-height:0">&nbsp;</td></tr>
-<tr><td style="padding:32px 36px 10px;font-family:${FONTE};font-size:16px;line-height:26px;color:${COR.texto}">
-${tituloLimpo ? `<div style="margin:0 0 18px;font-family:${FONTE};font-size:24px;line-height:31px;font-weight:bold;color:${COR.escuro}">${esc(tituloLimpo)}</div>
-<div style="width:48px;height:3px;background-color:${COR.azul};margin:0 0 22px;font-size:0;line-height:0">&nbsp;</div>
-` : ""}${paragrafos}
+${noTopo ? topo(v, rotuloBotao, wa) : `<tr><td bgcolor="${COR.azul}" height="3" style="background-color:${COR.azul};height:3px;font-size:0;line-height:0">&nbsp;</td></tr>`}
+<tr><td class="lado" style="padding:32px 36px 10px;font-family:${FONTE};font-size:16px;line-height:26px;color:${COR.texto}">
+${paragrafos}
 </td></tr>
+${v.linhas.length ? blocoLinhas(v) : ""}
 ${itens.map(cartao).join("\n")}
 ${botao}
 ${assinatura}

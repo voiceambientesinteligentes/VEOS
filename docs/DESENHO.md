@@ -85,11 +85,13 @@ redesenho com liberdade total, com as animações de que ele gosta).
 | Plural, seção e dinheiro | `comNumero()` em `domain/format.js` | "3 pedido(s)" vira "3 pedidos", "sec.5" vira "seção 5", e o "R$" não se separa do número no fim da linha. O `h()` já faz isso com os textos do sistema. |
 | Dia e hora | `formatDateTime()` em `domain/format.js` | O ano só aparece quando não é o atual. |
 | Texto da pessoa | `aoPeDaLetra()` em `dom.js` | O que alguém escreveu ou colou sai palavra por palavra: contrato, termo e proposta montam dentro dele; `pre`, `textarea` e `.zoho-texto` já são assim. |
+| Planta viva | `planta_viva.js` + `css/planta.css` | A planta 3D que acende por frase da Alexa ou por toque. Está na página pública `planta/` e na capa da proposta. Sem placa de vídeo e no PDF fica a foto. As imagens nascem em `scripts/planta/`. |
 
 O `dom.js` e o `format.js` ficam em `apps/portal/web/js/`: valem para o painel e para o portal do cliente.
 
 Documentos que vão para o cliente (proposta, contrato, termo de aceite): bloco "documentos" do `orbital.css`, com folha branca e o logotipo
-oficial (`email/voice-cabecalho.png`). O texto aprovado que foi colado não pode mudar nem uma letra (`aoPeDaLetra()`; o teste de telas confere).
+oficial (`email/voice-cabecalho.png`). A proposta tem capa escura, que no PDF ocupa a primeira folha inteira. E-mail para cliente: ler
+[E-mail e proposta que vendem](conhecimento/email_que_vende.md). O texto aprovado que foi colado não pode mudar nem uma letra (`aoPeDaLetra()`; o teste de telas confere).
 Ao mexer ali, gere o PDF e olhe: na impressão, o que é do app some por `@media print`.
 
 Estilo: `css/orbital.css` é o último da fila e vence os outros; `css/orbita.css` é só da tela Órbita; `css/abertura.css` é a

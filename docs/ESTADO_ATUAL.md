@@ -7,6 +7,18 @@ tags: [estado, novidades]
 
 # Estado atual — 29/12/2026 (as seções do topo são as mais recentes)
 
+## 29/12/2026 — E-mails, proposta e a planta que responde ao toque
+
+- **Pedido do fundador**: refazer o desenho de tudo que vai para o cliente, começando pela captação, com a planta animada pela Alexa.
+- **E-mails**: os 7 modelos para arquitetos têm assunto novo, texto mais curto, a planta animada, três cartões com foto e P.S. O e-mail de
+  proposta ganhou capa; resposta, cobrança e aviso continuam como carta simples.
+- **Planta**: apartamento 3D próprio, sem dado de cliente. Página pública em `/planta/`: quatro frases da Alexa, toque em cada ambiente e os eletrodutos.
+- **Proposta**: capa com a planta, resumo por sistema, etapas da obra, garantia, o que não está incluído e próximos passos, tudo editável antes do
+  PDF. A validade saiu da frase do pagamento (aparecia duas vezes e podia dar datas diferentes).
+- **Conferido em imagem**: e-mails no computador e no celular, página e proposta nos dois, PDF em 3 folhas com dados de teste.
+- **Falta**: ver um e-mail de verdade no Gmail e no Outlook. Os testes automáticos rodam na publicação (GitHub), não no computador.
+- Estudo e regras: [E-mail e proposta que vendem](conhecimento/email_que_vende.md).
+
 ## 29/12/2026 — CRM VEOS: clientes e orçamentos completos, sem os registros de teste
 
 - **Pedido do fundador**: os clientes e orçamentos do Zoho não apareciam no CRM. Estavam copiados na aba VEOS Books, não nos módulos da aba CRM.

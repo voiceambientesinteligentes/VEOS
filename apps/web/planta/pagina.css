@@ -1,0 +1,35 @@
+/* Página pública da planta: independente do painel. */
+@font-face { font-family: "Geist"; font-weight: 100 900; font-display: swap; src: url("../fonts/geist-latin.woff2") format("woff2"); }
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #080808; color: #e8e6e4; font: 1.06rem/1.6 "Geist", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+header { display: flex; justify-content: center; }
+header img { display: block; width: 300px; height: auto; }
+main { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+.abre { padding: 8px 0 4px; text-align: center; }
+h1 { margin: 0; font-size: clamp(1.9rem, 1.1rem + 3.4vw, 3.5rem); font-weight: 600; line-height: 1.08; letter-spacing: -.035em; text-wrap: balance; }
+h1 em { color: #7fd0ee; font-style: normal; }
+#planta { max-width: 900px; margin: 0 auto; }
+.pv-foto-solta { display: block; width: 100%; height: auto; }
+.prever { margin: 88px 0 0; }
+h2 { max-width: 20ch; margin: 0 0 28px; font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.1rem); font-weight: 600; line-height: 1.18; letter-spacing: -.025em; text-wrap: balance; }
+ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 40px; margin: 0; padding: 0; list-style: none; }
+li { padding-top: 16px; border-top: 1px solid #262c32; color: #aeb5bb; text-wrap: pretty; }
+li strong { display: block; margin-bottom: 4px; color: #fff; font-size: 1.12rem; font-weight: 600; }
+.convite { margin: 48px 0 0; }
+.chama { display: inline-flex; align-items: center; min-height: 52px; padding: 0 30px; border-radius: 999px; background: #1a6e8e; color: #fff; font-weight: 600; text-decoration: none; transition: background-color 160ms ease-out, transform 120ms ease-out; }
+.chama:hover { background: #217fa3; }
+.chama:active { transform: scale(.98); }
+a:focus-visible { outline: 2px solid #7fd0ee; outline-offset: 3px; }
+footer { max-width: 1040px; margin: 96px auto 0; padding: 22px 20px 40px; border-top: 1px solid #1d2226; color: #8b9299; font-size: .9rem; }
+footer p { margin: 0 0 6px; }
+footer a { color: inherit; }
+@media (max-width: 720px) {
+  header img { width: 230px; }
+  #planta { margin-inline: -12px; }
+  .pv-conta, .pv-cenas { padding-inline: 12px; }
+  ul { grid-template-columns: 1fr; gap: 22px; }
+  .prever { margin-top: 64px; }
+  .chama { display: flex; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) { .chama { transition: none; } }

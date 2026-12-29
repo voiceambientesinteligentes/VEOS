@@ -329,7 +329,7 @@ export async function telaModelos(root) {
     const v = { remetente: campos.remetente.value, contato: campos.contato.value, projeto_visto: campos.projeto.value, detalhe: campos.detalhe.value, cidade: "Balneário Camboriú" };
     clear(lista).append(...MODELOS_ARQUITETO.map((m, i) => {
       const t = modeloPreenchido(m, v);
-      const mail = montarEmail({ texto: t.corpo, assunto: t.assunto, titulo: m.titulo, chamada: m.chamada });
+      const mail = montarEmail({ texto: t.corpo, assunto: t.assunto, titulo: m.titulo, chamada: m.chamada, visual: m.visual });
       return panel({ title: `${i + 1}. ${m.rotulo}`, subtitle: `Responde à dúvida: ${m.duvida}` },
         avisoCusto(`${t.assunto}\n${t.corpo}`),
         h("p", null, h("strong", null, "Assunto: "), t.assunto),

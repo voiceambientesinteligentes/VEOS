@@ -1,6 +1,7 @@
 # Conhecimento da VOICE
 
 * [Design da VOICE](design_voice.md) - Famílias visuais da marca por finalidade, cores e regras (25/12/2026).
+* [E-mail e proposta que vendem](email_que_vende.md) - Como a VOICE escreve e desenha e-mail e proposta para arquiteto e cliente. Ler antes de criar ou mudar um modelo.
 * [Conhecimento das outras IAs](ias_consolidado.md) - O que ChatGPT, Claude e Manus sabiam da VOICE, sem dado pessoal (25/12/2026).
 * [Vídeos do Instagram](instagram_videos_voice.md) - Transcrição das falas do Fernando nos vídeos.
 * [Rotinas por setor](rotinas_por_setor.md) - Rotinas de cada setor: gatilho, passos e estado (25/12/2026).

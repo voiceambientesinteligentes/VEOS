@@ -6,10 +6,12 @@ import { condicaoSugerida } from "../../domain/condicao.js";
 import { parametros } from "../../domain/formulario_cfo.js";
 import { api } from "../../data/api.js";
 import { formatBRL, formatDate, formatDateTime } from "../../domain/format.js";
-import { agruparItens, linhasDoOrcamentoVeos, rascunhosEnvio, telefoneWhatsApp, totaisDoOrcamentoVeos, totaisProposta } from "../../domain/proposta.js";
+import { PAGINA_PLANTA } from "../../domain/email_visual.js";
+import { agruparItens, linhasDoOrcamentoVeos, rascunhosEnvio, sistemasDaProposta, telefoneWhatsApp, textosDaProposta, totaisDoOrcamentoVeos, totaisProposta } from "../../domain/proposta.js";
 import { aoPeDaLetra, clear, errorNotice, field, h, panel, stamp, table } from "../dom.js";
 import { frase } from "../frase.js";
 import { nomeCodigo } from "../nome.js";
+import { plantaViva } from "../planta_viva.js";
 import { botaoCaixaSaida } from "./mensagens.js";
 
 const brl = (v) => formatBRL(String(Number(v ?? 0).toFixed(2)));
@@ -84,10 +86,15 @@ export async function telaProposta(root, id) {
   const canalPadrao = pForm?.canais?.find((x) => x.padrao) ?? null;
   const naAssinatura = canalPadrao && (pForm?.quandoPagaRt ?? "assinatura") === "assinatura" ? (tot.total * (canalPadrao.rt + canalPadrao.comissao)) / 100 : 0;
   const cond = condicaoSugerida({ custoProdutos, total: tot.total, entradaMinima: pForm?.entradaPct ?? 40, validadeDias: pForm?.validadeDias ?? 7, ptax, pagoNaAssinatura: naAssinatura });
+  // a validade tem linha propria no documento (e a pessoa pode mudar a data): dentro do pagamento ela sairia duas vezes, com datas diferentes
+  const pagamento = cond.texto.replace(/ ?Proposta válida até [\d/]+(; e|\.)/, (_, m) => (m === "." ? "" : " E"));
   const campo = (idc, rot, valor = "", attrs = {}, dica) => field(idc, rot, attrs.type ? h("input", { class: "input", id: idc, value: valor, ...attrs }) : frase({ id: idc, value: valor, ...attrs }), dica);
-  const area = (idc, rot, valor = "", dica) => field(idc, rot, h("textarea", { class: "input", id: idc, rows: 4 }, valor), dica);
+  const area = (idc, rot, valor = "", dica, rows = 4) => field(idc, rot, h("textarea", { class: "input", id: idc, rows }, valor), dica);
+  const linhasDe = (x) => v(x).split("\n").map((l) => l.trim()).filter(Boolean);
   const v = (x) => document.getElementById(x)?.value?.trim() ?? "";
   const doc = h("article", { class: "contrato-doc proposta-doc" });
+  const sistemas = sistemasDaProposta(e.line_items), padrao = textosDaProposta(e.line_items, [e.notes, e.terms].filter(Boolean).join("\n"));
+  const planta = plantaViva({ dutos: false }); // uma so: a capa e refeita a cada letra digitada, a planta nao
 
   // mesmas colunas do orcamento no Zoho Books: No, item e descricao, quantidade, valor unitario, (desconto) e total
   const comDesconto = secoes.some((sec) => sec.itens.some((i) => i.desconto > 0));
@@ -114,16 +121,22 @@ export async function telaProposta(root, id) {
             h("tbody", null, sec.itens.map((i) => h("tr", null, h("td", null, String(i.numero)), celItem(i), celQtd(i)))))]),
         h("table", { class: "contrato-tabela" }, h("tbody", null, gruposGlobais(e.line_items, tipos).map(([g, val]) => h("tr", null, h("td", null, g), h("td", { class: "r" }, brl(val))))))]
       : secoes.flatMap(linhasSecao);
+    const local = endereco(e.shipping_address) || endereco(e.billing_address), titulo = v("pp-titulo") || "Proposta comercial", emp = v("pp-emp");
+    const dado = (rot, val) => (val ? h("div", null, h("dt", null, rot), h("dd", null, val)) : null);
+    // "Estrutura: conferimos..." vira nome em destaque e texto; sem os dois pontos, sai a linha inteira
+    const comNome = (l) => { const m = /^([^:]{2,40}):\s+(.+)$/.exec(l); return m ? [h("strong", null, m[1]), h("span", null, m[2])] : h("span", null, l); };
+    const lista = (id, tag, classe) => h(tag, { class: classe }, linhasDe(id).map((l) => h("li", null, comNome(l))));
     clear(doc).append(...[
-      h("header", { class: "proposta-topo" }, h("img", { class: "proposta-logo", src: "email/voice-cabecalho.png", alt: "VOICE Ambientes Inteligentes" }),
-        h("div", { class: "proposta-num" }, h("span", null, "Proposta"), h("strong", null, e.estimate_number ?? ""), h("span", null, v("pp-data") ? formatDate(v("pp-data")) : ""))),
-      h("p", { class: "proposta-dados" }, [v("pp-emp"), v("pp-cnpj") && `CNPJ ${v("pp-cnpj")}`, v("pp-end"), v("pp-contato")].filter(Boolean).flatMap((t, i) => [i ? " · " : null, h("span", null, t)])),
-      h("h1", null, v("pp-titulo") || "Proposta comercial"),
-      h("section", { class: "proposta-cliente" },
-        h("p", null, h("strong", null, "Cliente: "), e.customer_name ?? ""),
-        endereco(e.shipping_address) || endereco(e.billing_address) ? h("p", null, h("strong", null, "Local: "), endereco(e.shipping_address) || endereco(e.billing_address)) : null,
-        e.reference_number ? h("p", null, h("strong", null, "Referência: "), e.reference_number) : null),
-      v("pp-intro") ? h("div", { class: "zoho-texto" }, v("pp-intro")) : null,
+      h("header", { class: "proposta-capa" },
+        h("div", { class: "proposta-capa-topo" }, h("img", { class: "proposta-logo", src: "email/voice-cabecalho.png", alt: "VOICE Ambientes Inteligentes" }),
+          h("p", { class: "proposta-num" }, h("span", null, "Proposta "), h("strong", null, e.estimate_number ?? ""))),
+        h("h1", null, titulo),
+        planta,
+        h("p", { class: "proposta-ilustra" }, "Apartamento ilustrativo. ", h("a", { href: PAGINA_PLANTA, target: "_blank", rel: "noopener noreferrer" }, "Toque para ver a casa responder por voz")),
+        h("dl", { class: "proposta-dados" }, dado("Cliente", e.customer_name), dado("Local", local), dado("Referência", e.reference_number), dado("Data", v("pp-data") && formatDate(v("pp-data"))), dado("Responsável", v("pp-contato")))),
+      v("pp-intro") ? h("div", { class: "zoho-texto proposta-intro" }, v("pp-intro")) : null,
+      sistemas.length ? h("section", { class: "proposta-inclui" }, h("h2", null, "O que esta proposta inclui"),
+        h("ul", null, sistemas.map((s) => h("li", null, h("strong", null, s.nome), h("span", null, (s.ambientes.length ? s.ambientes : s.itens.slice(0, 3)).join(", ")))))) : null,
       h("h2", null, "Escopo e investimento"),
       ...blocoEscopo,
       h("table", { class: "contrato-tabela proposta-totais" }, h("tbody", null,
@@ -132,13 +145,18 @@ export async function telaProposta(root, id) {
         tot.impostos ? h("tr", null, h("td", null, "Impostos destacados"), h("td", { class: "r" }, brl(tot.impostos))) : null,
         tot.ajuste ? h("tr", null, h("td", null, "Ajuste"), h("td", { class: "r" }, brl(tot.ajuste))) : null,
         h("tr", { class: "proposta-total" }, h("td", null, "Investimento total"), h("td", { class: "r" }, brl(tot.total))))),
+      v("pp-etapas") ? h("section", { class: "proposta-junto" }, h("h2", null, "Como a obra anda"), lista("pp-etapas", "ol", "proposta-etapas")) : null,
       h("h2", null, "Condições"),
-      v("pp-pag") ? h("p", null, h("strong", null, "Pagamento: "), v("pp-pag")) : h("p", { class: "contrato-modelo" }, "[Condições de pagamento a preencher]"),
-      v("pp-prazo") ? h("p", null, h("strong", null, "Prazo: "), v("pp-prazo")) : null,
-      h("p", null, h("strong", null, "Validade da proposta: "), v("pp-validade") ? formatDate(v("pp-validade")) : "____/____/______"),
+      h("dl", { class: "proposta-condicoes" },
+        v("pp-pag") ? dado("Pagamento", v("pp-pag")) : dado("Pagamento", h("span", { class: "contrato-modelo" }, "[Condições de pagamento a preencher]")),
+        dado("Prazo", v("pp-prazo")), dado("Garantia", v("pp-garantia")),
+        dado("Validade da proposta", v("pp-validade") ? formatDate(v("pp-validade")) : "____/____/______")),
       v("pp-termos") ? h("div", { class: "zoho-texto" }, v("pp-termos")) : null,
+      v("pp-fora") ? h("section", { class: "proposta-junto" }, h("h2", null, "O que não está incluído"), lista("pp-fora", "ul", "proposta-fora")) : null,
+      v("pp-passos") ? h("section", { class: "proposta-junto" }, h("h2", null, "Próximos passos"), lista("pp-passos", "ol", "proposta-passos")) : null,
       h("div", { class: "contrato-assinaturas" }, h("div", null, h("span", null, "VOICE"), h("span", null, v("pp-contato"))), h("div", null, h("span", null, "DE ACORDO (CLIENTE)"), h("span", null, e.customer_name ?? ""))),
-      h("p", { class: "contrato-rodape" }, `Orçamento ${e.estimate_number ?? ""} (${veos ? "VEOS" : "Zoho Books"}) · gerado pelo VEOS em ${formatDateTime(new Date().toISOString())}.`)].filter(Boolean));
+      h("p", { class: "contrato-rodape" }, [emp, v("pp-cnpj") && `CNPJ ${v("pp-cnpj")}`, v("pp-end")].filter(Boolean).flatMap((t, i) => [i ? " · " : null, h("span", null, t)]),
+        h("br"), `Orçamento ${e.estimate_number ?? ""} (${veos ? "VEOS" : "Zoho Books"}) · gerado pelo VEOS em ${formatDateTime(new Date().toISOString())}.`)].filter(Boolean));
   }
 
   const imprimir = h("button", { class: "btn btn-primary", type: "button" }, "Imprimir / salvar em PDF");
@@ -152,7 +170,7 @@ export async function telaProposta(root, id) {
         h("a", { class: "btn btn-ghost", href: `#/orcamentos/${id}` }, "Abrir a ficha do orçamento"));
       return;
     }
-    const r = rascunhosEnvio({ numero: e.estimate_number ?? "", cliente: (cliVeos?.contato_nome || contatoCli.first_name || e.customer_name || "").trim().split(" ")[0], total: tot.total, validade: v("pp-validade"), contato: v("pp-contato") });
+    const r = rascunhosEnvio({ numero: e.estimate_number ?? "", cliente: (cliVeos?.contato_nome || contatoCli.first_name || e.customer_name || "").trim().split(" ")[0], total: tot.total, validade: v("pp-validade"), contato: v("pp-contato"), planta: PAGINA_PLANTA });
     const tel = telefoneWhatsApp(foneCli);
     clear(envio).append(...[
       h("p", { class: "field-hint" }, "1. Salve o PDF (botão acima). 2. Abra o rascunho, anexe o PDF, revise e envie. O VEOS não envia nada sozinho."),
@@ -182,8 +200,13 @@ export async function telaProposta(root, id) {
       campo("pp-prazo", "Prazo de execução", orcVeos?.prazo_execucao ?? ""),
       campo("pp-contato", "Responsável VOICE", e.salesperson_name ?? ""),
       campo("pp-emp", "Empresa", "VOICE Ambientes Inteligentes"), campo("pp-cnpj", "CNPJ", "12.323.599/0001-83"), campo("pp-end", "Endereço", "Balneário Camboriú/SC"),
-      campo("pp-pag", "Condições de pagamento", (veos && e.payment_terms_label) || cond.texto || (e.payment_terms_label ?? ""), { class: "input frase larga" }, veos && e.payment_terms_label ? "A condição salva no orçamento." : cond.texto ? "Sugerida pelo CFO: sinal cobre o material, etapas, validade e dólar do dia. Ajuste se precisar." : "Preencha conforme a negociação.")),
+      campo("pp-pag", "Condições de pagamento", (veos && e.payment_terms_label) || pagamento || (e.payment_terms_label ?? ""), { class: "input frase larga" }, veos && e.payment_terms_label ? "A condição salva no orçamento." : cond.texto ? "Sugerida pelo CFO: sinal cobre o material, etapas, validade e dólar do dia. Ajuste se precisar." : "Preencha conforme a negociação.")),
     area("pp-intro", "Apresentação (opcional)", ""),
+    h("details", { class: "rascunho" }, h("summary", null, "Etapas, garantia, o que não entra e próximos passos"),
+      h("div", { class: "stack-s" },
+        h("p", { class: "field-hint" }, "Já vêm escritos. Uma linha para cada item; apague tudo para tirar a parte da proposta."),
+        area("pp-etapas", "Como a obra anda", padrao.etapas), campo("pp-garantia", "Garantia", padrao.garantia, {}, padrao.garantia ? null : "Os termos já falam de garantia."),
+        area("pp-fora", "O que não está incluído", padrao.fora, padrao.fora ? null : "Os termos já dizem o que não entra."), area("pp-passos", "Próximos passos", padrao.passos, null, 3))),
     area("pp-termos", "Termos e observações", [e.notes, e.terms].filter(Boolean).join("\n\n"), veos ? "Vêm da observação do orçamento; ajuste se precisar." : "Vêm das notas e termos do orçamento no Zoho; ajuste se precisar."),
     h("div", { class: "row" }, imprimir));
   form.classList.add("nao-imprimir");
