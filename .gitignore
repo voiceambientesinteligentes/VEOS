@@ -23,3 +23,6 @@ dist/
 # conteudo sensivel (Biblioteca, decisoes): nunca no repositorio publico
 docs/privado/
 backup/
+
+# material de campanha recebido (imagens, videos, pesquisa): so neste computador
+/campanha-arquitetos/

@@ -7,6 +7,15 @@ tags: [estado, novidades]
 
 # Estado atual — 29/12/2026 (as seções do topo são as mais recentes)
 
+## 29/12/2026 — Campanha para arquitetos guardada neste computador
+
+- **Pedido do fundador**: trazer do Drive a campanha de captação de arquitetos, guardar na pasta do projeto e entender o conceito.
+- **Onde está**: pasta `campanha-arquitetos/`, só no computador (fora do GitHub, no `.gitignore`). Começar por `index.html` (catálogo) e `plantas-instrucoes-skills/COMO-FOI-FEITO.md`.
+- **Conceito**: a VOICE se aproxima do escritório como apoio técnico, com um encontro gratuito de cerca de 2 horas com o Fernando, no escritório ou na casa modelo, para até 10 escritórios na primeira edição. Sem preço, comissão, prazo ou resultado prometido.
+- **O que há**: 4 artes de feed, 2 carrosséis, 9 stories, 3 reels, 3 PDFs, textos prontos, roteiro do vídeo e as plantas interativas em 3D.
+- **Situação**: as plantas estão aprovadas; a campanha é material de trabalho, sem aprovação final registrada. Nada foi publicado nem enviado.
+- **Falta**: quatro arquivos citados na mensagem (plano de orquestração, roteiros de gravação, levantamento de mercado e referências de reels) não estão no Drive nem no Gmail.
+
 ## 29/12/2026 — Cliente sem telefone e sem e-mail pode ser cadastrado
 
 - **Pedido do fundador**: telefone e e-mail não obrigatórios; a ficha sem eles fica marcada com asterisco vermelho (DEM-00058).
