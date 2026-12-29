@@ -45,7 +45,7 @@ const semBackup = await tec("POST", rota, { base: d.instalacao.revisao, ficha: {
 assert.equal(semBackup.s, 422); assert.match(semBackup.d.erro, /Entrega não finalizada: .*backup da Alexa/); assert.equal((await ler()).ficha.etapa, "Planejada"); ok("sem o backup o servidor nao finaliza e diz o que falta");
 assert.equal((await tec("POST", rota, { base: d.instalacao.revisao, ficha: { ...d.ficha, itens, passos: { kit_aceite: { em: "2026-12-29", por: "x" } } } })).s, 422); ok("marcar so o aceite tambem nao passa");
 assert.equal((await tec("POST", `${rota}/guia`, {})).s, 422); ok("o link do cliente nao sai antes do backup");
-const registro = { setor: "tecnologia", tipo: "implantacao_alexa", titulo: `Alexa ${marca}`, estado: "entregue", dados: { cliente: nome, conta_dona: "Cliente" } };
+const registro = { setor: "tecnologia", tipo: "implantacao_alexa", titulo: `Alexa ${marca}`, estado: "entregue", dados: { cliente: nome, conta_dona: "Cliente", ambientes: "Sala, Suíte e Hall" } };
 const reg = await tec("POST", "registros", registro); assert.equal(reg.s, 422, JSON.stringify(reg.d)); ok("a implantacao da Alexa nao vira entregue sem o backup da casa");
 
 // ---- com o backup
