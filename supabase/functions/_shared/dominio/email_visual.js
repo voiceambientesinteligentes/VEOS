@@ -1,8 +1,7 @@
 // GERADO por scripts/gerar-catalogo.mjs a partir de apps/web/js/domain/email_visual.js - nao editar a mao.
 // VISUAL DOS E-MAILS da VOICE (sem DOM). Monta o HTML e a versao em TEXTO com o mesmo conteudo (filtros de spam comparam as duas).
 // Usado na tela "Modelos de e-mail" e pelo servidor no envio pela Brevo (copia em supabase/functions/_shared/dominio).
-// QUATRO ESTILOS (os tres ultimos escolhidos pelo Fernando em 29/12/2026, a partir de referencias do Pinterest e de fora do Brasil):
-//   maquete  a campanha "O calunga azul": bonecos de maquete de pe na propria folha do e-mail; o azul e o tecnico da VOICE
+// TRES ESTILOS (escolhidos pelo Fernando em 29/12/2026, a partir de referencias do Pinterest e de fora do Brasil):
 //   revista  foto grande de ambiente, fundo claro, titulo com serifa, uma ideia por bloco
 //   prancha  folha de projeto: planta em linha fina com os eletrodutos se desenhando em azul e carimbo no fim
 //   noite    uma foto so, que passa do dia para a noite, e o texto mais curto
@@ -12,7 +11,7 @@
 const PASTA = "https://voiceambientesinteligentes.github.io/VEOS/email/";
 export const MARCA_EMAIL = Object.freeze({
   nome: "VOICE Ambientes Inteligentes",
-  logo: { marfim: `${PASTA}logo-marfim.png`, branco: `${PASTA}logo-branco.png`, noite: `${PASTA}logo-noite.png`, maquete: `${PASTA}logo-maquete.png` }, // o fundo vai na imagem: no modo escuro o logotipo nao some
+  logo: { marfim: `${PASTA}logo-marfim.png`, branco: `${PASTA}logo-branco.png`, noite: `${PASTA}logo-noite.png` }, // o fundo vai na imagem: no modo escuro o logotipo nao some
   site: "https://voiceambientesinteligentes.com",
   site_rotulo: "voiceambientesinteligentes.com",
   whatsapp: "554730561121",
@@ -22,7 +21,6 @@ export const MARCA_EMAIL = Object.freeze({
 });
 
 export const ESTILOS_EMAIL = Object.freeze([
-  { id: "maquete", nome: "Maquete", resumo: "Campanha das duas horas: o calunga azul" },
   { id: "revista", nome: "Revista", resumo: "Foto grande e fundo claro" },
   { id: "prancha", nome: "Prancha", resumo: "Planta em linha, para falar de projeto" },
   { id: "noite", nome: "Noite", resumo: "Uma foto que anoitece e pouco texto" },
@@ -41,24 +39,13 @@ const PLANTAS = {
   cenas: { alt: "Planta em linha fina com a sala (1), o jantar (2) e a suíte (3) marcados" },
   limpa: { alt: "Planta em linha fina, com os eletrodutos em azul saindo do rack para cada ambiente" },
 };
-// MAQUETES da campanha: o fundo da foto e o mesmo do e-mail (#e9e7e3), entao nao ha moldura. "arquivo" troca a foto parada pela animada.
-const MAQUETES = {
-  pinca: { a: 516, arquivo: "maquete-pinca.gif", alt: "Uma pinça coloca um boneco azul, o técnico da VOICE, no meio dos bonecos pretos de uma maquete" },
-  duas: { a: 442, alt: "O técnico da VOICE, um boneco azul com a maleta, passa entre um 2 e um h do tamanho de um prédio" },
-  gesso: { a: 451, alt: "Bonecos pretos seguram uma placa de gesso com fios soltos; o boneco azul aponta para ela" },
-  teclas: { a: 462, alt: "Bonecos olham para uma parede cheia de interruptores; o boneco azul mostra o caminho" },
-  mesa: { a: 445, alt: "A equipe sentada à mesa com o boneco azul, ao lado de uma xícara de café" },
-  projeto: { a: 406, alt: "Bonecos de pé sobre uma planta; o boneco azul se abaixa e aponta para a sala" },
-  internet: { a: 522, alt: "Um roteador do tamanho de um prédio, caído; o boneco azul mostra o que fazer" },
-};
 /** Página em que a pessoa escolhe a frase e a sala responde (apps/web/planta/). */
 export const PAGINA_PLANTA = "https://voiceambientesinteligentes.github.io/VEOS/planta/";
 /** O estilo de cada tipo de e-mail quando ninguém escolheu. O que não está aqui (resposta, cobrança, aviso) sai como carta. */
 const DO_TIPO = { prospeccao: { estilo: "revista", ambiente: "sala" }, proposta: { estilo: "revista", ambiente: "sala", titulo: "Sua proposta", destaque: "está pronta." } };
 
-const SANS = "Arial,Helvetica,sans-serif", GROSSA = "'Helvetica Neue',Helvetica,Arial,sans-serif", SERIFA = "Georgia,'Times New Roman',serif", LEVE = "'Segoe UI Light','Helvetica Neue',Roboto,Arial,sans-serif", TECNICA = "Consolas,Menlo,'Courier New',monospace";
+const SANS = "Arial,Helvetica,sans-serif", SERIFA = "Georgia,'Times New Roman',serif", LEVE = "'Segoe UI Light','Helvetica Neue',Roboto,Arial,sans-serif", TECNICA = "Consolas,Menlo,'Courier New',monospace";
 const COR = {
-  maquete: { fundo: "#e9e7e3", titulo: "#17181a", destaque: "#17181a", texto: "#303234", suave: "#5f605f", linha: "#c6c4bf", botao: "#17181a", rotulo: "#ffffff", link: "#00658a", logo: "maquete" },
   revista: { fundo: "#f5f2ed", titulo: "#282522", destaque: "#8a6444", texto: "#544d46", suave: "#6b6259", linha: "#cdc3b5", botao: "#282522", rotulo: "#f5f2ed", link: "#1a6e8e", logo: "marfim" },
   prancha: { fundo: "#ffffff", fora: "#f1f3f3", titulo: "#23282b", destaque: "#1779a3", texto: "#4a5256", suave: "#5b6468", linha: "#23282b", botao: "#1779a3", rotulo: "#ffffff", link: "#1779a3", logo: "branco" },
   noite: { fundo: "#1c1917", titulo: "#f5f2ed", destaque: "#d3bd98", texto: "#cfc7bc", suave: "#a39a8e", linha: "#3a342f", botao: "#f5f2ed", rotulo: "#1c1917", link: "#d3bd98", logo: "noite" },
@@ -170,8 +157,8 @@ const umaLinha = (s, max) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0
 function visualLimpo(v, tipo, titulo) {
   const b = { ...(DO_TIPO[tipo] ?? {}), ...(v ?? {}) }, estilo = COR[b.estilo] ? b.estilo : v ? "revista" : "carta";
   const [t, d] = b.titulos?.[estilo] ?? [b.titulo || titulo, b.destaque];
-  const linhas = (Array.isArray(b.linhas) ? b.linhas : []).map((l) => ({ titulo: umaLinha(l?.titulo, 60), texto: umaLinha(l?.texto, 160) })).filter((l) => l.titulo).slice(0, estilo === "maquete" ? 5 : 4);
-  return { estilo, titulo: estilo === "carta" ? "" : umaLinha(t, 120), destaque: estilo === "carta" ? "" : umaLinha(d, 80), ambiente: AMBIENTES[b.ambiente] ? b.ambiente : "sala", planta: PLANTAS[b.planta] ? b.planta : "limpa", maquete: MAQUETES[b.maquete] ? b.maquete : "duas", ordem: Boolean(b.ordem),
+  const linhas = (Array.isArray(b.linhas) ? b.linhas : []).map((l) => ({ titulo: umaLinha(l?.titulo, 60), texto: umaLinha(l?.texto, 160) })).filter((l) => l.titulo).slice(0, 4);
+  return { estilo, titulo: estilo === "carta" ? "" : umaLinha(t, 120), destaque: estilo === "carta" ? "" : umaLinha(d, 80), ambiente: AMBIENTES[b.ambiente] ? b.ambiente : "sala", planta: PLANTAS[b.planta] ? b.planta : "limpa", ordem: Boolean(b.ordem),
     linhas: estilo === "noite" || estilo === "carta" ? [] : linhas, previa: umaLinha(b.previa, 120) };
 }
 
@@ -251,27 +238,13 @@ ${p.itens.length ? p.itens.map((x) => produtoDe(x, c)).join("\n") : ""}
 <tr><td class="lado" align="center" style="padding:0 72px 34px">${assinaturaDe(p, c, SANS, "center")}</td></tr>
 <tr><td class="lado" align="center" style="padding:0 72px 44px">${pe(c, p.saida, "Imagem conceitual.", "center")}</td></tr>`;
 }
-// a letra grande, a cena e o texto na mesma folha; a lista vem sem caixa, so com o numero quando a ordem importa
-function maquete(v, p, c) {
-  const m = MAQUETES[v.maquete], separa = v.linhas.length > 0 && p.blocos.length > 2, letra = separa ? p.blocos.slice(0, -1) : p.blocos, convite = separa ? p.blocos.slice(-1) : [];
-  const lista = v.linhas.map((l, i) => `<tr>${v.ordem ? `<td width="34" valign="top" style="width:34px;padding:0 0 18px;font-family:${SANS};font-size:17px;line-height:25px;color:${c.suave}">${i + 1}</td>` : ""}<td valign="top" style="padding:0 0 18px;font-family:${SANS}"><div style="font-size:17px;line-height:25px;font-weight:bold;color:${c.titulo}">${esc(l.titulo)}</div>${l.texto ? `<div style="font-size:16px;line-height:24px;color:${c.texto};padding-top:2px">${esc(l.texto)}</div>` : ""}</td></tr>`).join("");
-  return `<tr><td class="lado" style="padding:34px 40px 0">${logo(c, 104)}</td></tr>
-${v.titulo ? `<tr><td class="lado" style="padding:44px 40px 0"><h1 class="grande" style="margin:0;font-family:${GROSSA};font-size:58px;line-height:58px;font-weight:bold;letter-spacing:-2.6px;color:${c.titulo}">${esc(v.titulo)}${v.destaque ? `<br>${esc(v.destaque)}` : ""}</h1></td></tr>` : ""}
-<tr><td style="padding:14px 0 0;font-size:0;line-height:0">${imagem(m.arquivo ?? `maquete-${v.maquete}.jpg`, 640, m.a, m.alt)}</td></tr>
-<tr><td class="lado recuo-maquete" style="padding:26px 120px 0 40px">${textos(letra, c)}</td></tr>
-${lista ? `<tr><td class="lado recuo-maquete" style="padding:30px 120px 0 40px">${tabela(lista)}</td></tr>` : ""}
-${p.itens.length ? `<tr><td style="padding:30px 0 0">${tabela(p.itens.map((x) => produtoDe(x, c)).join(""))}</td></tr>` : ""}
-<tr><td class="lado recuo-maquete" style="padding:${convite.length ? 14 : 30}px 120px 0 40px">${convite.length ? `${textos(convite, c)}<div style="height:26px;line-height:26px;font-size:0">&nbsp;</div>` : ""}${botaoDe(p.botao, c)}</td></tr>
-<tr><td class="lado" style="padding:40px 40px 0">${assinaturaDe(p, c, GROSSA)}</td></tr>
-<tr><td class="lado" style="padding:40px 40px 44px">${pe(c, p.saida, "")}</td></tr>`;
-}
-const DESENHO = { maquete, carta, revista, prancha, noite };
+const DESENHO = { carta, revista, prancha, noite };
 
 /**
  * E-mail pronto para enviar: {html, texto, previa}. produtos: [{titulo, destaque?, foto?}] (foto ja publica).
  * tipo "interna" (aviso para a propria VOICE) sai sem o botao do WhatsApp.
- * visual: {estilo: "maquete"|"revista"|"prancha"|"noite", maquete: "pinca"|"duas"|"gesso"|"teclas"|"mesa"|"projeto"|"internet", titulo, destaque, titulos?: {estilo: [titulo, destaque]}, ambiente: "sala"|"jantar"|"suite",
- * planta: "dutos"|"cenas"|"limpa", ordem?, linhas: [{titulo, texto}], previa}. Na maquete, na revista e na prancha o ultimo paragrafo do texto (o convite)
+ * visual: {estilo: "revista"|"prancha"|"noite", titulo, destaque, titulos?: {estilo: [titulo, destaque]}, ambiente: "sala"|"jantar"|"suite",
+ * planta: "dutos"|"cenas"|"limpa", ordem?, linhas: [{titulo, texto}], previa}. Na revista e na prancha o ultimo paragrafo do texto (o convite)
  * vai para junto do botao. Como a VOICE escreve e desenha: docs/conhecimento/email_que_vende.md.
  */
 export function montarEmail({ texto, assunto = "", tipo = "avulsa", produtos = [], titulo = "", chamada = null, visual = null } = {}) {
@@ -307,7 +280,7 @@ export function montarEmail({ texto, assunto = "", tipo = "avulsa", produtos = [
 <meta name="color-scheme" content="light only">
 <meta name="supported-color-schemes" content="light">
 <title>${esc(assunto || M.nome)}</title>
-<style>@media (max-width:560px){.lado{padding-left:24px!important;padding-right:24px!important}.titulo{font-size:33px!important;line-height:38px!important}.recuo{padding-left:0!important;padding-right:0!important}.grande{font-size:42px!important;line-height:42px!important;letter-spacing:-1.8px!important}.recuo-maquete{padding-right:24px!important}.col{display:block!important;width:auto!important;border-left:0!important}.col.lado{padding-top:26px!important}.col.sobe{padding-top:36px!important}.largo{max-width:none!important}.celula{padding-left:16px!important;padding-right:16px!important}.folha{padding:12px!important}.cheio{width:100%!important}}</style>
+<style>@media (max-width:560px){.lado{padding-left:24px!important;padding-right:24px!important}.titulo{font-size:33px!important;line-height:38px!important}.recuo{padding-left:0!important;padding-right:0!important}.col{display:block!important;width:auto!important;border-left:0!important}.col.lado{padding-top:26px!important}.col.sobe{padding-top:36px!important}.largo{max-width:none!important}.celula{padding-left:16px!important;padding-right:16px!important}.folha{padding:12px!important}.cheio{width:100%!important}}</style>
 </head>
 <body style="margin:0;padding:0;width:100%;background-color:${fora}">
 <div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all">${esc(previa)}${"&#847;&zwnj;&nbsp;".repeat(30)}</div>

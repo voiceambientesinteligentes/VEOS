@@ -16,14 +16,11 @@ tags: [estado, novidades]
 - **Junto**: o roteiro `prospeccao_arquiteto` voltou a ser o escolhido em "prospectar escritório de arquitetura" (o teste quebrado impedia a publicação).
 - **Conferido**: testes de regras, telas em 1366 e 390 px e abertura com dados TESTE. **Falta**: ver com os dados reais e no celular dele.
 
-## 29/12/2026 — Campanha "O calunga azul" e e-mails com o convite das duas horas
+## 29/12/2026 — Campanha nova de arquitetos reprovada e retirada
 
-- **Pedido do fundador**: refazer a campanha de arquitetos do zero, com outro desenho e outros textos. Objetivo: marcar com escritórios de Balneário Camboriú uma visita gratuita em que um técnico da VOICE fica duas horas, tira todas as dúvidas e analisa um projeto. Refazer também os e-mails.
-- **A ideia**: calunga é o bonequinho de escala das maquetes. Numa mesa de arquiteto, todos são pretos e um é azul: o técnico da VOICE. Fotos feitas por programa, sem imagem comprada nem projeto de cliente.
-- **Onde está**: `campanha-arquitetos/calunga-azul/index.html`, só no computador (fora do GitHub). Tem 8 posts, 2 carrosséis, 6 stories, 2 vídeos, convite, cartão, arquivo de corte a laser e todos os textos com botão de copiar. O programa que faz as fotos está em `campanha-arquitetos/_producao-calunga-azul/`.
-- **No VEOS**: Modelos de e-mail ganhou o visual Maquete, que já vem marcado, e dois modelos novos (o convite e as cinco perguntas antes do gesso). Todos terminam no mesmo convite. Prospecção, cadência, WhatsApp e o playbook da visita também passaram de 20 ou 40 minutos para duas horas, e deixaram de prometer o caderno técnico, que ainda não existe.
-- **Nada foi enviado nem anunciado.** Publicar a campanha e mandar e-mail a escritório dependem do OK do Fernando.
-- **Falta**: a opinião do Fernando, escolher o técnico e os dias livres, confirmar com um arquiteto que "calunga" soa natural na região e ver um e-mail real no Gmail e no Outlook.
+- **Decisão do fundador**: a campanha com bonequinhos de maquete ficou ruim. Apagar e não usar como referência.
+- **O que saiu**: os arquivos da campanha no computador e, no VEOS, o visual Maquete e os textos dela. Os e-mails, o WhatsApp e o roteiro da visita voltaram ao que eram antes, com os estilos Revista, Prancha e Noite.
+- **Continua valendo**: o objetivo de marcar uma visita gratuita de duas horas de um técnico em escritórios de Balneário Camboriú. Falta um desenho novo, aprovado por ele antes de produzir.
 
 ## 29/12/2026 — Entrega do apartamento: guia do cliente, planta que responde e a trava do backup
 

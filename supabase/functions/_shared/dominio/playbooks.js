@@ -18,13 +18,13 @@ const semAcento = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, ""
 export const MODELOS_EMAIL_ARQUITETO = {
   frio: {
     quando: "Primeiro contato: o escritorio nunca falou com a VOICE.",
-    assunto: "{{primeiro_nome}}, duas horas com um técnico aí?",
-    corpo: "Olá, {{primeiro_nome}}.\n\nSou da VOICE (automação, Wi-Fi, áudio e vídeo e segurança de alto padrão). Vi o trabalho do {{empresa}}, em especial [um projeto real do escritório que você viu no site/Instagram], e acho que podemos facilitar seus projetos.\n\nA automação funciona melhor quando é planejada desde as primeiras etapas, da planta baixa à entrega das chaves, sem interferir na estética. Um técnico nosso pode ir ao seu escritório: ele fica duas horas, responde às dúvidas da equipe e analisa um projeto de vocês. Não custa nada.\n\nTerça ou quinta da próxima semana, à tarde, qual fica melhor?\n\nAbraço,\n\n(Se preferir não receber mais mensagens, é só responder \"sair\".)",
+    assunto: "Automação sem quebrar o acabamento — café técnico",
+    corpo: "Olá, {{primeiro_nome}}.\n\nSou da VOICE (automação, Wi-Fi, áudio e vídeo e segurança de alto padrão). Vi o trabalho do {{empresa}}, em especial [um projeto real do escritório que você viu no site/Instagram], e acho que podemos facilitar seus projetos.\n\nA automação funciona melhor quando é planejada desde as primeiras etapas, da planta baixa à entrega das chaves, sem interferir na estética. Posso ir ao escritório por 40 minutos mostrar o que precisa estar previsto desde o projeto (tubulação, quadros, rack, pontos de rede) e deixo nosso caderno técnico. Sem compromisso.\n\nTem um horário na próxima semana?\n\nAbraço,\n\n(Se preferir não receber mais mensagens, é só responder \"sair\".)",
   },
   follow_up_1_case: {
     quando: "Ja houve 1 ou 2 toques sem resposta e passaram uns 10 dias: mostrar prova, nao repetir o convite igual.",
     assunto: "Um projeto que entregamos com arquitetura",
-    corpo: "Olá, {{primeiro_nome}}.\n\nCompartilho [um projeto já publicado pela VOICE, com o escritório creditado (veja projetos_publicados em veos_playbook marca_voice e confirme com o dono que pode citar)], para mostrar como a automação some no acabamento.\n\nO convite continua valendo: duas horas com um técnico da VOICE no {{empresa}}, com um projeto de vocês na mesa, sem custo.\n\nAbraço,\n\n(Para não receber mais mensagens, responda \"sair\".)",
+    corpo: "Olá, {{primeiro_nome}}.\n\nCompartilho [um projeto já publicado pela VOICE, com o escritório creditado (veja projetos_publicados em veos_playbook marca_voice e confirme com o dono que pode citar)], para mostrar como a automação some no acabamento.\n\nContinuo à disposição para o café técnico, quando fizer sentido para o {{empresa}}.\n\nAbraço,\n\n(Para não receber mais mensagens, responda \"sair\".)",
   },
   follow_up_2_conteudo: {
     quando: "Passaram semanas sem resposta: volte com algo UTIL (norma, checklist de infraestrutura, tendencia), sem pedir reuniao.",
@@ -471,16 +471,16 @@ export const PLAYBOOKS = {
     pronto_quando: "Há 5 peças com data, responsável e aprovação do dono pendente.",
   },
   encontro_com_arquiteto: {
-    nome: "Duas horas com o arquiteto (visita do técnico)",
-    quando_usar: "O arquiteto aceitou o convite: um técnico da VOICE vai até lá, fica 2 horas, tira as dúvidas da equipe e analisa um projeto. Gratuito, em Balneário Camboriú (campanha O calunga azul).",
+    nome: "Encontro com arquiteto (VOICE Experience)",
+    quando_usar: "Um arquiteto aceitou o convite para conhecer a VOICE (40 a 60 minutos).",
     ferramentas_em_ordem: ["veos_historico_contato", "veos_criar_evento", "veos_criar_atividade", "veos_preparar_email"],
     passos: [
-      "1. Antes: ver o histórico do escritório, projetos recentes e quem indicou. Marcar o evento com 2 horas, no endereço do escritório, com o nome do técnico. Pedir que separem um projeto (planta em PDF ou impressa) e as perguntas da equipe. Lembrar na véspera.",
-      "2. Roteiro: 10 min para ouvir quem é quem e em que projetos estão; 50 min de perguntas, todas anotadas à vista; 50 min no projeto deles, ambiente por ambiente (cortinas, luz, som, rede, rack, segurança, voz), marcando na planta; 10 min para ler os três pontos mais importantes. Sair no horário.",
-      "3. Depois: registrar o que ele pediu, classificar o escritório em A, B ou C e criar o follow-up com data (resumo com os três pontos no dia seguinte, preparado para o OK do dono).",
+      "1. Antes: ver o histórico do escritório, projetos recentes e quem indicou. Marcar o evento e montar o checklist de D-10 até D-1.",
+      "2. Roteiro: ouvir 5 min, ficha do escritório 10 min, planta de um projeto dele 10 min, aplicação prática 10 min, decisão com responsável e prazo 5 min.",
+      "3. Depois: registrar o que ele pediu, classificar o escritório em A, B ou C e criar o follow-up com data (e-mail de agradecimento no mesmo dia, preparado para o OK do dono).",
       "4. Se houver proposta, seguir proposta_comercial. Crédito e RT ao escritório seguem a regra vigente (RT 10%, editável).",
     ],
-    regras: ["O cliente final nunca passa por cima do arquiteto.", "Primeiro piloto com poucos escritórios, depois ajustar o roteiro.", "Quem vai é técnico: não falar de preço se não perguntarem, não falar mal de outro instalador e, no que não souber, responder por escrito no dia seguinte."],
+    regras: ["O cliente final nunca passa por cima do arquiteto.", "Primeiro piloto com poucos escritórios, depois ajustar o roteiro."],
     pronto_quando: "O escritório está classificado A, B ou C e o próximo passo tem data.",
   },
   cronograma_modelo: {

@@ -10,16 +10,7 @@ tags: [email, proposta, design, marketing]
 Estudo pedido pelo Fernando: o post da Wellcopy no Instagram (seis e-mails lado a lado), Neil Patel, referências do Pinterest e de fora do Brasil e as bibliotecas de animação.
 As páginas do Neil Patel recusam leitura automática: o que está aqui veio dos resumos da busca, não do texto completo.
 
-## Os quatro estilos
-
-**Maquete** é o da campanha "O calunga azul" (29/12/2026) e vem marcado em todos os modelos para arquiteto: bonecos de maquete em pé na própria
-folha do e-mail, letra grande e um convite só. Calunga é o bonequinho que dá a escala na maquete; o único azul é o técnico da VOICE. O convite:
-um técnico vai ao escritório por duas horas, de graça, tira as dúvidas da equipe e analisa um projeto (Balneário Camboriú).
-
-O fundo das fotos é igual ao do e-mail (`#e9e7e3`): por isso não há moldura. Imagens: `apps/web/email/maquete-*.jpg` e `maquete-pinca.gif`. O
-programa que fotografa as maquetes fica só no computador do Fernando, em `campanha-arquitetos/_producao-calunga-azul/`.
-
-Os outros três, para quando a pessoa quiser trocar:
+## Os três estilos
 
 O primeiro desenho (planta 3D em fundo escuro, vários cartões) não agradou ao Fernando. Em 29/12/2026 ele viu três mockups feitos a partir de
 referências do Pinterest e de fora do Brasil e mandou publicar os três:
@@ -30,7 +21,7 @@ referências do Pinterest e de fora do Brasil e mandou publicar os três:
 | Prancha | Folha de projeto: planta em linha, eletrodutos azuis que se desenham, carimbo no fim | Infraestrutura, obra, caderno técnico |
 | Noite | Uma foto só, que passa do dia para a noite, e o texto mais curto | Integração e conforto |
 
-Cada modelo abre em Maquete; em Modelos de e-mail a pessoa troca. Quando o VEOS envia um desses modelos, reconhece o
+Cada modelo já abre no estilo pensado para ele; em Modelos de e-mail a pessoa troca. Quando o VEOS envia um desses modelos, reconhece o
 assunto (`modeloDoAssunto()`) e usa o desenho do modelo. Resposta, cobrança e aviso saem como carta: o papel marfim, sem foto.
 
 O que as boas referências têm em comum: uma imagem forte, poucas palavras, uma cor de destaque, nada de caixa dentro de caixa.

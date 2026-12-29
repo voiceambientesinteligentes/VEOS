@@ -34,7 +34,7 @@ Todas são **rascunho para o dono**: a rotina prepara e recomenda; pagar, aceita
 |---|---|---|---|
 | Reativação de arquitetos antigos | inativo ≥ 40 dias | interagir com projeto recente → caso afim → DM curta; 3 mensagens (abertura, 5 dias, encerramento) | EXISTE (`reativacao_inativo`) |
 | Calendário editorial | semanal | 5 formatos; 3 de valor : 1 de relacionamento; impulsionar só o que performou em 48–72h | PLAYBOOK `calendario_editorial` |
-| Visita de duas horas ao escritório de arquitetura | convite aceito | ouvir 10 / perguntas 50 / projeto deles 50 / três pontos 10; checklist D-10 a 30d; classificar A/B/C | PLAYBOOK `encontro_com_arquiteto` |
+| Encontro com arquiteto (VOICE Experience, 40–60 min) | convite aceito | ouvir 5 / ficha 10 / planta 10 / aplicação 10 / decisão-responsável-prazo 5; checklist D-10 a 30d; classificar A/B/C | PLAYBOOK `encontro_com_arquiteto` |
 | Regra de conteúdo | sempre | sem imagem de obra/cliente sem autorização; "Imagem conceitual" | regra em `marca_voice` |
 
 ## Operações
