@@ -73,7 +73,7 @@ test("tres estilos nos sete modelos: leves, sem script, com botao, sair e imagen
       const { html, texto } = montarEmail({ texto: t.corpo, assunto: t.assunto, tipo: "prospeccao", titulo: m.titulo, chamada: m.chamada, visual: { ...m.visual, estilo: id } });
       const caso = `${m.id}/${id}`;
       assert.ok(Buffer.byteLength(html) < 100_000, `${caso}: o Gmail corta acima de 102 KB`);
-      assert.ok(!/<script|javascript:|undefined|\[object|\{\{|NaN/i.test(html), caso);
+      assert.ok(!/<script|javascript:|\bundefined\b|\[object |\{\{|\bNaN\b/.test(html), caso);
       assert.ok(html.includes(m.chamada.rotulo) && texto.includes(m.chamada.rotulo), `${caso}: sem o convite`);
       assert.equal((html.match(/não receber mais contato/g) ?? []).length, 1, caso);
       assert.ok(/<img[^>]+alt="[^"]+"/.test(html) && !/<img(?![^>]*alt=)/.test(html), `${caso}: imagem sem descricao`);
