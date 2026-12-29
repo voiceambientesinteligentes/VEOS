@@ -470,8 +470,8 @@ export const PLAYBOOKS = {
     pronto_quando: "Há 5 peças com data, responsável e aprovação do dono pendente.",
   },
   encontro_com_arquiteto: {
-    nome: "Visita de duas horas ao escritório de arquitetura",
-    quando_usar: "Um escritório aceitou o convite: um técnico da VOICE vai até lá, fica 2 horas, tira as dúvidas da equipe e analisa um projeto. Gratuito, em Balneário Camboriú (campanha O calunga azul).",
+    nome: "Duas horas com o arquiteto (visita do técnico)",
+    quando_usar: "O arquiteto aceitou o convite: um técnico da VOICE vai até lá, fica 2 horas, tira as dúvidas da equipe e analisa um projeto. Gratuito, em Balneário Camboriú (campanha O calunga azul).",
     ferramentas_em_ordem: ["veos_historico_contato", "veos_criar_evento", "veos_criar_atividade", "veos_preparar_email"],
     passos: [
       "1. Antes: ver o histórico do escritório, projetos recentes e quem indicou. Marcar o evento com 2 horas, no endereço do escritório, com o nome do técnico. Pedir que separem um projeto (planta em PDF ou impressa) e as perguntas da equipe. Lembrar na véspera.",
