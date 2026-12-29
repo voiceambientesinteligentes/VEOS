@@ -6,6 +6,7 @@
 // Uso: node scripts/online.mjs tests/online/e2e_operacao.mjs
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
+import { PARTES } from "../../apps/web/js/domain/casa_backup.js";
 
 const URL_BASE = process.env.SUPABASE_URL, ANON = process.env.SUPABASE_ANON_KEY, SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY;
 if (!URL_BASE || !ANON || !SERVICE) throw new Error("defina SUPABASE_URL, SUPABASE_ANON_KEY e SUPABASE_SERVICE_ROLE_KEY");
@@ -87,6 +88,20 @@ try {
   assert.equal(rep.id, pedidoId); ok("gerar o pedido de novo nao duplica");
   const fc = exige(await api("GET", `comercial/clientes/${c.id}`), "ficha do cliente");
   assert.ok(fc.orcamentos.some((x) => x.id === o2.id) && fc.pedidos.some((x) => x.id === pedidoId)); ok("ficha do cliente junta orcamento e pedido");
+
+  // 4b. a casa ligada ao pedido: sem o backup dela o aceite nao passa (unica trava da entrega, 29/12/2026)
+  const casa = exige(await api("POST", "instalacoes", { cliente_id: c.id, imovel_nome: "Apartamento TESTE", modo: "Alexa nativa", pedido_id: pedidoId }), "casa do pedido").id;
+  const naTela = exige(await api("GET", `fluxo/pedidos/${pedidoId}`), "pedido com a casa").casas;
+  assert.equal(naTela.length, 1); assert.equal(naTela[0].id, casa); assert.match(naTela[0].trava.texto, /backup da Alexa/); ok("o pedido mostra a casa e o que falta para entregar");
+  const hoje = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
+  const barrado = await api("POST", `fluxo/pedidos/${pedidoId}/aceite`, { data: hoje });
+  assert.equal(barrado.status, 422, JSON.stringify(barrado.dados)); assert.match(barrado.dados.erro, /^Apartamento TESTE: Entrega não finalizada/); ok("aceite sem o backup da casa e recusado");
+  const dossie = exige(await api("GET", `instalacoes/${casa}`), "dossie");
+  const backup = { conta: "casa-teste@exemplo.invalid", senha_onde: "cofre TESTE", feito_em: hoje, total_alexa: "3", lidas: Object.fromEntries(PARTES.map((x) => [x.id, hoje])), partes: {} };
+  exige(await api("POST", `instalacoes/${casa}`, { base: dossie.instalacao.revisao, ficha: { ...dossie.ficha, backup } }), "backup da casa");
+  assert.equal(exige(await api("GET", `fluxo/pedidos/${pedidoId}`), "pedido depois do backup").casas[0].trava, null);
+  const depois = await api("POST", `fluxo/pedidos/${pedidoId}/aceite`, { data: hoje });
+  assert.match(String(depois.dados?.erro), /aceite vem depois da entrega/, JSON.stringify(depois.dados)); ok("com o backup a trava sai e vale so a ordem de sempre (entregar, depois aceitar)");
 
   // 5. retomada de orcamento antigo do Zoho
   const rz = exige(await api("GET", "comercial/retomar"), "retomar");
