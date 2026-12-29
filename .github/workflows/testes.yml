@@ -112,6 +112,7 @@ jobs:
           node tests/online/e2e_alcada_orcamento.mjs
           node tests/online/e2e_isolamento.mjs
           node tests/online/e2e_instalacoes.mjs
+          node tests/online/e2e_entrega.mjs
           node tests/online/e2e_cadastro.mjs
       - name: Instalar navegador
         if: steps.folga.outputs.ok == 'true'

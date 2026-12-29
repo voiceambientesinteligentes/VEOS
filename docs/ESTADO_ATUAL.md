@@ -7,6 +7,18 @@ tags: [estado, novidades]
 
 # Estado atual — 29/12/2026 (as seções do topo são as mais recentes)
 
+## 29/12/2026 — Entrega do apartamento: guia do cliente, planta que responde e a trava do backup
+
+- **Pedido do fundador**: um playbook de entrega com todas as ordens e um guia para o cliente, com as frases da Alexa e a planta interativa. Cliente sem backup: fazer o backup para a entrega ser finalizada no painel.
+- **Onde está**: Instalações → a casa → aba **Entrega**. Uma frase diz se dá para finalizar; embaixo ficam a conferência de cada ambiente, o guia do cliente, a planta do guia e o passo a passo.
+- **A trava (única exceção ao "aviso, não trava")**: sem o backup completo (os dois lados, cada aparelho com o par) a entrega não finaliza. Vale na etapa Aceita e no passo do aceite (tela, bancada e IA), no aceite do pedido ligado à casa, na implantação da Alexa que vira "entregue" e na obra que vira "concluída" quando o cliente tem casa no VEOS. A tela diz o que falta e o botão abre o backup. Casa que já estava aceita não muda. Regra em `domain/entrega_casa.js` e `supabase/functions/api/entrega.ts`.
+- **Guia do cliente**: página `/guia/` aberta por link privado, sem senha. A pessoa toca no ambiente, a luz acende e aparecem as frases; tocar na frase muda a luz, e o alto-falante diz a frase. Também sai em PDF. Tudo vem do backup e do cadastro: frase registrada sai como foi escrita; as outras usam o nome exato na Alexa.
+- **O que nunca sai no guia**: portão, fechadura, alarme, câmeras e rotinas que abrem a casa (o link pode ser repassado), conta da Alexa, endereço, rede e notas.
+- **Planta**: começa como desenho simples sem escala; quem entrega arrasta os ambientes para o lugar ou usa a planta anexada como fundo.
+- **Playbook**: `entrega_apartamento` (veos_playbook) e a ferramenta `veos_preparar_entrega_casa` para a IA e o MCP.
+- **Banco**: tabela `instalacao_guias` (migração 20261229120000). O código do link fica cifrado; trocar ou desligar vale na hora.
+- **Falta**: a opinião do Fernando no celular e a primeira entrega de verdade com o guia.
+
 ## 29/12/2026 — Campanha para arquitetos guardada neste computador
 
 - **Pedido do fundador**: trazer do Drive a campanha de captação de arquitetos, guardar na pasta do projeto e entender o conceito.

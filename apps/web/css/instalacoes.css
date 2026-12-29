@@ -90,3 +90,13 @@ a.in-cartao[href]:hover, a.in-cartao[href]:focus-visible { border-color: var(--g
   .in-item-curto .in-item-lado { grid-column: auto; }
   .in-moldura { margin: 0 calc(-1 * var(--s3)); border-radius: 0; }
 }
+/* entrega da casa: arrumar a planta do guia */
+.in-previa { align-items: center; }
+.in-fase > :is(.field-hint, .en-folha, .stack-s) { margin-top: var(--s3); }
+.en-folha { padding: 14px; border-radius: 14px; }
+.en-quadro { width: 100%; max-width: 720px; margin-inline: auto; }
+.en-quadro .gc-comodo { cursor: grab; }
+.en-quadro .gc-comodo[aria-pressed="true"] { z-index: 2; touch-action: none; }
+.en-quadro .gc-comodo.en-oculto { border-style: dashed; opacity: .45; }
+.en-alca { position: absolute; right: 0; bottom: 0; z-index: 3; width: 34px; height: 34px; background: linear-gradient(135deg, transparent 50%, #f5f2ed 50%); cursor: nwse-resize; }
+.en-roteiro { margin: 0; padding-left: 1.3em; display: grid; gap: 10px; color: var(--text-1); }

@@ -2,6 +2,7 @@
 // equipamento e o kit do painel do morador. Sem E/S: usado pela tela, pela API (copia em _shared/dominio) e pela IA.
 // A bancada (Python) usa as MESMAS listas por sistema/etapas.json (scripts/gerar-etapas-bancada.mjs).
 import { ajustarPar, backupTemDados, normalizarBackup, normalizarMigracao, situacaoDoBackup } from "./casa_backup.js";
+import { normalizarEntrega } from "./entrega_casa.js";
 export const MODOS = ["Zigbee local", "Alexa nativa", "Assist local com satélite de voz"];
 export const MODO_EXPLICA = {
   "Zigbee local": "Central própria na casa (Home Assistant). Funciona sem internet e abre o painel VOICE.",
@@ -52,7 +53,8 @@ export const PASSOS = [
   { id: "amz_rotina", fase: "Entrega", protocolo: "AMZ-01", modos: [A], texto: "O titular executa uma rotina pelo próprio aplicativo" },
   { id: "amz_backup", fase: "Entrega", protocolo: "AMZ-01", modos: [A], texto: "Salvar os dois lados do backup: a conta da Alexa e a programação da central (aba Backup)" },
   { id: "kit_backup", fase: "Entrega", protocolo: "KIT-01", modos: LOCAL, texto: "Fazer o backup final e anexar aqui" },
-  { id: "entrega_guia", fase: "Entrega", protocolo: "KIT-01", modos: TODAS, texto: "Entregar o guia do morador (nomes e frases de voz) e explicar a nomenclatura" },
+  { id: "entrega_planta", fase: "Entrega", protocolo: "KIT-01", modos: TODAS, texto: "Pôr os cômodos no lugar na planta do guia e conferir as frases de cada ambiente (aba Entrega)" },
+  { id: "entrega_guia", fase: "Entrega", protocolo: "KIT-01", modos: TODAS, texto: "Entregar o guia do cliente (link ou PDF) e ensinar as frases em cada ambiente" },
   { id: "entrega_retorno", fase: "Entrega", protocolo: "KIT-01", modos: TODAS, opcional: true, texto: "Agendar a visita de retorno para ajustes (opcional)" },
   { id: "kit_aceite", fase: "Entrega", protocolo: "KIT-01", modos: TODAS, texto: "Registrar o aceite do cliente" },
 ];
@@ -128,6 +130,8 @@ export function normalizarFicha(entrada, { plantas = null } = {}) {
   const b = normalizarBackup(e.backup), m = normalizarMigracao(e.migracao);
   if (backupTemDados(b)) f.backup = b;
   if (m) f.migracao = m;
+  const ent = normalizarEntrega(e.entrega);
+  if (ent) f.entrega = ent;
   return { ficha: f, erros };
 }
 
@@ -137,7 +141,7 @@ export function manterOQueNaoVeio(antiga, nova) {
   if (!antiga || !nova || typeof nova !== "object") return nova;
   const falta = (de, para, chaves) => Object.fromEntries(chaves.filter((k) => para[k] === undefined && de[k] !== undefined).map((k) => [k, de[k]]));
   const itens = new Map((antiga.itens ?? []).map((i) => [i.uid, i]));
-  return { ...nova, ...falta(antiga, nova, [...Object.keys(CAMPOS_FICHA), "backup", "migracao"]),
+  return { ...nova, ...falta(antiga, nova, [...Object.keys(CAMPOS_FICHA), "backup", "migracao", "entrega"]),
     itens: Array.isArray(nova.itens) ? nova.itens.map((i) => (itens.has(i?.uid) ? { ...i, ...falta(itens.get(i.uid), i, Object.keys(CAMPOS_ITEM)) } : i)) : nova.itens };
 }
 
@@ -204,6 +208,7 @@ export function diferencas(a, b) {
   for (const [u, i] of ib) if (ia.has(u) && Object.keys(CAMPOS_ITEM).some((k) => (ia.get(u)[k] ?? "") !== (i[k] ?? "")) || (ia.has(u) && Boolean(ia.get(u).local) !== Boolean(i.local))) r.push(`${i.nome} alterado`);
   if (JSON.stringify(a.backup ?? null) !== JSON.stringify(b.backup ?? null)) r.push("backup da casa alterado");
   if (JSON.stringify(a.migracao ?? null) !== JSON.stringify(b.migracao ?? null)) r.push("troca de conta da Alexa alterada");
+  if (JSON.stringify(a.entrega ?? null) !== JSON.stringify(b.entrega ?? null)) r.push("guia e entrega alterados");
   const pa = Object.keys(a.passos ?? {}).length, pb = Object.keys(b.passos ?? {}).length;
   if (pa !== pb) r.push(`passos feitos: ${pa} → ${pb}`);
   return r;
@@ -224,29 +229,4 @@ export function mensagemDeProtocolo({ id, referencia, modo, modelo, funcao, deta
       `3. Responder com veos_responder_protocolo (pedido ${id}): passo a passo, teste que comprova e fonte, em até 2.000 caracteres. A resposta aparece na pasta da casa.`,
       "4. Sem acesso ao VEOS: anotar em docs/PEDIDOS_FUNCAO_NOVA.md só o número do pedido, o equipamento e a resposta (o repositório é público).",
       "Não enviar nada a terceiros nem mexer em equipamento."].join("\n") };
-}
-
-/** Guia do morador (so nomes, ambientes e frases; nada de orcamento, rede, notas ou backup). Frases de voz so onde ha voz. */
-const FRASES = { light: ["Ligue", "Desligue"], switch: ["Ligue", "Desligue"], cover: ["Abra", "Feche"], climate: ["Ligue", "Desligue"], media_player: ["Ligue", "Desligue"] };
-export function guiaDoMorador(titulo, ficha) {
-  const voz = ficha.modo !== MODOS[0], ass = ficha.modo === MODOS[2] ? "Assist" : "Alexa";
-  const itens = (ficha.itens ?? []).filter((i) => i.nome && i.ambiente && i.ambiente !== "Definir ambiente");
-  const por = new Map();
-  for (const i of itens) por.set(i.ambiente, [...(por.get(i.ambiente) ?? []), i]);
-  const L = [`# Guia da casa — ${titulo}`, "", voz ? `Fale com a ${ass} usando os nomes abaixo, exatamente como estão escritos. Cada equipamento tem um nome só.` : "Use o painel da casa (celular, tablet ou navegador): escolha o ambiente e toque no equipamento.", ""];
-  for (const [amb, lista] of por) {
-    L.push(`## ${amb}`);
-    for (const i of lista) {
-      const f = FRASES[dominioDaEntidade(i.entidade)] ?? FRASES.light;
-      L.push(voz ? `- **${i.nome}**: “${ass}, ${f[0].toLowerCase()} ${i.nome}” · “${ass}, ${f[1].toLowerCase()} ${i.nome}”` : `- **${i.nome}**`);
-    }
-    L.push("");
-  }
-  if (!itens.length) L.push("Ainda não há equipamentos com ambiente definido.", "");
-  L.push("## Dicas", "- TVs e a central ficam no cabo de rede; o Wi-Fi da casa é para celulares, tablets e automação sem fio.");
-  if (ficha.modo === MODOS[1]) L.push("- A Alexa depende da internet. Sem internet, use o interruptor.");
-  else if (ficha.modo === MODOS[2]) L.push("- A voz local do Assist e o painel continuam funcionando sem internet.");
-  else L.push("- O painel da casa funciona mesmo sem internet.");
-  L.push("- Algo não responde? Chame a VOICE e informe o nome do equipamento.");
-  return L.join("\n") + "\n";
 }

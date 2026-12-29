@@ -78,6 +78,7 @@ import { vigiarFluxo } from "../_shared/fluxo_vigia.ts";
 import { rtPadrao } from "../_shared/caixa_dados.ts";
 import { caixaPedido, completarReservas, dataReal, hojeSP, modoBaixa, rotearCompras } from "./compras.ts";
 import { rotearContratos } from "./contratos.ts";
+import { casasDoPedido, travarAceiteDoPedido } from "./entrega.ts";
 import { chaveDeEstoque, itensPorChave } from "../_shared/itens_catalogo.ts";
 
 const VER = ["direcao", "vendas", "operacoes", "financas"];
@@ -153,7 +154,7 @@ async function pedidoCompleto(id: string) {
   for (const r of reservas) reservado.set(r.item_id, (reservado.get(r.item_id) ?? 0) + (r.tipo === "reserva" ? num(r.quantidade) : -num(r.quantidade)));
   const saldo = new Map(saldos.map((s: { item_id: string }) => [s.item_id, s]));
   const pid = pedido.projeto_zoho_id;
-  const [caixa, compras, horas, projeto, tarefas, margem, aprendizado] = await Promise.all([
+  const [caixa, compras, horas, projeto, tarefas, margem, aprendizado, casas] = await Promise.all([
     caixaPedido(id, pedido.valor_total),
     servico(`/rest/v1/compras?pedido_id=eq.${id}&select=id,numero,fornecedor_nome,estado,valor_total,previsao_entrega&order=criado_em`),
     servico(`/rest/v1/pedido_horas?pedido_id=eq.${id}&select=id,data,pessoa,horas,custo_hora,descricao,criado_em&order=data.desc,id.desc`),
@@ -161,9 +162,10 @@ async function pedidoCompleto(id: string) {
     servico("/rest/v1/rpc/pedido_margem", { method: "POST", body: JSON.stringify({ p_pedido: id }) }),
     servico(`/rest/v1/biblioteca_vinculos?para_externo=eq.pedido:${id}&relacao=eq.aprendizado_de&select=registro:biblioteca_registros!biblioteca_vinculos_de_id_fkey(id,codigo,estado)&limit=1`),
     pid ? servico(`/rest/v1/zoho_registros?produto=eq.projects&modulo=eq.tasks&excluido=is.false&or=(dados->project->>id.eq.${encodeURIComponent(pid)},dados->>projeto.eq.${encodeURIComponent(pid)})&select=zoho_id,nome,status:dados->status,pct:dados->>completion_percentage,concluida:dados->>is_completed,fim:dados->>end_date,lista:dados->tasklist->>name,horas:dados->log_hours&order=nome&limit=300`) : [],
+    casasDoPedido(id),
   ]);
   return {
-    pedido, parcelas, notas, historico, anexos, caixa, compras, horas, margem, aprendizado: aprendizado[0]?.registro ?? null, obra: pid ? { projeto: projeto[0] ?? null, tarefas } : null,
+    pedido, parcelas, notas, historico, anexos, caixa, compras, horas, margem, aprendizado: aprendizado[0]?.registro ?? null, obra: pid ? { projeto: projeto[0] ?? null, tarefas } : null, casas,
     itens: itens.map((i: Record<string, any>) => ({ ...i, reservado_pedido: i.item_id ? reservado.get(i.item_id) ?? 0 : null, estoque: i.item_id ? saldo.get(i.item_id) ?? { fisico: 0, reservado: 0 } : null })),
   };
 }
@@ -444,7 +446,7 @@ export async function rotearFluxo(req: Request, partes: string[], eu: Membro) {
   }
   if (post && a === "pedidos" && b) {
     if (!UUID_RE.test(b)) throw new HttpError(400, "pedido inválido");
-    const [donoP] = await servico(`/rest/v1/pedidos?id=eq.${b}&select=criado_por`);
+    const [donoP] = await servico(`/rest/v1/pedidos?id=eq.${b}&select=criado_por,aceite_em`);
     if (!donoP || !(await visivel(eu, donoP.criado_por))) throw new HttpError(404, "pedido inexistente");
     let r: unknown;
     if (c === "rt") {
@@ -486,6 +488,7 @@ export async function rotearFluxo(req: Request, partes: string[], eu: Membro) {
       exigir(eu, OPERACAO);
       if (!dataReal(String(corpo.data))) throw new HttpError(400, "data do aceite inválida");
       if (corpo.garantia_ate && !dataReal(String(corpo.garantia_ate))) throw new HttpError(400, "data de fim da garantia inválida");
+      if (!donoP.aceite_em) await travarAceiteDoPedido(b); // sem o backup da casa a entrega nao finaliza (corrigir um aceite ja dado, pode)
       r = await servico("/rest/v1/rpc/pedido_aceite", { method: "POST", body: JSON.stringify({ p_pedido: b, p_data: corpo.data, p_garantia_ate: corpo.garantia_ate || null, p_usuario: eu.user_id }) });
     } else if (c === "entregar") {
       exigir(eu, OPERACAO);

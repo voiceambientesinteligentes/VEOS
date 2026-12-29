@@ -12,6 +12,7 @@
 //   POST /instalacoes/:id/arquivos-cliente/:aid/(link|usar)   planta, projeto ou foto que esta na ficha do cliente: abre ou traz para a casa
 //   POST /instalacoes/:id/solicitacoes {modelo, funcao, detalhe?}; /solicitacoes/:sid/(enviar|resolver)
 //   POST /instalacoes/:id/bancada    -> codigo de uso unico; /bancada/revogar
+//   POST /instalacoes/:id/guia[/trocar|/desligar]   link do guia do cliente (ver entrega.ts); a etapa Aceita exige o backup
 // Bancada (sem login de pessoa; acesso temporario de UMA instalacao no cabecalho X-Bancada): rotas bancada/... no fim.
 // Papeis: tecnico ve e edita tudo; secretaria le (sem baixar backup); vendas e financas veem so o resumo. Preco e custo
 // nunca entram no dossie. Real e robo de teste nao se misturam (404).
@@ -22,6 +23,7 @@ import { ehTeste, filtroAutor } from "../_shared/teste.ts";
 import { fichaNova, kitDeLuzes, LIMITE_NUVEM, manterOQueNaoVeio, mensagemDeProtocolo, MODOS, normalizarFicha, pendencias, PERGUNTA_TECNICO, TIPOS_ARQUIVO } from "../_shared/dominio/instalacao.js";
 import { TIPOS_DO_TECNICO } from "../_shared/dominio/cadastro_cliente.js";
 import { visivel } from "./comercial.ts";
+import { acaoDoGuia, aoFinalizar, guiaDaInstalacao } from "./entrega.ts";
 import { rotearNotificacoes } from "./notificacoes.ts";
 import { CAIXA_TECNOLOGIA } from "../_shared/correio.ts";
 
@@ -157,9 +159,10 @@ const arquivosDe = (id: string): Promise<Obj[]> => servico(`/rest/v1/instalacao_
 
 // ---- ficha --------------------------------------------------------------------------------------------------------
 async function salvarFicha(k: Obj, corpo: Obj, chave: string, quem: { usuario: string; origem: string; estacao?: string | null }) {
-  const plantas = (await arquivosDe(k.id)).filter((a) => a.tipo === "Planta").map((a) => a.sha256);
-  const { ficha, erros } = normalizarFicha(manterOQueNaoVeio(k.ficha, corpo.ficha), { plantas });
-  if (erros.length) throw new HttpError(400, erros.slice(0, 5).join(" "));
+  const arquivos = await arquivosDe(k.id), plantas = arquivos.filter((a) => a.tipo === "Planta").map((a) => a.sha256);
+  const lida = normalizarFicha(manterOQueNaoVeio(k.ficha, corpo.ficha), { plantas });
+  if (lida.erros.length) throw new HttpError(400, lida.erros.slice(0, 5).join(" "));
+  const ficha = aoFinalizar(k.ficha, lida.ficha, arquivos, txt(corpo.por, 80) ?? "");
   const r = await rpc("instalacao_salvar", { p: { id: k.id, base: Number(corpo.base) || 0, chave, ficha, usuario: quem.usuario, origem: quem.origem, estacao: quem.estacao ?? null, resumo: txt(corpo.resumo, 300) ?? `${ficha.etapa} · ${ficha.itens.length} equipamento(s)` } });
   if (!r.conflito && !r.repetido) await evento(k.id, "revisao", `Revisão ${r.revisao} salva ${quem.origem === "bancada" ? `pela bancada${quem.estacao ? ` ${quem.estacao}` : ""}` : "no VEOS"} · ${ficha.etapa}`, quem.usuario);
   return { ...r, ficha: r.conflito ? undefined : ficha };
@@ -258,7 +261,7 @@ async function arquivoDoCliente(k: Obj, id: string) {
 }
 
 async function dossie(eu: Membro, k: Obj) {
-  const [arquivos, eventos, revisoes, solicitacoes, acessos, vizinhas, opcoes, itensOrc, projeto, pedido] = await Promise.all([
+  const [arquivos, eventos, revisoes, solicitacoes, acessos, vizinhas, opcoes, itensOrc, projeto, pedido, guia] = await Promise.all([
     arquivosDe(k.id),
     servico(`/rest/v1/instalacao_eventos?instalacao_id=eq.${k.id}&select=tipo,texto,usuario,em&order=id.desc&limit=200`).then(comQuem),
     servico(`/rest/v1/instalacao_revisoes?instalacao_id=eq.${k.id}&select=revisao,origem,estacao,resumo,usuario,em&order=revisao.desc&limit=100`).then(comQuem),
@@ -269,11 +272,12 @@ async function dossie(eu: Membro, k: Obj) {
     k.orcamento_id ? servico(`/rest/v1/comercial_orcamento_itens?orcamento_id=eq.${k.orcamento_id}&select=ordem,secao,nome,quantidade,unidade&order=ordem&limit=500`) : [],
     k.projeto_id ? servico(`/rest/v1/projetos?id=eq.${k.projeto_id}&select=id,codigo,nome`) : [],
     k.pedido_id ? servico(`/rest/v1/pedidos?id=eq.${k.pedido_id}&select=id,numero,estado`) : [],
+    guiaDaInstalacao(k.id),
   ]);
   const { criado_por: _c, ficha, ...resto } = k;
   const agora = new Date().toISOString();
   return { eu: eu.nome, papel: eu.papel, instalacao: resto, ficha, arquivos: await comQuem(arquivos.map((a) => ({ ...publico(a), usuario: a.enviado_por }))), eventos, revisoes, solicitacoes: await comQuem(solicitacoes as (Obj & { usuario: string })[]),
-    bancada: acessos.map((a: Obj) => ({ ...a, ativo: !a.revogado_em && a.expira_em > agora })), vizinhas, opcoes, orcamento_itens: itensOrc, projeto: projeto[0] ?? null, pedido: pedido[0] ?? null,
+    bancada: acessos.map((a: Obj) => ({ ...a, ativo: !a.revogado_em && a.expira_em > agora })), vizinhas, opcoes, orcamento_itens: itensOrc, projeto: projeto[0] ?? null, pedido: pedido[0] ?? null, guia,
     ...(await daFichaDoCliente(k, arquivos)), pendencias: pendencias(ficha, { arquivos, solicitacoes }), pode: { editar: EDITAR.includes(eu.papel) } };
 }
 
@@ -325,7 +329,7 @@ export async function rotearInstalacoes(req: Request, partes: string[], eu: Memb
     return r;
   }
   if (post && !b) {
-    const r = await salvarFicha(k, corpo, `${eu.user_id}:${chave}`, { usuario: eu.user_id, origem });
+    const r = await salvarFicha(k, { ...corpo, por: eu.nome }, `${eu.user_id}:${chave}`, { usuario: eu.user_id, origem });
     if (r.conflito) throw new HttpError(409, `outra pessoa salvou a revisão ${r.atual} enquanto você editava (a sua partiu da ${r.base}): nada foi perdido, confira antes de salvar por cima`);
     return r;
   }
@@ -407,6 +411,7 @@ export async function rotearInstalacoes(req: Request, partes: string[], eu: Memb
       return { ...(await solicitacoesDe(k.id)).find((x) => x.id === c), aviso };
     }
   }
+  if (post && b === "guia" && !d) return await acaoDoGuia(k, c, await arquivosDe(k.id), eu, (t) => evento(k.id, "guia", t, eu.user_id));
   if (post && b === "bancada" && !c) {
     const codigo = segredo(), expira = new Date(Date.now() + 10 * 60_000).toISOString();
     await servico("/rest/v1/bancada_acessos", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ instalacao_id: k.id, codigo_hash: sha256(codigo), codigo_expira_em: expira, criado_por: eu.user_id }) });

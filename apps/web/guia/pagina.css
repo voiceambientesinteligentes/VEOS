@@ -1,0 +1,14 @@
+/* A folha em volta do guia do cliente; o guia em si está em ../css/guia_casa.css. */
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #f5f2ed; color: #282522; font: 1rem/1.6 "Segoe UI", "Helvetica Neue", Roboto, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+main, footer { max-width: 1180px; margin-inline: auto; }
+.topo { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 24px clamp(18px, 4vw, 52px) 0; }
+.topo img { display: block; width: 112px; height: auto; }
+.pdf { min-height: 44px; padding: 0 16px; border: 1px solid #282522; border-radius: 0; background: none; color: #282522; font: inherit; cursor: pointer; }
+.pdf:focus-visible { outline: 2px solid #1779a3; outline-offset: 2px; }
+.aviso { margin: 0; padding: 60px clamp(18px, 4vw, 52px) 120px; max-width: 40ch; font: 400 1.4rem/1.45 Georgia, "Times New Roman", serif; }
+.aviso a { color: inherit; }
+footer { padding: 24px clamp(18px, 4vw, 52px) 44px; color: #5e564e; font-size: .9rem; }
+footer a { color: inherit; }
+@media print { @page { size: A4; margin: 15mm; } body { background: #fff; } .pdf, footer { display: none; } .topo { padding: 0 0 8mm; } }

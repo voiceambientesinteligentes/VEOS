@@ -18,6 +18,7 @@ import { vigiarCadencias } from "../_shared/comercial_vigia.ts";
 import { vigiarCaixa } from "../_shared/caixa_vigia.ts";
 import { HttpError, lerCorpo, type Membro, registrarAcesso, servico } from "../_shared/banco.ts";
 import { ehTeste, idsTeste } from "../_shared/teste.ts";
+import { travarRegistro } from "./entrega.ts";
 import { vazamentosDoConteudo } from "../_shared/dominio/conteudo.js";
 import { avisoVazamento } from "../_shared/dominio/campanha.js";
 
@@ -229,6 +230,7 @@ export async function rotearSetores(req: Request, partes: string[], eu: Membro) 
         if (v.length) throw new HttpError(400, avisoVazamento(v));
       }
       const campos = validarRegistro(s, tipo, entrada, existente, { papel: eu.papel, nome: eu.nome, hoje: new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10) });
+      await travarRegistro(eu, tipo.tipo, existente?.estado ?? null, entrada.estado, { ...(existente?.dados ?? {}), ...(entrada.dados as Record<string, unknown> ?? {}) });
       const reg = await servico("/rest/v1/rpc/salvar_registro", {
         method: "POST",
         body: JSON.stringify({ p: { chave: k, usuario_id: eu.user_id, modo: id ? "alterar" : "criar", registro_id: registroId, setor: s.id, tipo: tipo.tipo, campos } }),

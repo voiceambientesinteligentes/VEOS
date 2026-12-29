@@ -85,6 +85,7 @@ redesenho com liberdade total, com as animações de que ele gosta).
 | Plural, seção e dinheiro | `comNumero()` em `domain/format.js` | "3 pedido(s)" vira "3 pedidos", "sec.5" vira "seção 5", e o "R$" não se separa do número no fim da linha. O `h()` já faz isso com os textos do sistema. |
 | Dia e hora | `formatDateTime()` em `domain/format.js` | O ano só aparece quando não é o atual. |
 | Texto da pessoa | `aoPeDaLetra()` em `dom.js` | O que alguém escreveu ou colou sai palavra por palavra: contrato, termo e proposta montam dentro dele; `pre`, `textarea` e `.zoho-texto` já são assim. |
+| Guia da casa | `guia_casa.js` (estilo em `guia_casa.css`) | A planta em que se toca e as frases da Alexa de cada ambiente: papel marfim, planta de noite para a luz aparecer. O mesmo desenho serve à página `guia/`, à prévia da equipe e ao PDF. Cores próprias, prefixo `gc-`. |
 | A casa responde | `casa_responde.js` (estilo em `planta/pagina.css`) | A foto do ambiente muda de luz pela frase da Alexa ou pelo toque no comando da parede. Está na página pública `planta/`. As fotos nascem em `scripts/ambiente/`. |
 
 O `dom.js` e o `format.js` ficam em `apps/portal/web/js/`: valem para o painel e para o portal do cliente.

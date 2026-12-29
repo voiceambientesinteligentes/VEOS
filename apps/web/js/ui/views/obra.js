@@ -73,13 +73,16 @@ export function painelHoras(d, id, recarregar) {
 export function painelAceite(d, id, recarregar) {
   const p = d.pedido;
   const saida = h("div", { role: "status" });
-  const pode = ["entregue", "faturado", "concluido"].includes(p.estado);
+  const pode = ["entregue", "faturado", "concluido"].includes(p.estado), falta = p.aceite_em ? null : (d.casas ?? []).find((k) => k.trava);
   const data = h("input", { class: "input", id: "ac-data", type: "date", value: p.aceite_em ?? hoje() });
   const gar = h("input", { class: "input", id: "ac-gar", type: "date", value: p.garantia_ate ?? "" });
   const gravar = acao(botao(p.aceite_em ? "Atualizar aceite" : "Registrar aceite", "primary"), saida, async () => {
     await api.fluxoAcao(id, "aceite", { data: data.value, garantia_ate: gar.value || null });
     await recarregar("Aceite registrado.");
   });
+  // sem o backup da casa a entrega nao finaliza: diz o que falta e leva direto a ele
+  if (pode && falta) return panel({ title: "Aceite da obra e garantia" }, h("p", null, h("strong", null, `${falta.imovel}: ${falta.trava.titulo.charAt(0).toLowerCase()}${falta.trava.titulo.slice(1)}. `), "Sem ele a entrega não é finalizada. Falta:"), h("ul", null, falta.trava.faltas.map((x) => h("li", null, x))),
+    h("div", { class: "row" }, h("a", { class: "btn btn-primary", href: `#/instalacoes/${falta.id}?aba=backup` }, "Fazer o backup"), h("a", { class: "btn btn-ghost", href: `#/pedidos/${id}/aceite` }, "Termo de aceite (PDF)")));
   return panel({ title: "Aceite da obra e garantia", subtitle: pode ? "Depois da entrega: registre a data do aceite e, se houver, o fim da garantia combinada." : "Disponível depois da entrega." },
     p.aceite_em ? h("p", null, stamp(`Aceite em ${formatDate(p.aceite_em)}`, "ok"), p.garantia_ate ? ` Garantia até ${formatDate(p.garantia_ate)}.` : " Garantia: não informada.") : null,
     pode ? h("div", { class: "form-grid" }, field(data.id, "Data do aceite", data), field(gar.id, "Garantia até", gar, "Prazo combinado com o cliente (o VEOS não presume).")) : null,

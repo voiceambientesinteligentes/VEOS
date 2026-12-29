@@ -131,6 +131,7 @@ const TELAS = {
 // fichas e telas com endereco proprio: [endereco, (partes) => tela]. "rota" = a aba do menu que fica acesa
 const UUID = "([0-9a-f-]{36})";
 const DETALHES = [
+  [`instalacoes/${UUID}/guia`, ([, id]) => ({ rota: "#/instalacoes", calmo: false, cabeca: false, fn: de("entrega_casa", (m, root) => m.telaGuiaDaCasa(root, id)), titulo: ["Guia da casa", "Prévia"], volta: [`#/instalacoes/${id}`, "Instalação"] })],
   [`instalacoes/${UUID}/painel`, ([, id]) => ({ rota: "#/instalacoes", calmo: false, fn: de("instalacoes", (m, root) => m.telaPainelMorador(root, id)), titulo: ["Painel do morador", "Prévia"], volta: [`#/instalacoes/${id}`, "Instalação"] })],
   [`instalacoes/${UUID}`, ([, id]) => ({ rota: "#/instalacoes", calmo: false, cabeca: false, fn: de("instalacoes", (m, root, signal) => m.telaInstalacao(root, id, signal)), titulo: ["Instalação", "Pasta técnica do imóvel"] })],
   [`contratos/${UUID}`, ([, id]) => ({ rota: "#/contratos", fn: de("contratos", (m, root) => m.telaContrato(root, id)), titulo: ["Contrato de suporte", "Cobranças mensais, situação e histórico"] })],

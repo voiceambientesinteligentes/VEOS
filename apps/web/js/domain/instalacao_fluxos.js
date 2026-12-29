@@ -2,6 +2,7 @@
 // Mesmas rotas e regras da tela; chamar(metodo, rota, corpo) devolve os dados ou lanca erro.
 import { ajustarPar } from "./casa_backup.js";
 import { hojeSP } from "./dia.js";
+import { travaDaEntrega } from "./entrega_casa.js";
 import { backupRecomendado, ETAPAS, itemVazio, localizar, MODOS, PERGUNTA_TECNICO } from "./instalacao.js";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -33,7 +34,7 @@ export async function verInstalacao({ instalacao, equipamento }, chamar) {
   const cab = { id: k.id, codigo: k.codigo, cliente: k.cliente.nome, imovel: k.imovel.nome, endereco: k.imovel.endereco || undefined, modalidade: d.ficha.modo, etapa: d.ficha.etapa, revisao: k.revisao, link: `#/instalacoes/${k.id}` };
   if (equipamento) { const achados = localizar(d.ficha, equipamento); return { ...cab, equipamentos: achados.slice(0, 20).map(item), nota: achados.length ? undefined : "nenhum equipamento com esse nome nesta instalação" }; }
   const b = backupRecomendado(d.arquivos);
-  return { ...cab, falta: d.pendencias.lista, passos: `${d.pendencias.feitos} de ${d.pendencias.total}`, backup_da_casa: d.pendencias.backup, obra: d.obra && Object.keys(d.obra).length ? d.obra : undefined, observacoes: d.ficha.notas || undefined, equipamentos: d.ficha.itens.slice(0, 60).map(item), total_equipamentos: d.ficha.itens.length,
+  return { ...cab, falta: d.pendencias.lista, passos: `${d.pendencias.feitos} de ${d.pendencias.total}`, backup_da_casa: d.pendencias.backup, entrega: d.ficha.etapa === "Aceita" ? "finalizada" : travaDaEntrega(d.ficha, d.arquivos)?.titulo ?? "liberada para finalizar", obra: d.obra && Object.keys(d.obra).length ? d.obra : undefined, observacoes: d.ficha.notas || undefined, equipamentos: d.ficha.itens.slice(0, 60).map(item), total_equipamentos: d.ficha.itens.length,
     backup_para_usar: b ? { nome: b.nome, enviado_em: b.enviado_em, versao: b.detalhe.versao || undefined, revisao_da_ficha: b.revisao, restauracao_testada: Boolean(b.detalhe.restauracao_testada), onde: b.na_nuvem ? "no VEOS (aba Arquivos)" : "só na bancada do escritório" } : "nenhum backup anexado",
     pedidos_de_protocolo: d.solicitacoes.filter((s) => s.estado === "aberta").map((s) => ({ equipamento: s.modelo, funcao: s.funcao, envio: s.envio })),
     protocolos_respondidos: d.solicitacoes.filter((s) => s.estado === "resolvida").slice(0, 20).map((s) => ({ equipamento: s.modelo, funcao: s.funcao, resposta: s.retorno })), bancada: d.bancada[0]?.revisao_sincronizada ? `revisão ${d.bancada[0].revisao_sincronizada} em ${d.bancada[0].sincronizado_em}` : undefined };
@@ -60,7 +61,9 @@ export async function atualizarInstalacao({ instalacao, etapa, observacao, equip
   const a = await achar(instalacao, chamar);
   if (a.escolher) return a.escolher;
   const d = await chamar("GET", `instalacoes/${a.id}`), f = d.ficha, feito = [], naoAchados = [], hoje = hojeSP();
-  if (etapa && etapa !== f.etapa) { feito.push(`etapa: ${f.etapa} → ${etapa}`); f.etapa = etapa; }
+  // "Aceita" encerra a entrega: sem o backup a etapa nao muda (o resto que a pessoa disse e gravado)
+  const trava = etapa === "Aceita" && f.etapa !== etapa ? travaDaEntrega(f, d.arquivos) : null, falta = trava ? { entrega_nao_finalizada: trava.texto, abrir_o_backup: `#/instalacoes/${a.id}?aba=backup` } : {};
+  if (etapa && etapa !== f.etapa && !trava) { feito.push(`etapa: ${f.etapa} → ${etapa}`); f.etapa = etapa; }
   if (String(observacao ?? "").trim()) { f.notas = `${f.notas ? `${f.notas}\n` : ""}${hoje.split("-").reverse().join("/")}: ${String(observacao).trim()}`; feito.push("observação registrada"); }
   for (const e of equipamentos ?? []) {
     let i = f.itens.find((x) => igual(x.identificador, e.qual ?? e.nome) || igual(x.nome, e.qual ?? e.nome));
@@ -69,9 +72,9 @@ export async function atualizarInstalacao({ instalacao, etapa, observacao, equip
     if (["confirmado", "provavel", "sem_par", "fora"].includes(e.par) && i.par !== e.par) { i.par = ajustarPar({ ...i, par: e.par }); feito.push(`${i.nome}: par ${{ confirmado: "confirmado", provavel: "provável", sem_par: "sem par", fora: "só no aplicativo de origem" }[i.par]}${i.par === e.par ? "" : e.par === "fora" ? " (para marcar como fora da central, informe a origem e o nome lá)" : " (para confirmar, informe o nome na Alexa e a entidade)"}`); }
     if (["funcionou", "falhou"].includes(e.teste)) { i.situacao = e.teste === "funcionou" ? "ok" : "falha"; i.testado_em = hoje; feito.push(`${i.nome}: teste ${e.teste}`); }
   }
-  if (!feito.length) return { nada_mudou: true, nao_encontrados: naoAchados.length ? naoAchados : undefined };
+  if (!feito.length) return { ...(trava ? { ok: false, ...falta } : {}), nada_mudou: true, nao_encontrados: naoAchados.length ? naoAchados : undefined };
   const r = await chamar("POST", `instalacoes/${a.id}`, { base: d.instalacao.revisao, ficha: f });
-  return { ok: true, revisao: r.revisao, feito, nao_encontrados: naoAchados.length ? naoAchados : undefined, link: `#/instalacoes/${a.id}` };
+  return { ok: true, ...falta, revisao: r.revisao, feito, nao_encontrados: naoAchados.length ? naoAchados : undefined, link: `#/instalacoes/${a.id}` };
 }
 
 /** Falta o passo a passo: se outra casa ja tem, devolve na hora; se nao, o e-mail vai ao Claude (interno, sem confirmacao). */

@@ -137,10 +137,16 @@
     "texto": "Fazer o backup final e anexar aqui"
    },
    {
+    "id": "entrega_planta",
+    "fase": "Entrega",
+    "protocolo": "KIT-01",
+    "texto": "Pôr os cômodos no lugar na planta do guia e conferir as frases de cada ambiente (aba Entrega)"
+   },
+   {
     "id": "entrega_guia",
     "fase": "Entrega",
     "protocolo": "KIT-01",
-    "texto": "Entregar o guia do morador (nomes e frases de voz) e explicar a nomenclatura"
+    "texto": "Entregar o guia do cliente (link ou PDF) e ensinar as frases em cada ambiente"
    },
    {
     "id": "entrega_retorno",
@@ -256,10 +262,16 @@
     "texto": "Salvar os dois lados do backup: a conta da Alexa e a programação da central (aba Backup)"
    },
    {
+    "id": "entrega_planta",
+    "fase": "Entrega",
+    "protocolo": "KIT-01",
+    "texto": "Pôr os cômodos no lugar na planta do guia e conferir as frases de cada ambiente (aba Entrega)"
+   },
+   {
     "id": "entrega_guia",
     "fase": "Entrega",
     "protocolo": "KIT-01",
-    "texto": "Entregar o guia do morador (nomes e frases de voz) e explicar a nomenclatura"
+    "texto": "Entregar o guia do cliente (link ou PDF) e ensinar as frases em cada ambiente"
    },
    {
     "id": "entrega_retorno",
@@ -398,10 +410,16 @@
     "texto": "Fazer o backup final e anexar aqui"
    },
    {
+    "id": "entrega_planta",
+    "fase": "Entrega",
+    "protocolo": "KIT-01",
+    "texto": "Pôr os cômodos no lugar na planta do guia e conferir as frases de cada ambiente (aba Entrega)"
+   },
+   {
     "id": "entrega_guia",
     "fase": "Entrega",
     "protocolo": "KIT-01",
-    "texto": "Entregar o guia do morador (nomes e frases de voz) e explicar a nomenclatura"
+    "texto": "Entregar o guia do cliente (link ou PDF) e ensinar as frases em cada ambiente"
    },
    {
     "id": "entrega_retorno",

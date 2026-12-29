@@ -1,0 +1,99 @@
+/* O GUIA DA CASA: papel marfim com a planta de noite, para a luz aparecer. Cores próprias: vale igual no link do cliente, na prévia
+   dentro do painel preto e no PDF. */
+.gc { --gc-papel: #f5f2ed; --gc-tinta: #282522; --gc-suave: #5e564e; --gc-realce: #8a6444; --gc-linha: #d5cbbd; --gc-serifa: Georgia, "Times New Roman", serif;
+  display: grid; gap: 44px; padding: clamp(24px, 4vw, 52px) clamp(18px, 4vw, 52px); background: var(--gc-papel); color: var(--gc-tinta); font-size: 1.04rem; line-height: 1.55; }
+.gc :is(h1, h2, h3, p, ul) { margin: 0; padding: 0; }
+.gc :is(h1, h2) { color: var(--gc-tinta); font-family: var(--gc-serifa); font-weight: 400; letter-spacing: -.01em; }
+.gc h1 { margin: 4px 0 8px; font-size: clamp(2rem, 1.4rem + 2.4vw, 3rem); line-height: 1.1; overflow-wrap: anywhere; }
+.gc h2 { font-size: 1.6rem; line-height: 1.2; }
+.gc h3 { color: var(--gc-suave); font-family: inherit; font-size: .95rem; font-weight: 600; line-height: 1.4; }
+.gc ul { list-style: none; }
+.gc-suave, .gc .gc-nota { color: var(--gc-suave); }
+.gc-nota { margin-top: 6px !important; font-size: .86rem; }
+
+.gc-junto { white-space: nowrap; }
+
+.gc-corpo { display: grid; gap: 28px; }
+.gc-planta { position: relative; aspect-ratio: 1 / 1; overflow: hidden; border: 3px solid #14110f; background: #14110f; touch-action: manipulation; }
+.gc-planta.com-fundo { aspect-ratio: auto; background: #fff; }
+.gc-fundo { display: block; width: 100%; height: auto; user-select: none; }
+.gc-comodo { position: absolute; display: grid; place-items: center; padding: 4px; overflow: hidden; container-type: inline-size; border: 1px solid #5b5148; border-radius: 0; background: #241f1b; color: #d8cfc3; font: inherit; cursor: pointer; }
+.gc-comodo::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, #ffe9bd 0%, #f3c987 48%, #d29f5e 100%); opacity: 0; transition: opacity 700ms ease; }
+.gc-comodo.acesa::before { opacity: 1; }
+.gc-nome { position: relative; max-width: 100%; font: 400 clamp(.72rem, 13cqi, 1.2rem)/1.2 var(--gc-serifa); text-align: center; transition: color 700ms ease; }
+.gc-comodo.acesa .gc-nome { color: #2b2118; }
+.gc-comodo[aria-pressed="true"]::after { content: ""; position: absolute; inset: 3px; border: 2px solid #f5f2ed; }
+.gc-comodo.acesa[aria-pressed="true"]::after { border-color: #5b3d20; }
+.gc-comodo.toca { animation: gc-toca 800ms ease 2; }
+@keyframes gc-toca { 50% { filter: brightness(1.6); } }
+/* sobre a planta do cliente: a sombra cobre o que está apagado e some no que acende */
+.com-fundo .gc-comodo { background: rgb(20 17 15 / .62); }
+.com-fundo .gc-comodo.acesa { background: transparent; }
+.com-fundo .gc-comodo::before { background: radial-gradient(circle at 50% 45%, rgb(255 214 140 / .5), rgb(240 180 90 / .26)); }
+.com-fundo .gc-nome { padding: 1px 6px; background: rgb(20 17 15 / .72); color: #f5f2ed; }
+.com-fundo .gc-comodo.acesa .gc-nome { background: rgb(255 246 228 / .9); }
+
+.gc-pe { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; min-height: 44px; margin-top: 12px; }
+.gc-toda { min-height: 44px; padding: 0 18px; border: 1px solid var(--gc-tinta); border-radius: 0; background: none; color: var(--gc-tinta); font: inherit; cursor: pointer; }
+.gc-toda[aria-pressed="true"] { background: var(--gc-tinta); color: var(--gc-papel); }
+.gc-resposta { color: var(--gc-realce); }
+
+.gc-sala { display: none; align-content: start; gap: 22px; }
+.gc-sala.aberta { display: grid; }
+.gc-aparelho { display: grid; gap: 4px; }
+.gc-linha { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; border-bottom: 1px solid var(--gc-linha); }
+.gc-frase { min-height: 48px; padding: 9px 0; border: 0; background: none; color: var(--gc-tinta); font: 400 1.16rem/1.35 var(--gc-serifa); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.gc-frase.dita { color: var(--gc-realce); }
+.gc-ouvir { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--gc-suave); cursor: pointer; }
+.gc-faz { grid-column: 1 / -1; padding: 0 0 10px !important; color: var(--gc-suave); font-size: .95rem; }
+
+.gc-bloco { display: grid; gap: 14px; padding-top: 30px; border-top: 1px solid var(--gc-linha); }
+.gc-lista { display: grid; gap: 10px; }
+.gc-lista strong { display: block; font-weight: 600; }
+.gc-lista span { color: var(--gc-suave); }
+.gc-curta { max-width: 68ch; }
+.gc-ajuda { grid-template-columns: minmax(0, 1fr); align-items: end; }
+.gc-ajuda h2 { margin-bottom: 8px; }
+.gc-acoes { display: flex; flex-wrap: wrap; gap: 12px; }
+.gc-acoes a { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 26px; border: 1px solid var(--gc-tinta); color: var(--gc-tinta); text-decoration: none; }
+.gc-acoes .gc-chama { background: var(--gc-tinta); color: var(--gc-papel); }
+.gc :is(button, a):focus-visible { outline: 2px solid #1779a3; outline-offset: 2px; box-shadow: none; }
+.gc-comodo:focus-visible { z-index: 2; outline-offset: -6px !important; }
+@media (hover: hover) { .gc-frase:hover, .gc-ouvir:hover { color: var(--gc-realce); } }
+
+@media (min-width: 900px) {
+  .gc-corpo:has(.gc-lado) { grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); gap: 52px; }
+  .gc-planta:not(.com-fundo) { aspect-ratio: 4 / 3; }
+  .gc-lado { position: sticky; top: 20px; align-self: start; }
+  .gc-ajuda { grid-template-columns: minmax(0, 1fr) auto; }
+}
+@media (prefers-reduced-motion: reduce) { .gc *, .gc *::before { transition: none !important; animation: none !important; } }
+
+/* PDF: todos os ambientes com todas as frases, planta em linha fina, sem botões */
+@media print {
+  .in-moldura { overflow: visible; border-radius: 0; }
+  .gc { gap: 6mm; padding: 0; background: #fff; font-size: 10pt; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .gc h1 { font-size: 26pt; }
+  .gc h2 { font-size: 14pt; break-after: avoid; }
+  .gc h3 { font-size: 9.5pt; break-after: avoid; }
+  .gc-so-tela, .gc-ouvir, .gc-pe { display: none !important; }
+  .gc-corpo, .gc-corpo:has(.gc-lado) { display: block; }
+  .gc-lado { position: static; width: 104mm; margin: 0 auto 6mm; break-inside: avoid; }
+  .gc-planta:not(.com-fundo) { aspect-ratio: 4 / 3; }
+  .gc-planta, .gc-comodo { border-color: #282522; background: #fff; }
+  .gc-planta { border-width: 1.5px; }
+  .gc-comodo { border-width: .5px; }
+  .com-fundo .gc-comodo { background: none; }
+  .gc-comodo::before, .gc-comodo::after { display: none !important; }
+  .gc-nome, .gc-comodo.acesa .gc-nome { color: #282522; font-size: 10pt; }
+  .com-fundo .gc-nome { background: rgb(255 255 255 / .85) !important; }
+  .gc-salas { columns: 2; column-gap: 12mm; }
+  .gc-sala { display: block !important; margin-bottom: 6mm; } /* em bloco, o título não fica sozinho no fim da coluna */
+  .gc-aparelho { display: block; margin-top: 2.4mm; break-inside: avoid; }
+  .gc-frase, .gc-frase.dita { min-height: 0; padding: 1.4mm 0; color: #282522; font-size: 11pt; }
+  .gc-faz { padding-bottom: 1.4mm !important; font-size: 9pt; }
+  .gc-bloco { gap: 2.4mm; padding-top: 5mm; break-inside: avoid; }
+  .gc-lista { gap: 1.4mm; }
+  .gc-curta { max-width: none; columns: 2; column-gap: 12mm; }
+  .gc-curta li { margin-bottom: 1.4mm; break-inside: avoid; }
+}

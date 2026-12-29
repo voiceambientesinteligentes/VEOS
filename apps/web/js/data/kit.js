@@ -1,6 +1,7 @@
 // Kit do painel do morador, gerado neste navegador: o mesmo pacote da bancada (painel, estilo, instrucoes) + o
 // dashboard.yaml deste imovel. Vai so nome, ambiente e entidade: nada de cliente, orcamento, rede, notas ou backup.
-import { controlesDoMorador, dashboardDoKit, guiaDoMorador, VERSAO_PAINEL } from "../domain/instalacao.js";
+import { guiaDoMorador } from "../domain/entrega_casa.js";
+import { controlesDoMorador, dashboardDoKit, VERSAO_PAINEL } from "../domain/instalacao.js";
 import { criarZip } from "../domain/zip.js";
 
 const ler = async (nome) => { const r = await fetch(`kit/${nome}`); if (!r.ok) throw new Error("não foi possível montar o kit; recarregue a página"); return new Uint8Array(await r.arrayBuffer()); };

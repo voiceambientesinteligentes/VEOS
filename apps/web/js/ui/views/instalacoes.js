@@ -5,6 +5,7 @@ import { gerarKit, previaDoPainel } from "../../data/kit.js";
 import { hojeSP as hoje } from "../../domain/dia.js";
 import { backupRecomendado, controlesDoMorador, diferencas, ETAPAS, FASES, itemVazio, LIMITE_NUVEM, localizar, MODO_EXPLICA, MODOS, motivoSemKit, PARES, passosDoModo, pendencias, SITUACOES_TESTE, tamanhoLegivel, TIPOS_ARQUIVO, usaCentralLocal } from "../../domain/instalacao.js";
 import { campoDoCadastro, PAPEIS } from "../../domain/cadastro_cliente.js";
+import { finalizarEntrega, travaDaEntrega } from "../../domain/entrega_casa.js";
 import { formatDateTime } from "../../domain/format.js";
 import { legivel } from "../../domain/texto.js";
 import { linkBancada } from "../../kit/veos.js";
@@ -12,6 +13,7 @@ import { manterAberto } from "../calma.js";
 import { abreForm } from "../abre_form.js";
 import { clear, errorNotice, field, h, panel, stamp } from "../dom.js";
 import { verBackupCasa } from "./backup_casa.js";
+import { verEntregaCasa } from "./entrega_casa.js";
 
 const TOM = { Planejada: "neutral", "Em bancada": "warn", "Pronta para visita": "warn", Instalada: "ok", Aceita: "ok" };
 const dataBR = (d) => (d ? String(d).slice(0, 10).split("-").reverse().join("/") : "");
@@ -109,11 +111,11 @@ export async function telaInstalacoes(root) {
 }
 
 // ---------------------------------------------------------------- pasta do imovel
-const ABAS = [["passos", "Passos"], ["equipamentos", "Equipamentos"], ["planta", "Planta"], ["backup", "Backup"], ["arquivos", "Arquivos"], ["casa", "Levar para a casa"], ["suporte", "Suporte"]];
+const ABAS = [["passos", "Passos"], ["equipamentos", "Equipamentos"], ["planta", "Planta"], ["backup", "Backup"], ["entrega", "Entrega"], ["arquivos", "Arquivos"], ["casa", "Levar para a casa"], ["suporte", "Suporte"]];
 
 export async function telaInstalacao(root, id, signal) {
   let d = await api.instalacao(id), ficha = structuredClone(d.ficha), base = d.instalacao.revisao, aba = "passos", foco = null, fila = Promise.resolve(), espera = null;
-  const telaBackup = {};
+  const telaBackup = {}, telaEntrega = {};
   const q = new URLSearchParams(location.hash.split("?")[1] ?? "");
   if (ABAS.some(([a]) => a === q.get("aba"))) aba = q.get("aba");
   const editar = d.pode.editar;
@@ -139,6 +141,10 @@ export async function telaInstalacao(root, id, signal) {
       return true;
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) await conflito();
+      else if (e instanceof ApiError && e.status === 422) { // o servidor nao deixou finalizar: volta a etapa e mostra o que falta
+        ficha.etapa = d.ficha.etapa; if (!d.ficha.passos.kit_aceite) delete ficha.passos.kit_aceite;
+        dizer("Entrega não finalizada"); aba = "entrega"; desenhar(); clear(aviso).append(errorNotice(e.message));
+      }
       else { dizer("Não salvou"); clear(aviso).append(errorNotice(e.message)); }
       return false;
     }
@@ -156,11 +162,17 @@ export async function telaInstalacao(root, id, signal) {
   signal?.addEventListener("abort", () => { removeEventListener("beforeunload", soltar); if (espera) salvar(true); });
   const recarregar = async () => { await fila; d = await api.instalacao(id); ficha = structuredClone(d.ficha); base = d.instalacao.revisao; desenhar(); };
 
+  /** Finaliza, ou leva para a aba Entrega, que diz o que falta e abre o backup. Sem o backup a entrega nao fecha (e a unica trava). */
+  function finalizar() {
+    if (travaDaEntrega(ficha, d.arquivos)) dizer("Falta o backup para finalizar");
+    else { ficha = finalizarEntrega(ficha, { hoje: hoje(), por: d.eu }); salvar(); }
+    aba = "entrega"; desenhar();
+  }
   function desenharTopo() {
     const k = d.instalacao, p = pendencias(ficha, { arquivos: d.arquivos, solicitacoes: d.solicitacoes });
     const etapa = escolha("in-etapa", ETAPAS, ficha.etapa);
     etapa.disabled = !editar; etapa.setAttribute("aria-label", "Etapa");
-    etapa.addEventListener("change", () => { ficha.etapa = etapa.value; salvar(); });
+    etapa.addEventListener("change", () => { if (etapa.value === "Aceita") return finalizar(); ficha.etapa = etapa.value; salvar(); if (aba === "entrega") desenhar(); });
     clear(topo).append(h("div", { class: "in-topo" },
       h("div", null, h("a", { class: "in-volta", href: ["direcao", "financas", "vendas", "marketing", "posvenda"].includes(d.papel) ? `#/clientes/${k.cliente_id}` : "#/instalacoes" }, `‹ ${k.cliente.nome}`), h("h1", null, k.imovel.nome), h("p", { class: "muted" }, `${k.codigo} · ${ficha.modo}${k.imovel.endereco ? ` · ${k.imovel.endereco}` : ""}`)),
       h("div", { class: "in-topo-lado" }, etapa, estado)),
@@ -177,7 +189,7 @@ export async function telaInstalacao(root, id, signal) {
       return h("details", { class: "in-fase", open: feitos < l.length }, h("summary", null, h("strong", null, f), h("span", { class: "muted" }, `${feitos} de ${l.length}`)),
         l.map((p) => {
           const c = h("input", { type: "checkbox", checked: Boolean(ficha.passos[p.id]), disabled: !editar });
-          c.addEventListener("change", () => { if (c.checked) ficha.passos[p.id] = { em: hoje(), por: d.eu }; else delete ficha.passos[p.id]; salvar(); });
+          c.addEventListener("change", () => { if (p.id === "kit_aceite" && c.checked) return finalizar(); if (c.checked) ficha.passos[p.id] = { em: hoje(), por: d.eu }; else delete ficha.passos[p.id]; salvar(); });
           return h("label", { class: "in-marca" }, c, h("span", null, p.texto, ficha.passos[p.id]?.em ? h("small", null, `${dataBR(ficha.passos[p.id].em)}${ficha.passos[p.id].por ? ` · ${ficha.passos[p.id].por}` : ""}`) : null));
         }));
     }), h("details", { class: "in-fase" }, h("summary", null, h("strong", null, "Dados da obra")), verObra(), field("in-modo-atual", "Modalidade", modo, MODO_EXPLICA[ficha.modo]), ...campoFicha(), ...campoVinculos())];
@@ -360,6 +372,7 @@ export async function telaInstalacao(root, id, signal) {
   function verBackup() {
     return [verBackupCasa({ editar, tela: telaBackup, ficha: () => ficha, trocar: (f) => { ficha = f; }, d: () => d, salvar, dizer, irPara: (x) => { aba = x; desenhar(); }, erro: () => { const t = aviso.querySelector(".notice-risk")?.textContent ?? null; if (t) clear(aviso); return t; } })];
   }
+  const verEntrega = () => [verEntregaCasa({ id, editar, tela: telaEntrega, ficha: () => ficha, trocar: (f) => { ficha = f; }, d: () => d, salvar, dizer, irPara: (x) => { aba = x; desenhar(); } })];
   function verArquivos() {
     const vivos = d.arquivos.filter((a) => !a.detalhe.arquivado), melhor = backupRecomendado(vivos), velhos = d.arquivos.length - vivos.length;
     return [editar ? h("details", { class: "in-fase", open: !vivos.length }, h("summary", null, h("strong", null, "Anexar arquivo")), campoArquivo()) : null,
@@ -410,7 +423,7 @@ export async function telaInstalacao(root, id, signal) {
   function desenhar() {
     desenharTopo();
     clear(abas).append(...ABAS.map(([a, t]) => { const b = h("button", { class: "in-aba", type: "button", role: "tab", "aria-selected": String(a === aba) }, t); b.addEventListener("click", () => { aba = a; desenhar(); }); return b; }));
-    clear(corpo).append(...({ passos: verPassos, equipamentos: verEquipamentos, planta: verPlanta, backup: verBackup, arquivos: verArquivos, casa: verCasa, suporte: verSuporte })[aba]().filter(Boolean));
+    clear(corpo).append(...({ passos: verPassos, equipamentos: verEquipamentos, planta: verPlanta, backup: verBackup, entrega: verEntrega, arquivos: verArquivos, casa: verCasa, suporte: verSuporte })[aba]().filter(Boolean));
   }
   desenhar();
 }

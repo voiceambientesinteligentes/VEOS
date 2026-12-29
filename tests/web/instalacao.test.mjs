@@ -192,12 +192,12 @@ test("MCP: consulta só lê instalações; completo prepara e atualiza", () => {
 });
 
 test("rede cabeada entra em todas as modalidades e o guia do morador não vaza dado técnico", async () => {
-  const { guiaDoMorador } = await import("../../apps/web/js/domain/instalacao.js");
+  const { guiaDoMorador } = await import("../../apps/web/js/domain/entrega_casa.js");
   for (const m of MODOS) assert.ok(passosDoModo(m).some((p) => p.id === "rede_pontos") && passosDoModo(m).some((p) => p.id === "entrega_guia"));
-  const f = fichaNova({ modo: ALEXA, orcamento: "ORC SECRETO", rede: "REDE SECRETA", notas: "NOTA SECRETA", itens: [itemVazio({ nome: "Luz da sala", ambiente: "Sala", entidade: "light.sala" }), itemVazio({ nome: "Sem ambiente", ambiente: "Definir ambiente" })] });
+  const f = fichaNova({ modo: ALEXA, orcamento: "ORC SECRETO", rede: "REDE SECRETA", notas: "NOTA SECRETA", itens: [itemVazio({ nome: "Luz da sala", ambiente: "Sala", entidade: "light.sala", alexa_nome: "Luz da sala" }), itemVazio({ nome: "Sem ambiente", ambiente: "Definir ambiente" })] });
   const g = guiaDoMorador("Casa Ana", f);
   assert.match(g, /## Sala/); assert.match(g, /Alexa, ligue Luz da sala/); assert.doesNotMatch(g, /SECRETO|SECRETA|Sem ambiente/);
-  assert.doesNotMatch(guiaDoMorador("Casa", { ...f, modo: ZIGBEE }), /Alexa,/);
+  assert.doesNotMatch(guiaDoMorador("Casa", { ...f, modo: ZIGBEE, itens: f.itens.map((i) => ({ ...i, alexa_nome: "" })) }), /Alexa,/);
   assert.match(pendencias(fichaNova({ modo: ZIGBEE }), {}).lista.join(" "), /rede cabeada/);
 });
 

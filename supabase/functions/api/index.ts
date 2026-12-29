@@ -15,6 +15,7 @@
 //   /api/caixa/...       -> caixa real: extrato, conciliacao, recorrentes, 13 semanas, DRE e indicadores (ver caixa.ts)
 //   /api/radar, /setor, /registros, /tarefas, /alertas -> setores vivos (ver setores.ts)
 //   /api/instalacoes/... -> imoveis e dossie tecnico das instalacoes; /api/bancada/... = estacao do tecnico (ver instalacoes.ts)
+//   POST /api/guia-da-casa {codigo} -> publica: o guia do cliente pelo link privado (ver entrega.ts)
 //   /api/prospeccao/... -> escritorios de arquitetura/interiores pelos dados abertos do CNPJ (ver prospeccao.ts)
 //   POST /api/voz        -> a resposta falada com voz natural: devolve som, nao JSON (ver voz.ts)
 // Escritas exigem header Idempotency-Key (repetir nao duplica).
@@ -24,6 +25,7 @@ import { RegraError } from "../_shared/regras/vigia.ts";
 import { ANON, HttpError, type Membro, SERVICE, servico, URL_BASE } from "../_shared/banco.ts";
 import { rotearComMembro } from "./roteador.ts";
 import { rotearBancada } from "./instalacoes.ts";
+import { abrirGuia } from "./entrega.ts";
 
 const ORIGENS = [
   /^https:\/\/voiceambientesinteligentes\.github\.io$/,
@@ -74,7 +76,7 @@ async function membro(req: Request): Promise<Membro> {
 
 // bancada/...: acesso temporario de UMA instalacao (cabecalho X-Bancada), sem login de pessoa (ver instalacoes.ts)
 const rotear = async (req: Request, rota: string) =>
-  rota.startsWith("bancada/") ? await rotearBancada(req, rota.split("/")) : rotearComMembro(req, rota, await membro(req));
+  rota === "guia-da-casa" ? await abrirGuia(req) : rota.startsWith("bancada/") ? await rotearBancada(req, rota.split("/")) : rotearComMembro(req, rota, await membro(req));
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
