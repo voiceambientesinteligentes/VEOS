@@ -305,3 +305,4 @@ a.pill { text-decoration: none; }
 /* nome primeiro, codigo discreto (ui/nome.js) */
 .codigo-ref { font-size: var(--fs-xs); font-weight: 400; color: var(--text-2); letter-spacing: .02em; white-space: nowrap; }
 .nome-codigo .codigo-ref { margin-left: 8px; }
+.falta-essencial { color: var(--risk); }

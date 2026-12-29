@@ -421,14 +421,11 @@ export async function rotearComercial(req: Request, partes: string[], eu: Membro
       const igual = candidatos.find((c: any) => sem(c.nome) === sem(nome));
       if (igual) return { id: igual.id, codigo: igual.codigo, repetido: true, por_nome: true };
       const novo = normalizarCliente({ nome, origem: "cliente_antigo_reativacao", observacao: "Cadastrado ao retomar um orçamento antigo do Zoho (o contato não está mais na cópia do Zoho): complete telefone e e-mail." });
-      const graves = novo.erros.filter((e: string) => !/pelo menos um contato/.test(e));
-      if (graves.length) throw new HttpError(400, graves.join(" "));
+      if (novo.erros.length) throw new HttpError(400, novo.erros.join(" "));
       return { ...(await salvarCliente(eu, chave, comZid(novo.dados))), criado_pelo_nome: true };
     }
     const { dados, erros } = normalizarCliente(clienteDoZoho(z.dados));
-    // contato antigo sem telefone/e-mail: cadastra assim mesmo (a pessoa completa depois)
-    const graves = erros.filter((e: string) => !/pelo menos um contato/.test(e));
-    if (graves.length) throw new HttpError(400, graves.join(" "));
+    if (erros.length) throw new HttpError(400, erros.join(" "));
     return await salvarCliente(eu, chave, comZid(dados));
   }
   if (post && a === "clientes") {

@@ -7,6 +7,12 @@ tags: [estado, novidades]
 
 # Estado atual — 29/12/2026 (as seções do topo são as mais recentes)
 
+## 29/12/2026 — Cliente sem telefone e sem e-mail pode ser cadastrado
+
+- **Pedido do fundador**: telefone e e-mail não obrigatórios; a ficha sem eles fica marcada com asterisco vermelho (DEM-00058).
+- **O que mudou**: a regra saiu de `domain/clientes.js`; a lista de clientes e a ficha mostram o asterisco e dizem o que falta (o endereço da VOICE não conta como e-mail da pessoa).
+- **Não testado**: a tela com o asterisco não foi conferida no navegador; a aba CRM (CRM VEOS) não mostra o asterisco.
+
 ## 29/12/2026 — Três estilos no que vai para o cliente: Revista, Prancha e Noite
 
 - **Pedido do fundador**: o desenho anterior (seção abaixo) não ficou bom. Ele viu três mockups com referências do Pinterest e de fora, mandou publicar os três e refazer o resto.

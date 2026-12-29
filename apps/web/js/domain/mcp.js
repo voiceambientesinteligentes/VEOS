@@ -150,7 +150,7 @@ const FERRAMENTAS_TODAS = [
   // ---- criacao pela API com as permissoes da pessoa (cadastros e rascunhos; nada e pago, enviado ou aceito por aqui)
   { name: "veos_clientes", description: "Busca clientes do VEOS por nome, código, telefone, e-mail ou cidade. Use antes de criar para não duplicar.", inputSchema: obj({ busca: str("texto da busca (opcional)") }),
     rota: (a) => ["GET", `comercial/clientes${a.busca ? `?busca=${encodeURIComponent(a.busca)}` : ""}`] },
-  { name: "veos_criar_cliente", description: "Cadastra um cliente no VEOS (PF ou PJ). Precisa de nome e de telefone OU e-mail. CPF/CNPJ é validado. Procure antes com veos_clientes. Não inventa dado: o que não souber, deixe em branco.",
+  { name: "veos_criar_cliente", description: "Cadastra um cliente no VEOS (PF ou PJ). Só o nome é obrigatório: sem telefone ou e-mail cadastra do mesmo jeito (a ficha fica com asterisco vermelho) e você diz ao dono o que falta; nunca use o e-mail da VOICE para preencher. CPF/CNPJ é validado. Procure antes com veos_clientes. Não inventa dado: o que não souber, deixe em branco.",
     inputSchema: obj({ nome: str("nome ou razão social"), tipo: str("pf ou pj", { enum: ["pf", "pj"] }), telefone: str("com DDD"), email: str("e-mail"), documento: str("CPF ou CNPJ (opcional)"), cidade: str("cidade"), uf: str("UF"), endereco_obra: str("endereço da obra"),
       origem: str("origem do contato, ex.: indicacao_arquiteto, instagram, site, showroom_evento, prospeccao_ativa, outro"), parceiro: str("arquiteto/designer/construtora que indicou"), observacao: str("observação") }, ["nome"]),
     rota: (a) => ["POST", "comercial/clientes", a] },

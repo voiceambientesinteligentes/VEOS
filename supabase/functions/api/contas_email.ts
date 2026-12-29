@@ -85,8 +85,7 @@ async function criar(eu: Membro, corpo: Obj, chave: string, origem: string): Pro
   if (!c) {
     const nota = [txt(corpo.observacao, 1500), provisorio ? "Nome provisório: falta o nome do dono." : null].filter(Boolean).join(" ");
     const { dados, erros } = normalizarCliente({ nome: provisorio ? (imovel ?? nome) : nome, tipo: corpo.tipo, documento: corpo.documento, telefone, email, cidade: txt(corpo.cidade, 120), uf: corpo.uf, endereco_obra: txt(corpo.endereco_obra, 300) ?? imovel ?? (provisorio ? nome : null), origem: corpo.origem, parceiro: txt(corpo.parceiro, 200), observacao: nota || null });
-    const graves = erros.filter((e: string) => !/pelo menos um contato/.test(e)); // telefone e e-mail podem faltar: voltam em "falta"
-    if (graves.length) throw new HttpError(400, graves.join(" "));
+    if (erros.length) throw new HttpError(400, erros.join(" ")); // telefone e e-mail podem faltar: voltam em "falta"
     const r = await servico("/rest/v1/rpc/cliente_salvar", { method: "POST", body: JSON.stringify({ p: { chave: `${eu.user_id}:${chave}`, usuario: eu.user_id, id: null, dados } }) });
     if (r.repetido) return await criar(eu, { cliente_id: r.id }, chave, origem); // o mesmo pedido de novo: o cliente ja nasceu
     c = { ...dados, id: r.id, codigo: r.codigo };

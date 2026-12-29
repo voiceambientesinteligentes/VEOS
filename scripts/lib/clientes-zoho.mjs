@@ -130,7 +130,7 @@ export function clienteDoBackupZoho({ contato: c, pessoas = [], conta = null, co
     observacao: obs.join(" "), aceita_contato: !contatosCrm.some((x) => String(x["Opção de Sair do E-mail"]).toLowerCase() === "true"),
   });
   const faltando = [["telefone", dados.telefone], ["e-mail", dados.email], ["endereço", dados.endereco_obra], ["cidade", dados.cidade], ["CPF/CNPJ", dados.documento]].filter(([, v]) => !v).map(([n]) => n);
-  return { dados: { ...dados, zoho_contact_id: limpo(c["Contact ID"]) }, inativo: c.Status === "Inactive", faltando, erros: erros.filter((e) => !/pelo menos um contato/.test(e)) };
+  return { dados: { ...dados, zoho_contact_id: limpo(c["Contact ID"]) }, inativo: c.Status === "Inactive", faltando, erros };
 }
 
 /** Junta as tabelas do backup e devolve { clientes, pulados }. */

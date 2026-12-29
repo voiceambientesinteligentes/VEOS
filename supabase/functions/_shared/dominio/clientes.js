@@ -62,6 +62,15 @@ export function formatarTelefone(tel) {
 }
 
 /**
+ * Dados essenciais que faltam na ficha. Nenhum deles impede o cadastro (pedido do Fernando, 29/12/2026):
+ * a tela marca o cliente com um asterisco vermelho. O endereco da VOICE nao conta como e-mail da pessoa.
+ */
+export function faltasEssenciais(c = {}) {
+  const email = String(c.email ?? "").trim().toLowerCase();
+  return [!c.telefone && "telefone", (!email || /@voiceambientesinteligentes\.com$|^voiceambientesinteligentes@/.test(email)) && "e-mail"].filter(Boolean);
+}
+
+/**
  * Normaliza a entrada do formulario. `parcial` = alteracao (so os campos enviados).
  * Retorna { dados, erros }: dados no formato da tabela `clientes`.
  */
@@ -103,7 +112,6 @@ export function normalizarCliente(e = {}, { parcial = false } = {}) {
     if (!["ativo", "inativo"].includes(e.estado)) erros.push("Situação inválida.");
     else dados.estado = e.estado;
   }
-  if (!parcial && !dados.telefone && !dados.email) erros.push("Informe pelo menos um contato: telefone ou e-mail.");
   return { dados, erros };
 }
 

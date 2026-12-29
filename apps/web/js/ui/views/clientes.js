@@ -3,7 +3,7 @@
 // orcamento novo, a oportunidade e a conversa no WhatsApp (envio sempre humano).
 import { api } from "../../data/api.js";
 import { CATALOGO } from "../../data/catalogo.js";
-import { FASES_OBRA, formatarDocumento, formatarTelefone, normalizarCliente, ORIGENS, rotulo, TIPOS_IMOVEL, UFS } from "../../domain/clientes.js";
+import { FASES_OBRA, faltasEssenciais, formatarDocumento, formatarTelefone, normalizarCliente, ORIGENS, rotulo, TIPOS_IMOVEL, UFS } from "../../domain/clientes.js";
 import { proximoPasso, SITUACOES } from "../../domain/orcamento.js";
 import { telefoneWhatsApp } from "../../domain/proposta.js";
 import { formatBRL, formatDate } from "../../domain/format.js";
@@ -45,7 +45,7 @@ export function formularioCliente(existente, aoSalvar, { compacto = false } = {}
   const aceita = h("input", { type: "checkbox", id: "cl-aceita", checked: e.aceita_contato !== false });
   const erro = h("div", { role: "alert" });
   const botao = h("button", { class: "btn btn-primary", type: "submit" }, existente ? "Salvar alterações" : "Cadastrar cliente");
-  const essenciais = [field("cl-tipo", "Tipo", c.tipo), field("cl-nome", "Nome *", c.nome), field("cl-telefone", "Telefone / WhatsApp", c.telefone), field("cl-email", "E-mail", c.email, "Telefone ou e-mail: pelo menos um.")];
+  const essenciais = [field("cl-tipo", "Tipo", c.tipo), field("cl-nome", "Nome *", c.nome), field("cl-telefone", "Telefone / WhatsApp", c.telefone), field("cl-email", "E-mail", c.email, "Se não tiver, pode completar depois.")];
   const resto = [field("cl-documento", "CPF / CNPJ", c.documento, "Pode completar depois (obrigatório para contrato e nota)."), field("cl-contato", "Pessoa de contato", c.contato_nome),
     field("cl-cidade", "Cidade", c.cidade), field("cl-uf", "UF", c.uf), field("cl-endereco", "Endereço da obra", c.endereco_obra),
     field("cl-imovel", "Tipo de imóvel", c.tipo_imovel), field("cl-fase", "Fase da obra", c.fase_obra), field("cl-origem", "Origem", c.origem, "Mede qual canal traz cliente."), field("cl-parceiro", "Parceiro indicador", c.parceiro)];
@@ -71,6 +71,14 @@ export function formularioCliente(existente, aoSalvar, { compacto = false } = {}
   return form;
 }
 
+// Asterisco vermelho de quem esta sem dado essencial; diz qual no toque longo e para o leitor de tela.
+function marcaFalta(c) {
+  const faltam = faltasEssenciais(c);
+  if (!faltam.length) return null;
+  const frase = `Falta ${faltam.join(" e ")}`;
+  return h("strong", { class: "falta-essencial", title: frase, role: "img", "aria-label": frase }, " *");
+}
+
 export async function telaClientes(root) {
   const busca = h("input", { class: "input", id: "cl-busca", type: "search", autocomplete: "off", placeholder: "Nome, código, telefone ou cidade", "aria-label": "Buscar cliente" });
   const lista = h("div", { "aria-live": "polite" });
@@ -83,8 +91,8 @@ export async function telaClientes(root) {
     try {
       const { clientes } = await api.clientes(busca.value.trim());
       clear(lista).append(clientes.length
-        ? table({ caption: `${clientes.length} cliente(s)`, head: ["Cliente", "Cidade", "Contato", "Origem", "Cadastro"],
-          rows: clientes.map((x) => [nomeCodigo(x.nome, x.codigo, `#/clientes/${x.id}`), [x.cidade, x.uf].filter(Boolean).join("/") || "—",
+        ? table({ caption: `${clientes.length} cliente(s)${clientes.some((x) => faltasEssenciais(x).length) ? " · * falta telefone ou e-mail" : ""}`, head: ["Cliente", "Cidade", "Contato", "Origem", "Cadastro"],
+          rows: clientes.map((x) => [h("span", null, nomeCodigo(x.nome, x.codigo, `#/clientes/${x.id}`), marcaFalta(x)), [x.cidade, x.uf].filter(Boolean).join("/") || "—",
             x.telefone ? formatarTelefone(x.telefone) : x.email ?? "—", legivel(rotulo(ORIGENS, x.origem)), formatDate(x.criado_em)]) })
         : h("div", { class: "stack-s" }, h("p", { class: "result-empty" }, busca.value.trim() ? "Nenhum cliente encontrado." : "Nenhum cliente cadastrado ainda. Comece pelo primeiro:"),
           h("p", { class: "field-hint" }, "Todo contato que virar conversa de projeto vira cliente aqui. Orçamentos antigos do Zoho podem ser retomados em Orçamentos → Retomar do Zoho (o cliente é criado junto).")));
@@ -128,11 +136,13 @@ export async function telaCliente(root, id) {
   });
   const totalAceito = d.orcamentos.filter((o) => o.estado === "aceito").reduce((a, o) => a + Number(o.valor_total), 0);
   const emAberto = d.orcamentos.filter((o) => ["rascunho", "enviado"].includes(o.estado));
+  const faltam = faltasEssenciais(c);
   root.append(...[
     painelFicha(root, { title: c.nome, subtitle: `${c.codigo} · ${c.tipo === "pj" ? "Empresa" : "Pessoa física"}${c.estado === "inativo" ? " · Inativo" : ""}`,
       actions: h("div", { class: "row" }, h("a", { class: "btn btn-primary", href: `#/orcamentos/novo?cliente=${c.id}` }, "+ Novo orçamento"), oport, editar) },
       h("div", { class: "cfo-stats" }, stat("Orçamentos em aberto", String(emAberto.length), emAberto.length ? brl(emAberto.reduce((a, o) => a + Number(o.valor_total), 0)) : "nenhum"),
         stat("Fechado (aceito)", brl(totalAceito), `${d.pedidos.length} pedido(s)`), stat("Oportunidades", String(d.oportunidades.length), "no funil do Comercial")),
+      faltam.length ? h("p", { class: "falta-essencial" }, `* Faltam dados essenciais: ${faltam.join(" e ")}.`) : null,
       h("dl", { class: "zoho-grade" },
         // so o que existe: o que falta esta no Cadastro, logo abaixo, com a pergunta pronta
         ...[["Telefone", c.telefone && formatarTelefone(c.telefone)], ["E-mail", c.email], ["CPF/CNPJ", c.documento && formatarDocumento(c.documento)],
