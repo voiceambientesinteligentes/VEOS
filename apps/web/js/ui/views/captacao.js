@@ -355,8 +355,8 @@ export async function telaModelos(root) {
   for (const el of Object.values(campos)) el.addEventListener("input", desenhar);
   desenhar();
   root.append(
-    panel({ title: "Como usar", subtitle: "Para arquitetos. Cada modelo responde a uma dúvida e termina convidando para uma reunião curta (20 min)." },
-      h("ol", { class: "stack-s" }, h("li", null, "Preencha os 4 campos abaixo: os textos se completam sozinhos."), h("li", null, "Clique em \"Ver o e-mail bonito\" para ver como o arquiteto recebe. Quer outro visual? Toque em Revista, Prancha ou Noite antes de abrir."), h("li", null, "Para enviar: \"Copiar e-mail bonito\" e cole no Gmail (mantém o visual), copie o assunto e envie 1 a 1. Poucos por dia no início, para o domínio ganhar reputação.")),
+    panel({ title: "Como usar", subtitle: "Para arquitetos. Cada modelo responde a uma dúvida e termina no mesmo convite: um técnico da VOICE no escritório por duas horas, sem custo (Balneário Camboriú)." },
+      h("ol", { class: "stack-s" }, h("li", null, "Preencha os 4 campos abaixo: os textos se completam sozinhos."), h("li", null, "Clique em \"Ver o e-mail bonito\" para ver como o arquiteto recebe. Ele já abre no visual da campanha, Maquete. Quer outro? Toque em Revista, Prancha ou Noite antes de abrir."), h("li", null, "Para enviar: \"Copiar e-mail bonito\" e cole no Gmail (mantém o visual), copie o assunto e envie 1 a 1. Poucos por dia no início, para o domínio ganhar reputação.")),
       h("p", { class: "field-hint" }, "Quer registrar o escritório e iniciar o acompanhamento? Use a tela Prospecção. Comissão/RT: não prometer (aguarda o advogado)."),
       h("a", { class: "btn btn-ghost btn-mini", href: "#/prospeccao" }, "Ir para Prospecção"), " ", h("a", { class: "btn btn-ghost btn-mini", href: "#/whatsapp" }, "Ver modelos de WhatsApp")),
     panel({ title: "Dados do escritório" }, h("div", { class: "form-grid" }, field("mo-rem", "Seu nome", campos.remetente), field("mo-con", "Arquiteto(a)", campos.contato), field("mo-proj", "Projeto visto", campos.projeto), field("mo-det", "Detalhe que gostou", campos.detalhe))),

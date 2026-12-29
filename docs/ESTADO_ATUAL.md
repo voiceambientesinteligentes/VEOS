@@ -7,6 +7,15 @@ tags: [estado, novidades]
 
 # Estado atual — 29/12/2026 (as seções do topo são as mais recentes)
 
+## 29/12/2026 — Campanha "O calunga azul" e e-mails com o convite das duas horas
+
+- **Pedido do fundador**: refazer a campanha de arquitetos do zero, com outro desenho e outros textos. Objetivo: marcar com escritórios de Balneário Camboriú uma visita gratuita em que um técnico da VOICE fica duas horas, tira todas as dúvidas e analisa um projeto. Refazer também os e-mails.
+- **A ideia**: calunga é o bonequinho de escala das maquetes. Numa mesa de arquiteto, todos são pretos e um é azul: o técnico da VOICE. Fotos feitas por programa, sem imagem comprada nem projeto de cliente.
+- **Onde está**: `campanha-arquitetos/calunga-azul/index.html`, só no computador (fora do GitHub). Tem 8 posts, 2 carrosséis, 6 stories, 2 vídeos, convite, cartão, arquivo de corte a laser e todos os textos com botão de copiar. O programa que faz as fotos está em `campanha-arquitetos/_producao-calunga-azul/`.
+- **No VEOS**: Modelos de e-mail ganhou o visual Maquete, que já vem marcado, e dois modelos novos (o convite e as cinco perguntas antes do gesso). Todos terminam no mesmo convite. Prospecção, cadência, WhatsApp e o playbook da visita também passaram de 20 ou 40 minutos para duas horas, e deixaram de prometer o caderno técnico, que ainda não existe.
+- **Nada foi enviado nem anunciado.** Publicar a campanha e mandar e-mail a escritório dependem do OK do Fernando.
+- **Falta**: a opinião do Fernando, escolher o técnico e os dias livres, confirmar com um arquiteto que "calunga" soa natural na região e ver um e-mail real no Gmail e no Outlook.
+
 ## 29/12/2026 — Entrega do apartamento: guia do cliente, planta que responde e a trava do backup
 
 - **Pedido do fundador**: um playbook de entrega com todas as ordens e um guia para o cliente, com as frases da Alexa e a planta interativa. Cliente sem backup: fazer o backup para a entrega ser finalizada no painel.

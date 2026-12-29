@@ -64,11 +64,14 @@ test("e-mail montado: logotipo, cartao do produto, botao do WhatsApp, assinatura
   assert.ok(!interno.html.includes("Conversar no WhatsApp") && !interno.texto.includes("Converse com a gente"));
 });
 
-test("tres estilos nos sete modelos: leves, sem script, com botao, sair e imagens que existem", () => {
-  assert.deepEqual(ESTILOS_EMAIL.map((e) => e.id), ["revista", "prancha", "noite"]);
+test("quatro estilos nos nove modelos: leves, sem script, com botao, sair e imagens que existem", () => {
+  assert.deepEqual(ESTILOS_EMAIL.map((e) => e.id), ["maquete", "revista", "prancha", "noite"]);
+  assert.equal(MODELOS_ARQUITETO.length, 9);
   for (const m of MODELOS_ARQUITETO) {
     const t = modeloPreenchido(m, { contato: "Ana", remetente: "Fernando", projeto_visto: "a Casa TESTE", detalhe: "a escada", cidade: "Balneário Camboriú" });
-    assert.ok(ESTILOS_EMAIL.some((e) => e.id === m.visual.estilo), m.id);
+    assert.equal(m.visual.estilo, "maquete", m.id);
+    assert.ok(/duas horas/i.test(t.corpo) && /sem custo|não custa nada/i.test(t.corpo), `${m.id}: sem o convite das duas horas`);
+    assert.ok(!/(20|40) minutos|caderno técnico/i.test(JSON.stringify(m)), `${m.id}: convite antigo`);
     for (const { id } of ESTILOS_EMAIL) {
       const { html, texto } = montarEmail({ texto: t.corpo, assunto: t.assunto, tipo: "prospeccao", titulo: m.titulo, chamada: m.chamada, visual: { ...m.visual, estilo: id } });
       const caso = `${m.id}/${id}`;

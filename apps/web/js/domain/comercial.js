@@ -117,11 +117,11 @@ export const CADENCIAS = [
     id: "parceiro_prospeccao", nome: "Parceiro em prospecção (escritório de arquitetura, designer, construtora)", gatilho: { tipo: "parceiro", estado: "prospectado" }, papel: "gestor_parceiros",
     porque: "Relacionamento por conteúdo técnico e capacitação; sem WhatsApp frio (só com autorização) e e-mail 1:1 com opção de sair (BIB-0107).",
     passos: [
-      { dia: 0, canal: "email", acao: "E-mail 1:1 personalizado (cite um projeto do escritório) oferecendo o café técnico de 40 minutos e o caderno técnico",
-        assunto: "Automação sem quebrar o acabamento — café técnico", texto: "Olá, {{nome}}.\n\nSou {{vendedor}}, da VOICE (automação, Wi-Fi, áudio e vídeo de alto padrão). Vi o trabalho do {{empresa}} e acredito que podemos facilitar seus projetos: levo ao escritório 40 minutos sobre o que precisa estar previsto (tubulação, quadros, rack, pontos de Wi-Fi) e deixo nosso caderno técnico.\n\nTem um horário na próxima semana?\n\n{{vendedor}}\nVOICE Ambientes Inteligentes\n(Se preferir não receber mais mensagens, é só responder \"sair\".)" },
-      { dia: 4, canal: "ligacao", acao: "Ligar para o escritório e agendar o café técnico" },
+      { dia: 0, canal: "email", acao: "E-mail 1:1 personalizado (cite um projeto do escritório) oferecendo as duas horas com um técnico da VOICE no escritório (gratuito, com um projeto deles na mesa)",
+        assunto: "{{nome}}, duas horas com um técnico aí?", texto: "Olá, {{nome}}.\n\nSou {{vendedor}}, da VOICE (automação, Wi-Fi, áudio e vídeo de alto padrão). Vi o trabalho do {{empresa}} e tenho um convite simples: um técnico nosso vai ao escritório, fica duas horas, responde às dúvidas da equipe e analisa um projeto de vocês. Não custa nada.\n\nTerça ou quinta da próxima semana, à tarde, qual fica melhor?\n\n{{vendedor}}\nVOICE Ambientes Inteligentes\n(Se preferir não receber mais mensagens, é só responder \"sair\".)" },
+      { dia: 4, canal: "ligacao", acao: "Ligar para o escritório e agendar as duas horas com o técnico" },
       { dia: 10, canal: "email", acao: "Mandar um case com o arquiteto creditado (com autorização) e repetir o convite",
-        assunto: "Um projeto que entregamos com arquitetura", texto: "Olá, {{nome}}.\n\nCompartilho um projeto entregue em parceria com um escritório de arquitetura, para mostrar como a automação some no acabamento. Continuo à disposição para o café técnico.\n\n{{vendedor}}\nVOICE\n(Para não receber mais mensagens, responda \"sair\".)" },
+        assunto: "Um projeto que entregamos com arquitetura", texto: "Olá, {{nome}}.\n\nCompartilho um projeto entregue em parceria com um escritório de arquitetura, para mostrar como a automação some no acabamento. O convite continua valendo: duas horas com um técnico nosso no escritório, sem custo.\n\n{{vendedor}}\nVOICE\n(Para não receber mais mensagens, responda \"sair\".)" },
       { dia: 20, canal: "visita", acao: "Convidar para visitar uma obra entregue ou evento/showroom" },
       { dia: 45, canal: "email", acao: "Retomar com conteúdo novo (norma, tendência, checklist de infraestrutura) ou marcar como inativo" },
     ],
@@ -176,8 +176,8 @@ export function preencher(texto, vars) {
 // dono = setor que responde pelo canal; ia = o que o VEOS/diretores fazem; cuidado = limite legal/decisao.
 export const CANAIS = [
   { id: "especificadores", canal: "Arquitetos e designers de interiores", dono: "vendas", apoio: "marketing", cadencia: "parceiro_prospeccao",
-    oferta: "Café técnico de 40 min no escritório + caderno técnico (pontos, infraestrutura, blocos CAD, memorial) + visita a obra entregue",
-    metrica: "Especificadores ativos (indicaram em 90 dias), orçamentos e vendas por especificador", ia: "Pesquisa o escritório em fontes públicas, rascunha o e-mail 1:1, lembra o próximo toque e prepara o resumo antes do café",
+    oferta: "Duas horas com um técnico da VOICE no escritório, de graça: dúvidas da equipe e a análise de um projeto (Balneário Camboriú) + visita a obra entregue",
+    metrica: "Especificadores ativos (indicaram em 90 dias), orçamentos e vendas por especificador", ia: "Pesquisa o escritório em fontes públicas, rascunha o e-mail 1:1, lembra o próximo toque e prepara o resumo antes da visita",
     ferramenta: "VEOS (parceiros e cadência), Gmail, Google Agenda ou Cal.com (grátis)", cuidado: "RT a arquiteto com registro no CAU: decidir com advogado (BIB-0105)" },
   { id: "construtoras", canal: "Construtoras e incorporadoras", dono: "vendas", apoio: "direcao", cadencia: "parceiro_prospeccao",
     oferta: "Infraestrutura preparada por unidade, decorado integrado e pacote de upgrade com preço fechado para o comprador",

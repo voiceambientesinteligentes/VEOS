@@ -11,10 +11,10 @@ const semAcento = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, ""
 const hashtag = (s) => semAcento(s).replace(/[^A-Za-z0-9]/g, "").toLowerCase();
 
 export const PUBLICOS = [
-  { id: "arquitetos", nome: "Escritórios de arquitetura", tipo_parceiro: "arquiteto", oferta: "Café técnico de 40 min no escritório + caderno técnico de infraestrutura (pontos, rack, blocos CAD).",
+  { id: "arquitetos", nome: "Escritórios de arquitetura", tipo_parceiro: "arquiteto", oferta: "Duas horas com um técnico da VOICE no escritório, de graça: dúvidas da equipe e a análise de um projeto.",
     termos: ["arquitetura de interiores", "escritório de arquitetura", "arquiteto residencial alto padrão"], hashtags: ["arquitetura", "arquiteturadeinteriores", "interiores"],
     qualificar: ["Faz residencial de alto padrão?", "Quantas obras por ano?", "Já especifica automação? Com quem?", "Quem do escritório decide fornecedores?"],
-    mensagem: "Olá, {{contato}}! Sou {{remetente}}, da VOICE Ambientes Inteligentes (automação e redes para alto padrão aqui em {{cidade}}). Vi o projeto {{projeto_visto}} de vocês e gostei muito de {{detalhe}}. Queria oferecer um café técnico de 40 minutos no escritório para mostrar como evitamos retrabalho de infraestrutura na obra, e deixar nosso caderno técnico. Faz sentido para vocês em alguma tarde da próxima semana? Se preferir não receber contato, é só me avisar." },
+    mensagem: "Olá, {{contato}}! Sou {{remetente}}, da VOICE Ambientes Inteligentes (automação e redes para alto padrão aqui em {{cidade}}). Vi o projeto {{projeto_visto}} de vocês e gostei muito de {{detalhe}}. Tenho um convite: um técnico nosso vai ao escritório, fica duas horas, responde às dúvidas da equipe e analisa um projeto de vocês, sem custo. Terça ou quinta da próxima semana, à tarde, qual fica melhor? Se preferir não receber contato, é só me avisar." },
   { id: "designers", nome: "Designers de interiores", tipo_parceiro: "designer_interiores", oferta: "Visita ao showroom/obra entregue e guia de acabamentos de teclados e sonorização embutida.",
     termos: ["design de interiores", "designer de interiores"], hashtags: ["designdeinteriores", "decoracao", "interiores"],
     qualificar: ["Trabalha com reforma ou obra nova?", "Clientes pedem automação/som?", "Indica fornecedores ao cliente?"],
