@@ -28,15 +28,34 @@ Pesquisa na web pedida pelo Fernando. Os livros e os vídeos não foram lidos ne
 - Pede ao menos 8 semanas de conteúdo constante antes de investir.
 - Fontes: [o que são lançamentos](https://ericorocha.com.br/o-que-sao-lancamentos), [3 tipos](https://ericorocha.com.br/quais-sao-os-3-tipos-de-lancamento-e-quando-usar-cada-um), [5 gatilhos](https://www.ericorocha.com.br/5-gatilhos-mentais-que-voce-nao-pode-ignorar-se-quer-fazer-o-6-em-7/).
 
-## Fernando Miranda (Staage)
+## Fernando Miranda (Staage): o que ele mesmo diz
 
-**Fonte fraca:** não foi achado texto dele sobre Reels. Abaixo está um [resumo de terceiro](https://github.com/le0nam6/banco-de-hooks) de um vídeo não assistido.
+Fonte: transcrição do vídeo [O método da Staage para viralizar](https://www.youtube.com/watch?v=C8QqBsDG4M0) (lidos os primeiros dois terços) e dois vídeos curtos dele.
 
-- Gancho com uma verdade pouco vista, que contradiz o esperado; a segunda frase confirma sem mudar de assunto.
-- Roteiro todo escrito; melhorar é tirar.
-- Rosto em cerca de 60% do tempo, imagens de apoio no resto, trocando a cada 3 a 5 segundos.
-- Metas citadas: mais de 50% ainda assistindo aos 3 segundos; 80% de conteúdo útil para 20% de venda.
-- O formato dele é análise de empresa de cerca de 2min30, para ganhar audiência. Não é roteiro de convite.
+- **Gancho, história e pedido.** O gancho traz uma verdade escondida, que contraria o esperado; sem isso é só notícia. A segunda frase confirma o gancho.
+- Segundo ele, 70% pulam nos primeiros 3 segundos.
+- Roteiro 100% escrito: "escrever bem não é adicionar coisas, é remover coisas". Ele tira do começo toda frase que explica o vídeo.
+- O conteúdo é um programa: mesmo formato e mesma assinatura no fim ("Meu nome é Fernando Miranda e eu analiso...").
+- Gravar tem de ser fácil: cenário, luz e câmera sempre montados, com teleprompter.
+- Duas medidas: a pessoa para para ver e continua vendo. Compartilhamento pesa no Reels.
+- Vídeo de até 3 minutos para alcançar quem não segue; "Reels de teste" mostra só para não seguidores.
+- 80% de valor e 20% com venda. O pedido pode ser comentar uma palavra.
+- Roteiros dele passam por uma IA treinada nos próprios vídeos e ele corrige à mão.
+
+**Como são os vídeos (dois medidos):** cerca de 2min30, fala rápida (perto de 3,7 palavras por segundo), corte a cada 2 segundos, imagem e faixa laranja com a manchete em cima dele na abertura, legenda branca de poucas palavras, fotos e vídeos de apoio em tela cheia, camiseta preta. Estrutura: pergunta com número, "a lógica é genial", história em ordem, virada ("só que..."), lição e assinatura.
+
+## Hormozi: o que ele mesmo diz nas aulas de copy
+
+Fontes: transcrições de [14 anos de marketing](https://www.youtube.com/watch?v=JDR-R--4HhM), [a regra do um](https://www.youtube.com/watch?v=OyGKFhTf0go) e [títulos de anúncio](https://www.youtube.com/watch?v=kGfzLjPNsBU).
+
+- **Regra do um:** uma ideia só, fácil de entender, de acreditar e interessante. O resto do texto apenas reforça.
+- O título vem primeiro. Dizer o que só você pode dizer: prova vale mais que promessa.
+- Chamar quem se quer e avisar para quem não é. Dar um motivo ("porque").
+- **Admitir um limite** antes da promessa: o que vem depois do "mas" é o que fica.
+- Mostrar o momento, não o conceito: a cena que a pessoa viveu na semana passada.
+- Prazo e vagas só se forem de verdade. Pedido claro, dizendo o que acontece depois.
+- Frases curtas e palavras simples.
+- **Como fala:** frases encadeadas, sempre com exemplo concreto e pergunta para quem assiste; vídeo longo, quase conversa.
 
 ## O que vale para a VOICE (adaptação)
 
