@@ -46,7 +46,7 @@ try {
   ok("calendario: post vira conteudo no Marketing");
 
   // 2. cliente
-  assert.equal((await api("POST", "comercial/clientes", { nome: "X" })).status, 400); ok("cliente sem contato e recusado");
+  assert.equal((await api("POST", "comercial/clientes", { nome: "X" })).status, 400); ok("cliente com nome curto demais e recusado");
   const doc = "52998224725";
   const c = exige(await api("POST", "comercial/clientes", { tipo: "pf", nome: `Cliente TESTE ${sufixo}`, telefone: "(47) 99999-0000", email: `cliente-${sufixo}@veos-teste.invalid`, cidade: "Itajaí", uf: "SC", origem: "instagram", tipo_imovel: "casa_alto_padrao", fase_obra: "acabamento" }), "cliente");
   assert.match(c.codigo, /^CLI-T\d{5}$/, "robo usa a serie de teste"); ok(`cliente cadastrado ${c.codigo}`);

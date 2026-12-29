@@ -68,8 +68,8 @@ try {
   assert.ok(!esc.isError, esc.content[0].text);
   const achado = JSON.parse((await rpc("tools/call", { name: "veos_registros", arguments: { setor: "vendas", tipo: "parceiro", busca: `rua teste ${sufixo}` } })).result.content[0].text).registros[0];
   assert.equal(achado?.dados?.escritorio, `Studio TESTE ${sufixo}`); assert.equal(achado.dados.cep, "88300-000"); assert.equal(achado.dados.uf, "SC"); ok("escritorio parceiro cadastrado com e-mail, telefone e endereco, e achado pela rua");
-  const vazio = (await rpc("tools/call", { name: "veos_criar_cliente", arguments: { nome: "Sem contato" } })).result;
-  assert.equal(vazio.isError, true); ok("regras de validacao valem no MCP (cliente sem telefone nem e-mail recusado)");
+  const vazio = (await rpc("tools/call", { name: "veos_criar_cliente", arguments: { nome: "Documento errado", documento: "123" } })).result;
+  assert.equal(vazio.isError, true); ok("regras de validacao valem no MCP (CPF invalido recusado)");
 
   const nav2 = await fetch(`${URL_BASE}/auth/v1/token?grant_type=refresh_token`, { method: "POST", headers: { apikey: ANON, "Content-Type": "application/json" }, body: JSON.stringify({ refresh_token: nav.refresh_token }) });
   assert.equal(nav2.status, 200); ok("a sessao do navegador continua valida depois do uso do MCP");

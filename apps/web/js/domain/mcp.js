@@ -374,9 +374,9 @@ const FERRAMENTAS_TODAS = [
   { name: "veos_remarcar_evento", description: "Remarca ou CANCELA um compromisso da agenda do Google da VOICE (id de veos_agenda). Nunca convida nem avisa ninguém; evento com convidados só pelo Google Agenda.",
     inputSchema: obj({ id: str("id do evento (veos_agenda)"), inicio: str("novo início AAAA-MM-DDTHH:MM (opcional)"), fim: str("novo fim (opcional)"), titulo: str("novo título (opcional)"), cancelar: { type: "boolean", description: "true para cancelar o compromisso" } }, ["id"]),
     rota: (a) => ["POST", `agenda/eventos/${idOk(a.id)}`, a.cancelar === true ? { cancelar: true } : Object.fromEntries(Object.entries({ inicio: a.inicio, fim: a.fim, titulo: a.titulo }).filter(([, v]) => v))] },
-  { name: "veos_atualizar_cliente", description: "Atualiza dados de um cliente já cadastrado (só o que mudar): telefone, e-mail, endereço da obra, cidade, origem, parceiro, observação. Procure o id com veos_clientes. Não apaga nem mescla clientes.",
+  { name: "veos_atualizar_cliente", description: "Atualiza dados de um cliente já cadastrado (só o que mudar): telefone, e-mail, endereço da obra, cidade, origem, parceiro, observação. Para tirar um telefone ou e-mail errado, mande a palavra apagar no campo. Procure o id com veos_clientes. Não exclui nem mescla clientes.",
     inputSchema: obj({ id: str("uuid do cliente (veos_clientes)"), nome: str("nome"), telefone: str("com DDD"), email: str("e-mail"), documento: str("CPF/CNPJ"), cidade: str("cidade"), uf: str("UF"), endereco_obra: str("endereço da obra"), origem: str("origem"), parceiro: str("arquiteto/designer"), observacao: str("observação") }, ["id"]),
-    rota: (a) => { const { id, ...resto } = a; return ["POST", `comercial/clientes/${idOk(id)}`, Object.fromEntries(Object.entries(resto).filter(([, v]) => v))]; } },
+    rota: (a) => { const { id, ...resto } = a; return ["POST", `comercial/clientes/${idOk(id)}`, Object.fromEntries(Object.entries(resto).filter(([, v]) => v).map(([k, v]) => [k, (k === "telefone" || k === "email") && String(v).trim().toLowerCase() === "apagar" ? "" : v]))]; } },
 ];
 const FERRAMENTAS = FERRAMENTAS_TODAS.filter((f) => escopo === "completo" || !ESCRITA.test(f.name));
 
