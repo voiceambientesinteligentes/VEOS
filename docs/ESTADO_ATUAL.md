@@ -13,6 +13,7 @@ tags: [estado, novidades]
 - **Feito no banco**: todo cliente do Books tem Conta e Contato no CRM; os orçamentos estão também em CRM > Orçamentos (valores e itens conferidos, iguais aos do Books).
 - **Registros dos testes online**: foram para a lixeira do CRM (recuperáveis). A ponte não copia mais o que os usuários de teste criam, e orçamento novo passa a entrar também em CRM > Orçamentos.
 - **Tela**: o orçamento aberto pelo CRM usa a mesma folha do Zoho (`app-v2.js`, programa guardado no banco).
+- **Projetos ligados**: 33 dos 34 projetos do Books ao cliente; 2 dos 13 do Zoho Projects ao projeto do Books e à conta. Os outros 11 não trazem dado que aponte o cliente. A Jornada do cliente agora chega a projetos e tarefas.
 - **Falta**: conferir a tela com o login do fundador. Os módulos do CRM são cópia: editar em um lugar não muda o outro.
 
 ## 28/12/2026 — avisos no aparelho: ligados no computador do Fernando
