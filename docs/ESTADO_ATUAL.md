@@ -7,6 +7,12 @@ tags: [estado, novidades]
 
 # Estado atual — 29/12/2026 (as seções do topo são as mais recentes)
 
+## 29/12/2026 — Guia de copy e vídeo curto
+
+- **Pedido do fundador**: aprender os métodos de Hormozi, Érico Rocha e Fernando Miranda para a captação de arquitetos.
+- **Onde está**: `docs/conhecimento/copy_e_videos.md`. A parte de Fernando Miranda tem só resumo de terceiro.
+- **Falta**: o fundador definir a oferta que vale antes de qualquer publicação.
+
 ## 29/12/2026 — Tela inicial vira painel; a IA VEOS fica em segundo plano
 
 - **Pedido do fundador**: depois da abertura, um deslize para o lado do menu e um painel interativo com dados comerciais e financeiros, menu com três campos, ponto de equilíbrio em destaque, visão diária, mensal e anual. A IA fica salva como está, para reativar quando ele pedir.

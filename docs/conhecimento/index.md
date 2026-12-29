@@ -1,5 +1,6 @@
 # Conhecimento da VOICE
 
+* [Copy, vídeo curto e lançamento](copy_e_videos.md) - Métodos de Hormozi, Érico Rocha e Fernando Miranda adaptados à VOICE. Ler antes de escrever roteiro de vídeo, anúncio ou convite de captação.
 * [Design da VOICE](design_voice.md) - Famílias visuais da marca por finalidade, cores e regras (25/12/2026).
 * [E-mail e proposta que vendem](email_que_vende.md) - Como a VOICE escreve e desenha e-mail e proposta para arquiteto e cliente. Ler antes de criar ou mudar um modelo.
 * [Conhecimento das outras IAs](ias_consolidado.md) - O que ChatGPT, Claude e Manus sabiam da VOICE, sem dado pessoal (25/12/2026).
