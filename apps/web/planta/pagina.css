@@ -1,35 +1,72 @@
-/* Página pública da planta: independente do painel. */
-@font-face { font-family: "Geist"; font-weight: 100 900; font-display: swap; src: url("../fonts/geist-latin.woff2") format("woff2"); }
-:root { color-scheme: dark; }
+/* Página pública "a casa responde": independente do painel. Papel marfim de dia; quando a luz da foto cai, a página escurece junto. */
+:root { color-scheme: light; --serifa: Georgia, "Times New Roman", serif; --sans: "Segoe UI", "Helvetica Neue", Roboto, Arial, sans-serif; }
 * { box-sizing: border-box; }
-body { margin: 0; background: #080808; color: #e8e6e4; font: 1.06rem/1.6 "Geist", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-header { display: flex; justify-content: center; }
-header img { display: block; width: 300px; height: auto; }
-main { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
-.abre { padding: 8px 0 4px; text-align: center; }
-h1 { margin: 0; font-size: clamp(1.9rem, 1.1rem + 3.4vw, 3.5rem); font-weight: 600; line-height: 1.08; letter-spacing: -.035em; text-wrap: balance; }
-h1 em { color: #7fd0ee; font-style: normal; }
-#planta { max-width: 900px; margin: 0 auto; }
-.pv-foto-solta { display: block; width: 100%; height: auto; }
-.prever { margin: 88px 0 0; }
-h2 { max-width: 20ch; margin: 0 0 28px; font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.1rem); font-weight: 600; line-height: 1.18; letter-spacing: -.025em; text-wrap: balance; }
-ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 40px; margin: 0; padding: 0; list-style: none; }
-li { padding-top: 16px; border-top: 1px solid #262c32; color: #aeb5bb; text-wrap: pretty; }
-li strong { display: block; margin-bottom: 4px; color: #fff; font-size: 1.12rem; font-weight: 600; }
-.convite { margin: 48px 0 0; }
-.chama { display: inline-flex; align-items: center; min-height: 52px; padding: 0 30px; border-radius: 999px; background: #1a6e8e; color: #fff; font-weight: 600; text-decoration: none; transition: background-color 160ms ease-out, transform 120ms ease-out; }
-.chama:hover { background: #217fa3; }
-.chama:active { transform: scale(.98); }
-a:focus-visible { outline: 2px solid #7fd0ee; outline-offset: 3px; }
-footer { max-width: 1040px; margin: 96px auto 0; padding: 22px 20px 40px; border-top: 1px solid #1d2226; color: #8b9299; font-size: .9rem; }
+body { margin: 0; background: #fff; color: #4a4540; font: 1.06rem/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+.abre { --fundo: #f5f2ed; --tinta: #282522; --suave: #5e564e; --realce: #8a6444; --linha: #cdc3b5; padding: 0 20px 56px; background: var(--fundo); color: var(--tinta); transition: background-color 900ms ease, color 900ms ease; }
+.abre.anoiteceu { --fundo: #1c1917; --tinta: #f5f2ed; --suave: #cfc7bc; --realce: #d3bd98; --linha: #4a433c; }
+.abre > * { max-width: 1100px; margin-inline: auto; }
+.marca { position: relative; display: block; padding: 28px 0; }
+.marca img { display: block; width: 118px; height: auto; transition: opacity 900ms ease; }
+.marca .escura { position: absolute; top: 28px; opacity: 0; }
+.anoiteceu .marca .clara { opacity: 0; }
+.anoiteceu .marca .escura { opacity: 1; }
+h1 { margin-block: 8px 30px; font: 400 clamp(2.1rem, 1.2rem + 3.2vw, 3.6rem)/1.08 var(--serifa); letter-spacing: -.02em; }
+h1 em { display: block; color: var(--realce); font-style: normal; transition: color 900ms ease; }
+.so-foto { display: block; width: 100%; height: auto; }
+
+.cr { display: grid; gap: 18px; }
+.cr-salas { display: flex; gap: 26px; }
+.cr-salas button { min-height: 44px; padding: 0; border: 0; border-bottom: 1px solid transparent; background: none; color: var(--suave); font: inherit; cursor: pointer; }
+.cr-salas button[aria-pressed="true"] { border-color: currentColor; color: var(--tinta); }
+.cr-palco { position: relative; aspect-ratio: 7 / 5; overflow: hidden; background: #d9d2c8; }
+.anoiteceu .cr-palco { background: #14120f; }
+.cr-foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 900ms ease; }
+.cr-foto.acesa { opacity: 1; }
+/* o comando da parede tambem funciona: 48 px para o dedo, um anel discreto a vista */
+.cr-comando { position: absolute; left: var(--x, 59.2%); top: var(--y, 50.6%); z-index: 1; width: 48px; height: 48px; margin: -24px 0 0 -24px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.cr-comando::before { content: ""; position: absolute; inset: 4px; border: 1.5px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgb(40 37 34 / .35); opacity: .85; animation: cr-chama 2.6s ease-out infinite; }
+@keyframes cr-chama { 0% { transform: scale(.55); opacity: 0; } 35% { opacity: .9; } 100% { transform: scale(1.15); opacity: 0; } }
+.cr-conta { min-height: 1.6em; margin: 0; color: var(--suave); font: 400 1.2rem/1.5 var(--serifa); }
+.cr-cenas { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--linha); border-left: 1px solid var(--linha); transition: border-color 900ms ease; }
+.cr-cenas button { min-height: 60px; padding: 10px 14px; border: 0; border-right: 1px solid var(--linha); border-bottom: 1px solid var(--linha); border-radius: 0; background: none; color: var(--tinta); font: inherit; line-height: 1.3; cursor: pointer; transition: background-color 200ms ease, color 200ms ease; }
+.cr-cenas button[aria-pressed="true"] { background: var(--tinta); color: var(--fundo); }
+:is(.cr button, a):focus-visible { outline: 2px solid #1779a3; outline-offset: 3px; }
+@media (hover: hover) { .cr-cenas button:not([aria-pressed="true"]):hover { background: rgb(138 100 68 / .14); } .cr-salas button:hover { color: var(--tinta); } }
+/* no computador, as frases ficam ao lado da foto: a pessoa toca e ve a luz mudar sem rolar */
+@media (min-width: 960px) {
+  .cr { grid-template-columns: minmax(0, 1fr) 300px; grid-template-rows: auto auto 1fr; gap: 26px 44px; }
+  .cr-palco { grid-column: 1; grid-row: 1 / 4; }
+  .cr-salas, .cr-cenas, .cr-conta { grid-column: 2; }
+  .cr-cenas { grid-row: 2; grid-template-columns: 1fr; }
+  .cr-cenas button { min-height: 64px; padding-inline: 20px; text-align: left; }
+}
+
+.prever { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 64px; align-items: center; max-width: 1140px; margin: 0 auto; padding: 96px 20px; }
+figure { margin: 0; }
+figure svg { display: block; width: 100%; height: auto; }
+h2 { margin: 0 0 26px; color: #282522; font: 400 clamp(1.6rem, 1.2rem + 1.4vw, 2.3rem)/1.18 var(--serifa); letter-spacing: -.01em; text-wrap: balance; }
+ul { margin: 0; padding: 0; list-style: none; }
+li { padding: 15px 0 17px; border-top: 1px solid #d9d0c3; text-wrap: pretty; }
+li strong { display: block; color: #282522; font: 400 1.22rem/1.4 var(--serifa); }
+.chama { display: inline-flex; align-items: center; justify-content: center; min-height: 54px; margin-top: 22px; padding: 0 30px; background: #282522; color: #f5f2ed; text-decoration: none; transition: background-color 160ms ease; }
+.chama:hover { background: #45403a; }
+.fio { stroke-dasharray: 1 1; }
+@media (prefers-reduced-motion: no-preference) { @supports (animation-timeline: view()) { .fio { animation: cr-risca linear both; animation-timeline: view(); animation-range: entry 45% cover 50%; } } }
+@keyframes cr-risca { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+footer { max-width: 1140px; margin: 0 auto; padding: 24px 20px 44px; border-top: 1px solid #d9d0c3; color: #6b6259; font-size: .92rem; }
 footer p { margin: 0 0 6px; }
 footer a { color: inherit; }
-@media (max-width: 720px) {
-  header img { width: 230px; }
-  #planta { margin-inline: -12px; }
-  .pv-conta, .pv-cenas { padding-inline: 12px; }
-  ul { grid-template-columns: 1fr; gap: 22px; }
-  .prever { margin-top: 64px; }
-  .chama { display: flex; justify-content: center; }
+@media (max-width: 760px) {
+  .abre { padding-bottom: 40px; }
+  .marca { padding: 22px 0 16px; }
+  .marca .escura { top: 22px; }
+  .marca img { width: 104px; }
+  h1 { margin-bottom: 18px; }
+  .cr-palco { margin-inline: -20px; aspect-ratio: 1 / 1; }
+  .cr-foto { object-position: 34% 50%; }
+  .cr-comando { left: calc(var(--x, 59.2%) * 1.4 - 13.6%); } /* foto 7:5 dentro do quadrado, deslocada 34%: o anel acompanha o corte */
+  .cr-cenas { grid-template-columns: 1fr 1fr; }
+  .prever { grid-template-columns: 1fr; gap: 40px; padding-block: 60px; }
+  .chama { display: flex; }
 }
-@media (prefers-reduced-motion: reduce) { .chama { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .abre, .abre *, .chama { transition: none !important; } .cr-comando::before { animation: none; transform: scale(.8); opacity: .8; } }

@@ -832,56 +832,60 @@ a.in-cartao:hover .in-abrir { color: var(--text-0); }
 @keyframes sai { to { opacity: 0; } }
 @keyframes chega { from { opacity: 0; } }
 
-/* ---------------- documentos (proposta, contrato, termo de aceite): folha branca, com a marca da VOICE */
-.contrato-doc { box-sizing: border-box; width: 100%; padding: 48px 54px; border-radius: 10px; color: #1d1e21; font-size: 0.93rem; line-height: 1.6; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.contrato-doc h1 { font: 600 1.6rem/1.25 var(--font-display); letter-spacing: -0.025em; text-wrap: balance; }
-.contrato-doc h2 { margin: 28px 0 8px; font: 600 1.08rem/1.3 var(--font-display); letter-spacing: -0.01em; }
+/* ---------------- documentos (proposta, contrato, termo de aceite): folha clara no estilo Revista dos e-mails: serifa, linhas finas, respiro */
+.contrato-doc { font-variant-numeric: lining-nums; --serifa: Georgia, "Times New Roman", serif; --linha: #d9d0c3; --suave: #6b6259; box-sizing: border-box; width: 100%; padding: 52px 58px; border-radius: 2px; color: #35302b; font-size: 0.95rem; line-height: 1.6; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.contrato-doc h1 { color: #282522; font: 400 1.9rem/1.2 var(--serifa); letter-spacing: -0.015em; text-wrap: balance; }
+.contrato-doc h2 { margin: 38px 0 10px; color: #282522; font: 400 1.42rem/1.25 var(--serifa); letter-spacing: -0.01em; }
+.doc-logo { display: block; width: 122px; height: auto; margin-bottom: 34px; }
 .contrato-tabela { margin: 4px 0 10px; font-size: 0.87rem; }
-.contrato-tabela th, .contrato-tabela td { padding: 8px 12px 8px 0; border: 0; border-bottom: 1px solid #e3e0d8; vertical-align: top; }
-.contrato-tabela th { padding-bottom: 6px; border-bottom-color: #b9b5aa; color: #6a6861; font-weight: 500; font-size: 0.8rem; }
+.contrato-tabela th, .contrato-tabela td { padding: 10px 12px 10px 0; border: 0; border-bottom: 1px solid var(--linha); color: inherit; vertical-align: top; }
+.contrato-tabela th { padding-bottom: 7px; border-bottom-color: #a89a88; color: var(--suave); font-weight: 400; font-size: 0.82rem; }
+.contrato-tabela strong { color: #282522; font-weight: 600; }
 .contrato-tabela :is(th, td):last-child { padding-right: 0; }
-.contrato-tabela tfoot td { border-bottom: 0; color: #55534d; font-weight: 600; }
-.contrato-assinaturas { margin-top: 64px; }
-/* proposta: a capa escura com a planta (viva na tela, foto no papel) e o resto em folha branca */
-.proposta-capa { margin: -48px -54px 34px; padding: 30px 54px 38px; border-radius: 10px 10px 0 0; background: #080808; color: #e8e6e4; }
+.contrato-tabela tfoot td { border-bottom: 0; color: var(--suave); font-weight: 600; }
+.contrato-assinaturas { margin-top: 72px; }
+.contrato-assinaturas div { border-top-color: #35302b; }
+/* proposta: capa marfim com a foto de ponta a ponta e o resto em folha branca */
+.proposta-capa { margin: -52px -58px 44px; padding: 34px 58px 40px; background: #f5f2ed; }
 .proposta-capa-topo { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.proposta-logo { width: 176px; height: 58px; object-fit: cover; margin-left: -34px; } /* a imagem tem folga em volta: o V alinha com o titulo */
-.contrato-doc .proposta-num { margin: 0; color: #9aa3aa; font-size: 0.92rem; text-align: right; }
-.proposta-num strong { color: #fff; font-weight: 600; white-space: nowrap; }
-.contrato-doc .proposta-capa h1 { max-width: 17em; margin: 40px 0 22px; color: #fff; font-size: clamp(1.7rem, 1.1rem + 2.2vw, 2.7rem); line-height: 1.1; letter-spacing: -0.035em; }
-.proposta-capa .pv { max-width: 700px; margin: 0 auto; }
-.contrato-doc .proposta-ilustra { margin: 14px 0 0; color: #9aa3aa; font-size: 0.86rem; text-align: center; }
-.proposta-ilustra a { display: none; } /* na tela a planta ja responde; o convite vai no PDF */
-.proposta-dados { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 18px 30px; margin: 34px 0 0; padding-top: 22px; border-top: 1px solid #262c32; }
-.proposta-dados dt { color: #9aa3aa; font-size: 0.82rem; }
-.proposta-dados dd { margin: 1px 0 0; color: #fff; font-weight: 500; overflow-wrap: anywhere; }
-.proposta-intro { font-size: 1.04rem; }
-.proposta-doc :is(.proposta-inclui ul, .proposta-etapas, .proposta-fora, .proposta-passos) { margin: 12px 0 0; padding: 0; list-style: none; }
+.proposta-capa .doc-logo { margin: 0; }
+.contrato-doc .proposta-num { margin: 0; color: var(--suave); text-align: right; }
+.proposta-num strong { color: #282522; font-weight: 600; white-space: nowrap; }
+.proposta-foto { display: block; width: calc(100% + 116px); height: auto; margin: 30px -58px 0; }
+.contrato-doc .proposta-capa h1 { max-width: 16em; margin: 38px 0 0; font-size: clamp(1.9rem, 1.2rem + 2.4vw, 3rem); line-height: 1.1; letter-spacing: -0.02em; }
+.proposta-dados { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0 30px; margin: 32px 0 0; }
+.proposta-dados > div { padding: 12px 0 16px; border-top: 1px solid #cdc3b5; }
+.proposta-dados dt { color: var(--suave); font-size: 0.84rem; }
+.proposta-dados dd { margin: 2px 0 0; color: #282522; overflow-wrap: anywhere; }
+.contrato-doc .proposta-ilustra { margin: 10px 0 0; color: var(--suave); font-size: 0.84rem; }
+.contrato-doc .proposta-ilustra a { color: #1a6e8e; text-decoration-color: currentColor; }
+.proposta-intro { font: 400 1.16rem/1.65 var(--serifa); }
+.proposta-doc :is(.proposta-inclui ul, .proposta-etapas, .proposta-fora, .proposta-passos) { margin: 16px 0 0; padding: 0; list-style: none; }
 .proposta-doc li :is(strong, span) { display: block; }
-.proposta-doc li strong { color: #1d1e21; font-weight: 600; }
-.proposta-doc li span { color: #55534d; font-size: 0.9rem; line-height: 1.5; }
-.proposta-inclui ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 28px; }
-.proposta-inclui li { padding: 11px 0 14px; border-top: 1px solid #d9d5cb; }
-.proposta-doc .proposta-etapas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; counter-reset: passo; }
-.proposta-etapas li { position: relative; padding-top: 24px; }
+.proposta-doc li strong { color: #282522; font: 400 1.1rem/1.35 var(--serifa); }
+.proposta-doc li span { color: #5e564e; font-size: 0.9rem; line-height: 1.5; }
+.proposta-inclui ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 30px; }
+.proposta-inclui li { padding: 13px 0 18px; border-top: 1px solid var(--linha); }
+.proposta-doc .proposta-etapas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; counter-reset: passo; }
+.proposta-etapas li { padding-top: 14px; border-top: 1px solid #282522; counter-increment: passo; }
+.proposta-etapas li::before { content: counter(passo); display: block; margin-bottom: 6px; color: #8a6444; font: 400 1.5rem/1.2 var(--serifa); }
 .proposta-etapas span::first-letter { text-transform: uppercase; }
-.proposta-etapas li::before { content: ""; position: absolute; top: 5px; left: 0; width: 12px; height: 12px; border-radius: 50%; background: #1a6e8e; }
-.proposta-etapas li:not(:last-child)::after { content: ""; position: absolute; top: 10px; left: 20px; right: -14px; height: 2px; background: #cfe3ea; }
-.proposta-condicoes { margin: 8px 0 14px; }
-.proposta-condicoes > div { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 4px 20px; padding: 8px 0; border-bottom: 1px solid #e3e0d8; }
-.proposta-condicoes dt { color: #6a6861; }
+.proposta-condicoes { margin: 14px 0; }
+.proposta-condicoes > div { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 4px 20px; padding: 11px 0; border-top: 1px solid var(--linha); }
+.proposta-condicoes dt { color: var(--suave); }
 .proposta-condicoes dd { margin: 0; }
-.proposta-fora li { padding: 7px 0; border-bottom: 1px solid #e3e0d8; }
-.proposta-fora li:has(strong) { display: flex; flex-wrap: wrap; gap: 0 6px; }
-.proposta-doc :is(.proposta-fora, .proposta-passos) span { color: #1d1e21; font-size: inherit; }
+.proposta-fora li { padding: 9px 0; border-top: 1px solid var(--linha); }
+.proposta-fora li:has(strong) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.proposta-doc :is(.proposta-fora, .proposta-passos) span { color: #35302b; font-size: inherit; }
 .proposta-passos { counter-reset: passo; }
-.proposta-passos li { position: relative; min-height: 28px; padding: 3px 0 9px 42px; counter-increment: passo; }
-.proposta-passos li::before { content: counter(passo); position: absolute; left: 0; top: 1px; width: 27px; height: 27px; border-radius: 50%; background: #e4f1f6; color: #14566f; font: 600 0.88rem/27px var(--font-display); text-align: center; }
-.contrato-doc .contrato-rodape { margin-top: 26px; }
+.proposta-passos li { position: relative; min-height: 34px; padding: 4px 0 12px 40px; counter-increment: passo; }
+.proposta-passos li::before { content: counter(passo); position: absolute; left: 0; top: 0; color: #8a6444; font: 400 1.5rem/1.3 var(--serifa); }
+.contrato-doc .contrato-rodape { margin-top: 30px; color: var(--suave); }
 .contrato-rodape span { display: inline-block; } /* CNPJ e telefone nao quebram no meio */
-.proposta-secao { margin: 22px 0 2px; color: #7a5f14; font: 600 0.98rem var(--font-display); }
+.proposta-secao { margin: 28px 0 4px; color: #8a6444; font: 400 1.12rem/1.3 Georgia, "Times New Roman", serif; }
+.proposta-desc { color: #6b6259; }
 .proposta-totais { width: auto; min-width: min(340px, 100%); margin-left: auto; }
-.proposta-total td { padding-top: 12px; border-top: 2px solid #1d1e21; border-bottom: 0; font: 600 1.18rem var(--font-display); }
+.proposta-total td { padding-top: 14px; border-top: 1px solid #282522; border-bottom: 0; color: #282522; font: 400 1.4rem Georgia, "Times New Roman", serif; }
 
 /* ---------------- celular */
 @media (max-width: 960px) {
@@ -911,16 +915,15 @@ a.in-cartao:hover .in-abrir { color: var(--text-0); }
   .as-raiz { padding: 0 8px calc(8px + env(safe-area-inset-bottom)); }
   .mv-conversa { font-size: 1.02rem; padding-inline: 16px; }
   .contrato-doc { padding: 16px 16px 24px; }
-  .contrato-doc h1 { font-size: 1.3rem; }
-  .proposta-capa { margin: -16px -16px 24px; padding: 14px 16px 24px; }
-  .contrato-doc .proposta-capa h1 { margin: 22px 0 12px; font-size: 1.7rem; }
-  .proposta-logo { width: 140px; height: 46px; margin-left: -28px; }
-  .proposta-capa .pv-palco { margin-inline: -14px; }
-  .proposta-dados { grid-template-columns: 1fr 1fr; margin-top: 24px; gap: 14px 18px; }
+  .contrato-doc h1 { font-size: 1.45rem; }
+  .contrato-doc h2 { font-size: 1.25rem; }
+  .doc-logo { width: 104px; margin-bottom: 22px; }
+  .proposta-capa { margin: -16px -16px 28px; padding: 20px 16px 22px; }
+  .proposta-foto { width: calc(100% + 32px); margin: 18px -16px 0; }
+  .contrato-doc .proposta-capa h1 { margin-top: 24px; font-size: 1.9rem; }
+  .proposta-dados { grid-template-columns: 1fr 1fr; margin-top: 22px; gap: 0 18px; }
   .proposta-inclui ul { grid-template-columns: 1fr 1fr; gap: 0 18px; }
-  .proposta-doc .proposta-etapas { grid-template-columns: 1fr; gap: 14px; }
-  .proposta-etapas li { padding: 0 0 0 26px; }
-  .proposta-etapas li:not(:last-child)::after { top: 24px; bottom: -8px; left: 5px; right: auto; width: 2px; height: auto; }
+  .proposta-doc .proposta-etapas { grid-template-columns: 1fr; gap: 18px; }
   .proposta-condicoes > div { grid-template-columns: 1fr; gap: 0; }
 }
 /* documento no celular: a tabela ocupa a folha inteira e a palavra nao parte; o que nao couber rola dentro da folha */
@@ -937,8 +940,8 @@ a.in-cartao:hover .in-abrir { color: var(--text-0); }
   .descanso *:not(.descanso-dica) { animation: none; }
 }
 @media print {
-  @page { margin: 14mm 15mm; }
-  @page capa { margin: 0; }
+  @page { size: A4; margin: 14mm 15mm; }
+  @page capa { size: A4; margin: 0; }
   :root { color-scheme: light; } /* sem isto a margem da folha sai preta */
   .as-raiz, .tela-cabeca, .topbar, dialog, .abertura { display: none !important; }
   .content { padding: 0; max-width: none; }
@@ -946,14 +949,14 @@ a.in-cartao:hover .in-abrir { color: var(--text-0); }
   .contrato-doc h2 { margin-top: 20px; }
   .contrato-tabela { font-size: 0.82rem; }
   .contrato-tabela th, .contrato-tabela td { padding-block: 6px; }
-  /* o cabecalho do app some; a capa da proposta, nao: ela ocupa a primeira folha inteira, sem margem branca */
-  .contrato-doc .proposta-capa { display: flex !important; flex-direction: column; page: capa; break-after: page; box-sizing: border-box; height: 297mm; margin: 0; padding: 15mm 17mm 16mm; border-radius: 0; }
-  .contrato-doc .proposta-capa h1 { margin: 20mm 0 0; font-size: 27pt; }
-  .proposta-capa .pv { width: 100%; max-width: none; margin: auto 0; }
-  .contrato-doc .proposta-ilustra { margin: 0 0 8mm; }
-  .contrato-doc .proposta-ilustra a { display: inline; color: #7fd0ee; }
+  /* o cabecalho do app some; a capa da proposta, nao: ela ocupa a primeira folha inteira, com a foto ate a borda */
+  .contrato-doc .proposta-capa { display: flex !important; flex-direction: column; page: capa; break-after: page; box-sizing: border-box; height: 297mm; margin: 0; padding: 14mm 17mm 13mm; }
+  .proposta-capa .doc-logo { width: 34mm; }
+  .proposta-foto { width: 210mm; height: 138mm; margin: 12mm -17mm 0; object-fit: cover; }
+  .contrato-doc .proposta-capa h1 { margin: 13mm 0 0; font-size: 30pt; }
+  .proposta-capa .proposta-dados { margin: auto 0 0; }
+  .contrato-doc .proposta-ilustra { margin: 4mm 0 0; }
   .contrato-doc { orphans: 3; widows: 3; }
-  .proposta-capa .proposta-dados { margin: 0; }
   .contrato-doc h1 + h2, .proposta-capa + * > h2:first-child, .proposta-capa + h2 { margin-top: 0; }
   .proposta-inclui ul { grid-template-columns: repeat(3, 1fr); gap: 0 28px; }
   .proposta-doc .proposta-etapas { grid-template-columns: repeat(4, 1fr); gap: 18px; }

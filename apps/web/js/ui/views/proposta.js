@@ -11,7 +11,6 @@ import { agruparItens, linhasDoOrcamentoVeos, rascunhosEnvio, sistemasDaProposta
 import { aoPeDaLetra, clear, errorNotice, field, h, panel, stamp, table } from "../dom.js";
 import { frase } from "../frase.js";
 import { nomeCodigo } from "../nome.js";
-import { plantaViva } from "../planta_viva.js";
 import { botaoCaixaSaida } from "./mensagens.js";
 
 const brl = (v) => formatBRL(String(Number(v ?? 0).toFixed(2)));
@@ -94,7 +93,6 @@ export async function telaProposta(root, id) {
   const v = (x) => document.getElementById(x)?.value?.trim() ?? "";
   const doc = h("article", { class: "contrato-doc proposta-doc" });
   const sistemas = sistemasDaProposta(e.line_items), padrao = textosDaProposta(e.line_items, [e.notes, e.terms].filter(Boolean).join("\n"));
-  const planta = plantaViva({ dutos: false }); // uma so: a capa e refeita a cada letra digitada, a planta nao
 
   // mesmas colunas do orcamento no Zoho Books: No, item e descricao, quantidade, valor unitario, (desconto) e total
   const comDesconto = secoes.some((sec) => sec.itens.some((i) => i.desconto > 0));
@@ -128,12 +126,12 @@ export async function telaProposta(root, id) {
     const lista = (id, tag, classe) => h(tag, { class: classe }, linhasDe(id).map((l) => h("li", null, comNome(l))));
     clear(doc).append(...[
       h("header", { class: "proposta-capa" },
-        h("div", { class: "proposta-capa-topo" }, h("img", { class: "proposta-logo", src: "email/voice-cabecalho.png", alt: "VOICE Ambientes Inteligentes" }),
+        h("div", { class: "proposta-capa-topo" }, h("img", { class: "doc-logo", src: "email/logo-marfim.png", width: 336, height: 107, alt: "VOICE Ambientes Inteligentes" }),
           h("p", { class: "proposta-num" }, h("span", null, "Proposta "), h("strong", null, e.estimate_number ?? ""))),
+        h("img", { class: "proposta-foto", src: "email/sala-dia.jpg", width: 1280, height: 912, alt: "Sala com parede lisa, painel de nogueira e um único comando na parede" }),
         h("h1", null, titulo),
-        planta,
-        h("p", { class: "proposta-ilustra" }, "Apartamento ilustrativo. ", h("a", { href: PAGINA_PLANTA, target: "_blank", rel: "noopener noreferrer" }, "Toque para ver a casa responder por voz")),
-        h("dl", { class: "proposta-dados" }, dado("Cliente", e.customer_name), dado("Local", local), dado("Referência", e.reference_number), dado("Data", v("pp-data") && formatDate(v("pp-data"))), dado("Responsável", v("pp-contato")))),
+        h("dl", { class: "proposta-dados" }, dado("Cliente", e.customer_name), dado("Local", local), dado("Referência", e.reference_number), dado("Data", v("pp-data") && formatDate(v("pp-data"))), dado("Responsável", v("pp-contato"))),
+        h("p", { class: "proposta-ilustra" }, "Imagem conceitual. ", h("a", { href: PAGINA_PLANTA, target: "_blank", rel: "noopener noreferrer" }, "Toque para ver a casa responder"))),
       v("pp-intro") ? h("div", { class: "zoho-texto proposta-intro" }, v("pp-intro")) : null,
       sistemas.length ? h("section", { class: "proposta-inclui" }, h("h2", null, "O que esta proposta inclui"),
         h("ul", null, sistemas.map((s) => h("li", null, h("strong", null, s.nome), h("span", null, (s.ambientes.length ? s.ambientes : s.itens.slice(0, 3)).join(", ")))))) : null,

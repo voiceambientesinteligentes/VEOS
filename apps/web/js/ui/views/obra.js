@@ -97,6 +97,7 @@ export async function telaTermoAceite(root, id) {
   const montar = () => aoPeDaLetra(escrever); // o que foi colado ou digitado sai palavra por palavra
   function escrever() {
     clear(doc).append(
+      h("img", { class: "doc-logo", src: "email/logo-branco.png", width: 336, height: 107, alt: "VOICE Ambientes Inteligentes" }),
       h("h1", null, "Termo de aceite da obra"),
       h("p", { class: "contrato-modelo" }, "Modelo gerado pelo VEOS a partir do pedido. Validar o texto com o jurídico antes de usar."),
       h("p", null, h("strong", null, "Cliente: "), v("ta-cli") || "________________________"),

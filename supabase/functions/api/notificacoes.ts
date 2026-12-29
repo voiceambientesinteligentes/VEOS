@@ -30,6 +30,7 @@ import { registrarAcao } from "../_shared/integracoes.ts";
 import { comRodapeSaida, dominioDe, emailValido, limparTextoEmail, preencherModelo, primeiroNome, prometeAnexo, telefoneBR } from "../_shared/dominio/web_contatos.js";
 import { escolherViaEmail, VIAS_EMAIL } from "../_shared/dominio/brevo.js";
 import { montarEmail } from "../_shared/dominio/email_visual.js";
+import { modeloDoAssunto } from "../_shared/dominio/modelos_arquitetos.js";
 import { avisoRT, avisoVazamento, conferirMensagemExterna } from "../_shared/dominio/campanha.js";
 import { enviarPelaBrevo, NOME_REMETENTE } from "../_shared/brevo.ts";
 import { conferirProdutosDoEmail, produtosParaEmail } from "../_shared/vitrine.ts";
@@ -396,7 +397,8 @@ export async function rotearNotificacoes(req: Request, partes: string[], eu: Mem
         // visual da VOICE (logotipo, cartoes de produto com foto, botao do WhatsApp, assinatura); sai pelo remetente do
         // dominio autenticado (contato@) e a resposta volta para o Gmail da VOICE (replyTo), onde o VEOS a le
         const produtos = await produtosParaEmail(m.produtos).catch((e) => { console.error("vitrine (envio)", e); return []; });
-        const visual = montarEmail({ texto, assunto: m.assunto ?? "", tipo: m.tipo, produtos });
+        const modelo = prospeccao ? modeloDoAssunto(m.assunto) : null; // e-mail de um dos modelos para arquitetos: sai com o desenho dele
+        const visual = montarEmail({ texto, assunto: m.assunto ?? "", tipo: m.tipo, produtos, titulo: modelo?.titulo, chamada: modelo?.chamada, visual: modelo?.visual });
         const r = await enviarPelaBrevo(cam.brevo!, { id, para, assunto: m.assunto ?? "", texto: visual.texto, html: visual.html, responderPara: cam.ponte?.conta ?? cam.brevo!.conta ?? null, nome: NOME_REMETENTE, tipo: m.tipo });
         envio = { id: r.id, thread_id: null, cota_email: null };
         corpoEnviado = visual.texto;

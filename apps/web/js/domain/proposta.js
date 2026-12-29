@@ -45,7 +45,7 @@ const brl = (v) => `R$ ${n(v).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})
 export function rascunhosEnvio({ numero, cliente, total, validade, contato, planta }) {
   const ate = validade ? ` e vale até ${validade.split("-").reverse().join("/")}` : "";
   const assunto = `${cliente}, sua proposta está pronta (${numero})`.replace(/^, s/, "S");
-  const corpo = `Olá, ${cliente}!\n\nSua proposta está pronta e vai em anexo, com o que entra, o valor e as etapas da obra.\n\nO investimento total é de ${brl(total)}${ate}.${planta ? `\n\nPara ver uma casa respondendo por voz, toque aqui: ${planta}` : ""}\n\nPosso te apresentar em 20 minutos, por vídeo ou pessoalmente? Qual dia fica melhor?\n\n${contato || "Equipe VOICE"}\nVOICE Ambientes Inteligentes`;
+  const corpo = `Olá, ${cliente}!\n\nSua proposta está pronta e vai em anexo, com o que entra, o valor e as etapas da obra.\n\nO investimento total é de ${brl(total)}${ate}.${planta ? `\n\nPara ver uma casa responder a uma frase, toque aqui: ${planta}` : ""}\n\nPosso te apresentar em 20 minutos, por vídeo ou pessoalmente? Qual dia fica melhor?\n\n${contato || "Equipe VOICE"}\nVOICE Ambientes Inteligentes`;
   const whatsapp = `Olá, ${cliente}! Sua proposta ${numero} está pronta: ${brl(total)}${ate}. Posso te ligar para apresentar em 20 minutos?`;
   return { assunto, corpo, whatsapp };
 }

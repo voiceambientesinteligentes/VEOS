@@ -7,7 +7,18 @@ tags: [estado, novidades]
 
 # Estado atual — 29/12/2026 (as seções do topo são as mais recentes)
 
-## 29/12/2026 — E-mails, proposta e a planta que responde ao toque
+## 29/12/2026 — Três estilos no que vai para o cliente: Revista, Prancha e Noite
+
+- **Pedido do fundador**: o desenho anterior (seção abaixo) não ficou bom. Ele viu três mockups com referências do Pinterest e de fora, mandou publicar os três e refazer o resto.
+- **E-mails**: os 7 modelos abrem no estilo pensado para cada um e a tela Modelos deixa trocar. O envio pelo VEOS usa o desenho do modelo. E-mail da proposta e carta simples refeitos.
+- **Fotos**: sala, jantar e suíte criados para a VOICE, com a luz calculada; planta em linha com os eletrodutos se desenhando. A planta 3D saiu.
+- **Página `/planta/`**: "Diga uma frase. A casa responde." A foto muda de luz por quatro frases da Alexa ou pelo comando da parede.
+- **Proposta, contrato e termo de aceite**: capa marfim com foto na proposta, títulos em serifa e linhas finas nos três, com o logotipo no topo. Nenhum texto aprovado mudou.
+- **Conferido em imagem**: 21 combinações de e-mail e mais três avulsos, no computador e no celular; página; tela Modelos; proposta (tela, celular e PDF A4); contrato e termo.
+- **Falta**: ver um e-mail de verdade no Gmail e no Outlook; o arquivo do caderno técnico, que dois e-mails oferecem; fotos de obras reais autorizadas.
+- Regras: [E-mail e proposta que vendem](conhecimento/email_que_vende.md).
+
+## 29/12/2026 — E-mails, proposta e a planta que responde ao toque (desenho trocado na seção acima)
 
 - **Pedido do fundador**: refazer o desenho de tudo que vai para o cliente, começando pela captação, com a planta animada pela Alexa.
 - **E-mails**: os 7 modelos para arquitetos têm assunto novo, texto mais curto, a planta animada, três cartões com foto e P.S. O e-mail de

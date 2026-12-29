@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { linkWhatsApp, MARCA_EMAIL, montarEmail, nomeNaVitrine, previaDoEmail, separarPartes } from "../../apps/web/js/domain/email_visual.js";
+import { ESTILOS_EMAIL, linkWhatsApp, MARCA_EMAIL, montarEmail, nomeNaVitrine, previaDoEmail, separarPartes } from "../../apps/web/js/domain/email_visual.js";
+import { existsSync } from "node:fs";
+import { MODELOS_ARQUITETO, modeloDoAssunto, modeloPreenchido } from "../../apps/web/js/domain/modelos_arquitetos.js";
 
 const TEXTO = "Olá, Ana!\n\nChegou à VOICE um sensor que não apaga a luz com a pessoa parada.\n\nPosso levar uma unidade para você ver.\n\nAbraço,\nFernando\nVOICE Ambientes Inteligentes\n\n—\nSe preferir não receber mais mensagens da VOICE, é só responder com a palavra SAIR.";
 
@@ -44,7 +46,7 @@ test("e-mail montado: logotipo, cartao do produto, botao do WhatsApp, assinatura
   const { html, texto, previa } = montarEmail({ texto: TEXTO, assunto: "Sensor <novo>", tipo: "prospeccao",
     produtos: [{ titulo: "Sensor de Presença <mmWave>", destaque: "Não apaga a luz com a pessoa parada.", foto }, { titulo: "", foto: "https://x" }] });
   assert.equal(previa, "Chegou à VOICE um sensor que não apaga a luz com a pessoa parada.");
-  assert.ok(html.includes(MARCA_EMAIL.cabecalho));
+  assert.ok(html.includes(MARCA_EMAIL.logo.marfim));
   assert.ok(html.includes(`src="${foto}"`));
   assert.ok(html.includes("Sensor de Presença &lt;mmWave&gt;") && !html.includes("<mmWave>"));
   assert.equal((html.match(/Em destaque/g) ?? []).length, 1);
@@ -60,4 +62,28 @@ test("e-mail montado: logotipo, cartao do produto, botao do WhatsApp, assinatura
   // aviso interno: sem o botao do WhatsApp
   const interno = montarEmail({ texto: "Teste.\n\nVOICE Ambientes Inteligentes", tipo: "interna" });
   assert.ok(!interno.html.includes("Conversar no WhatsApp") && !interno.texto.includes("Converse com a gente"));
+});
+
+test("tres estilos nos sete modelos: leves, sem script, com botao, sair e imagens que existem", () => {
+  assert.deepEqual(ESTILOS_EMAIL.map((e) => e.id), ["revista", "prancha", "noite"]);
+  for (const m of MODELOS_ARQUITETO) {
+    const t = modeloPreenchido(m, { contato: "Ana", remetente: "Fernando", projeto_visto: "a Casa TESTE", detalhe: "a escada", cidade: "Balneário Camboriú" });
+    assert.ok(ESTILOS_EMAIL.some((e) => e.id === m.visual.estilo), m.id);
+    for (const { id } of ESTILOS_EMAIL) {
+      const { html, texto } = montarEmail({ texto: t.corpo, assunto: t.assunto, tipo: "prospeccao", titulo: m.titulo, chamada: m.chamada, visual: { ...m.visual, estilo: id } });
+      const caso = `${m.id}/${id}`;
+      assert.ok(Buffer.byteLength(html) < 100_000, `${caso}: o Gmail corta acima de 102 KB`);
+      assert.ok(!/<script|javascript:|undefined|\[object|\{\{|NaN/i.test(html), caso);
+      assert.ok(html.includes(m.chamada.rotulo) && texto.includes(m.chamada.rotulo), `${caso}: sem o convite`);
+      assert.equal((html.match(/não receber mais contato/g) ?? []).length, 1, caso);
+      assert.ok(/<img[^>]+alt="[^"]+"/.test(html) && !/<img(?![^>]*alt=)/.test(html), `${caso}: imagem sem descricao`);
+      for (const [, nome] of html.matchAll(/VEOS\/email\/([\w-]+\.\w+)/g)) assert.ok(existsSync(`apps/web/email/${nome}`), `${caso}: falta ${nome}`);
+    }
+  }
+});
+
+test("no envio, o assunto leva ao desenho do modelo; assunto de fora fica no padrao", () => {
+  for (const m of MODELOS_ARQUITETO) assert.equal(modeloDoAssunto(modeloPreenchido(m, { contato: "Ana" }).assunto)?.id, m.id);
+  assert.equal(modeloDoAssunto("Ana, um sensor novo"), null);
+  assert.equal(modeloDoAssunto(""), null);
 });

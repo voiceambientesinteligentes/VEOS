@@ -476,6 +476,7 @@ export async function telaContrato(root, id) {
   function escrever() {
     const linha = (rot, val) => h("p", null, h("strong", null, `${rot}: `), val), ou = (x) => v(x) || "________________________"; // vazio: linha para preencher a mao
     clear(doc).append(
+      h("img", { class: "doc-logo", src: "email/logo-branco.png", width: 336, height: 107, alt: "VOICE Ambientes Inteligentes" }),
       h("h1", null, "Contrato de fornecimento de equipamentos e prestação de serviços"),
       h("p", { class: "contrato-modelo" }, "Modelo gerado pelo VEOS a partir do pedido. Validar o texto com o jurídico antes de assinar."),
       h("h2", null, "1. Partes"),
