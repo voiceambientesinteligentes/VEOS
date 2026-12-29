@@ -5,7 +5,15 @@ description: "O que mudou nos últimos dias, com evidência, o que falta e o que
 tags: [estado, novidades]
 ---
 
-# Estado atual — 28/12/2026 (as seções do topo são as mais recentes)
+# Estado atual — 29/12/2026 (as seções do topo são as mais recentes)
+
+## 29/12/2026 — CRM VEOS: clientes e orçamentos completos, sem os registros de teste
+
+- **Pedido do fundador**: os clientes e orçamentos do Zoho não apareciam no CRM. Estavam copiados na aba VEOS Books, não nos módulos da aba CRM.
+- **Feito no banco**: todo cliente do Books tem Conta e Contato no CRM; os orçamentos estão também em CRM > Orçamentos (valores e itens conferidos, iguais aos do Books).
+- **Registros dos testes online**: foram para a lixeira do CRM (recuperáveis). A ponte não copia mais o que os usuários de teste criam, e orçamento novo passa a entrar também em CRM > Orçamentos.
+- **Tela**: o orçamento aberto pelo CRM usa a mesma folha do Zoho (`app-v2.js`, programa guardado no banco).
+- **Falta**: conferir a tela com o login do fundador. Os módulos do CRM são cópia: editar em um lugar não muda o outro.
 
 ## 28/12/2026 — avisos no aparelho: ligados no computador do Fernando
 
