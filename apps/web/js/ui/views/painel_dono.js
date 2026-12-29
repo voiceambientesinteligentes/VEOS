@@ -37,7 +37,7 @@ function ultimosMeses(n = 12) {
 }
 
 /** Base comum: parametros, impostos (do contador ou simulados), mix praticado e saidas. */
-async function carregarBase() {
+export async function carregarBase() {
   const [{ respostas }, orc, crm, plano] = await Promise.all([
     api.cfoFormulario(), api.cfoOrcamentos(), api.cfoPainel().catch(() => ({ leadsPorMes: {}, negociosPorMes: {} })), api.plano().catch(() => ({ itens: [] })),
   ]);

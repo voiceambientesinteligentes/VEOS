@@ -8,7 +8,7 @@ import { setupDrawer } from "./ui/shell.js";
 import { iniciarAvisos } from "./ui/notificar.js";
 import { abrirBusca, ligarAtalhos } from "./ui/busca_global.js";
 import { CATALOGO } from "./data/catalogo.js";
-import { abaDaRota, itensDeBusca, menuDoPerfil, NOVOS, secaoDaRota } from "./data/navegacao.js";
+import { abaDaRota, itensDeBusca, menuDoPerfil, NOVOS, rotaInicial, secaoDaRota } from "./data/navegacao.js";
 import { icone } from "./ui/icones.js";
 import { abrirVoz, arrumarDoca, iniciarAssistente, pararAssistente, pedir } from "./ui/assistente.js";
 import { renderIA } from "./ui/views/ia.js"; // a tela inicial abre junto com o VEOS
@@ -76,6 +76,7 @@ const TELAS = {
   "#/alexa": { fn: de("alexa", "telaAlexa"), titulo: ["Alexa por cliente", "E-mail da VOICE, roteiro com os nomes e rotinas padrão e a situação da implantação de cada casa"] },
   "#/radar": { fn: de("radar", "telaRadar"), titulo: ["Alertas e tarefas", "O Radar: alertas e tarefas de todos os setores"] },
   "#/conselho": { fn: de("conselho", "telaConselho"), titulo: ["Conselho consultivo", "Os diretores especialistas da VOICE"] },
+  "#/inicio": { fn: de("inicio", (m, root, signal) => m.telaInicio(root, signal)), titulo: ["Painel", "Ponto de equilíbrio, comercial e financeiro, por dia, mês ou ano"], calmo: false, cabeca: false },
   "#/ia": { fn: (root, signal) => renderIA(root, signal, eu), titulo: ["IA VEOS", "Converse com os diretores por voz ou texto"], calmo: false, cabeca: false },
   "#/orbita": { fn: de("orbita", "telaOrbita"), titulo: ["Órbita", "Os setores em órbita do VEOS"], calmo: false, cabeca: false },
   "#/visao": { fn: de("avulsas", (m, root) => m.telaVisao(root, eu, { ano: consulta().get("ano"), de: consulta().get("de"), ate: consulta().get("ate") })), titulo: ["Visão geral", "Painel executivo: vendas, faturamento, caixa, funil e alertas"] },
@@ -159,9 +160,11 @@ const abaDoMenu = (href) => menu.flatMap((s) => s.itens).find((i) => i.href === 
 /** Endereco -> tela. Endereco desconhecido cai na conversa. */
 function resolver(hash) {
   const base = hash.split("?")[0];
+  if (base === "#/inicio" && rotaInicial(eu?.papel) !== "#/inicio") return { rota: "#/ia", ...TELAS["#/ia"] };
   if (TELAS[base]) return { rota: base, ...TELAS[base] };
   for (const [re, montar] of DETALHES) { const achou = re.exec(base), tela = achou && montar(achou); if (tela) return tela; }
-  return { rota: "#/ia", ...TELAS["#/ia"] };
+  const inicial = rotaInicial(eu?.papel);
+  return { rota: inicial, ...TELAS[inicial] };
 }
 /** Adianta o codigo de uma tela que a pessoa provavelmente vai abrir. */
 const adiantar = (href) => { const { arquivo } = resolver(href).fn; if (arquivo) carregar(arquivo).catch(() => {}); };
@@ -218,7 +221,7 @@ function vestir(tela, signal, nome = tela.titulo[0]) {
   const [href, rotulo] = tela.volta === false ? [] : tela.volta || (aba && rotaBase() !== aba ? [aba, abaDoMenu(aba)] : []); // false: as abas da propria tela ja voltam
   el.volta.hidden = !href;
   if (href) { el.volta.href = href; el.volta.replaceChildren(icone("voltar"), rotulo); }
-  montarAbas(el.subnav, area, aba, signal);
+  montarAbas(el.subnav, ["#/ia", "#/inicio"].includes(tela.rota) ? null : area, aba, signal);
   marcar(area, aba);
   arrumarDoca(tela.rota);
   lembrarTela(aba);
@@ -327,9 +330,17 @@ const escrita = () => Promise.race([document.getElementById("ab-fim")?.getAnimat
 const cenario = Promise.all([Promise.race([nucleoPronto, pausa(700)]), ...[...document.querySelectorAll("link[rel='stylesheet']")].map((l) => l.sheet || new Promise((r) => { l.addEventListener("load", r); l.addEventListener("error", r); }))]).then(escrita);
 /** A abertura (index.html) sai de cena quando ha o que mostrar; js/partida.js para de vigiar. */
 function pronto() {
-  if (!el.abertura.isConnected) return;
-  el.abertura.remove();
+  if (!el.abertura.isConnected || el.abertura.classList.contains("saindo")) return;
+  if (document.body.dataset.rota === "inicio") deslizar();
+  else el.abertura.remove();
   dispatchEvent(new Event("veos:pronto"));
+}
+/** Depois da abertura, o painel entra pela lateral: a abertura sai para o lado do menu (css/inicio.css). */
+function deslizar() {
+  const fim = () => { el.abertura.remove(); document.body.classList.remove("ini-entrando"); };
+  el.abertura.classList.add("saindo");
+  document.body.classList.add("ini-entrando");
+  setTimeout(fim, 750);
 }
 /** Moldura vazia para o login e o codigo do app. */
 async function cenaDeEntrada(desenhar) {
@@ -388,7 +399,7 @@ function comecar(perfil) {
   montarMoldura();
   iniciarAvisos();
   iniciarAssistente(eu);
-  if (!rotaBase()) history.replaceState(null, "", "#/ia");
+  if (!rotaBase()) history.replaceState(null, "", rotaInicial(eu.papel));
   navegar();
   conferirTour();
   // com a tela pronta, adianta o que a pessoa mais abre
@@ -405,7 +416,7 @@ async function conferirTour() {
     sessionStorage.setItem("tour_checado", "1");
     if (estado?.concluido_em || estado?.dispensado_ate) return;
     localStorage.setItem("veos.tour_visto", "1");
-    if (rotaBase() === "#/ia" && !document.querySelector("dialog[open]")) location.hash = "#/tour";
+    if (rotaBase() === rotaInicial(eu.papel) && !document.querySelector("dialog[open]")) location.hash = "#/tour";
   } catch { /* sem tour: segue no VEOS normalmente */ }
 }
 

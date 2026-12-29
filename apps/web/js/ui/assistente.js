@@ -9,6 +9,7 @@
 //     diretor executa com as ferramentas do VEOS (cadastra, cria tarefa, pesquisa, prepara e-mails). Os e-mails
 //     preparados aparecem como cartoes com "Enviar": quem envia e a pessoa (clique ou "confirmo"/"pode enviar").
 // Estado guardado no aparelho (localStorage): mensagens recentes, conversas por diretor e preferencias.
+import { rotaInicial } from "../data/navegacao.js";
 import { api } from "../data/api.js";
 import { CATALOGO } from "../data/catalogo.js";
 import { sugestoesDaTela } from "../data/sugestoes.js";
@@ -369,7 +370,7 @@ function montarFlutuante() {
   const menu = item("button", "menu", "Menu", { type: "button" });
   const falarBtn = h("button", { class: "doca-nucleo", type: "button", "aria-label": temVoz ? "Falar com o VEOS" : "Escrever para o VEOS", title: temVoz ? "Falar com o VEOS (Ctrl + Espaço)" : "Escrever para o VEOS" });
   const doca = h("nav", { class: "doca", "aria-label": "Atalhos" },
-    item("a", "inicio", "Início", { href: "#/ia" }), item("a", "hoje", "Hoje", { href: "#/hoje" }), falarBtn, botao, menu);
+    item("a", "inicio", "Início", { href: rotaInicial(eu?.papel) }), item("a", "hoje", "Hoje", { href: "#/hoje" }), falarBtn, botao, menu);
   raizFlutuante = h("div", { class: "as-raiz" }, painel, doca);
   document.body.append(raizFlutuante);
   const nucleo = montarNucleo(falarBtn, null, { raio: 0.6, orbitas: false, brilho: 0.75 });

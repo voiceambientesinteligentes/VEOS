@@ -13,7 +13,9 @@ redesenho com liberdade total, com as animações de que ele gosta).
 ## O que o Fernando quer
 
 - Futurista, luxuoso e orbital, sempre em fundo preto. **Nunca tema claro.**
-- Ele comanda por áudio e quase não clica. A tela inicial é só a presença do VEOS e a conversa; não entram blocos novos ali.
+- Ele comanda por áudio e quase não clica. **Desde 29/12/2026 (pedido dele) a primeira tela é o painel** (`#/inicio`, `ui/views/inicio.js`):
+  ponto de equilíbrio, comercial e financeiro, por dia, mês ou ano. A tela da IA (só o VEOS e a conversa) está guardada, sem mudança, em
+  `#/ia`; para voltar a abrir por ela, `PAINEL_NA_ABERTURA = false` em `data/navegacao.js`. Na IA VEOS continuam não entrando blocos novos.
 - Pouca coisa à vista. O resto fica a um toque, nunca some.
 - Nome primeiro, código pequeno (`CLI-`, `ORC-`, `DEM-`). Resposta curta, sem dizer quem respondeu.
 

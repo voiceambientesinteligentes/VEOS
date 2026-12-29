@@ -227,7 +227,7 @@ export const PLAYBOOKS = {
   },
   prospeccao_arquiteto: {
     nome: "Prospecção de arquitetos e designers",
-    quando_usar: "O dono pede para achar, abordar ou dar sequência a escritórios de arquitetura/design, construtoras ou incorporadoras.",
+    quando_usar: "O dono pede para prospectar um escritório de arquitetura: achar, abordar ou dar sequência a escritórios de design, construtoras ou incorporadoras.",
     porque: "O cliente principal da VOICE é o arquiteto (quem especifica e indica o integrador). Captação começa por ele.",
     ferramentas_em_ordem: ["veos_encontrar_contatos", "veos_historico_contato", "veos_preparar_email", "(mostrar ao dono)", "veos_enviar_email com OK", "veos_criar_atividade (ligação do dia 4)"],
     passos: [

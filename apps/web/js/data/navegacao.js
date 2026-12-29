@@ -15,6 +15,10 @@ export const INSTALA = ["direcao", "operacoes", "tecnologia", "posvenda", "secre
 const CONTATO = [...VENDER, "secretaria"];
 // agenda = acoes.ts AGENDA_PAPEIS (vendas e pos-venda marcam visita; convite so direcao e secretaria, pela IA)
 const AGENDA = ["direcao", "secretaria", "vendas", "posvenda"];
+// TELA QUE ABRE COM O VEOS (29/12/2026, pedido do Fernando): o painel. A IA VEOS ficou em segundo plano, igual, em #/ia.
+// PARA A IA VOLTAR A SER A PRIMEIRA TELA, quando ele pedir: trocar para false. So isso (ui/views/ia.js nao mudou).
+export const PAINEL_NA_ABERTURA = true;
+export const rotaInicial = (papel) => (PAINEL_NA_ABERTURA && FIN.includes(papel) ? "#/inicio" : "#/ia"); // o painel tem dinheiro
 // espelho do Zoho = zoho.ts ACESSO (quem nao tem acesso ao produto recebia 403 ao abrir a aba)
 export const ZOHO = {
   books: ["direcao", "financas", "vendas"],
@@ -23,7 +27,7 @@ export const ZOHO = {
 };
 
 export const SECOES = [
-  { id: "ia", rotulo: "IA VEOS", icone: "ia", itens: [["#/ia", "IA VEOS"]] },
+  { id: "ia", rotulo: "Início", icone: "ia", itens: [["#/inicio", "Painel", FIN], ["#/ia", "IA VEOS"]] },
   { id: "hoje", rotulo: "Hoje", icone: "hoje", itens: [
     ["#/hoje", "Hoje"], ["#/tour", "Tour guiado", DIR], ["#/agenda", "Agenda", AGENDA], ["#/radar", "Alertas e tarefas"], ["#/email", "Gestão de e-mail", ["direcao"]], ["#/emails-clientes", "E-mails dos clientes", DIR], ["#/mensagens", "Mensagens a enviar"], ["#/manual-dono", "Manual do dono", ["direcao", "secretaria"]], ["#/alexa", "Alexa por cliente", ["direcao", "tecnologia", "posvenda"]], ["#/operar", "Começar a operar"],
   ] },
@@ -75,7 +79,8 @@ export const PALAVRAS = {
   "#/orcamentos": "orcamento proposta aprovar devolver aguardando direcao alcada",
   "#/integracoes": "email gmail brevo meta instagram whatsapp facebook webhook conexao mcp chatgpt claude zoho google ponte celular",
   "#/manual-dono": "manual ajuda como comandar frases pedir ia voz",
-  "#/ia": "inicio pagina inicial ia veos assistente voz pedir comando chat",
+  "#/inicio": "inicio pagina inicial tela inicial dashboard painel comercial financeiro ponto de equilibrio",
+  "#/ia": "ia veos assistente voz pedir comando chat",
   "#/diretores": "perguntar diretor cfo cso cmo coo cio cxo chro ia",
   "#/painel-dono": "dono ponto de equilibrio meta faturamento",
   "#/conta": "senha mfa avisos notificacao push celular minha conta",

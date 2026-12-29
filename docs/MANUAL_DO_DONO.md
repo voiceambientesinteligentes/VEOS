@@ -21,7 +21,7 @@ tags: [uso, ia, gerado]
 
 ## IA VEOS (texto e voz)
 
-*Onde:* tela inicial do VEOS
+*Onde:* Menu › Início › IA VEOS, ou o botão de falar
 
 - **Para que serve:** Dar ordens em português, falando ou digitando; o diretor do setor certo executa.
 - **Como pedir:** Abra o VEOS: a tela é só a conversa. Toque na esfera (ou aperte Ctrl + Espaço) e fale: a tela inteira vira a conversa. Se preferir, escreva no campo. A resposta chega escrita, sem som: embaixo dela, “Ouvir” fala em voz alta e o mesmo botão para. Para conversar sem tocar em nada (dirigindo, na obra), ligue “Conversa contínua” na tela de voz: ele responde falando e volta a ouvir sozinho. Logo abaixo aparece, em uma linha, o que espera por você. Pedido que abre tela (“abrir os pedidos”) abre na hora. Pedido de ação vai ao diretor do setor, que usa as ferramentas do VEOS e mostra o que fez. No botão “…” ficam “Nova conversa”, “O que posso pedir” (exemplos por setor) e a voz das respostas: três femininas e três masculinas; escolher já toca uma amostra e vale em todos os seus aparelhos. Quando a cota grátis do dia da voz natural acaba, quem fala é a voz do próprio aparelho. As outras telas estão no menu, no canto de cima.

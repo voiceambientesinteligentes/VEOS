@@ -7,6 +7,15 @@ tags: [estado, novidades]
 
 # Estado atual — 29/12/2026 (as seções do topo são as mais recentes)
 
+## 29/12/2026 — Tela inicial vira painel; a IA VEOS fica em segundo plano
+
+- **Pedido do fundador**: depois da abertura, um deslize para o lado do menu e um painel interativo com dados comerciais e financeiros, menu com três campos, ponto de equilíbrio em destaque, visão diária, mensal e anual. A IA fica salva como está, para reativar quando ele pedir.
+- **Onde está**: `#/inicio` (`ui/views/inicio.js`, contas em `domain/inicio.js`). Só leitura, com as rotas que já existiam. Abre para direção e finanças; os outros perfis seguem na IA VEOS.
+- **Reativar a IA na abertura**: `PAINEL_NA_ABERTURA = false` em `data/navegacao.js`. Ela continua em Menu › Início › IA VEOS e no botão de falar.
+- **Como lê**: ponto de equilíbrio é a conta do Painel do dono; obras = valor dividido pela venda média de 12 meses; dia útil não considera feriado; períodos passados usam os custos de hoje. O diário do ponto de equilíbrio é o acumulado do mês até o dia.
+- **Junto**: o roteiro `prospeccao_arquiteto` voltou a ser o escolhido em "prospectar escritório de arquitetura" (o teste quebrado impedia a publicação).
+- **Conferido**: testes de regras, telas em 1366 e 390 px e abertura com dados TESTE. **Falta**: ver com os dados reais e no celular dele.
+
 ## 29/12/2026 — Campanha "O calunga azul" e e-mails com o convite das duas horas
 
 - **Pedido do fundador**: refazer a campanha de arquitetos do zero, com outro desenho e outros textos. Objetivo: marcar com escritórios de Balneário Camboriú uma visita gratuita em que um técnico da VOICE fica duas horas, tira todas as dúvidas e analisa um projeto. Refazer também os e-mails.

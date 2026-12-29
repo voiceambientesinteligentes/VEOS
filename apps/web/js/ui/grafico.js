@@ -13,7 +13,7 @@ function barra(x, y0, largura, altura, classe) {
   return s("path", { class: classe, d: `M${x},${y0} V${y + r} Q${x},${y} ${x + r},${y} H${x + largura - r} Q${x + largura},${y} ${x + largura},${y + r} V${y0} Z` });
 }
 
-export function barrasMensais({ titulo, meses, series, formatar, compacto = (v) => formatar(v) }) {
+export function barrasMensais({ titulo, meses, series, formatar, compacto = (v) => formatar(v), rotulo = rotuloMes, coluna = "Mês", cadaQuantos = 0 }) {
   // largura interna proxima da real: o texto do eixo fica com ~11 px no celular e no computador
   const estreito = (globalThis.innerWidth ?? 1200) < 640;
   const W = estreito ? 340 : 900, H = estreito ? 200 : 230, esq = 52, dir = 6, topo = 12, base = 28;
@@ -29,7 +29,7 @@ export function barrasMensais({ titulo, meses, series, formatar, compacto = (v) 
     s("line", { x1: esq, x2: W - dir, y1: y0, y2: y0, class: "grafico-base" }),
     meses.map((mes, i) => {
       const x0 = esq + i * larguraGrupo + (larguraGrupo - (larguraBarra * series.length + gap * (series.length - 1))) / 2;
-      const dica = `${rotuloMes(mes)}\n${series.map((se) => `${se.nome}: ${se.valores[i] === null || se.valores[i] === undefined ? "—" : formatar(se.valores[i])}`).join("\n")}`;
+      const dica = `${rotulo(mes)}\n${series.map((se) => `${se.nome}: ${se.valores[i] === null || se.valores[i] === undefined ? "—" : formatar(se.valores[i])}`).join("\n")}`;
       return s("g", { class: "grafico-mes", tabindex: "0", "aria-label": dica.replace(/\n/g, "; ") },
         s("title", null, dica),
         s("rect", { x: esq + i * larguraGrupo, y: topo, width: larguraGrupo, height: H - topo - base + 4, class: "grafico-alvo" }),
@@ -37,12 +37,12 @@ export function barrasMensais({ titulo, meses, series, formatar, compacto = (v) 
           const v = se.valores[i];
           return v > 0 ? barra(x0 + k * (larguraBarra + gap), y0, larguraBarra, Math.max(1, y0 - y(Number(v))), `serie-${k + 1}`) : null;
         }),
-        !estreito || i % 2 === (meses.length - 1) % 2 ? s("text", { x: esq + (i + 0.5) * larguraGrupo, y: H - 8, class: "grafico-eixo", "text-anchor": "middle" }, rotuloMes(mes)) : null);
+        (cadaQuantos ? i % cadaQuantos === 0 : !estreito || i % 2 === (meses.length - 1) % 2) ? s("text", { x: esq + (i + 0.5) * larguraGrupo, y: H - 8, class: "grafico-eixo", "text-anchor": "middle" }, rotulo(mes)) : null);
     }));
   return h("figure", { class: "grafico-fig" },
     series.length > 1 ? h("div", { class: "grafico-legenda" }, series.map((se, k) => h("span", { class: "grafico-legenda-item" }, h("span", { class: `grafico-chave serie-${k + 1}-bg`, "aria-hidden": "true" }), se.nome))) : null,
     svg,
     h("details", { class: "method" }, h("summary", null, "Ver em tabela"),
-      table({ caption: titulo, head: ["Mês", ...series.map((se) => se.nome)], align: ["", ...series.map(() => "r")],
-        rows: meses.map((m, i) => [rotuloMes(m), ...series.map((se) => (se.valores[i] === null || se.valores[i] === undefined ? "—" : formatar(se.valores[i])))]) })));
+      table({ caption: titulo, head: [coluna, ...series.map((se) => se.nome)], align: ["", ...series.map(() => "r")],
+        rows: meses.map((m, i) => [rotulo(m), ...series.map((se) => (se.valores[i] === null || se.valores[i] === undefined ? "—" : formatar(se.valores[i])))]) })));
 }

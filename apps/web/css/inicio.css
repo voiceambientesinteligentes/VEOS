@@ -1,0 +1,55 @@
+/* TELA INICIAL (29/12/2026): o painel com tres campos. Aba e visao escolhidas ficam brancas/cinza (o ouro e de quem age). */
+.ini { display: grid; gap: 16px; min-width: 0; }
+.ini-topo { position: sticky; top: var(--topbar-h); z-index: 5; display: grid; gap: 10px; padding: 8px 0; background: var(--bg-0); border-bottom: 1px solid var(--line); }
+.ini-abas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.ini-abas button { min-height: 48px; padding: 6px 8px; border: 1px solid var(--line-2); border-radius: 12px; background: none; color: var(--text-2); font: 600 0.95rem/1.25 var(--font-display); cursor: pointer; }
+.ini-abas button[aria-selected="true"] { background: var(--marca); border-color: rgba(232, 230, 228, 0.4); color: var(--text-0); }
+.ini-controles { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.ini-visoes { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line-2); border-radius: 999px; }
+.ini-visoes button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: var(--text-2); font: inherit; font-size: 0.9rem; cursor: pointer; }
+.ini-visoes button[aria-pressed="true"] { background: var(--marca); color: var(--text-0); font-weight: 600; }
+.ini-passo { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ini-periodo { text-align: center; font-weight: 500; }
+.ini-seta, .ini-hoje { flex: none; min-width: 40px; min-height: 40px; border: 1px solid var(--line-2); border-radius: 10px; background: none; color: var(--text-0); font: inherit; cursor: pointer; }
+.ini-hoje { padding: 0 12px; font-size: 0.9rem; }
+.ini-seta:disabled { opacity: 0.35; cursor: default; }
+
+.ini-corpo { min-width: 0; }
+.ini-da-direita { animation: ini-da-direita 0.32s var(--ease); }
+.ini-da-esquerda { animation: ini-da-esquerda 0.32s var(--ease); }
+@keyframes ini-da-direita { from { opacity: 0; transform: translateX(48px); } }
+@keyframes ini-da-esquerda { from { opacity: 0; transform: translateX(-48px); } }
+
+.ini-destaque { display: grid; gap: 10px; padding: 22px; border: 1px solid var(--line-2); border-radius: 18px; background: rgba(232, 230, 228, 0.03); }
+.ini-destaque h2 { margin: 0; font-size: clamp(1.35rem, 1.05rem + 1.3vw, 2rem); font-weight: 600; letter-spacing: -0.025em; text-wrap: balance; }
+.ini-destaque p { margin: 0; }
+.ini-ok { border-color: var(--cyan-line); }
+.ini-onde { color: var(--text-2); font-size: 0.9rem; }
+.ini-numeros strong { font-size: 1.25rem; }
+.ini-barra { position: relative; height: 14px; border-radius: 999px; background: rgba(232, 230, 228, 0.1); }
+.ini-barra > span { display: block; height: 100%; border-radius: inherit; background: var(--cyan); transition: width 0.6s var(--ease); }
+.ini-marca { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--text-0); }
+
+.ini-cartoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.ini-cartoes .stat { margin: 0; min-width: 0; }
+
+@media (max-width: 640px) {
+  .ini-abas button { font-size: 0.82rem; }
+  .ini-controles { justify-content: center; }
+  .ini-cartoes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ini-cartoes .stat-figure { font-size: 1.15rem; }
+  .ini-destaque { padding: 16px; }
+}
+
+/* a abertura sai para o lado do menu (esquerda) e o painel entra pela direita */
+.abertura.saindo { animation: ini-sai 0.7s cubic-bezier(0.7, 0, 0.25, 1) forwards; pointer-events: none; }
+.abertura.saindo .abertura-marca { view-transition-name: none; }
+.ini-entrando .content { animation: ini-entra 0.7s cubic-bezier(0.7, 0, 0.25, 1); }
+.ini-entrando { overflow-x: clip; }
+@keyframes ini-sai { to { transform: translateX(-100%); } }
+@keyframes ini-entra { from { transform: translateX(100%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ini-da-direita, .ini-da-esquerda, .ini-entrando .content { animation: none; }
+  .abertura.saindo { animation-duration: 0.01s; }
+}
