@@ -25,6 +25,7 @@ export async function chamar(rota, corpo) {
     method: corpo ? "POST" : "GET",
     headers: { apikey: ANON, Authorization: `Bearer ${await token()}`, "Content-Type": "application/json", ...(corpo ? { "Idempotency-Key": crypto.randomUUID(), "X-VEOS-Origem": "claude-code" } : {}) },
     body: corpo && JSON.stringify(corpo),
+    signal: AbortSignal.timeout(180_000), // sem isto um pedido travado para tudo
   });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.erro ?? `HTTP ${r.status}`);

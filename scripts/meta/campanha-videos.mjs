@@ -33,7 +33,7 @@ async function enviar(arquivo) {
 const arquivos = readdirSync(pasta).filter((f) => /\.mp4$/i.test(f) && statSync(join(pasta, f)).size > 0);
 for (const f of arquivos) {
   if (e.videos[f]) continue;
-  try { e.videos[f] = await enviar(f); salvar(); console.log("enviado:", f); }
+  for (let t = 1; t <= 3 && !e.videos[f]; t++) try { e.videos[f] = await enviar(f); salvar(); console.log("enviado:", f); }
   catch (x) { console.log("falhou o envio:", f, x.message); }
 }
 
