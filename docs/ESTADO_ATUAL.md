@@ -7,6 +7,13 @@ tags: [estado, novidades]
 
 # Estado atual — 30/12/2026 (as seções do topo são as mais recentes)
 
+## 30/12/2026 — Agendamento dos escritórios e agenda do Google como única
+
+- Página pública: https://voiceambientesinteligentes.github.io/VEOS/agendar/ (três reuniões gratuitas; 9h, 14h e 16h em dias úteis, a partir de 04/01, até 45 dias à frente). O que estiver na agenda do Google bloqueia o horário.
+- Cada pedido vira compromisso no Google, atividade com lembrete e lead no funil. Não envia mensagem a ninguém. Código: `supabase/functions/api/agendar.ts` e `apps/web/agendar/`.
+- Atividade do funil criada, remarcada ou cancelada agora vai para o Google. As antigas não foram copiadas; registros com data de outros setores ainda não vão.
+- Sem teste: enviar o formulário e o espelho das atividades. No ar conferi os horários livres e a tela.
+
 ## 30/12/2026 — Anúncios testados na Meta
 
 - A chave com permissão de anúncios está no VEOS (vence em 28/02/2027). Instagram e WhatsApp ligados; o WhatsApp precisou da identificação da conta no campo "Tentar de novo".
