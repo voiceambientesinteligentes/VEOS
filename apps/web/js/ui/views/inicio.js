@@ -31,7 +31,7 @@ async function fonte(nome, pedir, faltas) {
 
 async function carregar() {
   const faltas = new Set(), talvez = (pedir) => pedir().catch(() => null); // agenda e obras: nem todo perfil ve, e a agenda do Google pode nao estar ligada
-  const [base, veos, funil, pedidos, abertas, pagas, resumo, bancos, clientes, radar, previsao, agenda, casas] = await Promise.all([
+  const [base, veos, funil, pedidos, abertas, pagas, resumo, bancos, clientes, radar, previsao, fixas, agenda, casas] = await Promise.all([
     fonte("custos e orçamentos do Zoho", carregarBase, faltas),
     fonte("orçamentos do VEOS", () => api.comercialOrcamentos(), faltas),
     fonte("funil", () => api.funil(), faltas),
@@ -43,10 +43,11 @@ async function carregar() {
     fonte("clientes", () => api.clientes(), faltas),
     fonte("alertas", () => api.radar(), faltas),
     fonte("previsão de caixa", () => api.caixaPrevisao(), faltas),
+    fonte("contas fixas", () => api.caixaRecorrentes(), faltas),
     talvez(() => api.agendaEventos(hojeSP(), hojeSP(7))),
     talvez(() => api.instalacoes()),
   ]);
-  return { faltas, base, veos, funil, pedidos, abertas, pagas, resumo, bancos, clientes, radar, previsao, agenda, casas };
+  return { faltas, base, veos, funil, pedidos, abertas, pagas, resumo, bancos, clientes, radar, previsao, fixas, agenda, casas };
 }
 async function pedirAno(a) {
   const faltas = new Set();
@@ -129,7 +130,7 @@ function montarContexto({ d, ano, visao, ref, hoje, ir, abrir, verAba, janela })
   // a meta que ele escolheu guia o ritmo; sem ela, o ponto de equilibrio
   c.alvo = c.metaDono ? { nome: "Meta", valor: c.metaDono } : meta ? { nome: "Ponto de equilíbrio", valor: meta.valor } : null;
   c.eMeta = c.metaDono ? equilibrio({ metaMes: c.metaDono, ticket: ticket?.valor, orcamentos: orc, visao, ref, hoje }) : null;
-  c.proximos = proximosMeses(d.previsao?.meses, c.aberto.lista, hoje);
+  c.proximos = proximosMeses(d.previsao?.meses, c.aberto.lista, hoje, { recorrentes: d.fixas?.recorrentes, abertas: d.abertas?.contas });
   c.faltas = faltasDoPainel({ p: d.base?.p, impostoSimulado: d.base?.imp.simulado && !d.base.p.simulacaoAdotada, saldo: d.bancos ? c.saldo : undefined, semInformar: c.ultimas.semInformar.length, negocios: c.negocios?.length, semOrigem: c.origemAno?.sem.length });
   const { k, cp } = c, CONTAS = ["#/contas-pagar", "Abrir contas a pagar"];
   // as listas que os numeros, as fatias e as barras abrem
