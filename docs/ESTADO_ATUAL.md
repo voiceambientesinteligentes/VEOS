@@ -7,6 +7,13 @@ tags: [estado, novidades]
 
 # Estado atual — 30/12/2026 (as seções do topo são as mais recentes)
 
+## 30/12/2026 — Anúncios da Meta pela IA
+
+- Novo: ver campanhas e resultados, listar publicações do Instagram, criar anúncio (nasce pausado), pausar, ligar e mudar o valor por dia. Ferramentas `veos_anuncios`, `veos_publicacoes_instagram`, `veos_criar_anuncio`, `veos_atualizar_anuncio`; rota `api/anuncios`, só direção. Não há tela.
+- Ligar e mudar valor exigem `confirmado=true` depois do OK do dono. Teto: R$ 500 por dia, 90 dias.
+- Falta: colar a chave nova em Integrações. **Nada foi testado com a Meta**; a criação a partir de uma publicação do Instagram não está confirmada na documentação.
+- Análise do app (Instagram): em andamento em 30/12/2026.
+
 ## 30/12/2026 — Sem lançar em dobro e painel que cobra e recebe
 
 - **Pergunta do fundador**: se o Claude faz os lançamentos, o Muse pode duplicar? Podia: a conferência só achava a mesma descrição. Agora quem confere é o banco (`lancamento_avulso_conferido`, migração `20261230180000`), para o Muse, a IA do painel, o Claude e a tela: mesmo valor no mesmo vencimento não grava, mostra e pergunta. Quando quem lança é uma IA, também pergunta se o cliente já tem recebimento em aberto. Limite: valor dividido de outro jeito e com outro nome de cliente passa.

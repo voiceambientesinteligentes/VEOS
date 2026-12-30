@@ -22,6 +22,13 @@ Nenhuma chave fica neste arquivo: estão cifradas no banco. Detalhes técnicos e
 **WhatsApp pronto para receber (28/12/2026, 15h22):** número "Conectado" na Meta, ligação renovada sem erro e avisos da conta chegando ao VEOS. Falta só a primeira mensagem real.
 **Não testado:** enviar e receber mensagem no WhatsApp; resposta depois de 24 horas (Human Agent); direct de cliente comum.
 
+## Anúncios (30/12/2026)
+
+- App com a API de Marketing; `ads_management`, `ads_read` e `pages_manage_ads` prontas para a conta própria, sem análise.
+- A conta de anúncios é da empresa VOICE e foi atribuída ao usuário do sistema "Integracao VEOS", junto com a página.
+- A chave precisa ter as permissões de anúncios e ser colada em Integrações → "Trocar as chaves". Na Business Suite, o gerador de token deve ser aberto pelo perfil pessoal do Facebook (o botão dos perfis troca sem sair).
+- Antes de pôr saldo, conferir campanhas antigas marcadas como ativas: podem voltar a rodar.
+
 ## O que falta
 
 | O quê | Quem | Quando |

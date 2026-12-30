@@ -187,6 +187,19 @@ const FERRAMENTAS_TODAS = [
     composta: (a, chamar) => criarContaAPagar(a, chamar) },
   { name: "veos_cancelar_conta_a_pagar", description: "Cancela UMA conta a pagar em aberto lançada por engano (id de veos_contas_a_pagar). Fica no histórico; conta já paga não é cancelada. Para parar uma despesa mensal, use veos_atualizar_conta_recorrente com encerrar=true.",
     inputSchema: obj({ id: str("id da conta (veos_contas_a_pagar)"), motivo: str("por que cancelar") }, ["id", "motivo"]), rota: (a) => ["POST", `fluxo/contas-pagar/${idOk(a.id)}/cancelar`, { motivo: a.motivo }] },
+  // ---- anuncios na Meta (30/12/2026): tudo nasce pausado; ligar e mudar valor so com o OK do dono
+  { name: "veos_anuncios", description: "ANÚNCIOS da VOICE na Meta (Instagram/Facebook): conta, campanhas, situação, valor por dia e resultados (gasto, alcance, cliques, ações). Só direção.",
+    inputSchema: obj({ periodo: str("padrão last_30d", { enum: ["maximum", "last_7d", "last_30d", "last_90d", "this_month", "this_year"] }) }), rota: (a) => ["GET", `anuncios${a.periodo ? `?periodo=${encodeURIComponent(a.periodo)}` : ""}`] },
+  { name: "veos_publicacoes_instagram", description: "Últimas publicações do Instagram da VOICE (id, legenda, curtidas), para escolher qual vira anúncio.",
+    inputSchema: obj({}), rota: () => ["GET", "anuncios/publicacoes"] },
+  { name: "veos_criar_anuncio", description: "CRIA um anúncio de uma publicação do Instagram (veos_publicacoes_instagram). Nasce PAUSADO e não gasta nada. Depois mostre ao dono valor por dia, dias, gasto máximo e público; só com o OK dele chame veos_atualizar_anuncio acao=ligar.",
+    inputSchema: obj({ publicacao_id: str("id da publicação"), nome: str("nome curto do anúncio"), valor_dia: str("reais por dia, de 6 a 500"), dias: str("duração em dias, de 2 a 90 (padrão 7)"), objetivo: str("o que buscar (padrão perfil)", { enum: ["perfil", "site", "engajamento"] }), cidades: str("cidades separadas por vírgula (vazio = Brasil)"), interesses: str("interesses separados por vírgula, ex.: Arquitetura, Design de interiores"), idade_min: str("padrão 25"), idade_max: str("padrão 65"), site: str("endereço https, só quando objetivo=site") }, ["publicacao_id", "nome", "valor_dia"]), rota: (a) => ["POST", "anuncios/criar", a] },
+  { name: "veos_atualizar_anuncio", description: "PAUSA, LIGA ou muda o VALOR POR DIA de uma campanha (id de veos_anuncios). Ligar e mudar valor gastam dinheiro: só com confirmado=true depois do OK explícito do dono. Pausar não precisa.",
+    inputSchema: obj({ campanha_id: str("id da campanha"), acao: str("o que fazer", { enum: ["pausar", "ligar", "valor"] }), valor_dia: str("só para acao=valor"), confirmado: { type: "boolean", description: "true SÓ depois do OK do dono" } }, ["campanha_id", "acao"]),
+    rota: (a) => {
+      if (!["pausar", "ligar", "valor"].includes(a.acao)) throw new Error("acao: pausar, ligar ou valor");
+      return ["POST", `anuncios/${idOk(a.campanha_id)}/${a.acao}`, { valor_dia: a.valor_dia, confirmado: a.confirmado === true }];
+    } },
   { name: "veos_fornecedores", description: "Lista/busca fornecedores cadastrados no VEOS.", inputSchema: obj({ busca: str("texto (opcional)") }), rota: (a) => ["GET", `fluxo/fornecedores${a.busca ? `?busca=${encodeURIComponent(a.busca)}` : ""}`] },
   { name: "veos_criar_fornecedor", description: "Cadastra um fornecedor (nome obrigatório; CNPJ/CPF validado). Procure antes com veos_fornecedores.",
     inputSchema: obj({ nome: str("nome"), documento: str("CNPJ/CPF (opcional)"), categoria: str("equipamentos, importacao, infraestrutura, servico_terceiro, frete, software ou outro"), contato_nome: str("contato"), telefone: str("telefone"), email: str("e-mail"), cidade: str("cidade"), uf: str("UF"),
