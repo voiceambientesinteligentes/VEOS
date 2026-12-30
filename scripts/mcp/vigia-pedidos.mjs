@@ -2,9 +2,11 @@
 // VIGIA DE PEDIDOS DE FUNCAO NOVA (sem IA, sem custo de token). Quando a IA do painel ou o MCP (ChatGPT/Claude) nao
 // consegue fazer algo, ela chama veos_pedir_funcao_nova e abre uma demanda "[FUNÇÃO NOVA] ..." em Tecnologia.
 // Este script consulta essas demandas a cada poucos minutos, com a mesma sessao do MCP (~/.veos/mcp-sessao.json), e
-// imprime UMA linha por pedido novo. O Claude Code roda isto com o Monitor: so e acordado quando ha pedido.
+// imprime UMA linha por pedido novo. O Claude Code roda com --ate-chegar em segundo plano: so e acordado quando ha pedido.
 //   node scripts/mcp/vigia-pedidos.mjs --uma-vez                  TUDO o que esta aberto, inclusive o que outra sessao leu e nao terminou
-//   node scripts/mcp/vigia-pedidos.mjs [--intervalo=300]          fica de olho e mostra so o que e novo (para o Monitor)
+//   node scripts/mcp/vigia-pedidos.mjs --ate-chegar                espera calado e TERMINA quando chega algo novo. Sem gasto de token enquanto espera
+//                                                                 (30/12/2026: o Monitor vence a cada 30 min e acordava a IA a toa)
+//   node scripts/mcp/vigia-pedidos.mjs [--intervalo=300]          fica de olho e mostra so o que e novo
 //   node scripts/mcp/vigia-pedidos.mjs --encerrar <id> "o que foi publicado e testado"   (so depois de publicar)
 //   node scripts/mcp/vigia-pedidos.mjs --esperar <id> "o que falta e com quem está"   (parado por falta de um dado, lista ou OK)
 //   node scripts/mcp/vigia-pedidos.mjs --mensagem <id>            le um e-mail de tecnologia@ (texto e link dos anexos)
@@ -24,7 +26,7 @@ const URL_BASE = /https:\/\/[a-z0-9]+\.supabase\.co/.exec(config)[0];
 const ANON = /SUPABASE_ANON_KEY = "([^"]+)"/.exec(config)[1];
 const ARQ = process.env.VEOS_MCP_SESSAO ?? join(homedir(), ".veos", "mcp-sessao.json");
 const VISTOS = join(dirname(ARQ), "vigia-pedidos-vistos.json");
-const uma = process.argv.includes("--uma-vez");
+const uma = process.argv.includes("--uma-vez"), ateChegar = process.argv.includes("--ate-chegar");
 const intervalo = Math.max(60, Number(/--intervalo=(\d+)/.exec(process.argv.join(" "))?.[1] ?? 300)) * 1000;
 
 let acesso = null, expira = 0;
@@ -34,6 +36,7 @@ async function token() {
   try { refresh = JSON.parse(readFileSync(ARQ, "utf8")).refresh_token; } catch { throw new Error("SEM ACESSO: o Fernando precisa gerar o código em Minha conta → Acesso do Claude Code e rodar node scripts/mcp/veos-mcp.mjs --configurar <código>"); }
   const r = await fetch(`${URL_BASE}/auth/v1/token?grant_type=refresh_token`, { method: "POST", headers: { apikey: ANON, "Content-Type": "application/json" }, body: JSON.stringify({ refresh_token: refresh }) });
   const d = await r.json().catch(() => ({}));
+  if (r.status >= 500 || r.status === 429) throw new Error(`o VEOS não respondeu (HTTP ${r.status})`); // passa sozinho: nao e falta de acesso
   if (!r.ok) throw new Error("SEM ACESSO: o acesso do MCP expirou ou foi revogado; gerar outro código em Minha conta");
   mkdirSync(dirname(ARQ), { recursive: true });
   writeFileSync(ARQ, JSON.stringify({ refresh_token: d.refresh_token, atualizado_em: new Date().toISOString() }), { mode: 0o600 });
@@ -105,6 +108,7 @@ async function uma_rodada() {
   if (uma && !novos.length) console.log("Nada aberto.");
   for (const n of novos) { console.log(n.linha); vistos.add(n.id); }
   if (novos.length) gravarVistos(vistos);
+  return novos.length;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
@@ -117,7 +121,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   if (feito) { console.log(JSON.stringify(await ler(`correio/${feito[0]}/feito`, { resposta: feito[1] ?? "", corrigir: process.argv.includes("--corrigir") }))); process.exit(0); }
   let avisouErro = "";
   do {
-    try { await uma_rodada(); avisouErro = ""; } catch (e) {
+    try { const n = await uma_rodada(); avisouErro = ""; if (ateChegar && n) process.exit(0); } catch (e) {
       if (e.message !== avisouErro) console.log(`VIGIA COM PROBLEMA: ${e.message}`);
       avisouErro = e.message;
       if (e.message.startsWith("SEM ACESSO")) process.exit(2);
