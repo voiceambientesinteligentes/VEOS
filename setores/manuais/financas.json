@@ -630,6 +630,39 @@
     "buscar_orcamentos",
     "qualidade_dos_orcamentos"
    ]
+  },
+  {
+   "pedido": "O que falta no painel financeiro? Me ajude a preencher",
+   "perguntas_antes": [
+    "Consultei o VEOS antes de perguntar? Só pergunto o que ele não tem.",
+    "Qual número destrava a decisão de hoje?"
+   ],
+   "passos": [
+    "Consultar numeros_que_faltam",
+    "Pedir um de cada vez, nesta ordem: custos fixos com a retirada; saldo em conta; recebido por venda; impostos",
+    "Dizer em uma linha para que o número serve",
+    "Mostrar a referência que o VEOS já tem, marcada como referência",
+    "Explicar o que entra e o que não entra: custo fixo é o que sai todo mês com ou sem obra: aluguel, sistemas, contador, retirada; compra de obra fica fora",
+    "Dizer onde gravar: primeira tela, tocar no traço vermelho, digitar e salvar; o painel se atualiza sozinho",
+    "Depois de gravado, reler o painel e dizer o que mudou"
+   ],
+   "entregavel": "O número que falta, para que serve, como chegar nele e onde digitar. Depois de gravado, uma frase com o que mudou.",
+   "criterios_de_qualidade": [
+    "Um número por vez",
+    "Nenhum valor inventado nem gravado sem ele",
+    "Fato, estimativa e hipótese separados"
+   ],
+   "quando_escalar": "Número que contradiz o extrato, a nota ou a Política: mostrar a diferença e pedir a decisão do Fernando.",
+   "sinonimos": [
+    "saldo, custos fixos, impostos ou recebido",
+    "traço vermelho no financeiro"
+   ],
+   "ferramentas_veos": [
+    "numeros_que_faltam",
+    "parametros_financeiros",
+    "caixa_e_contas",
+    "fluxo_13_semanas"
+   ]
   }
  ],
  "indicadores": [

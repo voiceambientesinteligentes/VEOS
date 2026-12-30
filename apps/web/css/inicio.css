@@ -200,3 +200,69 @@ button.db-cartao:hover { border-color: rgba(232, 230, 228, 0.34); transform: tra
   .ini-da-direita, .ini-da-esquerda, .ini-entrando .content, .an-arco, .rs-roda svg, .dt-trilho i, .db-folha[open], .db-ossos i { animation: none; }
   .abertura.saindo { animation-duration: 0.01s; }
 }
+
+/* ---------------- o que falta: traco vermelho que pulsa e a janela para digitar (30/12/2026) */
+.db-traco { flex: none; display: inline-block; width: 26px; height: 4px; border-radius: 2px; background: #ff4b3e; box-shadow: 0 0 0 0 rgba(255, 75, 62, 0.6); animation: db-pulsa 1.5s ease-in-out infinite; }
+@keyframes db-pulsa { 0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(255, 75, 62, 0.55); } 50% { opacity: 0.45; box-shadow: 0 0 0 7px rgba(255, 75, 62, 0); } }
+.db-falta { align-self: flex-start; display: inline-flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 16px; border: 1px solid rgba(255, 75, 62, 0.42); border-radius: 999px; background: rgba(255, 75, 62, 0.07); color: var(--text-0); font: inherit; font-size: 0.92rem; text-align: left; text-decoration: none; cursor: pointer; }
+.db-falta:hover { background: rgba(255, 75, 62, 0.15); }
+.db-heroi .db-falta { align-self: center; }
+.db-em-falta { border-color: rgba(255, 75, 62, 0.42); }
+.db-em-falta .db-traco { width: 46px; height: 5px; margin: 13px 0 12px; }
+.db-digite { font-size: 0.9rem; line-height: 1.3; }
+.db-falta-mini { display: inline-flex; align-items: center; gap: 8px; font-size: 0.8125rem; line-height: 1.3; }
+.db-falta-mini .db-traco { width: 16px; height: 3px; }
+.db-cartoes:has(> :nth-child(8):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+.pv { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 4px 18px; margin: 0; padding: 0; list-style: none; }
+.pv li > * { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 58px; padding: 8px 12px; border: 0; border-radius: 12px; background: none; color: var(--text-0); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.pv li > :hover { background: var(--marca); }
+.pv span { min-width: 0; }
+.pv b { display: block; font-weight: 600; }
+.pv small { display: block; overflow: hidden; color: var(--text-2); font-size: 0.8125rem; text-overflow: ellipsis; white-space: nowrap; }
+.pv strong { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pv .pv-grave :is(b, strong) { color: var(--risk); }
+.pv-faltas { display: grid; gap: 10px; padding-top: 16px; border-top: 1px solid var(--line); }
+.pv-faltas p { color: var(--text-2); font-size: 0.9rem; }
+.pv-faltas div { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.db-popup { width: min(560px, calc(100vw - 24px)); max-width: none; max-height: min(780px, 88dvh); margin: auto; padding: 22px 24px 0; overflow-y: auto; border: 1px solid var(--line-2); border-radius: 22px; background: #131418; color: var(--text-0); box-shadow: var(--sombra); }
+.db-popup[open] { animation: db-popup 0.24s var(--ease); }
+.db-popup::backdrop { background: rgba(4, 5, 6, 0.7); }
+@keyframes db-popup { from { opacity: 0; transform: translateY(14px) scale(0.98); } }
+.db-popup header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.db-popup h2 { margin: 0; font-size: 1.35rem; font-weight: 600; letter-spacing: -0.03em; }
+.db-popup p { margin: 4px 0 0; color: var(--text-2); font-size: 0.92rem; }
+.db-popup :is(.input, .select) { min-height: 46px; font-size: 16px; }
+.db-popup footer { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 18px -24px 0; padding: 14px 24px calc(16px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #131418; }
+.db-popup footer .btn { min-height: 46px; padding-inline: 18px; font-size: 0.95rem; }
+.db-popup footer .btn-primary { min-width: 128px; justify-content: center; }
+.pf-corpo, .pf-linhas { display: grid; gap: 14px; }
+.pf-linhas { gap: 8px; }
+.pf-par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: end; }
+.pf-linha { display: grid; grid-template-columns: minmax(0, 1fr) 132px 42px; gap: 8px; }
+.pf-tirar { border: 0; border-radius: 10px; background: none; color: var(--text-2); font-size: 1.3rem; cursor: pointer; }
+.pf-tirar:hover { background: var(--marca); color: var(--text-0); }
+.pf-soma { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pf-dicas { display: flex; flex-wrap: wrap; gap: 8px; }
+.pf-dica { min-height: 52px; padding: 6px 14px; border: 1px solid var(--line-2); border-radius: 12px; background: none; color: var(--text-0); font: inherit; text-align: left; cursor: pointer; }
+.pf-dica:hover { background: var(--marca); }
+.pf-dica small { display: block; color: var(--text-2); font-size: 0.8125rem; }
+.pf-venda { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 14px 0 0; border: 0; border-top: 1px solid var(--line); }
+.pf-venda legend { float: left; width: 100%; padding: 0; font-weight: 600; }
+.pf-venda legend + * { clear: both; }
+.pf-venda small, .pf-parado small { display: block; color: var(--text-2); font-size: 0.8125rem; font-weight: 400; }
+.pf-venda .btn { justify-self: start; min-height: 40px; }
+.pf-parado { display: grid; grid-template-columns: minmax(0, 1fr) 210px; align-items: center; gap: 12px; }
+.db-popup .pf-nota { font-size: 0.85rem; }
+.db-gravado { position: fixed; right: 20px; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 60; margin: 0; padding: 12px 18px; border: 1px solid var(--line-2); border-radius: 14px; background: #16181d; box-shadow: var(--sombra); }
+.db-gravado[hidden] { display: none; }
+@media (max-width: 640px) {
+  .db-cartoes:has(> :nth-child(8):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pf-parado { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .db-popup { padding: 18px 16px 0; }
+  .db-popup footer { margin-inline: -16px; padding-inline: 16px; }
+  .db-popup footer .btn-ghost { padding-inline: 10px; }
+  .db-gravado { right: 12px; left: 12px; text-align: center; }
+}
+@media (prefers-reduced-motion: reduce) { .db-traco, .db-popup[open] { animation: none; } }

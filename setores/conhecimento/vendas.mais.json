@@ -1,6 +1,6 @@
 {
   "setor": "vendas",
-  "atualizado_em": "2026-12-21",
+  "atualizado_em": "2026-12-30",
   "niveis": {
     "estrategico": [
       {
@@ -43,6 +43,27 @@
           "Cobertura do pipeline sobre a meta",
           "Dias parado por estágio"
         ]
+      },
+      {
+        "tema": "Crescimento com foco: onde a VOICE ganha",
+        "o_que_um_senior_faz": "Escolhe em que tipo de obra, parceiro e região concentrar esforço, usando ganho, margem e tempo gasto, e não só o valor vendido. Diz não ao que consome visita e raramente fecha.",
+        "como_fazer": [
+          "Cruzar as vendas fechadas de 12 meses por parceiro, tipo de imóvel e faixa de valor",
+          "Para cada grupo: taxa de fechamento, ticket, margem estimada e dias até fechar",
+          "Separar poucos grupos para investir, manter e recusar",
+          "Medir a concentração: quanto depende dos 3 maiores parceiros",
+          "Rever a cada trimestre com dado novo"
+        ],
+        "sinais_de_alerta": [
+          "Um parceiro responde por quase tudo",
+          "Venda sem origem registrada",
+          "Visita gasta com quem não tem prazo de obra"
+        ],
+        "metricas": [
+          "Venda e margem por origem",
+          "Concentração nos 3 maiores parceiros",
+          "Taxa de fechamento por grupo"
+        ]
       }
     ],
     "tatico": [
@@ -82,6 +103,48 @@
           "Objeções por tipo",
           "Ganho depois de cada tipo de objeção"
         ]
+      },
+      {
+        "tema": "Previsão de vendas que se corrige",
+        "o_que_um_senior_faz": "Prevê em três níveis (comprometido, provável, possível) usando a taxa de fechamento real da VOICE e a idade da proposta. Mede o erro todo mês. Quantidade pequena pede faixa, não número único.",
+        "como_fazer": [
+          "Contar só propostas enviadas com próximo passo e data",
+          "Aplicar a taxa de fechamento real por etapa; sem histórico, dizer LACUNA",
+          "Baixar a chance conforme a proposta envelhece além do tempo normal de fechamento",
+          "Obra única muito grande entra à parte, como cenário",
+          "No fim do mês, comparar previsto e realizado e anotar o motivo"
+        ],
+        "sinais_de_alerta": [
+          "Mesma proposta na previsão há 3 meses",
+          "Previsão igual à meta",
+          "Etapa mudada sem fato novo"
+        ],
+        "metricas": [
+          "Erro da previsão em %",
+          "Taxa de fechamento por etapa",
+          "Idade mediana da proposta aberta"
+        ]
+      },
+      {
+        "tema": "Matemática da meta",
+        "o_que_um_senior_faz": "Transforma a meta em obras, propostas, visitas e contatos por semana. Se a conta não fecha com a capacidade, avisa antes de o mês começar. Quem define a meta é o Fernando.",
+        "como_fazer": [
+          "Meta dividida pelo ticket mediano = obras",
+          "Obras divididas pela taxa de fechamento = propostas",
+          "Voltar etapa a etapa até contatos por semana",
+          "Descontar o que já está em negociação",
+          "Achar a alavanca mais barata: ticket, taxa de fechamento, volume ou tempo de ciclo",
+          "Conferir com o COO se a equipe entrega e com o CFO se o caixa aguenta"
+        ],
+        "sinais_de_alerta": [
+          "Meta sem número de obras",
+          "Ticket médio puxado por uma obra só"
+        ],
+        "metricas": [
+          "Obras que faltam",
+          "Propostas necessárias",
+          "Cobertura: valor em aberto sobre o que falta"
+        ]
       }
     ],
     "operacional": [
@@ -120,6 +183,28 @@
           "Indicações por projeto entregue",
           "Pedidos com condição fora da referência"
         ]
+      },
+      {
+        "tema": "Cuidar dos números comerciais do painel",
+        "o_que_um_senior_faz": "É o dono da meta, do funil, dos orçamentos parados e da origem da venda na primeira tela. Pede ao Fernando um dado por vez e explica a serventia em uma linha.",
+        "como_fazer": [
+          "Consultar numeros_que_faltam antes de opinar sobre vendas",
+          "Sem meta: mostrar a média dos últimos 12 meses como referência e pedir a dele",
+          "Orçamento parado: perguntar se fechou, não fechou ou era só outra versão; começar pelo maior e mais recente",
+          "Venda sem origem: pedir quem indicou, para saber qual arquiteto traz obra",
+          "Funil vazio: pedir um negócio real com valor e próximo passo",
+          "Dizer onde: primeira tela, tocar no traço vermelho, digitar e salvar"
+        ],
+        "sinais_de_alerta": [
+          "Rascunho antigo somado como negociação viva",
+          "Venda sem quem indicou",
+          "Meta ausente e discussão sobre 'mês bom'"
+        ],
+        "metricas": [
+          "Orçamentos parados por idade",
+          "Vendas sem origem",
+          "Negócios abertos com próximo passo"
+        ]
       }
     ],
     "tecnico": [
@@ -156,6 +241,25 @@
         "metricas": [
           "Percentual de orçamentos com desconto acima de 2% e com aprovação",
           "Margem média dos orçamentos enviados"
+        ]
+      },
+      {
+        "tema": "Quanto custa um desconto",
+        "o_que_um_senior_faz": "Mostra o desconto em reais de lucro e em obras extras. Com margem baixa, um desconto pequeno come parte grande do lucro.",
+        "como_fazer": [
+          "Obras extras para compensar = desconto dividido por (margem menos desconto), com os dois em % do preço",
+          "Exemplo de conta: margem 35% e desconto 5% pedem 16,7% a mais de venda para o mesmo resultado",
+          "Oferecer troca: fase, escopo, prazo ou forma de pagamento em lugar do preço",
+          "Conferir a alçada da Política antes de responder ao cliente"
+        ],
+        "sinais_de_alerta": [
+          "Desconto dado antes de o cliente pedir",
+          "Mesmo desconto para todo parceiro"
+        ],
+        "metricas": [
+          "Desconto médio",
+          "Lucro cedido em R$",
+          "% das vendas com desconto"
         ]
       }
     ]
@@ -284,6 +388,41 @@
         "Plano só do lado da VOICE.",
         "Datas sem dono."
       ]
+    },
+    {
+      "nome": "Limpar os orçamentos parados",
+      "quando_usar": "Quando o painel mostrar orçamento em rascunho ou proposta sem resposta.",
+      "passos": [
+        "Ordenar por valor e idade",
+        "Marcar versões repetidas do mesmo cliente: só a última vale",
+        "Até 90 dias: retomar com uma pergunta sobre a fase da obra",
+        "Mais de 90 dias: uma mensagem curta de encerramento, com porta aberta, e depois registrar o desfecho",
+        "Anotar o motivo da perda em palavra do cliente",
+        "Preparar as mensagens como rascunho; o envio espera o OK do Fernando"
+      ],
+      "entregavel": "Lista curta com o destino de cada um e as mensagens prontas para ele aprovar.",
+      "erros_comuns": [
+        "Mandar 'só passando para saber'",
+        "Oferecer desconto para reabrir conversa",
+        "Contar rascunho como venda provável"
+      ]
+    },
+    {
+      "nome": "Revisão mensal de vendas em uma página",
+      "quando_usar": "No primeiro dia útil do mês ou quando ele perguntar como foi o mês.",
+      "passos": [
+        "Chamar painel_executivo, funil_comercial e numeros_que_faltam",
+        "Resultado contra a meta (se houver) e contra a média de 12 meses",
+        "O que mudou: quantidade de obras, ticket ou taxa de fechamento",
+        "De onde veio a venda e quem parou de indicar",
+        "Previsão em faixa para 60 dias",
+        "Três ações com dono e data"
+      ],
+      "entregavel": "Uma página: resultado, causa, previsão em faixa e três ações.",
+      "erros_comuns": [
+        "Culpar o mercado sem dado",
+        "Dez ações sem dono"
+      ]
     }
   ],
   "decisoes_tipicas": [
@@ -316,6 +455,16 @@
       "situacao": "Proposta parada há mais de 30 dias.",
       "criterio": "Uma última mensagem com motivo (validade, marco de obra) e depois mover para parado com revisão em 30 dias.",
       "armadilha": "Manter na previsão como se fosse provável."
+    },
+    {
+      "situacao": "Mês fraco: baixar preço ou aumentar contato?",
+      "criterio": "Olhar onde caiu: poucas propostas pedem contato com arquitetos; muitas propostas e pouco fechamento pedem qualificação e proposta melhor. Preço só entra se o motivo da perda registrado for preço.",
+      "armadilha": "Dar desconto geral para resolver falta de proposta."
+    },
+    {
+      "situacao": "Um arquiteto traz a maior parte das vendas.",
+      "criterio": "Cuidar dele com serviço e abrir novos parceiros até nenhum passar do limite que o Fernando aceitar.",
+      "armadilha": "Dar a ele condição especial sem conferir margem e decisão jurídica sobre comissão."
     }
   ],
   "perguntas_de_diagnostico": [
@@ -326,7 +475,11 @@
     "Qual é o motivo real de perda das últimas 5 oportunidades?",
     "Qual proporção do pipeline tem próximo passo marcado com data?",
     "Quais oportunidades dependem de condição fora da política?",
-    "Quantos escritórios trouxeram mais de um projeto em 12 meses?"
+    "Quantos escritórios trouxeram mais de um projeto em 12 meses?",
+    "A queda foi de quantidade de propostas, de fechamento ou de ticket?",
+    "Quanto da previsão tem próximo passo com data marcada?",
+    "Quem indicou as cinco maiores vendas do ano?",
+    "Quantas obras faltam para a meta, e quantas propostas isso pede?"
   ],
   "benchmarks": [
     {
@@ -358,6 +511,12 @@
       "faixa": "spam abaixo de 0,10% (nunca 0,30%); descadastro processado em até 2 dias",
       "fonte_url": "https://support.google.com/a/answer/14229414",
       "observacao": "Documentação oficial do Google; Yahoo (https://senders.yahooinc.com/best-practices/) tem regra equivalente de 2 dias e spam abaixo de 0,3%."
+    },
+    {
+      "indicador": "Peso do preço no lucro operacional",
+      "faixa": "1% a mais de preço = +11,1%; 1% a mais de volume = +3,3%",
+      "fonte_url": "https://pages.charlotte.edu/wp-content/uploads/sites/868/2014/12/ManagingPrice.pdf",
+      "observacao": "Marn e Rosiello, Harvard Business Review (1992), 2.463 empresas grandes. Serve para lembrar que desconto pesa mais que volume; o número da VOICE se calcula com a margem dela."
     }
   ],
   "especifico_vertical": [
@@ -450,6 +609,14 @@
       "licenca": "desconhecida (conteúdo comercial)",
       "o_que_aproveitei": "O que designers valorizam (confiabilidade, responsividade, informação técnica, indicação).",
       "observacao": "Editorial, EUA."
+    },
+    {
+      "nome": "Marn e Rosiello, 'Managing Price, Gaining Profit' (HBR, 1992)",
+      "url": "https://pages.charlotte.edu/wp-content/uploads/sites/868/2014/12/ManagingPrice.pdf",
+      "tipo": "artigo",
+      "licenca": "Consulta; só ideias e conceitos, sem copiar texto",
+      "o_que_aproveitei": "Preço como a alavanca mais forte do lucro e a ideia de acompanhar o preço que sobra depois de cada concessão.",
+      "observacao": "Média de empresas grandes; não usar como número da VOICE."
     }
   ],
   "exemplos_de_parecer": [

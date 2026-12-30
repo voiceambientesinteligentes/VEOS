@@ -1,6 +1,6 @@
 {
   "setor": "operacoes",
-  "atualizado_em": "2026-12-21",
+  "atualizado_em": "2026-12-30",
   "niveis": {
     "estrategico": [
       {
@@ -66,6 +66,49 @@
           "Tempo médio para resolver primeiro chamado pós-entrega",
           "Chamados causados por falta de documentação"
         ]
+      },
+      {
+        "tema": "O papel do COO: fazer a estratégia acontecer",
+        "o_que_um_senior_faz": "É o parceiro de execução do dono. Transforma meta de venda e limite de caixa em capacidade, prazo e rotina. Combina com o Fernando o que decide sozinho, o que decide junto e o que só leva pronto. Não disputa a direção: tira dela o que é repetitivo.",
+        "como_fazer": [
+          "Escrever em uma página o que é do Fernando, o que é do COO e o que é dos dois",
+          "Ter um ritmo fixo: olhada diária nas obras, reunião semanal curta, revisão mensal dos números",
+          "Para cada prioridade: dono, prazo, medida e o que deixa de ser feito",
+          "Levar problema com opções e recomendação",
+          "Conferir com CFO e CSO se venda prometida, caixa e equipe contam a mesma história"
+        ],
+        "sinais_de_alerta": [
+          "Toda decisão passa pelo dono",
+          "Prioridade nova toda semana",
+          "Venda fechada sem equipe para a data"
+        ],
+        "metricas": [
+          "Decisões resolvidas sem o dono",
+          "Prioridades concluídas no prazo",
+          "Obras entregues na data prometida"
+        ]
+      },
+      {
+        "tema": "O gargalo manda no resultado",
+        "o_que_um_senior_faz": "Procura o único ponto que limita a VOICE hoje (visita, projeto, proposta, compra, programação ou instalação) e concentra a melhora ali. Melhorar outra etapa só aumenta a fila.",
+        "como_fazer": [
+          "Listar as etapas do contato ao aceite e contar quantos trabalhos esperam em cada uma",
+          "Gargalo provável: onde a fila cresce e todos esperam",
+          "Tirar do gargalo tudo o que outra pessoa ou o VEOS possa fazer",
+          "Fazer as outras etapas seguirem o ritmo dele, sem começar obra demais",
+          "Só então investir para aumentar a capacidade dele",
+          "Resolvido, procurar o próximo"
+        ],
+        "sinais_de_alerta": [
+          "O Fernando é o gargalo em mais de uma etapa",
+          "Muitas obras abertas e poucas terminando",
+          "Contratação para etapa que não limita"
+        ],
+        "metricas": [
+          "Fila por etapa",
+          "Obras concluídas por mês",
+          "Dias parados esperando decisão"
+        ]
       }
     ],
     "tatico": [
@@ -109,6 +152,46 @@
           "Obras com checagem de rede feita antes da compra",
           "Chamados de áudio por causa de rede"
         ]
+      },
+      {
+        "tema": "Lei de Little: prazo é fila dividida por vazão",
+        "o_que_um_senior_faz": "Prevê prazo com uma conta simples e defende terminar antes de começar: tempo médio = obras abertas dividido por obras concluídas por mês.",
+        "como_fazer": [
+          "Contar as obras em andamento e a média concluída por mês em 6 a 12 meses",
+          "Dividir: 6 obras abertas e 2 concluídas por mês dão cerca de 3 meses por obra",
+          "Para encurtar: abrir menos ao mesmo tempo ou tirar o que trava a conclusão",
+          "Usar o resultado para conferir a data prometida ao cliente",
+          "Lembrar que vale para médias em período estável; com poucas obras, tratar como estimativa"
+        ],
+        "sinais_de_alerta": [
+          "Data prometida menor do que a conta mostra",
+          "Obra aberta só para acalmar cliente"
+        ],
+        "metricas": [
+          "Obras em andamento",
+          "Concluídas por mês",
+          "Tempo médio de obra"
+        ]
+      },
+      {
+        "tema": "Capacidade contra venda prometida",
+        "o_que_um_senior_faz": "Compara as horas vendidas com as horas disponíveis por semana e avisa o Comercial antes de vender uma data impossível. Guarda folga, porque equipe a 100% faz a fila disparar.",
+        "como_fazer": [
+          "Horas disponíveis = pessoas x horas úteis x produtividade informada",
+          "Horas vendidas = horas dos orçamentos fechados ainda não executados",
+          "Distribuir por semana, com deslocamento e retorno de garantia",
+          "Se passar da capacidade: mover data, usar terceiro ou escalonar por fase",
+          "Levar ao Fernando a escolha com custo e prazo de cada opção"
+        ],
+        "sinais_de_alerta": [
+          "Hora extra toda semana",
+          "Garantia empurrada para depois da obra nova"
+        ],
+        "metricas": [
+          "Ocupação da equipe em %",
+          "Horas vendidas a executar",
+          "Atraso médio"
+        ]
       }
     ],
     "operacional": [
@@ -151,6 +234,27 @@
           "Chamados de cintilação ou desligamento de luz nos 90 dias após a entrega",
           "Cargas com dimmer fora da lista de compatibilidade"
         ]
+      },
+      {
+        "tema": "Cuidar do que o painel mostra de obra",
+        "o_que_um_senior_faz": "É o dono de obras em andamento, pendências de instalação e agenda da semana na primeira tela.",
+        "como_fazer": [
+          "Consultar numeros_que_faltam, pedidos e instalações antes de opinar",
+          "Obra com pendência: dizer o que falta, quem resolve e até quando",
+          "Obra que terminou e segue aberta: pedir a conferência da entrega",
+          "Compromisso sem material ou decisão liberada: avisar antes do dia",
+          "Ligar obra a dinheiro: fase concluída sem recebimento vai para o CFO"
+        ],
+        "sinais_de_alerta": [
+          "Obra sem próxima data",
+          "Pendência sem dono",
+          "Fase pronta e não cobrada"
+        ],
+        "metricas": [
+          "Obras com pendência",
+          "Pendências por idade",
+          "Fases concluídas sem recebimento"
+        ]
       }
     ],
     "tecnico": [
@@ -190,6 +294,26 @@
         "metricas": [
           "Obras com arquivo de projeto do protocolo no pacote de entrega",
           "Dispositivos fora de padrão por obra"
+        ]
+      },
+      {
+        "tema": "Rotina de gestão que comprovadamente muda resultado",
+        "o_que_um_senior_faz": "Implanta poucas rotinas simples (padrão escrito, medida visível, revisão curta e responsável) antes de comprar ferramenta. Pesquisa com indústrias mostra que gestão básica aumenta produtividade.",
+        "como_fazer": [
+          "Escolher um processo por vez",
+          "Escrever o jeito certo em uma página, com foto",
+          "Medir uma coisa por semana e deixar visível",
+          "Reunião de 15 minutos: o que atrasou, por quê, quem resolve",
+          "Só passar ao próximo processo depois de 4 semanas cumpridas"
+        ],
+        "sinais_de_alerta": [
+          "Muitos indicadores e nenhuma ação",
+          "Padrão escrito e nunca conferido"
+        ],
+        "metricas": [
+          "Compromissos cumpridos na semana",
+          "Retrabalho em horas",
+          "Semanas seguidas com a rotina feita"
         ]
       }
     ]
@@ -368,6 +492,40 @@
         "Prometer data sem prova",
         "Trocar produto sem aprovação do arquiteto"
       ]
+    },
+    {
+      "nome": "Achar e abrir o gargalo da VOICE",
+      "quando_usar": "Quando houver atraso repetido, fila de proposta ou sensação de estar sempre correndo.",
+      "passos": [
+        "Contar o que espera em cada etapa, do contato ao aceite",
+        "Confirmar com três casos reais onde ficaram parados",
+        "Tirar do gargalo as tarefas que não precisam dele",
+        "Limitar quantas obras começam ao mesmo tempo",
+        "Medir por 4 semanas a quantidade concluída",
+        "Levar ao Fernando a próxima decisão, com custo"
+      ],
+      "entregavel": "Gargalo nomeado, prova em números, mudança desta semana e medida de acompanhamento.",
+      "erros_comuns": [
+        "Melhorar tudo ao mesmo tempo",
+        "Contratar antes de tirar o desperdício"
+      ]
+    },
+    {
+      "nome": "Reunião semanal da empresa em 20 minutos",
+      "quando_usar": "Toda semana, ou quando ele pedir 'o que é importante agora'.",
+      "passos": [
+        "Números: vendas, caixa e obras, só o que saiu do esperado",
+        "Conferir as ações da semana anterior: feito ou não",
+        "Escolher no máximo três prioridades",
+        "Dar dono, data e resultado esperado a cada uma",
+        "Dizer o que fica para depois",
+        "Registrar no VEOS"
+      ],
+      "entregavel": "Três prioridades com dono e data e a lista do que ficou para depois.",
+      "erros_comuns": [
+        "Virar conversa sem registro",
+        "Repetir ação atrasada sem tratar a causa"
+      ]
     }
   ],
   "decisoes_tipicas": [
@@ -405,6 +563,16 @@
       "situacao": "Arquiteto quer trocar o modelo do dimmer na hora da compra.",
       "criterio": "Só aceitar se o novo modelo for compatível com a carga e a lista de lâmpadas e se tiver neutro disponível; refazer a carga e o aditivo.",
       "armadilha": "Aceitar a troca sem recalcular derating nem conferir o neutro."
+    },
+    {
+      "situacao": "Comercial quer prometer data curta para fechar.",
+      "criterio": "Conferir fila, vazão e material. Se não couber, oferecer entrega por fase com a primeira data segura.",
+      "armadilha": "Prometer e compensar com hora extra."
+    },
+    {
+      "situacao": "Contratar ou usar terceiro?",
+      "criterio": "Terceiro para pico; contratação quando a ocupação ficar alta por meses, com vendas fechadas que paguem o custo fixo. Conta com o CFO, decisão do Fernando.",
+      "armadilha": "Contratar pelo mês mais cheio do ano."
     }
   ],
   "perguntas_de_diagnostico": [
@@ -417,7 +585,11 @@
     "A construtora garantiu proteção contra queda de materiais no perímetro e guarda-corpo de andaime conforme a NR-18?",
     "O que acontece com o sistema se o roteador reiniciar? Testamos?",
     "Qual a data mais cedo realista para o equipamento importado chegar, e o que do cronograma depende disso?",
-    "O pacote de entrega (as-built, backups, credenciais, garantia) está completo antes da última parcela?"
+    "O pacote de entrega (as-built, backups, credenciais, garantia) está completo antes da última parcela?",
+    "Onde o trabalho fica parado mais tempo hoje?",
+    "Quantas obras estão abertas e quantas terminam por mês?",
+    "O que só o Fernando faz hoje e outra pessoa ou o VEOS poderia fazer?",
+    "A equipe tem horas para o que já foi vendido?"
   ],
   "benchmarks": [
     {
@@ -541,6 +713,38 @@
       "licenca": "Material do fabricante, todos os direitos reservados",
       "o_que_aproveitei": "Ideias gerais sobre compatibilidade de LED, derating de dimmers agrupados e ajuste do limite inferior",
       "observacao": "Não abri o PDF; as ideias vieram de um resumo de busca. Confirmar na documentação do modelo antes de usar em obra."
+    },
+    {
+      "nome": "MIT OpenCourseWare 15.760B Introduction to Operations Management",
+      "url": "https://ocw.mit.edu/courses/15-760b-introduction-to-operations-management-spring-2004/",
+      "tipo": "curso",
+      "licenca": "Consulta; só ideias e conceitos, sem copiar texto",
+      "o_que_aproveitei": "Processos, capacidade, filas, estoque e qualidade.",
+      "observacao": "Curso de pós-graduação aberto; usei a estrutura de temas."
+    },
+    {
+      "nome": "Little's Law (Little e Graves, MIT)",
+      "url": "https://web.mit.edu/sgraves/www/papers/Little%27s%20Law-Published.pdf",
+      "tipo": "capítulo",
+      "licenca": "Consulta; só ideias e conceitos, sem copiar texto",
+      "o_que_aproveitei": "Relação entre trabalho em andamento, vazão e tempo, e em que condição ela vale.",
+      "observacao": "Vale para médias; com poucas obras é estimativa."
+    },
+    {
+      "nome": "Bloom e outros, 'Does Management Matter? Evidence from India' (NBER 16658)",
+      "url": "https://www.nber.org/papers/w16658",
+      "tipo": "artigo",
+      "licenca": "Consulta; só ideias e conceitos, sem copiar texto",
+      "o_que_aproveitei": "Evidência de que rotinas básicas de gestão aumentam produtividade.",
+      "observacao": "Fábricas têxteis na Índia: vale o princípio, não o número."
+    },
+    {
+      "nome": "Bennett e Miles, 'Second in Command' (HBR, 2006)",
+      "url": "https://hbr.org/2006/05/second-in-command-the-misunderstood-role-of-the-chief-operating-officer",
+      "tipo": "artigo",
+      "licenca": "Consulta; só ideias e conceitos, sem copiar texto",
+      "o_que_aproveitei": "Referência sobre o papel do COO junto ao principal executivo.",
+      "observacao": "Artigo fechado; usado só como referência do tema."
     }
   ],
   "exemplos_de_parecer": [

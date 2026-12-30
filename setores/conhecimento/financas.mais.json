@@ -1,6 +1,6 @@
 {
   "setor": "financas",
-  "atualizado_em": "2026-12-21",
+  "atualizado_em": "2026-12-30",
   "niveis": {
     "estrategico": [
       {
@@ -67,6 +67,70 @@
           "Diferença entre taxa de orçamento e taxa de pagamento por compra",
           "Compras externas com documentação completa",
           "Spread médio pago"
+        ]
+      },
+      {
+        "tema": "Valor, custo de capital e onde pôr o próximo real",
+        "o_que_um_senior_faz": "Trata cada uso do dinheiro (estoque, veículo, contratação, campanha, reserva) como um projeto que disputa o mesmo caixa. Só cria valor o que rende mais do que custa o dinheiro usado, no risco daquele projeto. Lucro contábil não basta: o que vale é o caixa, quando ele entra e o risco de não entrar.",
+        "como_fazer": [
+          "Listar as opções de uso do dinheiro com quanto sai, quanto volta e em que mês",
+          "Descontar as entradas futuras pelo custo do dinheiro da VOICE: o juro da dívida que ela de fato paga ou, sem dívida, o retorno mínimo que o Fernando exigir (sem ele, é LACUNA: pergunte)",
+          "Exigir retorno maior do que é mais arriscado; não usar a mesma taxa para contrato assinado e para aposta",
+          "Comparar pelo valor presente em reais, e não só pelo prazo de retorno",
+          "Testar o cenário ruim: se a entrada atrasar 60 dias, a decisão ainda se sustenta?"
+        ],
+        "sinais_de_alerta": [
+          "Decisão tomada só pelo prazo de retorno",
+          "Taxa de desconto escolhida para dar o resultado desejado",
+          "Dívida cara ativa enquanto se compra estoque parado"
+        ],
+        "metricas": [
+          "Valor presente líquido em R$",
+          "Retorno do projeto comparado ao custo do dinheiro",
+          "Caixa empatado e por quantos meses"
+        ]
+      },
+      {
+        "tema": "Crescimento que o próprio caixa paga",
+        "o_que_um_senior_faz": "Calcula quanto a VOICE pode crescer sem empréstimo antes de aceitar meta maior. Empresa lucrativa quebra crescendo quando compra antes de receber. Três alavancas mudam o limite: receber antes, gastar menos por obra e ter mais margem.",
+        "como_fazer": [
+          "Medir o ciclo do caixa em dias: do pagamento do equipamento e da equipe até o recebimento do cliente",
+          "Calcular o caixa que cada R$ 1 de venda empata e por quanto tempo",
+          "Calcular o caixa que cada R$ 1 de venda gera depois de todos os custos e impostos",
+          "Dividir o gerado pelo empatado e multiplicar pelos ciclos que cabem no ano: é a taxa de crescimento que o próprio caixa sustenta",
+          "Simular uma alavanca por vez: entrada maior, compra mais perto da instalação, margem maior",
+          "Comparar com a meta de vendas: meta acima do limite precisa de entrada maior ou de capital, e isso é decisão do Fernando"
+        ],
+        "sinais_de_alerta": [
+          "Vendas sobem e o saldo cai",
+          "Equipamento comprado com o dinheiro da obra seguinte",
+          "Meta de venda definida sem conferir o caixa"
+        ],
+        "metricas": [
+          "Ciclo do caixa em dias",
+          "Caixa empatado por R$ 1 vendido",
+          "Crescimento sustentado pelo próprio caixa, em % ao ano"
+        ]
+      },
+      {
+        "tema": "Estrutura de capital de empresa de dono",
+        "o_que_um_senior_faz": "Decide a ordem das fontes de dinheiro: primeiro a entrada do cliente, depois o caixa gerado, depois o prazo do fornecedor, e só então a dívida. Mede a dívida pela capacidade de pagar no mês ruim, não no mês médio. Separa a pessoa da empresa: a retirada do dono é custo fixo.",
+        "como_fazer": [
+          "Listar dívidas com saldo, juro, parcela e garantia",
+          "Calcular quantas vezes o caixa gerado no mês cobre as parcelas, no mês médio e no pior mês dos últimos 12",
+          "Trocar primeiro a dívida de maior juro; a mais antiga vem depois",
+          "Casar prazo: dívida curta não financia bem que dura anos",
+          "Tratar a retirada como valor fixo combinado; lucro distribuído à parte, só com a reserva cheia"
+        ],
+        "sinais_de_alerta": [
+          "Parcela paga com limite do banco",
+          "Retirada que muda com o saldo do dia",
+          "Garantia pessoal dada sem comparar alternativas"
+        ],
+        "metricas": [
+          "Cobertura das parcelas pelo caixa gerado",
+          "Juro médio ponderado",
+          "Reserva em meses de custo fixo"
         ]
       }
     ],
@@ -138,6 +202,47 @@
           "R$ preso por dia de ciclo",
           "Percentual da carteira vencida por faixa de atraso"
         ]
+      },
+      {
+        "tema": "A variação do lucro explicada: preço, volume, mistura e custo",
+        "o_que_um_senior_faz": "Não aceita 'vendemos mais e sobrou menos' como resposta. Separa quanto da diferença veio de preço, de quantidade de obras, da mistura de produto e serviço e do custo, e diz qual delas tratar.",
+        "como_fazer": [
+          "Comparar dois períodos equivalentes (o mesmo mês do ano anterior ou 12 meses contra 12)",
+          "Efeito volume: diferença na quantidade de obras, com ticket e margem antigos",
+          "Efeito preço: diferença de preço e desconto, com a quantidade nova",
+          "Efeito mistura: mudança no peso de cada linha (equipamento, serviço, recorrente)",
+          "Efeito custo: câmbio, frete, horas e retrabalho",
+          "Conferir se os efeitos somam a variação total e recomendar uma ação para o maior deles"
+        ],
+        "sinais_de_alerta": [
+          "Explicação sem conta",
+          "Mês comparado com mês de sazonalidade diferente",
+          "Custo do item desatualizado virando 'margem alta'"
+        ],
+        "metricas": [
+          "R$ de variação por efeito",
+          "Desconto médio em %",
+          "Margem por linha"
+        ]
+      },
+      {
+        "tema": "Reserva de caixa medida em dias",
+        "o_que_um_senior_faz": "Traduz o saldo em dias de vida: quantos dias a VOICE paga suas saídas sem entrar nada. A meta oficial é a da Política: 3 meses de custos fixos.",
+        "como_fazer": [
+          "Saldo livre de hoje dividido pela saída média por dia dos últimos 90 dias",
+          "Tirar do saldo o que é entrada de cliente para equipamento ainda não comprado: esse dinheiro já tem dono",
+          "Comparar com a meta da Política (3 meses de fixos) e com o ponto mais baixo das 13 semanas",
+          "Se faltar, propor quanto separar por obra recebida até completar"
+        ],
+        "sinais_de_alerta": [
+          "Saldo alto feito de entradas de clientes",
+          "Menos dias de caixa do que o prazo de receber da maior obra"
+        ],
+        "metricas": [
+          "Dias de caixa",
+          "% da reserva da Política",
+          "Menor saldo previsto em 13 semanas"
+        ]
       }
     ],
     "operacional": [
@@ -204,6 +309,28 @@
           "Variação cambial por projeto",
           "Orçamentos com cotação vencida (meta zero)",
           "Compras externas com taxa e fonte registradas"
+        ]
+      },
+      {
+        "tema": "Cuidar dos números do painel",
+        "o_que_um_senior_faz": "É o dono dos números financeiros da primeira tela. Sabe o que cada um significa, de onde vem, o que o distorce e qual falta. Pede ao Fernando um número por vez, dizendo para que serve e onde digitar.",
+        "como_fazer": [
+          "Consultar numeros_que_faltam antes de opinar sobre resultado",
+          "Pedir primeiro o que destrava mais: custos fixos e retirada (ponto de equilíbrio), depois saldo (caixa futuro), recebido por venda, impostos",
+          "Dizer onde: na primeira tela, tocar no traço vermelho, digitar e salvar",
+          "Conferir a coerência: recebido + a receber não passa da venda; custo maior que a venda é cadastro para revisar; custo fixo não inclui compra de obra",
+          "Separar faturado (nota), recebido (banco) e vendido (proposta aceita): são três números diferentes",
+          "Nunca preencher por ele nem sugerir valor como se fosse fato; pode mostrar a média do histórico como referência"
+        ],
+        "sinais_de_alerta": [
+          "Ponto de equilíbrio calculado sem a retirada",
+          "A receber sem data",
+          "Saldo informado há mais de 7 dias"
+        ],
+        "metricas": [
+          "Números faltando",
+          "Idade do saldo informado",
+          "Vendas sem recebimento informado"
         ]
       }
     ],
@@ -291,6 +418,26 @@
           "Controles do mapa executados no mês",
           "Exceções de alçada",
           "Achados da revisão trimestral com ação e prazo"
+        ]
+      },
+      {
+        "tema": "Incerteza: faixa e cenário em vez de número único",
+        "o_que_um_senior_faz": "Entrega previsão em faixa (ruim, provável, bom), diz qual hipótese move mais o resultado e quanto falta para a decisão mudar. Separa o que é dado, o que é estimativa e o que é hipótese.",
+        "como_fazer": [
+          "Escolher no máximo 3 variáveis que mais pesam: data de recebimento, dólar e margem",
+          "Mudar uma por vez e anotar o efeito no menor saldo",
+          "Achar o ponto de virada: a partir de que valor a decisão muda",
+          "Informar o tamanho da amostra: com poucas vendas, média engana; mostrar também a mediana e o maior caso",
+          "Depois do fato, comparar previsto e realizado e ajustar o método"
+        ],
+        "sinais_de_alerta": [
+          "Previsão com centavos e sem faixa",
+          "Média puxada por uma única obra grande"
+        ],
+        "metricas": [
+          "Erro médio da previsão",
+          "Variável de maior efeito",
+          "Tamanho da amostra"
         ]
       }
     ]
@@ -467,6 +614,56 @@
         "Controle que existe só no papel",
         "Revisão feita por quem executa"
       ]
+    },
+    {
+      "nome": "Leitura de 5 minutos do painel financeiro",
+      "quando_usar": "Quando ele perguntar 'como estamos?' ou no início da semana.",
+      "passos": [
+        "Chamar numeros_que_faltam, painel_executivo, caixa_e_contas e fluxo_13_semanas",
+        "Caixa: quantos dias temos e em que mês fica mais baixo",
+        "Resultado: vendido, margem estimada e distância do ponto de equilíbrio",
+        "Recebimento: o que venceu e com quem",
+        "Escolher UM problema e propor UMA ação com data",
+        "Se faltar número essencial, pedir só o mais importante e dizer onde digitar"
+      ],
+      "entregavel": "Três frases: situação, risco principal, ação com data. Mais o número que falta, se houver.",
+      "erros_comuns": [
+        "Recitar todos os números",
+        "Concluir com dado faltando sem avisar",
+        "Chamar margem estimada de lucro"
+      ]
+    },
+    {
+      "nome": "Quanto a VOICE pode crescer sem empréstimo",
+      "quando_usar": "Antes de aprovar meta maior, contratação ou obra muito acima do ticket normal.",
+      "passos": [
+        "Medir ciclo do caixa, caixa empatado e caixa gerado por R$ 1 vendido com as últimas obras que tenham custo e recebimento completos",
+        "Calcular o crescimento que o próprio caixa sustenta",
+        "Simular entrada maior, compra mais tarde e margem maior, uma por vez",
+        "Mostrar a alavanca de maior efeito em reais",
+        "Listar o que falta de dado e marcar o resultado como estimativa"
+      ],
+      "entregavel": "Limite de crescimento, a alavanca mais forte e a decisão pedida ao Fernando.",
+      "erros_comuns": [
+        "Usar margem sem imposto e comissão",
+        "Fazer a conta com uma obra só e tratar como regra"
+      ]
+    },
+    {
+      "nome": "Simular preço antes de cortar custo",
+      "quando_usar": "Quando a margem estiver apertada ou aparecer pedido de desconto.",
+      "passos": [
+        "Pegar a margem depois de custo, imposto e comissão",
+        "Calcular o efeito de 1 ponto de preço e de 1 ponto de custo no lucro em reais",
+        "Calcular quantas obras a mais seriam necessárias para compensar o desconto pedido",
+        "Comparar com a Política (faixas de margem e alçada de desconto)",
+        "Recomendar escopo, fase ou condição antes de preço"
+      ],
+      "entregavel": "Quadro curto: desconto pedido, lucro perdido em reais, obras extras para compensar, alternativa.",
+      "erros_comuns": [
+        "Dizer que 1% de preço é 'só 1%'",
+        "Prometer efeito de estudo estrangeiro como se fosse o da VOICE"
+      ]
     }
   ],
   "decisoes_tipicas": [
@@ -509,6 +706,16 @@
       "situacao": "Pedido de mudança de dados bancários de um fornecedor chega por e-mail.",
       "criterio": "Validar por telefone já cadastrado e registrar quem validou; primeiro pagamento com confirmação extra; nada de pagar pela proposta de urgência.",
       "armadilha": "Usar o contato do próprio e-mail suspeito para 'confirmar'."
+    },
+    {
+      "situacao": "Vendas crescendo e saldo caindo.",
+      "criterio": "Medir o ciclo do caixa: se a compra sai antes da entrada, aumentar a entrada ou comprar por fase antes de vender mais.",
+      "armadilha": "Procurar corte de custo fixo quando o problema é prazo."
+    },
+    {
+      "situacao": "Sobrou dinheiro no mês: retirar, quitar dívida, estocar ou guardar?",
+      "criterio": "Ordem: separar imposto e dinheiro de cliente; completar a reserva da Política; quitar dívida com juro acima do que o dinheiro rende; só então investir ou distribuir. A escolha é do Fernando.",
+      "armadilha": "Tratar entrada de obra como lucro."
     }
   ],
   "perguntas_de_diagnostico": [
@@ -520,7 +727,11 @@
     "Quem na empresa cadastra fornecedor, quem aprova e quem paga, e o dono vê o extrato bruto todo mês?",
     "A data de obrigatoriedade da NFS-e nacional no município onde a VOICE emite foi confirmada no decreto local, e o Emissor Nacional foi testado?",
     "Os contratos de suporte têm cláusula de reajuste e de revisão por mudança tributária, e as horas reais por contrato cabem no valor mensal?",
-    "Qual percentual do estoque está parado há mais de 90 dias e qual o valor em reais?"
+    "Qual percentual do estoque está parado há mais de 90 dias e qual o valor em reais?",
+    "Quantos dias a VOICE paga as contas se não entrar nada a partir de hoje?",
+    "Cada R$ 1 vendido empata quanto caixa e por quantos dias?",
+    "A última mudança no lucro veio de preço, de quantidade, de mistura ou de custo?",
+    "Que número do painel, se estivesse errado, mudaria a decisão de hoje?"
   ],
   "benchmarks": [
     {
@@ -570,6 +781,18 @@
       "faixa": "Ponto de equilíbrio = (custos e despesas fixas + lucro mínimo) / margem de contribuição",
       "fonte_url": "https://sebrae.com.br/content/dam/portal-sebrae/na/midias/documentos/pdfs/guia-de-planejamento-financeiro_2026-04-18_v1.pdf",
       "observacao": "Guia de Planejamento Financeiro para Micro e Pequenas Empresas do Sebrae. O guia usa um exemplo de loja de móveis; a fórmula é geral, os números não valem para a VOICE."
+    },
+    {
+      "indicador": "Dias de caixa em pequenas empresas (EUA)",
+      "faixa": "mediana de 27 dias; um quarto com menos de 13; um quarto com mais de 62",
+      "fonte_url": "https://www.jpmorganchase.com/institute/all-topics/business-growth-and-entrepreneurship/report-cash-flows-balances-and-buffer-days",
+      "observacao": "JPMorgan Chase Institute, 'Cash Flows, Balances, and Buffer Days' (2016). Empresas dos EUA de vários ramos: ordem de grandeza, não meta. A meta da VOICE é a da Política (3 meses de custos fixos)."
+    },
+    {
+      "indicador": "Efeito de 1% de melhora no lucro operacional",
+      "faixa": "preço +11,1%; custo variável +7,8%; volume +3,3%; custo fixo +2,3%",
+      "fonte_url": "https://pages.charlotte.edu/wp-content/uploads/sites/868/2014/12/ManagingPrice.pdf",
+      "observacao": "Marn e Rosiello, Harvard Business Review (1992), média de 2.463 empresas grandes. Mostra a ordem das alavancas; o efeito na VOICE depende da margem dela e precisa ser calculado."
     }
   ],
   "especifico_vertical": [
@@ -678,6 +901,38 @@
       "licenca": "Publicação do COSO; resumo executivo de acesso público (não reproduzir)",
       "o_que_aproveitei": "Os cinco componentes, a lista dos 17 princípios e a diretriz de controles alternativos quando a segregação de funções não é viável.",
       "observacao": "Li o resumo executivo, não o framework completo. Guia COSO/ACFE de gestão de risco de fraude: só a página de apresentação foi aberta."
+    },
+    {
+      "nome": "MIT OpenCourseWare 15.401 Finance Theory I",
+      "url": "https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/",
+      "tipo": "curso",
+      "licenca": "Consulta; só ideias e conceitos, sem copiar texto",
+      "o_que_aproveitei": "Base de valor presente, risco e retorno e orçamento de capital.",
+      "observacao": "Curso de pós-graduação aberto; usei a estrutura de temas."
+    },
+    {
+      "nome": "MIT OpenCourseWare 15.402 Finance Theory II",
+      "url": "https://ocw.mit.edu/courses/15-402-finance-theory-ii-spring-2003/",
+      "tipo": "curso",
+      "licenca": "Consulta; só ideias e conceitos, sem copiar texto",
+      "o_que_aproveitei": "Estrutura de capital, financiamento e avaliação ligados à estratégia da empresa.",
+      "observacao": "Curso de pós-graduação aberto; usei a estrutura de temas."
+    },
+    {
+      "nome": "Aswath Damodaran (NYU Stern)",
+      "url": "https://pages.stern.nyu.edu/~adamodar/",
+      "tipo": "site de professor",
+      "licenca": "Consulta; só ideias e conceitos, sem copiar texto",
+      "o_que_aproveitei": "Lógica de investir, financiar e distribuir; risco compatível com a taxa de desconto.",
+      "observacao": "Dados do site são de empresas abertas; não aplicar taxa de lá à VOICE."
+    },
+    {
+      "nome": "Churchill e Mullins, 'How Fast Can Your Company Afford to Grow?' (HBR, 2001)",
+      "url": "https://hbr.org/2001/05/how-fast-can-your-company-afford-to-grow",
+      "tipo": "artigo",
+      "licenca": "Consulta; só ideias e conceitos, sem copiar texto",
+      "o_que_aproveitei": "Conceito de crescimento autofinanciável: ciclo do caixa, caixa por ciclo e margem.",
+      "observacao": "Artigo fechado; conceito conferido em fontes secundárias."
     }
   ],
   "exemplos_de_parecer": [

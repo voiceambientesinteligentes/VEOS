@@ -45,7 +45,7 @@ export const ASSUNTOS: Assunto[] = [
     ferramentas: ["fechamento", "pendencias_e_agenda", "criar_tarefa", "concluir_tarefa", "agenda", "demandas", "criar_demanda", "caixa_de_saida"] },
   { id: "resultado", sobre: "vendas, faturamento, caixa, lucro, metas, indicadores",
     re: /\b(resultados?|faturamento|faturei|faturamos|vend(?:a|as|i|emos|eu|ido|idos)|receitas?|lucros?|prejuizo|dre|caixa|saldo|fluxo|extrato|indicador(?:es)?|metas?|ponto de equilibrio|como estamos|quanto (?:temos|tenho|entrou|saiu)|recebiveis|a receber|inadimpl\w*|financeir[oa])\b/g,
-    ferramentas: ["painel_executivo", "caixa_e_contas", "fluxo_13_semanas", "previsao_de_caixa", "fechamento_do_mes", "pedidos_e_recebiveis", "contas_a_pagar", "indicadores_da_politica", "metas_comerciais", "parametros_financeiros"] },
+    ferramentas: ["painel_executivo", "numeros_que_faltam", "caixa_e_contas", "fluxo_13_semanas", "previsao_de_caixa", "fechamento_do_mes", "pedidos_e_recebiveis", "contas_a_pagar", "indicadores_da_politica", "metas_comerciais", "parametros_financeiros"] },
   { id: "pedidos", sobre: "pedidos, compras, estoque, entregas",
     re: /\b(pedidos?|ped|compras?|comprar|estoque|entregas?|faltas?|importac(?:ao|oes)|recebimento de material)\b/g,
     ferramentas: ["pedidos_e_recebiveis", "pedido_operacional", "estoque_e_compras", "fornecedores", "criar_fornecedor", "buscar_produtos"] },

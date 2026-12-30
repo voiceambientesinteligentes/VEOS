@@ -5,7 +5,17 @@ description: "O que mudou nos últimos dias, com evidência, o que falta e o que
 tags: [estado, novidades]
 ---
 
-# Estado atual — 29/12/2026 (as seções do topo são as mais recentes)
+# Estado atual — 30/12/2026 (as seções do topo são as mais recentes)
+
+## 30/12/2026 — Painel que pede o que falta e diretores com nível executivo
+
+- **Pedido do fundador**: criar tudo o que faltava no painel; o que não tiver registro vira traço vermelho pulsando; tocar abre uma janela para digitar, que grava e atualiza tudo; diretores financeiro, comercial e de operações com conhecimento de alto nível.
+- **Novo no painel** (`#/inicio`): Precisa de você, meta do mês, margem estimada, caixa dos próximos meses, orçamentos parados por idade, de onde vem a venda, visitas, faturado e recebido, venda contra custo.
+- **Traço vermelho** (`ui/preencher.js`): meta, custos fixos e retirada, impostos, saldo, recebido por venda, negócio no funil, quem indicou e destino do orçamento parado. Grava no Formulário do CFO, nas contas do caixa, no funil ou na ficha do cliente. Só o dono informa; o VEOS não preenche valor.
+- **Contas** em `domain/inicio_decisao.js`. Venda que já virou pedido usa as parcelas do pedido; as outras usam o que ele informou, para não somar duas vezes.
+- **"A receber" corrigido**: os R$ 1.998 eram de um pedido de robô de teste. Migração `20261230100000`, já aplicada: pedidos, parcelas, notas e alertas de teste saem do resultado.
+- **Diretores**: finanças corporativas, crescimento que o caixa paga, preço e margem, previsão de vendas, gargalo e capacidade, com fontes em `setores/conhecimento/*.mais.json`. Ferramenta nova `numeros_que_faltam`. São personas: não têm diploma e não decidem pelo fundador.
+- **Conferido**: visual com dados de exemplo, no computador e em 390 px. **Não testado**: baterias de testes e gravação pelas janelas com dados reais.
 
 ## 29/12/2026 — Painel visual com gráficos na abertura e testes só a pedido
 
@@ -238,51 +248,11 @@ tags: [estado, novidades]
 
 **Não testado** (combinado: só quando ele pedir): o uso dele no dia a dia, celular de verdade e o cadastro de verdade na Amazon.
 
-## 26 a 28/12/2026 — Azul da VOICE, resposta calada e voz natural
-
-**Pedido do Fernando**: o azul do logotipo junto do dourado na abertura, na tela inicial e na Órbita; uma voz que não pareça de IA; e a IA responder sem falar sozinha ("acaba me atrapalhando"), só com um botão para ouvir. Ele viu a página de aprovação e mandou publicar. Como não disse o número da voz, ficou a 1 (Acolhedora); ele troca no "⋯" da tela inicial.
-
-- **Azul**: o contorno e a esfera do centro são ouro em cima e azul embaixo. Na abertura, a barra acende um clarão azul e o "O" sai azul, como no logotipo. Na Órbita, quem está em dia tem luzes azuis, e cada luz que chega ao centro abre uma onda azul. O ciano antigo saiu do sistema: agora existe um azul só (`--cyan`, no começo do `orbital.css`).
-- **Resposta calada**: em todo lugar onde a IA responde (tela inicial, conversa da barra de baixo e modo voz) a resposta chega escrita, com "Ouvir" embaixo; o mesmo botão para. Saiu a opção "Responder em voz". Só a "Conversa contínua" do modo voz fala sozinha, porque ali ele está sem as mãos.
-- **Voz natural** (`ui/fala.js`, `api/voz.ts`, `_shared/ia/fala.ts`): Gemini TTS no nível gratuito, seis vozes (três femininas, três masculinas). Começa a tocar enquanto o resto ainda chega. Umas 30 falas por dia; a partir de 30/01/2027, umas 20 (o Google desliga o terceiro modelo). Esse terceiro é o reserva: demora de 5 a 13 s para começar e só pega resposta curta. Um quarto modelo ficou de fora porque passou de 25 s numa resposta comum. Acabou a cota ou a internet, fala a voz do aparelho e o botão diz isso. Ouvir de novo a mesma resposta não gasta.
-- **A resposta aparece sozinha**: numa conversa comprida, a tela inicial ficava parada no começo e a resposta chegava abaixo da parte visível (defeito antigo, que a voz disfarçava). Agora a conversa vai até o que chegou, o menu e o "⋯" ficam sempre à mão e "O que posso pedir" abre também no meio de uma conversa.
-- **A voz não esconde ressalva**: quando a tela diz "nada foi executado", "não consultou nenhum dado" ou que há valor a conferir, a voz também diz.
-- **Conversa contínua**: começa desligada em todos os aparelhos. A opção antiga só reabria o microfone e estava ligada no Chrome dele; mantida, o VEOS voltaria a falar sem ele pedir. Com ela ligada, a resposta fica na tela até ele começar a falar, e a pergunta que ele escreveu antes de abrir a tela de voz também é respondida falando. Fechar a conversa da barra de baixo cala a voz.
-- **Defeitos antigos corrigidos**: a voz do aparelho partia "R$ 8.420,00" em duas frases ("8." e "420,00"); celular escrito "(47) 9 9999-1234", ou sem o DDD, passava sem máscara para a IA.
-- **Banco**: nada mudou. A voz escolhida fica nos dados da conta dele no Supabase Auth.
-- **Conferido no ar** (sem som, no Chrome dele): a voz natural começa de 1 a 3,5 s depois do toque; com nove pedidos juntos, o segundo modelo entrou no lugar do primeiro; a reserva começou em 11,5 s numa resposta de 295 letras. A última conversa dele, que é comprida, abre direto na última resposta, com o menu e o "⋯" à mão.
-- **Não testado** (combinado: só quando ele pedir): celular de verdade, Safari e Firefox; e como a voz soa, que só ele pode dizer. Com som simulado, em 1440 × 900 e 390 × 844, conferi: chega calada, ouvir, parar, repetir sem gastar, conversa contínua, troca de voz, a reserva do aparelho, fala que cai no meio e conversa comprida.
-
-## 26/12/2026 — Conversas: WhatsApp e Instagram na mesma tela
-
-**Pedido do Fernando**: ligar o webhook da Meta e ter, no Comercial, uma tela só para os dois canais, com o desenho do WhatsApp do computador. Fica em Vender → Conversas (`#/conversas`), só para a direção.
-
-- **Tela** (`js/ui/views/conversas.js`, `ui/conversa_entrada.js`, `ui/conversa_pecas.js`, `ui/gravador.js`, `css/conversas.css`): lista com filtros, etiquetas, fixar, silenciar e arquivar; texto, voz, foto, vídeo, documento, figurinha, contato e localização; responder, reagir, encaminhar, favoritar, pesquisar; respostas rápidas com "/", modelos aprovados e ficha do contato ligada ao cliente.
-- **Servidor** (`_shared/conversas.ts`, `api/conversas.ts`, migração `20261226150000`): o webhook grava em `conversas` e `conversa_mensagens`; os arquivos vão para o balde privado `conversas`. A chave de cada envio impede mandar duas vezes.
-- **Voz**: o Chrome grava webm, que o WhatsApp recusa; `domain/voz_ogg.js` troca para ogg no aparelho. No Instagram vai em wav.
-- **Limites da Meta**: texto livre só até 24 h depois da última mensagem da pessoa (depois, modelo aprovado no WhatsApp; nada no Instagram); a API não faz ligação nem apaga a mensagem no celular da pessoa; no Instagram, só a reação de coração.
-- **App publicado na Meta** (26/12/2026) com a política em `privacidade.html`. O número definitivo, +1 555-337-4153 (virtual, da Meta), está ligado no VEOS no lugar do de teste. Para o VEOS enxergar uma conta nova, o usuário do sistema precisa de acesso à **conta de mensagens** e também à conta do WhatsApp; só a segunda dá "does not exist".
-- **Busca no Instagram** (28/12/2026, `buscarNoInstagram`): com a tela aberta, no máximo uma vez por minuto, o VEOS lê os directs e comentários dos últimos 7 dias e grava só o que falta. Antes da aprovação do app, a Meta não avisa de comentário e só mostra direct de quem tem função no app, na página ou na empresa. Provado: comentário de conta de fora e direct da conta pessoal do Fernando apareceram; direct de conta de fora, não.
-- **Envio pelo Instagram provado** (28/12/2026): resposta a direct e resposta particular a comentário saíram do VEOS e foram vistas no Instagram.
-- **Análise do app enviada à Meta** (28/12/2026): `instagram_basic`, `instagram_manage_messages`, `instagram_manage_comments` e Human Agent. A Meta fala em até 20 dias. O vídeo não mostra foto ou arquivo, mensagem apagada pela pessoa, nem resposta depois de 24 h; se recusarem, começar por aí.
-- **Passo a passo, riscos e o que foi declarado à Meta**: `docs/META_INSTAGRAM_WHATSAPP.md`.
-- **Falta**: o resultado da análise; enviar e receber no WhatsApp de verdade; a Meta liberar o nome do número (até 5 dias úteis); forma de pagamento no WhatsApp para a empresa iniciar conversa; trocar as chaves pelas definitivas.
-
-## 26/12/2026 — Órbita nova e abertura escrita
-
-**Pedido do Fernando**, sobre a tela Órbita: ouro fosco nas linhas, mais forte em quem tem pendência; símbolos mais bonitos; o contorno do centro como o botão de ligar do logo da VOICE. Ele viu o mockup, aprovou e pediu as linhas um pouco mais suaves. Pediu também a tela de carregamento com esse mesmo logo e VEOS embaixo, surgindo como se fosse escrito.
-
-- **Linhas**: um fio liga cada setor ao centro, sempre à vista e suave. Quem tem pendência tem o fio mais forte, que respira e manda a luz até o contorno. Nenhum fio passa por cima de um nome.
-- **Símbolos**: nove desenhos novos em dois tons, dentro de um medalhão (`js/ui/simbolos.js`; Phosphor, licença MIT).
-- **Centro**: o contorno é o "O" da marca VOICE, aberto no alto, com a barra mais clara. A forma não muda; só a luz (ouvindo, pensando, falando). Vale em todas as telas onde o núcleo aparece e na marca do menu.
-- **Abertura**: a luz escreve o contorno e a barra, a esfera acende e o nome sai letra por letra, no traço das letras da VOICE. No fim, o logo vira o centro vivo da primeira tela. Fica 1,9 s na tela, mesmo que o sistema carregue antes; se demorar mais, a luz continua dando a volta no contorno. O aviso de falha e o "Tentar de novo" continuam.
-- **Banco e servidor**: nada mudou.
-- **Não testado** (combinado: só quando ele pedir): as telas simuladas e os testes não foram rodados neste computador. Só olhei o desenho, em 1536 × 703 e 390 × 844, com dados simulados. Falta celular de verdade, Safari e Firefox.
-
 ## Mais antigo
 
 Cada período fica em um arquivo. Abra só o que interessa.
 
+- [26 a 28 de dezembro de 2026](historico/estado-2026-12-26-a-28.md): Azul da VOICE, resposta calada e voz natural, conversas de WhatsApp e Instagram, Órbita nova e abertura escrita.
 - [25 de dezembro de 2026](historico/estado-2026-12-25.md): Desenho novo do painel, cadastro completo do cliente, backup da casa, caixa tecnologia@ e pedidos por e-mail.
 - [21 a 24 de dezembro de 2026](historico/estado-2026-12-21-a-24.md): Diretores-agentes, catálogo único, varreduras por setor, busca, e-mail na Cloudflare, playbooks, instalações, ponte com o CRM e Muse.
 - [Novembro de 2026](historico/estado-2026-11.md): Orçamento próprio, operação comercial, menu por áreas, fornecedores, MCP remoto, IA que executa, Brevo e Gmail.

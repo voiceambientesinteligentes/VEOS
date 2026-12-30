@@ -33,6 +33,7 @@ import { caixaPedido } from "../../api/compras.ts";
 import { baseComercial, CADENCIAS, cadenciaDoRegistro, CANAIS, DONOS_METAS, IMPLANTACAO } from "../dominio/comercial.js";
 import { funilNecessario } from "../dominio/equilibrio.js";
 import { perguntaPorId } from "../dominio/entrevista.js";
+import { DIRETORES, faltasDoPainel } from "../dominio/inicio_decisao.js";
 
 export type Fonte = { titulo: string; natureza: string; url?: string | null };
 export type Contexto = {
@@ -560,6 +561,32 @@ const FERRAMENTAS: Ferramenta[] = [
         quantidade: r.quantidade, total: r.total, bruto: r.bruto, desconto: r.desconto, desconto_pct: r.descPct, acima_da_alcada_5pct: r.acimaAlcada, mao_de_obra_dada: r.maoDeObraDada, conversao_pct: r.conversaoPct, situacoes: r.status, margens_completas: r.margensCompletas,
         sinais: r.sinais, impostos: par.simulado ? (par.adotada ? "ADOTADA pelo fundador (confirmar com o contador)" : "SIMULAÇÃO") : "informados",
         aceitos: r.aceitos.slice(0, 50).map((x: any) => ({ numero: x.numero, data: x.data, cliente: x.cliente, total: x.total, desconto_pct: x.descPct, margem_bruta_produtos_pct: x.margemBensPct, mc_politica_pct: x.margem?.pct ?? null, faixa: x.faixa, completa: x.margemCompleta, sinais: x.sinais })),
+      };
+    },
+  },
+  {
+    nome: "numeros_que_faltam",
+    papeis: [...COM, "operacoes"],
+    descricao: "Quais números do painel o dono ainda não informou (meta, custos fixos, saldo, recebido por venda, negócios no funil, impostos), para que cada um serve, qual diretor cuida e onde digitar. Não traz valores. Use quando perguntarem o que falta, ou antes de concluir sobre o resultado.",
+    parametros: obj({}),
+    async executar(_a, ctx) {
+      const umAno = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
+      const [par, orc, contas, regs, robos] = await Promise.all([carregarParametros(ctx), carregarOrcamentos(ctx), contasComSaldo(), rpc("cadencia_candidatos", { p_setor: "vendas", p_desde: "2000-01-01" }), idsTeste()]);
+      const pedidos = await servico(`/rest/v1/pedidos?estado=neq.cancelado${robos.length ? `&criado_por=not.in.(${robos.join(",")})` : ""}&select=orcamento_numero&limit=5000`);
+      const comPedido = new Set(pedidos.map((x: any) => x.orcamento_numero)), informado = par.respostas.pedidos?.dados?.por_orcamento ?? {};
+      const vazio = (v: unknown) => v === undefined || v === null || v === "";
+      const semInformar = orc.filter((o: any) => ["accepted", "invoiced"].includes(o.status) && o.data >= umAno && !comPedido.has(o.numero) && vazio(informado[o.numero]?.recebido) && vazio(informado[o.numero]?.a_receber)).length;
+      const finais = ["convertido", "desqualificado", "ganha", "perdida", "aceita", "recusada", "encerrado"];
+      const faltas = faltasDoPainel({
+        p: par.p, impostoSimulado: par.simulado && !par.adotada, saldo: contas.some((k: any) => k.ativa && k.saldo_hoje !== null) ? 0 : null,
+        semInformar, negocios: (regs ?? []).filter((x: any) => x.tipo === "oportunidade" && !finais.includes(x.estado)).length,
+      } as any);
+      fonte(ctx, "O que falta no painel do VEOS", "dado");
+      return {
+        faltam: faltas.map((f: any) => ({ numero: f.nome, para_que_serve: f.serve, quem_cuida: (DIRETORES as any)[f.diretor], botao: f.digite, ...(f.id === "recebimentos" ? { vendas_sem_informar: semInformar } : {}) })),
+        onde_digitar: "Primeira tela do VEOS: tocar no traço vermelho com esse nome, digitar e salvar. O painel se atualiza na hora.",
+        nao_conferido_aqui: ["Quem indicou cada venda: aparece em Comercial, no painel"],
+        regra: "Peça um número por vez, o que mais ajuda primeiro. Só o dono informa: nunca invente nem grave por ele.",
       };
     },
   },

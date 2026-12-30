@@ -24,7 +24,18 @@ api.contasPagar = async (e) => ({ contas: e === "aberta" ? [{ descricao: "Alugue
 api.fluxoResumo = async () => ({ a_receber: "12000.00", vencido: "0.00" });
 api.caixaContas = async () => ({ contas: [{ ativa: true, saldo_hoje: "8200" }] });
 api.caixaMovimentos = async () => ({ movimentos: [3, 6, 9, 13, 17, 20, 24, 28].flatMap((n, i) => [{ id: `e${n}`, data: dia(n), valor: String(3000 + i * 900), descricao: "Sinal TESTE" }, { id: `s${n}`, data: dia(n), valor: String(-(1800 + ((i * 7) % 5) * 800)), descricao: "Fornecedor TESTE" }]) });
-api.painel = async () => ({ meses: Array.from({ length: Number(hoje.slice(5, 7)) }, (_, i) => ({ mes: `${ano}-${String(i + 1).padStart(2, "0")}`, nf_total: 9000 + ((i * 5) % 7) * 3000 })) });
+api.painel = async () => ({ meses: Array.from({ length: Number(hoje.slice(5, 7)) }, (_, i) => ({ mes: `${ano}-${String(i + 1).padStart(2, "0")}`, nf_total: 9000 + ((i * 5) % 7) * 3000, vendas_total: 20000 + i * 900, venda_com_custo: 19000 + i * 800, custo_estimado: i === 8 ? 41000 : 11000 + ((i * 3) % 5) * 900 })) });
+
+// o que decidir e o que falta informar (30/12/2026)
+const naFrente = (n) => { const [a, m] = hoje.split("-").map(Number); return new Date(Date.UTC(a, m - 1 + n, 1)).toISOString().slice(0, 7); }, gravadas = [];
+for (const [i, d] of [12, 55, 130, 240, 300].entries()) orc.orcamentos.push(venda(60 + i, hojeSP(-d), 21000 + i * 9000, "draft"));
+api.clientes = async () => ({ clientes: [{ id: "c1", codigo: "CLI-T1", nome: "Obra TESTE 1", parceiro: "Arquiteta TESTE", origem: "indicacao_arquiteto" }, { id: "c2", codigo: "CLI-T2", nome: `Obra TESTE ${Number(hoje.slice(5, 7))}`, origem: "instagram" }] });
+api.radar = async () => ({ alertas: [{ severidade: "ALTO", titulo: "Proposta TESTE parada", mensagem: "Ligar para o cliente" }], tarefas: [{ titulo: "Tarefa TESTE", prazo: hojeSP(-3) }] });
+api.caixaPrevisao = async () => ({ mes_atual: naFrente(0), meses: Array.from({ length: 7 }, (_, i) => ({ mes: naFrente(i), entradas_previstas: i < 2 ? 6000 : 0, saidas_previstas: 13000 + (i === 1 ? 6000 : 0) })) });
+api.agendaEventos = async () => ({ eventos: [{ titulo: "Visita TESTE", inicio: `${hoje}T14:00:00-03:00` }] });
+api.instalacoes = async () => ({ instalacoes: [{ codigo: "INS-T1", cliente: { nome: "Casa TESTE" }, pendencias: ["anexar a planta"] }] });
+api.caixaRecorrentes = async () => ({ recorrentes: [{ ativa: true, descricao: "Aluguel TESTE", valor: "3500", plano_conta: "4.2" }] });
+api.cfoSalvarSecao = async (secao, dados) => { gravadas.push([secao, dados]); RESPOSTAS[secao] = { dados }; return { id: "t" }; };
 
 const espera = () => new Promise((r) => setTimeout(r, 60));
 const tem = (v, ...xs) => { for (const s of xs) if (!v.textContent.includes(s)) throw new Error(`falta: ${s}`); };
@@ -48,6 +59,18 @@ async function percorrer(v) {
   await clicar("Comercial"); tem(v, "Fechou ou não fechou", "Obra média", "Maiores vendas"); semNulo();
   await clicar("Financeiro"); tem(v, "Entrou e saiu do caixa", "Em atraso", "Vendido e faturado"); semNulo();
   v.querySelector(".ini-seta").click(); await espera(); semNulo();
+  // o traco vermelho: digitar a meta grava a secao sem apagar o resto dela e o painel passa a mostrar a meta
+  await clicar("Hoje"); await clicar("Visão geral"); tem(v, "Precisa de você", "Digite a meta");
+  const antes = structuredClone(RESPOSTAS.metas?.dados ?? {});
+  [...v.querySelectorAll(".db-em-falta")].find((b) => b.textContent.includes("Digite a meta")).click(); await espera();
+  const janela = v.querySelector(".db-popup");
+  if (!janela.open) throw new Error("a janela de digitar não abriu");
+  janela.querySelector("form").requestSubmit(); await espera();
+  if (gravadas.length || !janela.open) throw new Error("gravou sem valor");
+  janela.querySelector("#pf-meta").value = "90.000"; janela.querySelector("form").requestSubmit(); await espera(); await espera();
+  if (janela.open || gravadas[0]?.[0] !== "metas" || gravadas[0][1].meta_vendas_mes !== "90000,00") throw new Error("a meta não foi gravada");
+  for (const k of Object.keys(antes)) if (k !== "meta_vendas_mes" && gravadas[0][1][k] !== antes[k]) throw new Error(`apagou ${k}`);
+  tem(v, "90.000", "Painel atualizado"); semNulo();
   await clicar("Hoje"); await clicar("Visão geral");
 }
 rodar(percorrer);

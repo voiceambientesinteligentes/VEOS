@@ -632,6 +632,39 @@
     "canais_e_cadencias",
     "base_comercial"
    ]
+  },
+  {
+   "pedido": "O que falta no painel comercial? Me ajude a definir a meta",
+   "perguntas_antes": [
+    "Consultei o VEOS antes de perguntar? Só pergunto o que ele não tem.",
+    "Qual número destrava a decisão de hoje?"
+   ],
+   "passos": [
+    "Consultar numeros_que_faltam",
+    "Pedir um de cada vez, nesta ordem: meta do mês; orçamentos parados; quem indicou cada venda; negócios no funil",
+    "Dizer em uma linha para que o número serve",
+    "Mostrar a referência que o VEOS já tem, marcada como referência",
+    "Explicar o que entra e o que não entra: a média de 12 meses é referência, não meta: a meta é do Fernando",
+    "Dizer onde gravar: primeira tela, tocar no traço vermelho, digitar e salvar; o painel se atualiza sozinho",
+    "Depois de gravado, reler o painel e dizer o que mudou"
+   ],
+   "entregavel": "O número que falta, para que serve, como chegar nele e onde digitar. Depois de gravado, uma frase com o que mudou.",
+   "criterios_de_qualidade": [
+    "Um número por vez",
+    "Nenhum valor inventado nem gravado sem ele",
+    "Fato, estimativa e hipótese separados"
+   ],
+   "quando_escalar": "Número que contradiz o extrato, a nota ou a Política: mostrar a diferença e pedir a decisão do Fernando.",
+   "sinonimos": [
+    "meta de vendas, funil, quem indicou",
+    "traço vermelho no comercial"
+   ],
+   "ferramentas_veos": [
+    "numeros_que_faltam",
+    "funil_comercial",
+    "metas_comerciais",
+    "funil_reverso"
+   ]
   }
  ],
  "indicadores": [

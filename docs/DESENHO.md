@@ -16,6 +16,8 @@ redesenho com liberdade total, com as animações de que ele gosta).
 - Ele comanda por áudio e quase não clica. **Desde 29/12/2026 (pedido dele) a primeira tela é o painel** (`#/inicio`, `ui/views/inicio.js`):
   visual, com gráficos em que se toca. Abre sempre na Visão geral; depois ponto de equilíbrio, comercial e financeiro, por dia, mês ou ano. A tela da IA (só o VEOS e a conversa) está guardada, sem mudança, em
   `#/ia`; para voltar a abrir por ela, `PAINEL_NA_ABERTURA = false` em `data/navegacao.js`. Na IA VEOS continuam não entrando blocos novos.
+- **Dado que só ele tem e ainda não informou** (30/12/2026, pedido dele): traço vermelho que pulsa no lugar do número, com o convite ("Digite a meta"). Tocar abre a
+  janela (`ui/preencher.js`) que grava e refaz o painel. Nunca zero no lugar do que falta. Com movimento reduzido, o traço fica parado.
 - Pouca coisa à vista. O resto fica a um toque, nunca some.
 - Nome primeiro, código pequeno (`CLI-`, `ORC-`, `DEM-`). Resposta curta, sem dizer quem respondeu.
 
@@ -74,6 +76,7 @@ redesenho com liberdade total, com as animações de que ele gosta).
 | Histórico de uma ficha | `passos.js` + `domain/historico.js` | Linha do tempo em palavras, o mais novo em cima. Passo novo gravado pelo banco: dê o nome dele em `PASSOS`. |
 | Aviso em palavras | `emPalavras()` em `componentes.js` | Ferramenta, regra viva e tarefa automática pelo nome. Fora das telas (notificação, resumo do dia): `alertaDoSistema()` em `domain/sistema.js`. |
 | Texto legível | `domain/texto.js` | `legivel("casa_alto_padrao")` → "Casa de alto padrão"; `noMeio("Rotinas")` → "rotinas", para nome no meio da frase. |
+| Janela de digitar | `preencher.js` | `janelaDePreencher()`: uma janela para cada dado que falta no painel. Dado novo que falta entra em `FALTAS` (`domain/inicio_decisao.js`) e em `TIPOS`. |
 | Gráficos | `graficos.js` (estilo em `inicio.css`) | Colunas, linhas, rosca, anel e barras deitadas do painel inicial. Mostram o valor ao passar o mouse ou o dedo, e tocar abre o mês, o dia ou a lista de clientes. Azul = vendas e entradas; ouro = saídas e o que espera; violeta = não fechou; vermelho = vencido. Use estes em tela nova; `grafico.js` é o antigo. |
 | Formulário no lugar | `abre_form.js` | `abreForm()` abre o formulário logo abaixo do botão que o chamou, com o cursor no primeiro campo, e fecha no segundo toque. |
 | Abas que rolam | `abas.js` | No celular, traz a aba escolhida para a vista. Vale para todas as telas, sem chamar. |

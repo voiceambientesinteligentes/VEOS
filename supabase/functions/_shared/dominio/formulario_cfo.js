@@ -203,6 +203,8 @@ export const SECOES = [
       { id: "motivo_perda", rotulo: "Se não fechou: por quê", tipo: "opcao", opcoes: [["preco", "Preço"], ["concorrente", "Fechou com concorrente"], ["desistiu", "Desistiu/adiou a obra"], ["sem_retorno", "Sem retorno"], ["outro", "Outro"]] },
       { id: "recebido", rotulo: "Recebido (R$)", tipo: "moeda" },
       { id: "a_receber", rotulo: "Falta receber (R$)", tipo: "moeda" },
+      { id: "a_receber_em", rotulo: "Quando entra o que falta", tipo: "data" },
+      { id: "faturado", rotulo: "Nota emitida (R$)", tipo: "moeda" },
       { id: "custo_extra", rotulo: "Custo a mais (R$)", tipo: "moeda" },
       { id: "obs", rotulo: "Observação", tipo: "texto" },
     ] }],

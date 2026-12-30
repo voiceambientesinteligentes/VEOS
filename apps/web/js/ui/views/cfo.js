@@ -29,6 +29,7 @@ const linkForm = (texto = "Preencher no Formulário do CFO") => h("a", { href: "
 // ================================================================ formulario
 function controle(c, id, valor) {
   if (c.tipo === "opcao") return h("select", { class: "select", id }, h("option", { value: "" }, "—"), c.opcoes.map(([v, t]) => h("option", { value: v, selected: v === valor }, t)));
+  if (c.tipo === "data") return h("input", { class: "input", id, type: "date", value: valor ?? "" });
   if (c.tipo === "area") return h("textarea", { class: "input", id, rows: 3 }, valor ?? "");
   if (!NUMERICOS.includes(c.tipo)) return frase({ id, value: valor });
   return h("input", { class: "input num", id, type: "text", inputmode: "decimal", autocomplete: "off", value: valor ?? "", placeholder: c.tipo === "moeda" ? "R$" : c.tipo === "pct" ? "%" : null });
@@ -77,7 +78,9 @@ function porOrcamento(c, valores = {}, aceitos = []) {
       h("summary", null, `${o.numero} · ${dataBR(o.data)} · ${o.cliente} · ${brl(o.total)}`, o.status === "draft" ? stamp("rascunho no Zoho", "neutral") : null, Object.keys(v).length ? stamp("respondido", "ok") : null),
       h("div", { class: "form-grid" }, c.campos.map((s) => { const id = `po-${o.numero}-${s.id}`; const ctl = controle(s, id, v[s.id]); ctl.dataset.sub = s.id; ctl.dataset.tipo = s.tipo; return field(id, s.rotulo, ctl); }))));
   }
-  el.ler = () => Object.fromEntries([...el.querySelectorAll(".cfo-orc")].map((d) => [d.dataset.numero, Object.fromEntries([...d.querySelectorAll("[data-sub]")].map((x) => [x.dataset.sub, x.value.trim()]).filter(([, x]) => x))]).filter(([, o]) => Object.keys(o).length));
+  // o que foi informado pelo painel sobre orcamento que nao esta nesta lista (os do VEOS) continua gravado
+  const fora = Object.entries(valores).filter(([n]) => !aceitos.some((o) => o.numero === n));
+  el.ler = () => Object.fromEntries([...fora, ...[...el.querySelectorAll(".cfo-orc")].map((d) => [d.dataset.numero, Object.fromEntries([...d.querySelectorAll("[data-sub]")].map((x) => [x.dataset.sub, x.value.trim()]).filter(([, x]) => x))]).filter(([, o]) => Object.keys(o).length)]);
   el.invalidos = () => [...el.querySelectorAll("[data-sub]")].filter((x) => NUMERICOS.includes(x.dataset.tipo) && x.value.trim() && numeroBR(x.value) === null);
   return el;
 }

@@ -75,3 +75,4 @@ Sem agente ligado e sem gastar IA no servidor: o **playbook** é dado (`apps/web
 ## Conversas com a IA do painel (28/12)
 - O que ele perguntou à IA do painel, o que ela respondeu e o que fez, por dia, setor ou assunto (`veos_conversas_diretores`).
 - Só na IA do painel: `o_que_foi_feito` (o que ela já gravou para a pessoa e em que tela ver), `outras_ferramentas` e `fazer_no_veos` (pedem mais ferramentas no meio da conversa).
+- Só na IA do painel (30/12): `numeros_que_faltam`: o que o dono ainda não informou no painel, para que serve, qual diretor cuida e onde digitar. Não traz valores nem grava.
