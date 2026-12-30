@@ -9,7 +9,7 @@ tags: [estado, novidades]
 
 ## 2026-12-30 — Formulários no domínio da VOICE: preparado, ainda não no ar
 
-A barra de progresso do formulário em passos corre nas duas primeiras respostas. O repositório do site (`voiceambientesinteligentes-site`) ganhou as regras para mostrar os formulários em `voiceambientesinteligentes.com/agendar` e `/agendar/passos`; o CORS da API já aceita o domínio. A Netlify está com publicações pausadas (créditos do mês) até 07/01/2027: nesse dia, mandar publicar no painel e conferir. Na conta de anúncios, para cadastrar o cartão falta o Fernando ter controle total da conta (botão Atribuir acesso, em Cobrança e pagamentos).
+A barra de progresso do formulário em passos corre nas duas primeiras respostas. O repositório do site (`voiceambientesinteligentes-site`) ganhou as regras para mostrar os formulários em `voiceambientesinteligentes.com/agendar` e `/agendar/passos`; o CORS da API já aceita o domínio. O Fernando informou que a Netlify não é mais usada (pediu para retirar) e que o domínio está no Firebase. Em 30/12 o DNS público ainda apontava para a Netlify (75.2.60.5) e o "www" para a Wix, e a conta Google da VOICE não tinha projeto no Firebase: falta saber a conta do Firebase. Não contar com a Netlify. Na conta de anúncios, para cadastrar o cartão falta o Fernando ter controle total da conta (botão Atribuir acesso, em Cobrança e pagamentos).
 
 ## 2026-12-30 — Formulário em passos com a casa acendendo
 
