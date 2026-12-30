@@ -1,9 +1,9 @@
 // DIGITE O QUE FALTA (30/12/2026, pedido do Fernando): a janela que o traco vermelho do painel abre. Cada tipo diz o que pede, para que serve e
 // onde grava. Grava sempre no lugar de verdade (Formulario do CFO, contas do caixa, funil, ficha do cliente), nunca numa copia do painel.
 import { api } from "../data/api.js";
-import { FALTAS, DIRETORES, origemDaImportacao } from "../domain/inicio_decisao.js";
+import { FALTAS, DIRETORES, origemDaImportacao, pareceDaVenda } from "../domain/inicio_decisao.js";
 import { FASES_OBRA, ORIGENS, TIPOS_IMOVEL } from "../domain/clientes.js";
-import { numeroDigitado } from "../domain/compras.js";
+import { diferencaDaBaixa, numeroDigitado } from "../domain/compras.js";
 import { hojeSP } from "../domain/dia.js";
 import { comCompatibilidade, numeroBR } from "../domain/formulario_cfo.js";
 import { formatBRL, formatDate } from "../domain/format.js";
@@ -14,6 +14,7 @@ const brl = (v) => formatBRL(Number(v).toFixed(2));
 const noCampo = (v) => (v === null || v === undefined || v === "" ? "" : numeroBR(v) === null ? "" : numeroBR(v).toFixed(2).replace(".", ","));
 const aviso = (texto) => { throw new Error(texto); };
 let vez = 0;
+const JANELAS = { ...FALTAS, receber: { nome: "Recebimento", digite: "Recebi", diretor: "financas", serve: "manter o caixa em dia" } };
 
 // ---------------------------------------------------------------- campos
 const dinheiro = (id, valor = "", mais = {}) => h("input", { class: "input num", id, type: "text", inputmode: "decimal", autocomplete: "off", placeholder: "R$ 0,00", value: noCampo(valor), ...mais });
@@ -124,28 +125,57 @@ const TIPOS = {
     };
   },
   recebimentos(c, { dinheiro: qual = c.dinheiro } = {}) {
-    // primeiro as vendas sem nenhuma resposta; as ja informadas ficam no fim, para corrigir
-    const todas = [...qual.semInformar, ...qual.lista.filter((x) => !qual.semInformar.includes(x))].slice(0, 12);
+    // primeiro as que parecem ja lancadas em Recebimentos, depois as sem nenhuma resposta; as ja informadas ficam no fim, para corrigir
+    const ligar1 = (c.ligar ?? []).map(({ o }) => o.numero), ordem = (x) => (ligar1.includes(x.numero) ? 0 : qual.semInformar.includes(x) ? 1 : 2);
+    const todas = [...qual.lista].sort((a, b) => ordem(a) - ordem(b)).slice(0, 12);
     const linhas = todas.map((o) => { const n = ++vez, l = { o, faturado: dinheiro(`pf-f${n}`, o.faturado), recebido: dinheiro(`pf-r${n}`, o.recebido), falta: dinheiro(`pf-a${n}`, o.aReceber), quando: h("input", { class: "input", type: "date", id: `pf-q${n}`, value: o.aReceberEm ?? "" }) };
       // o que falta e a conta de menos ate ele digitar outro valor
       let mexeu = o.aReceber !== null; l.falta.addEventListener("input", () => { mexeu = true; });
       l.recebido.addEventListener("input", () => { const r = numeroBR(l.recebido.value); if (!mexeu) l.falta.value = r === null ? "" : noCampo(Math.max(0, o.total - r)); });
+      // o que falta ja foi lancado em Recebimentos? Ligado, vale o que esta la e o painel nao soma de novo
+      const livres = (c.grupos ?? []).filter((g) => !g.venda || g.venda === o.numero).map((g) => ({ g, parece: !g.venda && pareceDaVenda(g, o.total) })).sort((a, b) => b.parece - a.parece);
+      l.ligado = o.lancado?.id ?? ""; l.ligar = livres.length ? escolha(`pf-l${n}`, livres.map(({ g, parece }) => [g.id, `${g.cliente}: ${g.quantas > 1 ? `${g.quantas} de ${brl(g.parcela)}` : brl(g.total)}${parece ? " (parece ser este)" : ""}`]), l.ligado, "Não, ainda não lancei") : null;
+      l.resto = h("div", { class: "pf-par" }, field(l.falta.id, "Falta receber (R$)", l.falta), field(l.quando.id, "Quando entra o resto", l.quando));
+      const mostrar = () => { l.resto.hidden = Boolean(l.ligar?.value); }; l.ligar?.addEventListener("change", mostrar); mostrar();
       l.tudo = h("button", { type: "button", class: "btn btn-ghost btn-mini", onclick: () => { l.recebido.value = noCampo(o.total); l.falta.value = noCampo(0); mexeu = true; } }, "Recebi tudo");
       return l; });
     return {
       corpo: linhas.length ? linhas.map((l) => h("fieldset", { class: "pf-venda" }, h("legend", null, l.o.cliente || l.o.numero, h("small", null, `${brl(l.o.total)} · fechada em ${formatDate(l.o.dia)}`)),
-        h("div", { class: "pf-par" }, field(l.recebido.id, "Já recebeu (R$)", l.recebido), field(l.falta.id, "Falta receber (R$)", l.falta), field(l.quando.id, "Quando entra o resto", l.quando), field(l.faturado.id, "Nota emitida (R$)", l.faturado)), l.tudo))
+        h("div", { class: "pf-par" }, field(l.recebido.id, "Já recebeu (R$)", l.recebido), field(l.faturado.id, "Nota emitida (R$)", l.faturado)), l.ligar ? field(l.ligar.id, "O que falta já está em Recebimentos?", l.ligar) : null, l.resto, l.tudo))
         : h("p", null, "Nenhuma venda para informar."),
       nota: ["Obra que já tem pedido no VEOS é controlada em ", h("a", { href: "#/recebimentos" }, "Recebimentos"), "."],
       async salvar() {
-        const novos = {};
+        const novos = {}, ligar = [];
         for (const l of linhas) {
-          const nome = l.o.cliente || l.o.numero, r = ler(l.recebido, nome), f = ler(l.falta, nome), n = ler(l.faturado, nome);
+          const nome = l.o.cliente || l.o.numero, qual = l.ligar?.value ?? l.ligado;
+          if (qual !== l.ligado) ligar.push(...(l.ligado ? [[l.ligado, null]] : []), ...(qual ? [[qual, l.o.numero]] : []));
+          const r = ler(l.recebido, nome), f = ler(l.falta, nome), n = ler(l.faturado, nome);
           if (r === null && f === null && n === null && l.o.recebido === null && l.o.aReceber === null && l.o.faturado === null) continue;
-          novos[l.o.numero] = { recebido: noCampo(r), a_receber: noCampo(f), faturado: noCampo(n), a_receber_em: f > 0 ? l.quando.value : "" };
+          novos[l.o.numero] = { recebido: noCampo(r), faturado: noCampo(n), ...(qual ? {} : { a_receber: noCampo(f), a_receber_em: f > 0 ? l.quando.value : "" }) };
         }
-        if (!Object.keys(novos).length) aviso("Digite o que recebeu em pelo menos uma venda.");
-        await valoresPorOrcamento(novos);
+        if (new Set(ligar.filter(([, v]) => v).map(([id]) => id)).size < ligar.filter(([, v]) => v).length) aviso("O mesmo recebimento está em duas vendas. Deixe em uma só.");
+        if (!Object.keys(novos).length && !ligar.length) aviso("Digite o que recebeu em pelo menos uma venda.");
+        for (const [id, venda] of ligar.sort((a, b) => Boolean(a[1]) - Boolean(b[1]))) await api.contaReceberLigar(id, venda); // primeiro desliga, depois liga
+        if (Object.keys(novos).length) await valoresPorOrcamento(novos);
+      },
+    };
+  },
+  receber(c, { conta }) {
+    const hoje = hojeSP(), data = h("input", { class: "input", type: "date", id: "pf-rdata", max: hoje, value: hoje }), valor = dinheiro("pf-rvalor", conta.valor);
+    const resto = escolha("pf-rmodo", [["parcial", "Continua a receber"], ["quitar", "Não vou receber: dei desconto"]], "", "Escolha"), lugar = h("div", { hidden: true }, field("pf-rmodo", "E a diferença?", resto));
+    const menor = () => { const v = numeroBR(valor.value); return v > 0 && diferencaDaBaixa(v.toFixed(2), conta.valor.toFixed(2)) === "menor"; };
+    valor.addEventListener("input", () => { lugar.hidden = !menor(); });
+    return {
+      titulo: `Recebi de ${conta.nome}`,
+      corpo: [h("p", null, `${conta.detalhe} · vence em ${formatDate(conta.vencimento)} · ${brl(conta.valor)}`), h("div", { class: "pf-par" }, field("pf-rdata", "Que dia entrou", data), field("pf-rvalor", "Quanto entrou (R$)", valor)), lugar],
+      nota: ["Lançou errado? Dá para desfazer em ", h("a", { href: "#/recebimentos" }, "Recebimentos"), "."],
+      async salvar() {
+        const v = ler(valor, "quanto entrou");
+        if (!(v > 0)) { valor.focus(); aviso("Digite quanto entrou."); }
+        if (!data.value || data.value > hoje) { data.focus(); aviso("Escolha o dia em que o dinheiro entrou, até hoje."); }
+        if (menor() && !resto.value) { resto.focus(); aviso("Diga o que acontece com a diferença."); }
+        const dif = diferencaDaBaixa(v.toFixed(2), conta.valor.toFixed(2)), dados = { data: data.value, valor: v.toFixed(2), ...(dif === "igual" ? {} : { modo: dif === "menor" ? resto.value : "quitar" }) };
+        await (conta.tipo === "parcela" ? api.fluxoReceber(conta.id, dados) : api.contaReceberAcao(conta.id, "receber", dados));
       },
     };
   },
@@ -214,7 +244,7 @@ export function janelaDePreencher(raiz, aoSalvar, signal) {
   janela.addEventListener("click", (e) => { if (e.target.closest("a")) janela.close(); });
   signal?.addEventListener("abort", () => janela.close());
   return async function abrir(tipo, c, opcoes = {}) {
-    const f = FALTAS[tipo], m = await TIPOS[tipo](c, opcoes);
+    const f = JANELAS[tipo], m = await TIPOS[tipo](c, opcoes);
     if (signal?.aborted) return;
     const erro = h("div", { role: "alert" }), botao = h("button", { type: "submit", class: "btn btn-primary" }, "Salvar");
     const form = h("form", { novalidate: true, onsubmit: async (e) => {

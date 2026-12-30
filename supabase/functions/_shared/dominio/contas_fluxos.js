@@ -50,13 +50,13 @@ export async function contasAPagar({ busca, dias } = {}, chamar, { hoje = hojeSP
     em_atraso: atrasadas.slice(0, 40).map(aberta), a_vencer: aVencer.slice(0, 60).map(aberta), todo_mes: mensais.map(fixa), onde_ver: ONDE_CONTAS };
 }
 
-/** Conta de uma vez so. A mesma conta ja aberta nao duplica. */
+/** Conta de uma vez so. Mesmo valor no mesmo dia, com qualquer descricao, pergunta antes de gravar. */
 export async function criarContaAPagar(a, chamar) {
   const descricao = String(a.descricao ?? "").trim(), valor = valorDaConta(a.valor), vencimento = String(a.vencimento ?? "").trim(), fornecedor = String(a.fornecedor ?? "").trim() || descricao;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(vencimento)) throw new Error("vencimento inválido: use AAAA-MM-DD");
   const { contas } = await chamar("GET", "fluxo/contas-pagar?estado=aberta");
-  const igual = contas.find((c) => c.vencimento === vencimento && Math.abs(Number(c.valor) - valor) < 0.01 && [plano(c.descricao), plano(c.fornecedor)].some((x) => [plano(descricao), plano(fornecedor)].includes(x)));
-  if (igual) return { ok: false, ja_existe: aberta(igual), como_seguir: "já está lançada: não lance de novo" };
+  const igual = contas.find((c) => c.vencimento === vencimento && Math.abs(Number(c.valor) - valor) < 0.01);
+  if (igual && a.repetir !== true) return { ok: false, ja_existe: aberta(igual), motivo: "já existe conta com o mesmo valor no mesmo dia", como_seguir: PERGUNTE };
   const r = await chamar("POST", "fluxo/contas-pagar", soPreenchidos({ descricao, fornecedor, categoria: a.categoria || "outro", vencimento, valor: valor.toFixed(2), fornecedor_id: a.fornecedor_id }));
   return { ok: true, id: r.id, ...(r.repetido ? { ja_existia: true } : {}), descricao, vencimento: dataBR(vencimento), valor, repete: false, onde_ver: ONDE_CONTAS.a_pagar };
 }
@@ -96,7 +96,8 @@ export async function excluirContaRecorrente({ id, motivo }, chamar) {
   return { ok: true, excluida: achadas[0].descricao, contas_em_aberto_canceladas: r.contas_canceladas, registro: "motivo, data e quem excluiu ficaram no histórico", onde_ver: ONDE_CONTAS.fixas };
 }
 
-/** Despesa ou receita avulsa, sem orcamento: uma vez ou em parcelas, em aberto ou ja paga/recebida. */
+const PERGUNTE = "NADA foi gravado. Mostre ao dono o que já existe e pergunte se este é outro. Só se ele disser que é outro, chame de novo com repetir=true";
+/** Despesa ou receita avulsa, sem orcamento. Quem confere se ja existe e o banco (lancamento_avulso_conferido): uma vez ou em parcelas, em aberto ou ja paga/recebida. */
 export async function lancarAvulso(a, chamar, { hoje = hojeSP() } = {}) {
   const natureza = plano(a.natureza), receita = natureza === "receita", tipos = TIPOS_AVULSO[natureza], tipo = plano(a.tipo).replace(/ /g, "_");
   if (!tipos) throw new Error("natureza: despesa ou receita");
@@ -104,25 +105,45 @@ export async function lancarAvulso(a, chamar, { hoje = hojeSP() } = {}) {
   if (!a.valor && !a.total) throw new Error("diga o valor de cada parcela (valor) ou o total (total)");
   const descricao = String(a.descricao ?? "").trim(), pessoa = String(a.pessoa ?? "").trim() || descricao;
   const linhas = montarParcelas({ valor: a.valor, total: a.total, vencimento: a.vencimento, vezes: a.vezes, cada: a.cada, jaBaixado: a.ja_pago_ou_recebido === true, hoje });
-  const estados = receita ? ["aberta", "recebida"] : ["aberta", "paga"];
-  const ja = (await Promise.all(estados.map((e) => chamar("GET", `fluxo/contas-${receita ? "receber" : "pagar"}?estado=${e}`)))).flatMap((x) => x.contas);
-  const igual = ja.find((c) => c.vencimento === linhas[0].vencimento && Math.abs(Number(c.valor) - Number(linhas[0].valor)) < 0.01 && plano(c.cliente_nome ?? c.fornecedor) === plano(pessoa) && plano(c.descricao).startsWith(plano(descricao)));
-  if (igual) return { ok: false, ja_existe: { id: igual.id, descricao: igual.descricao, vencimento: dataBR(igual.vencimento), valor: Number(igual.valor), situacao: igual.estado }, como_seguir: "já está lançado: não lance de novo" };
   let cliente_id = null;
   if (receita && a.pessoa) {
     const { clientes } = await chamar("GET", `comercial/clientes?busca=${encodeURIComponent(pessoa)}`).catch(() => ({ clientes: [] })), iguais = (clientes ?? []).filter((c) => plano(c.nome) === plano(pessoa));
     if (iguais.length === 1) cliente_id = iguais[0].id;
   }
-  const r = await chamar("POST", "fluxo/avulsos", soPreenchidos({ natureza, descricao, pessoa, cliente_id, plano_conta: tipos[tipo || "outro"], centro_custo: a.centro_custo, observacao: a.observacao, linhas }));
-  return soPreenchidos({ ok: true, ja_existia: r.repetido || null, natureza, descricao, pessoa, parcelas: linhas.map((l) => ({ vencimento: dataBR(l.vencimento), valor: Number(l.valor), situacao: l.baixa_em ? (receita ? "recebida" : "paga") : "em aberto" })), total: brl(linhas.reduce((t, l) => t + Number(l.valor), 0)),
+  const venda = String(a.venda ?? "").trim().toUpperCase() || null;
+  if (venda && !receita) throw new Error("venda: só para receita");
+  const r = await chamar("POST", "fluxo/avulsos", soPreenchidos({ perguntar: true, repetir: a.repetir === true || null, natureza, descricao, pessoa, cliente_id, plano_conta: tipos[tipo || "outro"], centro_custo: a.centro_custo, observacao: a.observacao, linhas }));
+  if (r.ja_existe) {
+    const j = r.ja_existe, mesmo = j.motivo === "mesmo_cliente";
+    return { ok: false, ja_existe: mesmo ? { cliente: j.quem, parcelas_em_aberto: j.quantas, total: Number(j.total), de: dataBR(j.primeiro), ate: dataBR(j.ultimo) } : { id: j.id, de_quem: j.quem, descricao: j.descricao, vencimento: dataBR(j.vencimento), valor: Number(j.valor), situacao: j.estado },
+      motivo: mesmo ? "este cliente já tem recebimento em aberto" : "já existe lançamento com o mesmo valor no mesmo dia", como_seguir: PERGUNTE };
+  }
+  let ligado = null;
+  if (venda) {
+    const { contas } = await chamar("GET", "fluxo/contas-receber?estado=vivas"), minha = contas.filter((c) => c.descricao.startsWith(descricao) && c.vencimento === linhas[0].vencimento && Math.abs(Number(c.valor) - Number(linhas[0].valor)) < 0.01 && !c.venda_numero);
+    ligado = minha.length === 1 ? await chamar("POST", `fluxo/contas-receber/${minha[0].id}/ligar`, { venda }).then(() => venda, (e) => `não liguei à venda ${venda}: ${e.message}. O lançamento foi gravado; use veos_ligar_recebimento`) : `lançado, mas falta ligar à venda ${venda} com veos_ligar_recebimento`;
+  }
+  return soPreenchidos({ ok: true, ja_existia: r.repetido || null, venda: ligado, natureza, descricao, pessoa, parcelas: linhas.map((l) => ({ vencimento: dataBR(l.vencimento), valor: Number(l.valor), situacao: l.baixa_em ? (receita ? "recebida" : "paga") : "em aberto" })), total: brl(linhas.reduce((t, l) => t + Number(l.valor), 0)),
     centro_de_custo: a.centro_custo, entra_em: "previsão de caixa e fechamento do mês (não conta como venda)", onde_ver: receita ? ONDE_CONTAS.a_receber : ONDE_CONTAS.a_pagar });
 }
 
 /** Receitas avulsas em aberto (o que e de pedido fica em veos_pedidos). */
 export async function contasAReceber({ busca } = {}, chamar, { hoje = hojeSP() } = {}) {
   const { contas } = await chamar("GET", "fluxo/contas-receber?estado=aberta"), b = plano(busca), l = contas.filter((c) => !b || plano(`${c.cliente_nome} ${c.descricao}`).includes(b)), soma = (x) => brl(x.reduce((t, c) => t + Number(c.valor), 0));
-  const linha = (c) => soPreenchidos({ id: c.id, cliente: c.cliente_nome, descricao: c.descricao, vencimento: dataBR(c.vencimento), valor: Number(c.valor), centro_de_custo: c.centro_custo }), atrasadas = l.filter((c) => c.vencimento < hoje);
+  const linha = (c) => soPreenchidos({ id: c.id, cliente: c.cliente_nome, descricao: c.descricao, vencimento: dataBR(c.vencimento), valor: Number(c.valor), centro_de_custo: c.centro_custo, venda: c.venda_numero }), atrasadas = l.filter((c) => c.vencimento < hoje);
   return { resumo: l.length ? `${l.length} a receber (${soma(l)})${atrasadas.length ? `, ${atrasadas.length} em atraso (${soma(atrasadas)})` : ""}` : "nenhuma receita avulsa em aberto", em_atraso: atrasadas.map(linha), a_vencer: l.filter((c) => c.vencimento >= hoje).slice(0, 80).map(linha), observacao: "parcelas de pedido ficam em veos_pedidos", onde_ver: ONDE_CONTAS.a_receber };
+}
+
+/** Liga (ou desliga) um recebimento avulso, com todas as parcelas, a venda de onde o dinheiro vem: o painel deixa de contar duas vezes. */
+export async function ligarRecebimento({ recebimento, venda, desligar }, chamar) {
+  const t = String(recebimento ?? "").trim(), numero = String(venda ?? "").trim().toUpperCase();
+  if (desligar !== true && !numero) throw new Error("diga o número da venda (EST-000000 ou ORV-00000)");
+  const { contas } = await chamar("GET", "fluxo/contas-receber?estado=vivas"), grupos = new Map();
+  for (const c of contas.filter((x) => (UUID_RE.test(t) ? x.id === t : plano(`${x.cliente_nome} ${x.descricao}`).includes(plano(t))))) grupos.set(c.grupo, [...(grupos.get(c.grupo) ?? []), c]);
+  const limpo = (l) => soPreenchidos({ id: l[0].id, cliente: l[0].cliente_nome, descricao: l[0].descricao, parcelas: l.length, valor_da_parcela: Number(l[0].valor), venda: l.find((c) => c.venda_numero)?.venda_numero }), achados = [...grupos.values()];
+  if (achados.length !== 1) return { ok: false, pergunta: achados.length ? "Qual destes recebimentos?" : `Não achei recebimento com "${t}".`, opcoes: achados.slice(0, 12).map(limpo) };
+  const r = await chamar("POST", `fluxo/contas-receber/${achados[0][0].id}/ligar`, { venda: desligar === true ? null : numero });
+  return { ok: true, recebimento: { ...limpo(achados[0]), venda: r.venda ?? "nenhuma" }, observacao: r.venda ? "o painel usa estas parcelas para o que falta receber desta venda e não soma de novo" : "desligado da venda", onde_ver: ONDE_CONTAS.a_receber };
 }
 
 /** Cancela o orcamento pelo numero (ou id). Numero de versao antiga vale para a versao que esta valendo. */

@@ -333,14 +333,15 @@ async function rotear(req: Request, partes: string[], eu: Membro, corpo: Record<
       if (baixa && (!dataReal(baixa) || baixa > hojeSP())) throw new HttpError(400, `${onde}o que já foi pago ou recebido não pode ter data no futuro`);
       return { vencimento: l.vencimento, valor: l.valor, ...(baixa ? { baixa_em: baixa } : {}) };
     });
-    const r = await rpc("lancamento_avulso_criar", { p: { chave: `${eu.user_id}:${chave}`, usuario: eu.user_id, natureza, descricao, pessoa, cliente_id: cliente, fornecedor_id: proprio?.id ?? null, plano_conta: texto(corpo.plano_conta, 10) ?? (natureza === "receita" ? "1.9" : "4.9"), centro_custo: texto(corpo.centro_custo, 80), observacao: texto(corpo.observacao, 500), linhas: prontas } });
-    await vigiar();
+    // sem lancar em dobro: o banco confere antes de gravar e devolve { ja_existe } (repetir = a pessoa disse que e outro; perguntar = quem lanca e uma IA)
+    const r = await rpc("lancamento_avulso_conferido", { p: { repetir: corpo.repetir === true, perguntar: corpo.perguntar === true, chave: `${eu.user_id}:${chave}`, usuario: eu.user_id, natureza, descricao, pessoa, cliente_id: cliente, fornecedor_id: proprio?.id ?? null, plano_conta: texto(corpo.plano_conta, 10) ?? (natureza === "receita" ? "1.9" : "4.9"), centro_custo: texto(corpo.centro_custo, 80), observacao: texto(corpo.observacao, 500), linhas: prontas } });
+    if (!r.ja_existe) await vigiar();
     return r;
   }
   if (a === "contas-receber" && !post) {
     exigir(eu, FINANCEIRO);
-    const est = ["aberta", "recebida", "cancelada"].includes(q.get("estado") ?? "") ? q.get("estado") : "aberta";
-    return { contas: await servico(`/rest/v1/contas_receber?estado=eq.${est}${await filtroAutor(eu)}&select=*&order=${est === "recebida" ? "recebido_em.desc" : "vencimento"}&limit=500`) };
+    const est = ["aberta", "recebida", "cancelada", "vivas"].includes(q.get("estado") ?? "") ? q.get("estado") : "aberta"; // vivas = em aberto e recebidas (o painel)
+    return { contas: await servico(`/rest/v1/contas_receber?estado=${est === "vivas" ? "neq.cancelada" : `eq.${est}`}${await filtroAutor(eu)}&select=*&order=${est === "recebida" ? "recebido_em.desc" : "vencimento"}&limit=${est === "vivas" ? 2000 : 500}`) };
   }
   if (a === "contas-receber" && post && b && UUID_RE.test(b)) {
     exigir(eu, FINANCEIRO);
@@ -353,6 +354,16 @@ async function rotear(req: Request, partes: string[], eu: Membro, corpo: Record<
       if (String(corpo.data) > hojeSP()) throw new HttpError(400, "a data do recebimento não pode ser no futuro");
       if (!MONEY_RE.test(String(corpo.valor)) || Number(corpo.valor) <= 0) throw new HttpError(400, "valor recebido inválido");
       r = await rpc("conta_receber_receber", { p_conta: b, p_data: corpo.data, p_valor: corpo.valor, p_usuario: eu.user_id, ...modoBaixa(corpo) });
+    } else if (c === "ligar") {
+      // o dinheiro deste lancamento vem de uma venda que o painel ja conta (orcamento do Zoho ou do VEOS); sem venda = desligar
+      const venda = texto(corpo.venda, 40);
+      if (venda) {
+        if (!/^[A-Za-z]{2,5}-?[A-Za-z]?\d{1,9}$/.test(venda)) throw new HttpError(400, "número da venda inválido");
+        const n = encodeURIComponent(venda), [z, v] = await Promise.all([servico(`/rest/v1/zoho_registros?produto=eq.books&modulo=eq.estimates&excluido=is.false&dados->>estimate_number=eq.${n}&select=zoho_id&limit=1`),
+          servico(`/rest/v1/comercial_orcamentos?numero=eq.${n}${await filtroAutor(eu)}&select=id&limit=1`)]);
+        if (!z.length && !v.length) throw new HttpError(404, `não achei a venda ${venda}`);
+      }
+      return await rpc("conta_receber_ligar", { p_conta: b, p_venda: venda, p_usuario: eu.user_id });
     } else if (c === "cancelar" || c === "estorno") {
       if (!motivo) throw new HttpError(400, "informe o motivo");
       r = await rpc(c === "cancelar" ? "conta_receber_cancelar" : "conta_receber_estornar", { p_conta: b, p_usuario: eu.user_id, p_motivo: motivo });

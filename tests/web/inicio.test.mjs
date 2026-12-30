@@ -1,7 +1,7 @@
 // Tela inicial: periodos, ponto de equilibrio em obras, comercial, extrato e contas.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { andar, comercial, contas, diasUteis, equilibrio, extrato, juntarOrcamentos, periodo, ticketMedio } from "../../apps/web/js/domain/inicio.js";
+import { andar, comercial, contas, diasUteis, equilibrio, extrato, feriados, juntarOrcamentos, periodo, ticketMedio } from "../../apps/web/js/domain/inicio.js";
 import { rotaInicial } from "../../apps/web/js/data/navegacao.js";
 
 const HOJE = "2026-12-29";
@@ -17,14 +17,15 @@ test("periodos e passos (nunca passam de hoje)", () => {
   assert.deepEqual(periodo("sem", "2026-02-10"), { de: "2026-01-01", ate: "2026-06-30", rotulo: "1º semestre de 2026" });
   assert.equal(andar("tri", HOJE, -1, HOJE), "2026-09-01");
   assert.equal(andar("tri", HOJE, 1, HOJE), HOJE);
-  assert.equal(diasUteis("2026-12-01", "2026-12-31"), 23);
+  assert.equal(diasUteis("2026-12-01", "2026-12-31"), 22); // sem o Natal
+  assert.deepEqual([2026, 2027].map((a) => [...feriados(a)].at(-1)), ["2026-04-03", "2027-03-26"]); // Sexta-feira Santa
 });
 
 test("ponto de equilibrio em obras no mes, no trimestre, em 6 meses e no ano", () => {
   assert.equal(orc.find((o) => o.numero === "O1").dia, "2026-12-29"); // dia do Brasil
   const m = equilibrio({ metaMes: 92000, ticket: 25000, orcamentos: orc, visao: "mes", ref: HOJE, hoje: HOJE });
-  assert.deepEqual([m.vendido, m.falta, m.obrasMeta, m.obrasFechadas, m.obrasFaltam, m.diaUtil, m.diasUteis], [50000, 42000, 4, 2, 2, 21, 23]);
-  assert.equal(m.esperado, 84000);
+  assert.deepEqual([m.vendido, m.falta, m.obrasMeta, m.obrasFechadas, m.obrasFaltam, m.diaUtil, m.diasUteis], [50000, 42000, 4, 2, 2, 20, 22]);
+  assert.equal(m.esperado, 83636.36);
   assert.equal(equilibrio({ metaMes: 92000, ticket: 25000, orcamentos: orc, visao: "tri", ref: HOJE, hoje: HOJE }).meta, 276000);
   assert.equal(equilibrio({ metaMes: 92000, ticket: 25000, orcamentos: orc, visao: "sem", ref: HOJE, hoje: HOJE }).meta, 552000);
   assert.equal(equilibrio({ metaMes: 92000, ticket: 25000, orcamentos: orc, visao: "ano", ref: HOJE, hoje: HOJE }).meta, 1104000);

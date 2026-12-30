@@ -40,7 +40,8 @@ Fonte: `apps/web/js/domain/mcp.js` (as mesmas funções valem para a IA do paine
 - Margem de um orçamento, na IA do painel (`analisar_orcamento`, `orcamento_do_veos`, `simular_correcao_orcamento`): a mesma conta da Negociação ao vivo; responde com `margem.frase_pronta`. Aceita a RT dita por ele (`rt_pct`); sem ela, traz sem RT e com RT de 10% (28/12).
 - Despesa que se repete todo mês, com o dia de 1 a 31 (31 = último dia) (`veos_criar_conta_recorrente`); mudar valor ou dia, ou encerrar (`veos_atualizar_conta_recorrente`) (28/12).
 - Conta de uma vez só (`veos_criar_conta_a_pagar`) e cancelar a lançada por engano (`veos_cancelar_conta_a_pagar`). Pagar é do Fernando. Contrato de suporte (`veos_criar_contrato_suporte`).
-- Despesa ou receita avulsa, sem orçamento, em parcelas, em aberto ou já paga/recebida, com centro de custo opcional (`veos_lancar_avulso`); ver e cancelar as receitas avulsas (`veos_contas_a_receber`, `veos_cancelar_conta_a_receber`) (30/12).
+- Despesa ou receita avulsa, sem orçamento, em parcelas, em aberto ou já paga/recebida, com centro de custo opcional (`veos_lancar_avulso`); ver e cancelar as receitas avulsas (`veos_contas_a_receber`, `veos_cancelar_conta_a_receber`) (30/12). Mesmo valor no mesmo dia, ou cliente que já tem recebimento em aberto: não grava, mostra e pergunta; só repete com o "é outro" do dono (`repetir`).
+- Ligar um recebimento avulso à venda de onde o dinheiro vem, para o painel não somar duas vezes (`veos_ligar_recebimento`) (30/12).
 - Excluir despesa mensal que nunca foi paga, com motivo no histórico (`veos_excluir_conta_recorrente`); trocar a categoria (`veos_atualizar_conta_recorrente` com `tipo`) (30/12).
 - Previsão de caixa e painel executivo (`veos_previsao_caixa`, `veos_painel`); leitura livre de telas de dados (`veos_ler`).
 - Resultado de um ano ou de um período: `veos_painel` com `ano` ou `de`/`ate`; "resultado do ano passado" abre a tela pronta (25/12).

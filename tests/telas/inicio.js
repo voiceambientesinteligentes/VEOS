@@ -35,6 +35,11 @@ api.caixaPrevisao = async () => ({ mes_atual: naFrente(0), meses: Array.from({ l
 api.agendaEventos = async () => ({ eventos: [{ titulo: "Visita TESTE", inicio: `${hoje}T14:00:00-03:00` }] });
 api.instalacoes = async () => ({ instalacoes: [{ codigo: "INS-T1", cliente: { nome: "Casa TESTE" }, pendencias: ["anexar a planta"] }] });
 api.caixaRecorrentes = async () => ({ recorrentes: [{ ativa: true, descricao: "Aluguel TESTE", valor: "3500", plano_conta: "4.2" }] });
+// recebimentos avulsos: um atrasado, um da semana e uma serie que fecha com a ultima venda do mes
+const avulsa = (id, cliente_nome, valor, vencimento, grupo = id, parcela = 1, parcelas = 1) => ({ id, grupo, cliente_nome, descricao: "Parcelas TESTE", valor: String(valor), vencimento, estado: "aberta", parcela, parcelas, venda_numero: null });
+const totalUm = orc.orcamentos.find((o) => o.numero === `EST-V${Number(hoje.slice(5, 7))}`).total;
+api.contasReceber = async () => ({ contas: [avulsa("r1", "Cliente atrasado TESTE", 3200, hojeSP(-9)), avulsa("r2", "Cliente da semana TESTE", 1500, hojeSP(3)), ...[1, 2, 3, 4].map((n) => avulsa(`r3${n}`, "Obra parcelada TESTE", totalUm / 4, hojeSP(20 + n * 30), "g3", n, 4))] });
+api.fluxoParcelas = async () => ({ parcelas: [{ id: "pp", numero: 2, descricao: "Entrega", valor: "9000", vencimento: hojeSP(15), pedido: { numero: "PED-00001", cliente_nome: "Casa TESTE", estado: "confirmado" } }] });
 api.cfoSalvarSecao = async (secao, dados) => { gravadas.push([secao, dados]); RESPOSTAS[secao] = { dados }; return { id: "t" }; };
 
 const espera = () => new Promise((r) => setTimeout(r, 60));

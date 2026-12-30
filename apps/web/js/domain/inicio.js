@@ -33,10 +33,20 @@ export function faixa(k) {
 }
 const chaveTri = (dia) => `${dia.slice(0, 4)}-T${Math.ceil(dia.slice(5, 7) / 3)}`;
 
-/** Dias uteis (segunda a sexta; feriados nao entram) entre duas datas, inclusive. */
+const FIXOS = ["01-01", "04-21", "05-01", "09-07", "10-12", "11-02", "11-15", "11-20", "12-25"], porAno = new Map();
+/** Feriados nacionais do ano (os fixos e a Sexta-feira Santa). Municipais, Carnaval e Corpus Christi contam como dia de trabalho. */
+export function feriados(ano) {
+  if (porAno.has(ano)) return porAno.get(ano);
+  // Pascoa pelo calculo de Meeus; a Sexta-feira Santa e dois dias antes
+  const a = ano % 19, b = Math.floor(ano / 100), c = ano % 100, d = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30, e = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - d - (c % 4)) % 7;
+  const m = Math.floor((a + 11 * d + 22 * e) / 451), n = d + e - 7 * m + 114, santa = new Date(Date.UTC(ano, Math.floor(n / 31) - 1, (n % 31) + 1 - 2, 12));
+  const r = new Set([...FIXOS.map((x) => `${ano}-${x}`), iso(santa)]);
+  porAno.set(ano, r); return r;
+}
+/** Dias uteis (segunda a sexta, sem os feriados nacionais) entre duas datas, inclusive. */
 export function diasUteis(de, ate) {
   let n = 0;
-  for (const x = utc(de); iso(x) <= ate; x.setUTCDate(x.getUTCDate() + 1)) if (x.getUTCDay() % 6) n += 1;
+  for (const x = utc(de); iso(x) <= ate; x.setUTCDate(x.getUTCDate() + 1)) if (x.getUTCDay() % 6 && !feriados(x.getUTCFullYear()).has(iso(x))) n += 1;
   return n;
 }
 

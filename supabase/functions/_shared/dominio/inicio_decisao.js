@@ -78,16 +78,52 @@ export function serieMargem(meses, chaves) {
 /**
  * O dinheiro de cada venda fechada que nao virou pedido no VEOS (com pedido, valem as parcelas e notas dele): o que o dono informou.
  * porOrcamento = secao 9 do Formulario do CFO: { faturado, recebido, a_receber, a_receber_em }.
+ * lancados = recebimentos avulsos ligados a venda (recebimentosDasVendas): o que falta ja esta la, entao aqui nao entra de novo.
  */
-export function dinheiroDasVendas(vendas, porOrcamento = {}, pedidos = []) {
+export function dinheiroDasVendas(vendas, porOrcamento = {}, pedidos = [], lancados = {}) {
   const comPedido = new Set(pedidos.filter((x) => x.estado !== "cancelado").map((x) => x.orcamento_numero).filter(Boolean));
   const lista = vendas.filter((o) => !comPedido.has(o.numero)).map((o) => {
     const d = porOrcamento[o.numero] ?? {}, n = (k) => numeroBR(d[k]);
-    return { ...o, faturado: n("faturado"), recebido: n("recebido"), aReceber: n("a_receber"), aReceberEm: d.a_receber_em || null };
+    const lancado = lancados[o.numero] ?? null;
+    return { ...o, lancado, faturado: n("faturado"), recebido: n("recebido"), aReceber: lancado ? null : n("a_receber"), aReceberEm: d.a_receber_em || null };
   });
   const total = (k) => { const xs = lista.filter((x) => x[k] !== null); return xs.length ? soma(xs, (x) => x[k]) : null; };
-  return { lista, faturado: total("faturado"), recebido: total("recebido"), aReceber: total("aReceber"), semInformar: lista.filter((x) => x.recebido === null && x.aReceber === null) };
+  return { lista, faturado: total("faturado"), recebido: total("recebido"), aReceber: total("aReceber"), semInformar: lista.filter((x) => !x.lancado && x.recebido === null && x.aReceber === null) };
 }
+/** Os lancamentos avulsos por grupo (as parcelas de uma vez so): { id, cliente, quantas, parcela, total, aberto, venda }. */
+export function gruposDeRecebimento(avulsas = []) {
+  const g = new Map();
+  for (const x of avulsas.filter((k) => k.estado !== "cancelada")) {
+    const a = g.get(x.grupo) ?? { id: x.id, cliente: x.cliente_nome, quantas: 0, parcela: Number(x.valor), total: 0, aberto: 0, venda: null };
+    a.quantas += 1; a.total = r2(a.total + Number(x.valor)); a.venda ??= x.venda_numero ?? null;
+    if (x.estado === "aberta") a.aberto = r2(a.aberto + Number(x.valor));
+    g.set(x.grupo, a);
+  }
+  return [...g.values()];
+}
+/** { numero da venda: { id, cliente, aberto, quantas } }: o que ja esta lancado em Recebimentos para cada venda. */
+export function recebimentosDasVendas(grupos) {
+  const r = {};
+  for (const g of grupos.filter((x) => x.venda)) r[g.venda] = r[g.venda] ? { ...r[g.venda], aberto: r2(r[g.venda].aberto + g.aberto), quantas: r[g.venda].quantas + g.quantas } : { id: g.id, cliente: g.cliente, aberto: g.aberto, quantas: g.quantas };
+  return r;
+}
+/** O lancamento parece ser desta venda? O total fecha com a venda, sozinho ou com parcelas iguais ja recebidas antes (no maximo
+ *  tantas quantas estao lancadas: sem isso, R$ 3.200 "combina" com R$ 32.000). */
+export function pareceDaVenda(g, total) {
+  const n = Math.round((total - g.total) / g.parcela);
+  return g.parcela > 0 && n >= 0 && n <= g.quantas && Math.abs(g.total + n * g.parcela - total) < 0.06;
+}
+/** Lancamentos ainda sem venda que parecem ser de uma venda ja contada: ligar evita somar o mesmo dinheiro duas vezes. */
+export function paraLigar(grupos, vendas) {
+  const livres = grupos.filter((g) => !g.venda), r = [];
+  for (const o of vendas.filter((x) => !x.lancado)) { const g = livres.find((x) => !r.some((y) => y.g === x) && pareceDaVenda(x, o.total)); if (g) r.push({ g, o }); }
+  return r;
+}
+/** Tudo o que falta entrar com data: parcelas dos pedidos e recebimentos avulsos, do mais antigo para o mais novo. */
+export const aReceber = (avulsas = [], parcelas = []) => [
+  ...avulsas.filter((x) => x.estado === "aberta").map((x) => ({ id: x.id, tipo: "avulsa", nome: x.cliente_nome, detalhe: x.parcelas > 1 ? `parcela ${x.parcela} de ${x.parcelas}` : x.descricao, vencimento: x.vencimento, valor: Number(x.valor) })),
+  ...parcelas.filter((x) => x.pedido?.estado !== "cancelado").map((x) => ({ id: x.id, tipo: "parcela", nome: x.pedido?.cliente_nome || x.pedido?.numero || "—", detalhe: x.descricao || `parcela ${x.numero}`, vencimento: x.vencimento, valor: Number(x.valor) })),
+].sort((a, b) => a.vencimento.localeCompare(b.vencimento));
 /** Soma que respeita o "nao sei": so e null quando nenhum dos lados sabe. */
 export const juntar = (a, b) => (a === null || a === undefined ? b ?? null : b === null || b === undefined ? a : r2(Number(a) + Number(b)));
 
@@ -122,13 +158,17 @@ export function quandoFalta(saldo, x) {
 
 // ---------------------------------------------------------------- o que precisa dele hoje
 /** Ate `max` linhas, da mais urgente para a menos: { id, nome, detalhe, tom, valor?, href? }. A tela decide o que cada uma abre. */
-export function precisaDeVoce({ abertas, alertas, tarefas, instalacoes, eventos, orcParados, semResposta, hoje, max = 6 }) {
+export function precisaDeVoce({ abertas, alertas, tarefas, instalacoes, eventos, orcParados, semResposta, receber, ligar, hoje, max = 8 }) {
   const r = [], em7 = new Date(Date.parse(`${hoje}T12:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10);
   const vencidas = (abertas ?? []).filter((c) => c.vencimento < hoje), vencem = (abertas ?? []).filter((c) => c.vencimento >= hoje && c.vencimento <= em7);
   const graves = (alertas ?? []).filter((a) => ["CRITICO", "ALTO"].includes(a.severidade)), atrasadas = (tarefas ?? []).filter((t) => t.prazo && t.prazo < hoje);
   const obras = (instalacoes ?? []).filter((k) => k.pendencias?.length);
   if (vencidas.length) r.push({ id: "vencidas", nome: plural(vencidas.length, "conta vencida", "contas vencidas"), valor: soma(vencidas, (c) => c.valor), detalhe: vencidas[0].descricao, tom: "grave" });
   if (vencem.length) r.push({ id: "semana", nome: `${plural(vencem.length, "conta vence", "contas vencem")} em 7 dias`, valor: soma(vencem, (c) => c.valor), detalhe: vencem[0].descricao, lista: vencem });
+  const cobrar = (receber ?? []).filter((c) => c.vencimento < hoje), entram = (receber ?? []).filter((c) => c.vencimento >= hoje && c.vencimento <= em7), nomes = (xs) => [...new Set(xs.map((c) => c.nome))].join(", ");
+  if (cobrar.length) r.push({ id: "cobrar", nome: plural(cobrar.length, "recebimento atrasado", "recebimentos atrasados"), valor: soma(cobrar, (c) => c.valor), detalhe: `cobrar ${nomes(cobrar)}`, tom: "grave", lista: cobrar });
+  if (entram.length) r.push({ id: "entram", nome: plural(entram.length, "recebimento em 7 dias", "recebimentos em 7 dias"), valor: soma(entram, (c) => c.valor), detalhe: nomes(entram), lista: entram });
+  if (ligar?.length) r.push({ id: "ligar", nome: plural(ligar.length, "recebimento parece ser de uma venda já contada", "recebimentos parecem ser de vendas já contadas"), detalhe: `${ligar[0].g.cliente} e ${ligar[0].o.cliente}: confira para não contar duas vezes` });
   if (eventos?.length) r.push({ id: "agenda", nome: plural(eventos.length, "compromisso em 7 dias", "compromissos em 7 dias"), detalhe: eventos[0].titulo ?? "", href: "#/agenda" });
   if (graves.length) r.push({ id: "alertas", nome: plural(graves.length, "alerta grave", "alertas graves"), detalhe: graves[0].titulo, lista: graves });
   if (semResposta?.length) r.push({ id: "semResposta", nome: plural(semResposta.length, "proposta sem resposta", "propostas sem resposta"), valor: soma(semResposta, (o) => o.total), detalhe: "enviadas há mais de 90 dias" });

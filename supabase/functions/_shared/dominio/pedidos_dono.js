@@ -87,7 +87,7 @@ export function julgarResposta({ pedido, resposta, gravou = false, consultou = f
 }
 
 // ---------------------------------------------------------------- Muse, Claude e ChatGPT pelo conector
-export const ESCRITA = /^veos_(guardar_|criar_|registrar_|responder_|rascunho_|preparar_|enviar_|atualizar_|cancelar_|concluir_|pedir_|onboarding_|agendar_|remarcar_|projeto_|solicitar_|email_conta_|importar_|testar_|lancar_|excluir_|arrumar_)/;
+export const ESCRITA = /^veos_(guardar_|criar_|registrar_|responder_|rascunho_|preparar_|enviar_|atualizar_|cancelar_|concluir_|pedir_|onboarding_|agendar_|remarcar_|projeto_|solicitar_|email_conta_|importar_|testar_|lancar_|ligar_|excluir_|arrumar_)/;
 const AVISOU = new Set(["veos_pedir_funcao_nova", "veos_criar_demanda"]);
 const MIN = 60_000;
 /** Conversa parada ha mais que isto terminou. Pedido pela metade espera mais: a IA pode ter perguntado algo a ele. */

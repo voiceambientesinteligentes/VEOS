@@ -4,7 +4,7 @@
 // Numero que falta aparece como um traco vermelho que pulsa (30/12/2026): tocar abre a janela de ui/preencher.js, que grava e refaz o painel.
 import { api } from "../../data/api.js";
 import { acumulado, andar, chavesDoPeriodo, comercial, comparar, contas, dentro, doPainel, dozeMeses, equilibrio, extrato, faixa, juntarOrcamentos, MESES_DA_VISAO, periodo, porChave, serieCaixa, serieContas, ticketMedio, trimestres, VISOES } from "../../domain/inicio.js";
-import { dinheiroDasVendas, FALTAS, faltasDoPainel, juntar, margemDoPeriodo, origens, parados, precisaDeVoce, proximosMeses, quandoFalta, serieMargem } from "../../domain/inicio_decisao.js";
+import { aReceber, dinheiroDasVendas, FALTAS, faltasDoPainel, gruposDeRecebimento, juntar, margemDoPeriodo, origens, paraLigar, parados, precisaDeVoce, proximosMeses, quandoFalta, recebimentosDasVendas, serieMargem } from "../../domain/inicio_decisao.js";
 import { margemPorReal, pontoEquilibrio } from "../../domain/equilibrio.js";
 import { hojeSP } from "../../domain/dia.js";
 import { formatBRL, formatDate } from "../../domain/format.js";
@@ -31,7 +31,7 @@ async function fonte(nome, pedir, faltas) {
 
 async function carregar() {
   const faltas = new Set(), talvez = (pedir) => pedir().catch(() => null); // agenda e obras: nem todo perfil ve, e a agenda do Google pode nao estar ligada
-  const [base, veos, funil, pedidos, abertas, pagas, resumo, bancos, clientes, radar, previsao, fixas, agenda, casas] = await Promise.all([
+  const [base, veos, funil, pedidos, abertas, pagas, resumo, bancos, clientes, radar, previsao, fixas, avulsas, parcelas, agenda, casas] = await Promise.all([
     fonte("custos e orçamentos do Zoho", carregarBase, faltas),
     fonte("orçamentos do VEOS", () => api.comercialOrcamentos(), faltas),
     fonte("funil", () => api.funil(), faltas),
@@ -44,10 +44,12 @@ async function carregar() {
     fonte("alertas", () => api.radar(), faltas),
     fonte("previsão de caixa", () => api.caixaPrevisao(), faltas),
     fonte("contas fixas", () => api.caixaRecorrentes(), faltas),
+    fonte("recebimentos avulsos", () => api.contasReceber("vivas"), faltas),
+    fonte("parcelas a receber", () => api.fluxoParcelas("aberta"), faltas),
     talvez(() => api.agendaEventos(hojeSP(), hojeSP(7))),
     talvez(() => api.instalacoes()),
   ]);
-  return { faltas, base, veos, funil, pedidos, abertas, pagas, resumo, bancos, clientes, radar, previsao, fixas, agenda, casas };
+  return { faltas, base, veos, funil, pedidos, abertas, pagas, resumo, bancos, clientes, radar, previsao, fixas, avulsas, parcelas, agenda, casas };
 }
 async function pedirAno(a) {
   const faltas = new Set();
@@ -96,7 +98,7 @@ function cartao({ nome, valor, escrever = inteiro, detalhe, variacao, linha, cor
     variacao ? h("span", { class: `db-variacao ${variacao.pct >= 0 ? "sobe" : "desce"}` }, `${variacao.pct >= 0 ? "▲" : "▼"} ${Math.abs(variacao.pct)}% sobre ${variacao.nome}${variacao.parcial ? ` até ${variacao.trecho}` : ""}`) : null,
     detalhe ? h("span", { class: "db-detalhe" }, detalhe) : null, pedir ? h("span", { class: "db-falta-mini" }, traco(), pedir.texto) : null, linha?.some((v) => v > 0) ? linhaPequena(linha, cor) : null];
   const classe = `db-cartao${tom ? ` db-${tom}` : ""}`;
-  const tocar = pedir?.abrir ?? abrir;
+  const tocar = abrir ?? pedir?.abrir;
   return tocar ? h("button", { type: "button", class: classe, onclick: tocar }, dentro) : h("div", { class: classe }, dentro);
 }
 const linhaOrc = (o) => [o.href ? h("a", { href: o.href }, o.cliente || o.numero) : o.cliente || o.numero || "—", formatDate(o.dia), brl(o.total)];
@@ -107,7 +109,7 @@ const OBRA = { rascunho: "A confirmar", confirmado: "Confirmada", entregue: "Ent
 const valorNegocio = (r) => Number(r.valor ?? r.dados?.valor_estimado) || 0;
 
 /** Tudo o que os quatro campos usam, calculado uma vez por desenho. */
-function montarContexto({ d, ano, visao, ref, hoje, ir, abrir, verAba, janela }) {
+function montarContexto({ d, ano, visao, ref, hoje, ir, abrir, fechar, verAba, janela }) {
   const orc = juntarOrcamentos(d.base?.orc.orcamentos, d.veos?.orcamentos), p = periodo(visao, ref), tris = trimestres(ref, 8);
   const movs = ano.movimentos?.movimentos, bancos = d.bancos?.contas?.filter((x) => x.ativa && x.saldo_hoje !== null) ?? [];
   const meta = metaDoMes(d.base), ticket = ticketMedio(orc, hoje);
@@ -121,12 +123,13 @@ function montarContexto({ d, ano, visao, ref, hoje, ir, abrir, verAba, janela })
     quando: { ano: "no ano", sem: "no semestre", tri: "no trimestre" }[visao],
   };
   const informado = d.base?.respostas.pedidos?.dados?.por_orcamento ?? {}, umAno = andar("ano", hoje, -1, hoje), fechadas = orc.filter((o) => o.situacao === "fechada" && o.dia <= hoje), recentes = fechadas.filter((o) => o.dia >= umAno);
-  const dinheiro = (xs) => dinheiroDasVendas(xs, informado, d.pedidos?.pedidos), deOnde = (xs) => (d.clientes ? origens(xs, d.clientes.clientes) : null), metaDono = d.base?.p.metas?.meta_vendas_mes;
+  const grupos = gruposDeRecebimento(d.avulsas?.contas), lancados = recebimentosDasVendas(grupos), dinheiro = (xs) => dinheiroDasVendas(xs, informado, d.pedidos?.pedidos, lancados), deOnde = (xs) => (d.clientes ? origens(xs, d.clientes.clientes) : null), metaDono = d.base?.p.metas?.meta_vendas_mes;
   Object.assign(c, {
     preencher: (tipo, opcoes) => janela(tipo, c, opcoes), metaDono: metaDono > 0 ? metaDono : null, mediaMes: recentes.reduce((t, o) => t + o.total, 0) / 12,
     parados: parados(orc, informado, hoje), dinheiro: dinheiro(c.k.fechadas), aberto: dinheiro(fechadas), ultimas: dinheiro(recentes), origem: deOnde(c.k.fechadas), origemAno: deOnde(recentes),
-    margem: margemDoPeriodo(ano.painel?.meses, p),
+    margem: margemDoPeriodo(ano.painel?.meses, p), grupos, receber: d.avulsas && d.parcelas ? aReceber(d.avulsas.contas, d.parcelas.parcelas) : null,
   });
+  c.ligar = paraLigar(grupos, c.ultimas.lista);
   // a meta que ele escolheu guia o ritmo; sem ela, o ponto de equilibrio
   c.alvo = c.metaDono ? { nome: "Meta", valor: c.metaDono } : meta ? { nome: "Ponto de equilíbrio", valor: meta.valor } : null;
   c.eMeta = c.metaDono ? equilibrio({ metaMes: c.metaDono, ticket: ticket?.valor, orcamentos: orc, visao, ref, hoje }) : null;
@@ -143,6 +146,10 @@ function montarContexto({ d, ano, visao, ref, hoje, ir, abrir, verAba, janela })
     etapa: (id) => abrir(ETAPA[id], "Negócios abertos no funil", ["Negócio", "Valor estimado"], c.negocios.filter((r) => r.estado === id).map((r) => [r.titulo || "—", valorNegocio(r) ? brl(valorNegocio(r)) : "—"]), "Nenhum negócio nesta etapa.", ["#/funil", "Abrir o funil"]),
     vencem: () => abrir("Contas a pagar", `Em aberto · ${p.rotulo}`, ["Conta", "Vencimento", "Valor"], cp.vencem.map((x) => [x.descricao, formatDate(x.vencimento), brl(x.valor)]), "Nenhuma conta em aberto vence neste período.", CONTAS),
     vencidas: () => abrir("Contas em atraso", "Posição de hoje", ["Conta", "Vencimento", "Valor"], cp.vencidas.map((x) => [x.descricao, formatDate(x.vencimento), brl(x.valor)]), "Nenhuma conta vencida.", CONTAS),
+    receber: (xs = c.receber ?? [], titulo = "A receber") => { const sem = c.ultimas.semInformar.length, informar = () => c.preencher("recebimentos", { dinheiro: c.ultimas });
+      abrir(titulo, xs.length ? `${brl(xs.reduce((t, x) => t + x.valor, 0))} · do mais antigo para o mais novo` : null, ["De quem", "Vencimento", "Valor"], xs.map((x) => [h("span", null, x.nome, h("small", { class: "db-sub" }, x.detalhe)), h("span", { class: x.vencimento < hoje ? "db-tarde" : null }, formatDate(x.vencimento)),
+        h("span", { class: "db-receber" }, brl(x.valor), h("button", { type: "button", class: "btn btn-ghost btn-mini", "aria-label": `Recebi de ${x.nome}, vencimento ${formatDate(x.vencimento)}`, onclick: () => fechar(() => c.preencher("receber", { conta: x })) }, "Recebi"))]), "Nada a receber com data marcada.",
+        ["#/recebimentos", "Abrir recebimentos"], sem ? [informar, `${plural(sem, "venda", "vendas")} sem informar`] : null, c.ligar.length ? [informar, "Ligar às vendas"] : null); },
     semana: (xs) => abrir("Vencem em 7 dias", null, ["Conta", "Vencimento", "Valor"], xs.map((x) => [x.descricao, formatDate(x.vencimento), brl(x.valor)]), "Nada vence nos próximos 7 dias.", CONTAS),
     alertas: (xs) => abrir("Alertas graves", "Do mais recente para o mais antigo", ["Alerta", "O que fazer"], xs.map((a) => [emPalavras(a.titulo), emPalavras(a.mensagem)]), "Nenhum alerta grave.", ["#/radar", "Abrir alertas e tarefas"]),
     semResposta: () => abrir("Propostas sem resposta", "Enviadas há mais de 90 dias", ["Cliente", "Enviada em", "Valor"], k.semResposta.map(linhaOrc), "Nenhuma proposta sem resposta."),
@@ -260,8 +267,8 @@ function blocoEquilibrio(c, largo, soEquilibrio = false) {
 // ---------------------------------------------------------------- o que decidir (30/12/2026)
 /** O que precisa dele hoje e, embaixo, os numeros que so ele tem. */
 function blocoPrecisa(c) {
-  const { d } = c, xs = precisaDeVoce({ abertas: d.abertas?.contas, alertas: d.radar?.alertas, tarefas: d.radar?.tarefas, instalacoes: d.casas?.instalacoes, eventos: d.agenda?.eventos, orcParados: c.parados, semResposta: c.k.semResposta, hoje: c.hoje });
-  const abre = { vencidas: c.ver.vencidas, semana: (x) => c.ver.semana(x.lista), alertas: (x) => c.ver.alertas(x.lista), semResposta: c.ver.semResposta, parados: () => c.preencher("parados") };
+  const { d } = c, xs = precisaDeVoce({ abertas: d.abertas?.contas, alertas: d.radar?.alertas, tarefas: d.radar?.tarefas, instalacoes: d.casas?.instalacoes, eventos: d.agenda?.eventos, orcParados: c.parados, semResposta: c.k.semResposta, receber: c.receber, ligar: c.ligar, hoje: c.hoje });
+  const abre = { vencidas: c.ver.vencidas, semana: (x) => c.ver.semana(x.lista), alertas: (x) => c.ver.alertas(x.lista), semResposta: c.ver.semResposta, parados: () => c.preencher("parados"), cobrar: (x) => c.ver.receber(x.lista, "Para cobrar"), entram: (x) => c.ver.receber(x.lista, "Entram em 7 dias"), ligar: () => c.preencher("recebimentos", { dinheiro: c.ultimas }) };
   const doAno = { recebimentos: { dinheiro: c.ultimas }, origem: { origem: c.origemAno } };
   return bloco({ titulo: "Precisa de você", sub: "Hoje e nos próximos 7 dias", largo: "12" },
     xs.length ? h("ul", { class: "pv" }, xs.map((x) => {
@@ -310,7 +317,7 @@ const cSaldo = (c) => cartao({ nome: "Saldo em conta", valor: c.saldo, detalhe: 
 function cReceber(c) {
   const { resumo } = c.d, sem = c.ultimas.semInformar.length, parcelas = resumo && (c.obras?.length || Number(resumo.a_receber) > 0) ? Number(resumo.a_receber) : null;
   const valor = juntar(parcelas, c.aberto.aReceber) ?? (resumo && !sem ? 0 : null);
-  return cartao({ nome: "A receber", valor, detalhe: !resumo ? "não carregou" : Number(resumo.vencido) > 0 ? `${inteiro(resumo.vencido)} vencido` : "nada vencido",
+  return cartao({ nome: "A receber", valor, detalhe: !resumo ? "não carregou" : Number(resumo.vencido) > 0 ? `${inteiro(resumo.vencido)} vencido` : "nada vencido", abrir: valor === null || !c.receber ? null : () => c.ver.receber(),
     pedir: resumo && sem ? { texto: valor === null ? "Digite o que falta receber" : `${plural(sem, "venda", "vendas")} sem informar`, abrir: () => c.preencher("recebimentos", { dinheiro: c.ultimas }) } : null });
 }
 function cMeta(c) {
@@ -402,12 +409,13 @@ export async function telaInicio(root, signal) {
   root.append(h("section", { class: "ini", "aria-label": "Painel da VOICE" },
     h("div", { class: "ini-topo" }, nav, h("div", { class: "ini-controles" }, visoes, h("div", { class: "ini-passo" }, antes, nome, depois, agora))), corpo, folha));
 
-  function abrir(titulo, sub, cabeca, linhas, sem, atalho) {
+  function abrir(titulo, sub, cabeca, linhas, sem, ...atalhos) {
     por(clear(folha), h("header", null, h("div", null, h("h2", null, titulo), sub ? h("p", null, sub) : null), h("button", { type: "button", class: "db-fechar", "aria-label": "Fechar" }, "×")),
       linhas.length ? [table({ caption: titulo, head: cabeca, align: cabeca.map((_, i) => (i === cabeca.length - 1 ? "r" : "")), rows: linhas.slice(0, 100) }), linhas.length > 100 ? vazio(`Mostrando 100 de ${linhas.length}.`) : null] : vazio(sem),
-      atalho ? h("p", null, h("a", { class: "btn btn-ghost", href: atalho[0] }, atalho[1])) : null);
+      atalhos.some(Boolean) ? h("p", { class: "row" }, atalhos.filter(Boolean).map(([para, t]) => (typeof para === "function" ? h("button", { type: "button", class: "btn btn-ghost", onclick: () => fechar(para) }, t) : h("a", { class: "btn btn-ghost", href: para }, t)))) : null);
     folha.showModal(); folha.scrollTop = 0;
   }
+  const fechar = (depois) => { folha.close(); depois(); };
   // gravou: busca tudo de novo e redesenha no mesmo lugar (o painel antigo fica na tela ate o novo chegar)
   const gravado = h("p", { class: "db-gravado", role: "status", hidden: true });
   root.append(gravado);
@@ -450,7 +458,7 @@ export async function telaInicio(root, signal) {
     if (!dados) return;
     const ano = await doAno(ref.slice(0, 4));
     if (minha !== vez || signal?.aborted) return;
-    const c = montarContexto({ d: dados, ano, visao, ref, hoje, abrir, janela, verAba: irPara, ir: (v, r) => { mudarVisao(v); ref = r > hoje ? hoje : r; desenhar(); } });
+    const c = montarContexto({ d: dados, ano, visao, ref, hoje, abrir, fechar, janela, verAba: irPara, ir: (v, r) => { mudarVisao(v); ref = r > hoje ? hoje : r; desenhar(); } });
     const faltas = [...dados.faltas, ...ano.faltas];
     corpo.className = `ini-corpo ${entrada}`;
     por(clear(corpo), faltas.length ? h("p", { class: "notice notice-warn" }, `Não carregou: ${faltas.join(", ")}. Os números abaixo estão sem essa parte.`) : null,

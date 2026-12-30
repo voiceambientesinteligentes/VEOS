@@ -190,6 +190,7 @@ export const api = {
   avulsoDados: () => request("GET", "fluxo/avulsos"),
   avulsoLancar: (dados) => request("POST", "fluxo/avulsos", dados, { "Idempotency-Key": crypto.randomUUID() }),
   contasReceber: (estado = "aberta") => request("GET", `fluxo/contas-receber?estado=${encodeURIComponent(estado)}`),
+  contaReceberLigar: (id, venda) => request("POST", `fluxo/contas-receber/${encodeURIComponent(id)}/ligar`, { venda }, { "Idempotency-Key": crypto.randomUUID() }),
   contaReceberAcao: (id, acao, dados = {}) => request("POST", `fluxo/contas-receber/${encodeURIComponent(id)}/${acao}`, dados, { "Idempotency-Key": crypto.randomUUID() }),
   contaPagarAcao: (id, acao, dados = {}) => request("POST", `fluxo/contas-pagar/${encodeURIComponent(id)}/${acao}`, dados, { "Idempotency-Key": crypto.randomUUID() }),
   mensagens: (estado = "rascunho", filtros = {}) => request("GET", `mensagens?${new URLSearchParams({ estado, ...Object.fromEntries(Object.entries(filtros).filter(([, v]) => v)) })}`),

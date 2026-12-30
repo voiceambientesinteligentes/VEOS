@@ -45,7 +45,7 @@ tags: [uso, ia, gerado]
 *Onde:* a primeira tela, depois da abertura
 
 - **Para que serve:** Ver a VOICE inteira em gráficos: vendas, meta, margem, caixa, o que precisa de você e o que ainda falta informar.
-- **Como pedir:** Escolha Visão geral, Ponto de equilíbrio, Comercial ou Financeiro e Trimestre, 6 meses ou 1 ano. Toque num gráfico ou número para abrir a lista. Traço vermelho piscando é número que só você tem: toque, digite e salve. O painel se atualiza na hora. Na dúvida, “Pedir ajuda ao diretor” está na mesma janela.
+- **Como pedir:** Escolha Visão geral, Ponto de equilíbrio, Comercial ou Financeiro e Trimestre, 6 meses ou 1 ano. Toque num gráfico ou número para abrir a lista. Traço vermelho piscando é número que só você tem: toque, digite e salve. O painel se atualiza na hora. Em “A receber”, veja quem deve e toque em “Recebi” quando o dinheiro entrar. Na dúvida, “Pedir ajuda ao diretor” está na mesma janela.
 - **Frases de exemplo:**
   - “O que falta informar no painel?”
   - “Me ajude a definir a meta do trimestre.”
@@ -206,7 +206,7 @@ tags: [uso, ia, gerado]
   - “O que tenho para receber?”
   - “Exclui a conta fixa que lancei errado.”
   - “Cancela o orçamento repetido.”
-- **O VEOS faz sozinho:** Divide as parcelas sem perder centavo e guarda quem excluiu ou cancelou, quando e por quê.
+- **O VEOS faz sozinho:** Não lança em dobro: se já existe o mesmo valor no mesmo dia, mostra e pergunta. Divide as parcelas sem perder centavo e guarda quem excluiu ou cancelou, quando e por quê.
 - **Volta para você:** Dar baixa do que foi pago ou recebido.
 
 ## CRM VEOS (ligado ao VEOS)

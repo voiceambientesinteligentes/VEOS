@@ -7,6 +7,16 @@ tags: [estado, novidades]
 
 # Estado atual — 30/12/2026 (as seções do topo são as mais recentes)
 
+## 30/12/2026 — Sem lançar em dobro e painel que cobra e recebe
+
+- **Pergunta do fundador**: se o Claude faz os lançamentos, o Muse pode duplicar? Podia: a conferência só achava a mesma descrição. Agora quem confere é o banco (`lancamento_avulso_conferido`, migração `20261230180000`), para o Muse, a IA do painel, o Claude e a tela: mesmo valor no mesmo vencimento não grava, mostra e pergunta. Quando quem lança é uma IA, também pergunta se o cliente já tem recebimento em aberto. Limite: valor dividido de outro jeito e com outro nome de cliente passa.
+- **Conta a pagar de uma vez só**: a mesma regra de valor e dia, entre as contas em aberto; esta confere na ferramenta das IAs, não no banco.
+- **Mesmo dinheiro uma vez só no painel**: o recebimento avulso pode ser ligado à venda (`contas_receber.venda_numero`), na janela "Recebimentos" do painel ou por `veos_ligar_recebimento`. O painel sugere quando o total fecha com a venda; quem confirma é o fundador.
+- **A receber**: tocar abre a lista de quem deve, com "Recebi" em cada linha (valor menor pergunta se o resto continua ou se foi desconto).
+- **Precisa de você**: recebimentos atrasados, os que entram em 7 dias e os que parecem ser de vendas já contadas.
+- **Dias úteis**: a projeção da meta desconta os feriados nacionais; municipais, Carnaval e Corpus Christi contam como dia de trabalho.
+- **Não testado**: as baterias, e gravar pela tela com dado real (Recebi e ligar à venda). Conferido: a trava no banco, em ensaio desfeito.
+
 ## 30/12/2026 — Lançamento avulso, excluir conta fixa, cancelar orçamento e arrumar aparelhos
 
 - **De onde veio**: a fila de funções que o fundador pediu ao Muse e à IA do painel (DEM-00061, 62, 63, 67, 68, 69 e 70).

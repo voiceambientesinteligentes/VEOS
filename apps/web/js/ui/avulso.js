@@ -60,8 +60,13 @@ export async function formAvulso({ natureza = "despesa", fornecedores = [], aoGr
       if (vazio) { vazio[0].focus(); throw new Error(`Falta ${vazio[1]}.`); }
       const l = linhas(), pessoa = quem.value.trim();
       gravar.disabled = true;
-      await api.avulsoLancar({ natureza, descricao: desc.value, pessoa, plano_conta: cat.value, centro_custo: centro.value || null, observacao: obs.value || null, linhas: l,
-        ...(natureza === "receita" ? { cliente_id: unico(clientes, pessoa) } : { fornecedor_id: unico(fornecedores, pessoa) }) });
+      const dados = { natureza, descricao: desc.value, pessoa, plano_conta: cat.value, centro_custo: centro.value || null, observacao: obs.value || null, linhas: l,
+        ...(natureza === "receita" ? { cliente_id: unico(clientes, pessoa) } : { fornecedor_id: unico(fornecedores, pessoa) }) };
+      const r = await api.avulsoLancar(dados), ja = r.ja_existe;
+      if (ja) {
+        if (!confirm(`Já existe um lançamento de ${brl(ja.valor)} para ${formatDate(ja.vencimento)}: ${ja.quem}, ${ja.descricao}.\n\nEste é outro? OK lança mesmo assim. Cancelar não lança.`)) { gravar.disabled = false; return; }
+        await api.avulsoLancar({ ...dados, repetir: true });
+      }
       await aoGravar(`${natureza === "receita" ? "Receita lançada" : "Despesa lançada"}${l.length > 1 ? ` em ${l.length} parcelas` : ""}. Já está na previsão de caixa.`, natureza);
     } catch (x) { erro.append(errorNotice(x.message)); gravar.disabled = false; }
   });
