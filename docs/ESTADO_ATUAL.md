@@ -7,6 +7,10 @@ tags: [estado, novidades]
 
 # Estado atual — 30/12/2026 (as seções do topo são as mais recentes)
 
+## 2026-12-30 — Formulários no domínio e campanha de vídeos para arquitetos (parada)
+
+Os formulários abrem em `agendar.voiceambientesinteligentes.com` (em passos) e `/formulario` (uma página), por um Worker grátis do Cloudflare (`agendar-voice`, código em `scripts/cloudflare/`). Cada pedido de reunião passa a mandar um e-mail para contato@ com o link do WhatsApp da pessoa. O VEOS ganhou o envio de vídeos do computador para a Meta e a campanha com verba total (`scripts/meta/`): R$ 200 em 14 dias, três destinos (WhatsApp e os dois formulários), Balneário Camboriú, Itajaí e Itapema, 25 a 60 anos, tudo PAUSADO. A Meta aposentou ArchDaily, Revit, SketchUp, AutoCAD e revistas como interesses: ficaram Arquitetura e Design de interiores. Sem envio real de formulário (o e-mail de aviso não foi testado).
+
 ## 2026-12-30 — Formulários no domínio da VOICE: preparado, ainda não no ar
 
 A barra de progresso do formulário em passos corre nas duas primeiras respostas. O repositório do site (`voiceambientesinteligentes-site`) ganhou as regras para mostrar os formulários em `voiceambientesinteligentes.com/agendar` e `/agendar/passos`; o CORS da API já aceita o domínio. O Fernando informou que a Netlify não é mais usada (pediu para retirar) e que o domínio está no Firebase. Em 30/12 o DNS público ainda apontava para a Netlify (75.2.60.5) e o "www" para a Wix, e a conta Google da VOICE não tinha projeto no Firebase: falta saber a conta do Firebase. Não contar com a Netlify. Na conta de anúncios, para cadastrar o cartão falta o Fernando ter controle total da conta (botão Atribuir acesso, em Cobrança e pagamentos).
