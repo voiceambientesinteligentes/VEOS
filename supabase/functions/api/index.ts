@@ -31,7 +31,7 @@ import { agendar } from "./agendar.ts";
 
 const ORIGENS = [
   /^https:\/\/voiceambientesinteligentes\.github\.io$/,
-  /^https:\/\/(www\.)?voiceambientesinteligentes\.com$/,
+  /^https:\/\/((www|agendar)\.)?voiceambientesinteligentes\.com$/,
   /^http:\/\/127\.0\.0\.1:8878$/,
 ];
 
