@@ -229,7 +229,7 @@ export async function anuncioVideo(e: AnuncioVideo) {
   const nome = `${PREFIXO}${e.nome}`.slice(0, 200);
   const botao = e.tipo === "whatsapp"
     ? { type: "WHATSAPP_MESSAGE", value: { app_destination: "WHATSAPP" } }
-    : { type: "BOOK_TRAVEL", value: { link: e.link } }; // "Reservar agora"
+    : { type: "BOOK_TRAVEL", value: { link: `${e.link}?utm_source=meta&utm_content=${encodeURIComponent(e.nome)}` } }; // "Reservar agora"
   const criativo = (await m.gravar(`${m.act}/adcreatives`, { name: nome, object_story_spec: { page_id: await paginaDe(m), instagram_user_id: await perfil(m),
     video_data: { video_id: e.video_id, image_url: video.picture, message: e.texto, title: e.titulo, call_to_action: botao } } })).id;
   const anuncio = (await m.gravar(`${m.act}/ads`, { name: nome, adset_id: e.conjunto_id, creative: { creative_id: criativo }, status: "PAUSED" })).id;

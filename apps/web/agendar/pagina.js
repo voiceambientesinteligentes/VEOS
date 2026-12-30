@@ -1,5 +1,5 @@
 // Agendamento publico dos escritorios. Os horarios livres vem da agenda do Google da VOICE (api/agendar).
-import { chamar, data, linkWhatsApp, quandoPorExtenso } from "./comum.js";
+import { anuncio, chamar, data, linkAgenda, linkWhatsApp, quandoPorExtenso } from "./comum.js";
 import { medir } from "./pixel.js";
 
 const $ = (id) => document.getElementById(id);
@@ -39,14 +39,13 @@ form.addEventListener("submit", async (e) => {
   enviar.disabled = true;
   enviar.textContent = "Marcando…";
   try {
-    await chamar({ ...corpo, formulario: "de uma página" });
+    await chamar({ ...corpo, formulario: "de uma página", anuncio: anuncio() });
     medir("Lead");
     medir("Schedule");
     const texto = quandoPorExtenso(escolhido.dia, escolhido.hora);
-    const em = (ms) => new Date(Date.parse(`${corpo.quando}:00-03:00`) + ms).toISOString().replace(/[-:]|\.\d{3}/g, "");
-    $("resumo").textContent = `${texto}. Abrindo o WhatsApp para você confirmar com a gente…`;
+    $("resumo").textContent = `${texto}. Seu horário está reservado. Abrindo o WhatsApp para combinarmos o endereço…`;
     $("zap").href = linkWhatsApp(texto, corpo);
-    $("minha").href = `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: "TEMPLATE", text: "Reunião com a VOICE", dates: `${em(0)}/${em(3_600_000)}` })}`;
+    $("minha").href = linkAgenda(corpo.quando);
     form.hidden = true;
     $("feito").hidden = false;
     $("feito").focus();

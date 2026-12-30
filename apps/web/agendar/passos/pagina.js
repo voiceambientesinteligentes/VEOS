@@ -1,5 +1,5 @@
 // Agendamento em passos (uma pergunta por tela). Mesma api e mesma agenda do formulario de uma pagina so.
-import { chamar, data, linkWhatsApp, quandoPorExtenso } from "../comum.js";
+import { anuncio, chamar, data, linkAgenda, linkWhatsApp, quandoPorExtenso } from "../comum.js";
 import { medir } from "../pixel.js";
 
 const form = document.getElementById("passo"), barra = document.getElementById("barra"), voltar = document.getElementById("voltar");
@@ -53,7 +53,7 @@ const opcoes = (lista, campo) => el("div", { className: "opcoes" }, ...lista.map
 const texto = (campo, titulo, attrs, valido, falta) => ({ titulo, campo, valido, falta, corpo: () => el("input", { name: campo, value: r[campo], ariaLabel: titulo, ...attrs }) });
 
 const PASSOS = [
-  { titulo: "Agende sua primeira reunião", nota: "São três reuniões gratuitas no seu escritório, sobre automação, som, rede e Wi-Fi no projeto. Leva um minuto.", botao: "Começar" },
+  { titulo: "Agende sua primeira reunião", nota: "Para escritórios de arquitetura e interiores. São três reuniões gratuitas de 1 hora no seu escritório, sobre automação, som, rede e Wi-Fi no projeto. Você marca a primeira agora (leva um minuto). Atendemos Balneário Camboriú, Itajaí, Itapema e Curitiba.", botao: "Começar" },
   { titulo: "Qual desses tópicos você acha mais relevante ou urgente?", campo: "topico", corpo: () => opcoes(TOPICOS.map((t) => [t, t]), "topico") },
   { titulo: "Qual dia fica melhor?", campo: "dia", corpo: () => opcoes(livres.map((x) => [x.dia, data(x.dia, { weekday: "long", day: "numeric", month: "long" })]), "dia") },
   { titulo: "Em qual horário?", campo: "hora", corpo: () => opcoes((livres.find((x) => x.dia === r.dia)?.horarios ?? []).map((h) => [h, h]), "hora") },
@@ -92,7 +92,7 @@ async function enviar() {
   const botao = form.querySelector(".chama");
   botao.disabled = true;
   botao.textContent = "Marcando…";
-  const corpo = { ...r, quando: `${r.dia}T${r.hora}`, formulario: "em passos" };
+  const corpo = { ...r, quando: `${r.dia}T${r.hora}`, formulario: "em passos", anuncio: anuncio() };
   try {
     await chamar(corpo);
   } catch (x) {
@@ -112,7 +112,7 @@ async function enviar() {
   risco.setAttribute("d", "M14 27l8 8 17-18");
   svg.append(risco);
   form.className = "entra";
-  form.replaceChildren(svg, el("h1", {}, "Reunião marcada"), el("p", { className: "nota" }, `${quando}. Abrindo o WhatsApp para você confirmar com a gente…`), el("a", { className: "chama", href: zap }, "Abrir o WhatsApp"));
+  form.replaceChildren(svg, el("h1", {}, "Reunião marcada"), el("p", { className: "nota" }, `${quando}. Seu horário está reservado. Abrindo o WhatsApp para combinarmos o endereço…`), el("a", { className: "chama", href: zap }, "Abrir o WhatsApp"), el("p", { className: "nota" }, el("a", { href: linkAgenda(corpo.quando), target: "_blank", rel: "noopener" }, "Colocar na minha agenda")));
   setTimeout(() => location.assign(zap), 1500);
 }
 form.addEventListener("submit", (e) => {

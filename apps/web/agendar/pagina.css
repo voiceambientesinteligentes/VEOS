@@ -41,3 +41,6 @@ footer { max-width: 1140px; margin: 0 auto; padding: 22px 20px 40px; border-top:
 footer a, form a { color: inherit; }
 @media (max-width: 520px) { fieldset { grid-template-columns: 1fr; } }
 @media (min-width: 960px) { main { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; } }
+.duvidas { grid-column: 1 / -1; max-width: 60ch; }
+.duvidas h3 { margin: 18px 0 4px; font-size: 1rem; }
+.duvidas p { margin: 0; }

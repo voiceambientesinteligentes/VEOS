@@ -29,7 +29,7 @@ async function livres() {
   const ocupado = (r.eventos ?? []).map((e: any) => [Date.parse(e.inicio), Date.parse(e.fim)]);
   const dias: { dia: string; horarios: string[] }[] = [];
   for (let d = de; d <= ate && dias.length < DIAS_NA_TELA; d = somar(d, 1)) {
-    if (!(new Date(`${d}T12:00:00Z`).getUTCDay() % 6) || feriados(Number(d.slice(0, 4))).has(d)) continue;
+    if (!(new Date(`${d}T12:00:00Z`).getUTCDay() % 6) || feriados(Number(d.slice(0, 4))).has(d) || /-(12-24|12-31)$/.test(d)) continue; // vesperas de Natal e Ano Novo
     const horarios = HORAS.filter((h) => !ocupado.some(([i, f]: number[]) => instante(d, h) < f && instante(d, h) + DURACAO > i));
     if (horarios.length) dias.push({ dia: d, horarios });
   }
@@ -54,7 +54,7 @@ async function marcar(corpo: any) {
     throw new HttpError(429, "Recebemos muitos pedidos hoje. Chame a gente no WhatsApp (47) 3056-1121.");
   }
   if ((await servico(`/rest/v1/atividades_comerciais?chave=like.agendar:*&estado=eq.agendada&observacao=ilike.*${d.telefone}*&select=id&limit=1`)).length) {
-    throw new HttpError(409, "Já existe uma reunião marcada com este WhatsApp. Para trocar o dia, chame (47) 3056-1121.");
+    throw new HttpError(422, "Já existe uma reunião marcada com este WhatsApp. Para trocar o dia, chame (47) 3056-1121.");
   }
   const testes = await idsTeste();
   const dono = ((await servico("/rest/v1/membros?papel=eq.direcao&ativo=is.true&select=user_id&order=nome&limit=20")) as any[]).find((m) => !testes.includes(m.user_id))?.user_id;
@@ -64,7 +64,7 @@ async function marcar(corpo: any) {
   const usadas = (await servico(`/rest/v1/atividades_comerciais?chave=like.agendar:${dia}T${hora.replace(":", "")}:*&estado=eq.cancelada&select=id`)).length;
   const chave = `agendar:${dia}T${hora.replace(":", "")}:${usadas}`;
   const titulo = `Reunião com ${d.escritorio}`.slice(0, 200);
-  const observacao = [`Contato: ${d.nome}`, `WhatsApp: ${d.telefone}`, d.email && `E-mail: ${d.email}`, `Cidade: ${d.cidade}`, d.pessoas && `Pessoas: ${d.pessoas}`, corpo.formulario && `Formulário: ${limpo(corpo.formulario, 30)}`, `Assunto mais urgente: ${d.topico}`, "Pedido feito na página pública de agendamento."].filter(Boolean).join("\n");
+  const observacao = [`Contato: ${d.nome}`, `WhatsApp: ${d.telefone}`, d.email && `E-mail: ${d.email}`, `Cidade: ${d.cidade}`, d.pessoas && `Pessoas: ${d.pessoas}`, corpo.anuncio && `Anúncio: ${limpo(corpo.anuncio, 120)}`, corpo.formulario && `Formulário: ${limpo(corpo.formulario, 30)}`, `Assunto mais urgente: ${d.topico}`, "Pedido feito na página pública de agendamento."].filter(Boolean).join("\n");
   const linha = { chave, tipo: "reuniao", titulo, quando, duracao_min: 60, responsavel: dono, criado_por: dono, lembrete_min: 1440, lembrete_em: lembreteEm(quando, 1440), observacao };
   const [nova] = await servico("/rest/v1/atividades_comerciais?on_conflict=chave", { method: "POST", headers: { Prefer: "return=representation,resolution=ignore-duplicates" }, body: JSON.stringify(linha) });
   if (!nova) throw new HttpError(409, "Esse horário acabou de ser ocupado. Escolha outro.");

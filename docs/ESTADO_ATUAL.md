@@ -7,6 +7,13 @@ tags: [estado, novidades]
 
 # Estado atual — 30/12/2026 (as seções do topo são as mais recentes)
 
+## 30/12/2026 — Pixel da Meta, SEO/GEO e três revisores (personas)
+
+- Formulários em agendar.voiceambientesinteligentes.com: pixel 498996515391161 (o criado pelo Wix, vale para Facebook e Instagram), só depois do aceite no aviso de cookies; SEO, dados estruturados, robots, sitemap e llms.txt (Worker atualizado).
+- Site principal: os mesmos itens estão no repositório dele, mas não no ar (falta definir a hospedagem).
+- Revisores em .claude/agents/ (personas fictícias): experiencia-do-cliente (Marina Duarte), arquiteta-alto-padrao (Helena Vasconcellos), especialista-marketing (Rafael Monteiro). Nota deles é opinião de IA, não de cliente.
+- Ajustes pedidos por eles: sem agenda em 24 e 31/12, cidades e duração no texto, agenda pessoal na confirmação, WhatsApp repetido não volta ao começo, anúncio de origem gravado no pedido, perguntas frequentes visíveis.
+
 ## 2026-12-30 — Formulários no domínio e campanha de vídeos para arquitetos (parada)
 
 Os formulários abrem em `agendar.voiceambientesinteligentes.com` (em passos) e `/formulario` (uma página), por um Worker grátis do Cloudflare (`agendar-voice`, código em `scripts/cloudflare/`). Cada pedido de reunião passa a mandar um e-mail para contato@ com o link do WhatsApp da pessoa. O VEOS ganhou o envio de vídeos do computador para a Meta e a campanha com verba total (`scripts/meta/`): R$ 200 em 14 dias, três destinos (WhatsApp e os dois formulários), Balneário Camboriú, Itajaí e Itapema, 25 a 60 anos, tudo PAUSADO. A Meta aposentou ArchDaily, Revit, SketchUp, AutoCAD e revistas como interesses: ficaram Arquitetura e Design de interiores. Sem envio real de formulário (o e-mail de aviso não foi testado).
