@@ -34,7 +34,7 @@ const arquivos = readdirSync(pasta).filter((f) => /\.mp4$/i.test(f) && statSync(
 for (const f of arquivos) {
   if (e.videos[f]) continue;
   for (let t = 1; t <= 3 && !e.videos[f]; t++) try { e.videos[f] = await enviar(f); salvar(); console.log("enviado:", f); }
-  catch (x) { console.log("falhou o envio:", f, x.message); }
+  catch (x) { console.log("falhou o envio:", f, x.message); if (/too many|limit/i.test(x.message)) await espera(900); } // a Meta pede para esperar
 }
 
 if (!e.campanha) { e.campanha = await chamar("anuncios/teste", plano.campanha); salvar(); console.log("campanha criada (pausada)"); }
