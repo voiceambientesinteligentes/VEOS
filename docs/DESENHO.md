@@ -14,7 +14,7 @@ redesenho com liberdade total, com as animações de que ele gosta).
 
 - Futurista, luxuoso e orbital, sempre em fundo preto. **Nunca tema claro.**
 - Ele comanda por áudio e quase não clica. **Desde 29/12/2026 (pedido dele) a primeira tela é o painel** (`#/inicio`, `ui/views/inicio.js`):
-  ponto de equilíbrio, comercial e financeiro, por dia, mês ou ano. A tela da IA (só o VEOS e a conversa) está guardada, sem mudança, em
+  visual, com gráficos em que se toca. Abre sempre na Visão geral; depois ponto de equilíbrio, comercial e financeiro, por dia, mês ou ano. A tela da IA (só o VEOS e a conversa) está guardada, sem mudança, em
   `#/ia`; para voltar a abrir por ela, `PAINEL_NA_ABERTURA = false` em `data/navegacao.js`. Na IA VEOS continuam não entrando blocos novos.
 - Pouca coisa à vista. O resto fica a um toque, nunca some.
 - Nome primeiro, código pequeno (`CLI-`, `ORC-`, `DEM-`). Resposta curta, sem dizer quem respondeu.
@@ -74,6 +74,7 @@ redesenho com liberdade total, com as animações de que ele gosta).
 | Histórico de uma ficha | `passos.js` + `domain/historico.js` | Linha do tempo em palavras, o mais novo em cima. Passo novo gravado pelo banco: dê o nome dele em `PASSOS`. |
 | Aviso em palavras | `emPalavras()` em `componentes.js` | Ferramenta, regra viva e tarefa automática pelo nome. Fora das telas (notificação, resumo do dia): `alertaDoSistema()` em `domain/sistema.js`. |
 | Texto legível | `domain/texto.js` | `legivel("casa_alto_padrao")` → "Casa de alto padrão"; `noMeio("Rotinas")` → "rotinas", para nome no meio da frase. |
+| Gráficos | `graficos.js` (estilo em `inicio.css`) | Colunas, linhas, rosca, anel e barras deitadas do painel inicial. Mostram o valor ao passar o mouse ou o dedo, e tocar abre o mês, o dia ou a lista de clientes. Azul = vendas e entradas; ouro = saídas e o que espera; violeta = não fechou; vermelho = vencido. Use estes em tela nova; `grafico.js` é o antigo. |
 | Formulário no lugar | `abre_form.js` | `abreForm()` abre o formulário logo abaixo do botão que o chamou, com o cursor no primeiro campo, e fecha no segundo toque. |
 | Abas que rolam | `abas.js` | No celular, traz a aba escolhida para a vista. Vale para todas as telas, sem chamar. |
 | Tabela que não cabe | `tabelas.js` | Mede cada tabela e, se faltar largura, mostra cada linha como cartão; volta a ser tabela quando couber. Vale para todas as telas, sem chamar. A lista do histórico do Zoho fica de fora: ali a pessoa escolhe as colunas. |
@@ -116,7 +117,7 @@ contorno, que acende e abre uma onda azul. Nenhum fio passa por cima de um nome 
 2. Entre no menu por `data/navegacao.js`: no máximo 9 áreas.
 3. Use `panel`, `table`, `stat`, `stamp` e `painelFicha`; não escreva estilo no JavaScript. A segurança do site bloqueia o
    atributo `style`; o `h()` já trata `style:`, mas prefira uma classe.
-4. Crie a página de teste em `tests/telas/` com dados TESTE, copiando o começo de outra: ela usa `_site.css`, o visual do site inteiro.
+4. **Teste só quando o Fernando pedir** (`AGENTS.md`). Quando pedir, crie ou atualize a página de teste em `tests/telas/` com dados TESTE, copiando o começo de outra: ela usa `_site.css`, o visual do site inteiro.
    O teste acusa erro de JavaScript, rolagem para o lado, "null" na tela, palavra partida, botão ou campo fora do quadro, número
    ou frase cortada no campo, dica cortada, escolha cortada na caixa, mais de um botão de ouro à vista, aba escolhida escondida, coluna de tabela escondida para o lado e código do sistema no texto.
 5. Ao publicar, suba o número do `CACHE` em `apps/web/sw.js`: sem isso, com internet lenta, a tela pode misturar arquivo novo com velho.

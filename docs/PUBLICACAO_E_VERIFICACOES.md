@@ -1,11 +1,23 @@
 ---
 type: Referência
 title: "Publicação e verificações do GitHub"
-description: "Como a publicação do site e os testes automáticos se encadeiam (desenho de 21/12/2026)."
+description: "Como o site é publicado e como rodar os testes, que desde 29/12/2026 só rodam a pedido."
 tags: [github, ci, publicacao]
 ---
 
-# Publicação e verificações do GitHub (desenho de 21/12/2026)
+# Publicação e verificações do GitHub
+
+## Como é desde 29/12/2026: teste só a pedido
+
+Decisão do Fernando. Substitui o desenho de 21/12/2026, guardado abaixo como histórico.
+
+- `publicar-site.yml`: confere que o código abre, que o catálogo está em dia e que o site monta (segundos); publica; confirma a versão no ar.
+- `publicar-funcoes.yml`: confere o catálogo e publica.
+- `testes.yml`: só roda a pedido, em Actions → testes → Run workflow, ou `gh workflow run testes.yml`.
+- **O que se perde**: um erro de regra ou de tela não é mais barrado antes de ir ao ar.
+- **Para voltar**: `git revert` do commit de 29/12/2026 que mudou estes três arquivos.
+
+## Desenho de 21/12/2026 (histórico, não vale mais)
 
 Estado: **alteração local, não commitada, nenhum workflow foi executado**. Nada abaixo foi provado no GitHub:
 a validação feita foi só a sintaxe YAML (carregada com PyYAML) e a leitura do desenho. Estado das verificações

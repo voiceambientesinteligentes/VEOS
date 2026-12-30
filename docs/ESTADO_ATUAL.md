@@ -7,6 +7,15 @@ tags: [estado, novidades]
 
 # Estado atual — 29/12/2026 (as seções do topo são as mais recentes)
 
+## 29/12/2026 — Painel visual com gráficos na abertura e testes só a pedido
+
+- **Pedido do fundador**: manter o efeito de abertura e cair direto em um painel bonito, interativo e com gráficos do comercial e do financeiro. E parar de testar sem ele pedir.
+- **Painel** (`#/inicio`): abre na Visão geral, com o anel do ponto de equilíbrio, vendas acumuladas contra o ritmo para empatar, rosca das propostas, funil, caixa e saídas fixas. Ponto de equilíbrio, Comercial e Financeiro têm os próprios gráficos.
+- **Interativo**: passar o mouse ou o dedo mostra os valores; tocar em um mês ou dia abre aquele período; tocar em um número, fatia ou etapa abre a lista. Peças em `ui/graficos.js`, contas em `domain/inicio.js`.
+- **Abertura**: os números começam a ser buscados enquanto o logo se escreve. O ícone instalado antes de 29/12, que ainda apontava para a IA, também cai no painel.
+- **Testes**: o GitHub rodava as baterias a cada envio, a cada publicação e todo dia. Agora só a pedido (`docs/PUBLICACAO_E_VERIFICACOES.md` e `AGENTS.md`).
+- **Conferido**: só o visual, com dados de exemplo. **Não testado**: baterias de testes, dados reais e o celular dele.
+
 ## 29/12/2026 — Guia de copy e vídeo curto
 
 - **Pedido do fundador**: aprender os métodos de Hormozi, Érico Rocha e Fernando Miranda para a captação de arquitetos.

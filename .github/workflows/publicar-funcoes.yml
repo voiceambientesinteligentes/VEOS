@@ -32,10 +32,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Verificacoes offline (as mesmas da publicacao do site)
-        run: |
-          node scripts/gerar-catalogo.mjs --verificar
-          npm run test:regras
+      - name: Catalogo em dia (sem testes; eles so rodam quando o Fernando pede, em testes.yml)
+        run: node scripts/gerar-catalogo.mjs --verificar
       - name: Escolher as funcoes
         id: quais
         env:

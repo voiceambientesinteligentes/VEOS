@@ -13,6 +13,8 @@ Formato: data · decisão · quem · origem. Propostas ficam separadas até o Fe
 
 | Data | Decisão | Origem |
 |---|---|---|
+| 29/12/2026 | Testes só quando o Fernando pedir, também no GitHub. Substitui a decisão 6 (exigir verificações antes do `main`). | mensagem de 29/12 |
+| 29/12/2026 | O VEOS abre no painel visual, com gráficos, logo depois do efeito de abertura. | mensagem de 29/12 |
 | 30/09/2026 | Desenvolvimento centralizado no VS Code + Claude Code. | prompt de transição |
 | 30/09/2026 | Obsidian dispensado: deixa de ser dependência. Notas, anexos e histórico são preservados integralmente. A configuração `.obsidian` será arquivada **fora da estrutura ativa** após backup verificado. (Substitui a instrução anterior de mantê-la no lugar.) | mensagem de 30/09 |
 | 30/09/2026 | VEOS será usado online no site da VOICE, com domínio conectado na etapa final. | mensagem de 30/09 |

@@ -76,7 +76,7 @@ const TELAS = {
   "#/alexa": { fn: de("alexa", "telaAlexa"), titulo: ["Alexa por cliente", "E-mail da VOICE, roteiro com os nomes e rotinas padrão e a situação da implantação de cada casa"] },
   "#/radar": { fn: de("radar", "telaRadar"), titulo: ["Alertas e tarefas", "O Radar: alertas e tarefas de todos os setores"] },
   "#/conselho": { fn: de("conselho", "telaConselho"), titulo: ["Conselho consultivo", "Os diretores especialistas da VOICE"] },
-  "#/inicio": { fn: de("inicio", (m, root, signal) => m.telaInicio(root, signal)), titulo: ["Painel", "Ponto de equilíbrio, comercial e financeiro, por dia, mês ou ano"], calmo: false, cabeca: false },
+  "#/inicio": { fn: de("inicio", (m, root, signal) => m.telaInicio(root, signal)), titulo: ["Painel", "Visão geral, ponto de equilíbrio, comercial e financeiro, por dia, mês ou ano"], calmo: false, cabeca: false },
   "#/ia": { fn: (root, signal) => renderIA(root, signal, eu), titulo: ["IA VEOS", "Converse com os diretores por voz ou texto"], calmo: false, cabeca: false },
   "#/orbita": { fn: de("orbita", "telaOrbita"), titulo: ["Órbita", "Os setores em órbita do VEOS"], calmo: false, cabeca: false },
   "#/visao": { fn: de("avulsas", (m, root) => m.telaVisao(root, eu, { ano: consulta().get("ano"), de: consulta().get("de"), ate: consulta().get("ate") })), titulo: ["Visão geral", "Painel executivo: vendas, faturamento, caixa, funil e alertas"] },
@@ -399,7 +399,11 @@ function comecar(perfil) {
   montarMoldura();
   iniciarAvisos();
   iniciarAssistente(eu);
-  if (!rotaBase()) history.replaceState(null, "", rotaInicial(eu.papel));
+  // o icone instalado antes de 29/12/2026 ainda aponta para #/ia: abrir o VEOS leva ao painel (recarregar a pagina fica onde estava)
+  const antigo = rotaBase() === "#/ia" && !location.hash.includes("?") && el.abertura.isConnected && performance.getEntriesByType("navigation")[0]?.type !== "reload";
+  if (!rotaBase() || antigo) history.replaceState(null, "", rotaInicial(eu.papel));
+  // os numeros do painel comecam a vir enquanto o logo se escreve
+  if (rotaBase() === "#/inicio" && rotaInicial(eu.papel) === "#/inicio") carregar("inicio").then((m) => m.adiantarInicio()).catch(() => {});
   navegar();
   conferirTour();
   // com a tela pronta, adianta o que a pessoa mais abre

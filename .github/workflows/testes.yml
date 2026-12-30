@@ -1,27 +1,18 @@
-# Testes automaticos do VEOS.
+# Testes do VEOS: SO A PEDIDO (29/12/2026, decisao do Fernando). Nao rodam em push, publicacao nem horario marcado.
+# Para rodar quando ele pedir: Actions > testes > Run workflow, ou: gh workflow run testes.yml
 #  - local: regras, paridade TS x Python, portal e telas simuladas (Chrome headless). Sem segredos.
-#  - online: API real (usuarios TESTE) e navegador (Playwright) no site publicado, depois de cada
-#    publicacao do site, todo dia e sob demanda. Precisa do segredo SUPABASE_SERVICE_ROLE_KEY;
+#  - online: API real (usuarios TESTE) e navegador (Playwright) no site publicado. Precisa do segredo SUPABASE_SERVICE_ROLE_KEY;
 #    sem ele, o job avisa e nao roda. Os usuarios TESTE ficam inativos no fim.
 name: testes
 on:
-  push:
-    branches: [main]
-  pull_request:
-  workflow_run:
-    workflows: [publicar-site]
-    types: [completed]
-  schedule:
-    - cron: "40 9 * * *" # todo dia 06:40 (Brasilia)
   workflow_dispatch: {}
 permissions:
   contents: read
 concurrency:
-  group: testes-${{ github.event_name == 'push' && 'local' || 'online' }}-${{ github.ref }}
+  group: testes-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   local:
-    if: github.event_name == 'push' || github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -42,9 +33,6 @@ jobs:
         run: node scripts/testar-telas.mjs
 
   online:
-    # workflow_run so vale se a publicacao terminou com SUCESSO (o job "conferir" de publicar-site reprova a execucao
-    # quando a validacao ou a implantacao foi cancelada, pulada ou falhou) e foi na main. Ver docs/PUBLICACAO_E_VERIFICACOES.md.
-    if: (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main') || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     # fixo em 24.04: o runner ubuntu-latest migrou para 26.04 em 19/10/2026 e o Playwright 1.55
     # ainda nao instala o Chromium nela (04/11, achado ao rodar o CI deste commit)
     runs-on: ubuntu-24.04
@@ -52,23 +40,10 @@ jobs:
     env:
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
     steps:
-      # Testa exatamente o commit que foi publicado (e nao o que for o HEAD da main quando o job comecar).
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Conferir que o site no ar e a versao deste commit
-        if: github.event_name == 'workflow_run'
-        run: |
-          ESPERADO=$(git rev-parse HEAD)
-          VISTO=$(curl -fsS --max-time 30 "https://voiceambientesinteligentes.github.io/VEOS/versao.txt?c=$ESPERADO" | tr -d '[:space:]' || true)
-          echo "publicado='$VISTO' esperado='$ESPERADO'"
-          if [ "$VISTO" != "$ESPERADO" ]; then
-            echo "::error::O site no ar nao e a versao $ESPERADO (outra publicacao pode ter entrado). Teste online nao vale como prova desta versao."
-            exit 1
-          fi
       - name: Conferir segredo
         id: seg
         run: |

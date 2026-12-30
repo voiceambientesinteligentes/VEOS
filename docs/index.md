@@ -31,7 +31,7 @@ Leia só esta página e abra o documento que serve ao pedido. Em arquivo grande,
 * [Decisões](DECISOES.md) - Decisões confirmadas pelo Fernando, com data e origem, separadas das propostas.
 * [Informações faltantes por diretoria](INFORMACOES_FALTANTES_POR_DIRETORIA.md) - Campos que cada diretoria ainda precisa receber da VOICE, com a finalidade de cada um.
 * [Mapa de pastas do computador antigo](MAPA_DE_PASTAS.md) - Onde ficava cada coisa no disco em 30/09/2026, no computador anterior.
-* [Publicação e verificações do GitHub](PUBLICACAO_E_VERIFICACOES.md) - Como a publicação do site e os testes automáticos se encadeiam (desenho de 21/12/2026).
+* [Publicação e verificações do GitHub](PUBLICACAO_E_VERIFICACOES.md) - Como o site é publicado e como rodar os testes, que desde 29/12/2026 só rodam a pedido.
 * [Esquema dos setores](SETORES_ESQUEMA.md) - Formato dos catálogos de setor: registros, rotinas, indicadores e regras vivas.
 * [Situação do VOICE_360 original](VOICE_360_SITUACAO.md) - O que restou do projeto VOICE_360 e onde está (21/12/2026).
 

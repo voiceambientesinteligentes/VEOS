@@ -1,44 +1,191 @@
-/* TELA INICIAL (29/12/2026): o painel com tres campos. Aba e visao escolhidas ficam brancas/cinza (o ouro e de quem age). */
-.ini { display: grid; gap: 16px; min-width: 0; }
-.ini-topo { position: sticky; top: var(--topbar-h); z-index: 5; display: grid; gap: 10px; padding: 8px 0; background: var(--bg-0); border-bottom: 1px solid var(--line); }
-.ini-abas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.ini-abas button { min-height: 48px; padding: 6px 8px; border: 1px solid var(--line-2); border-radius: 12px; background: none; color: var(--text-2); font: 600 0.95rem/1.25 var(--font-display); cursor: pointer; }
-.ini-abas button[aria-selected="true"] { background: var(--marca); border-color: rgba(232, 230, 228, 0.4); color: var(--text-0); }
-.ini-controles { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+/* PAINEL VISUAL (29/12/2026): a primeira tela depois da abertura. Aba e visao escolhidas ficam brancas/cinza (o ouro e de quem age).
+   Cores dos graficos: azul = vendas e entradas, ouro = saidas e o que espera, violeta = o que nao fechou, vermelho so para vencido.
+   Conferidas para daltonismo e contraste neste fundo; o texto fica sempre na cor de texto. */
+.ini { --c-azul: #3a96d6; --c-ouro: #b58a2c; --c-violeta: #9a7fe0; --c-risco: #e08476; --c-cinza: #a5a3a1; --quadro: #121317; display: grid; gap: 16px; min-width: 0; }
+.c-azul { --c: var(--c-azul); } .c-ouro { --c: var(--c-ouro); } .c-violeta { --c: var(--c-violeta); } .c-risco { --c: var(--c-risco); } .c-cinza { --c: var(--c-cinza); }
+
+.ini-topo { position: sticky; top: var(--topbar-h); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; padding: 8px 0; background: var(--bg-0); border-bottom: 1px solid var(--line); }
+.ini-abas { display: flex; gap: 2px; min-width: 0; }
+.ini-abas button { position: relative; min-height: 44px; padding: 6px 14px; border: 0; border-radius: 10px; background: none; color: var(--text-2); font: 600 0.95rem/1.2 var(--font-display); cursor: pointer; transition: color var(--dur-1), background var(--dur-1); }
+.ini-abas button:hover { color: var(--text-0); }
+.ini-abas button[aria-selected="true"] { background: var(--marca); color: var(--text-0); }
+.ini-controles { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .ini-visoes { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line-2); border-radius: 999px; }
-.ini-visoes button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: var(--text-2); font: inherit; font-size: 0.9rem; cursor: pointer; }
+.ini-visoes button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--text-2); font: inherit; font-size: 0.9rem; cursor: pointer; }
 .ini-visoes button[aria-pressed="true"] { background: var(--marca); color: var(--text-0); font-weight: 600; }
 .ini-passo { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.ini-periodo { text-align: center; font-weight: 500; }
+.ini-periodo { min-width: 9.5em; text-align: center; font-weight: 500; }
 .ini-seta, .ini-hoje { flex: none; min-width: 40px; min-height: 40px; border: 1px solid var(--line-2); border-radius: 10px; background: none; color: var(--text-0); font: inherit; cursor: pointer; }
 .ini-hoje { padding: 0 12px; font-size: 0.9rem; }
 .ini-seta:disabled { opacity: 0.35; cursor: default; }
 
-.ini-corpo { min-width: 0; }
+.ini-corpo { display: grid; gap: 16px; min-width: 0; }
 .ini-da-direita { animation: ini-da-direita 0.32s var(--ease); }
 .ini-da-esquerda { animation: ini-da-esquerda 0.32s var(--ease); }
 @keyframes ini-da-direita { from { opacity: 0; transform: translateX(48px); } }
 @keyframes ini-da-esquerda { from { opacity: 0; transform: translateX(-48px); } }
 
-.ini-destaque { display: grid; gap: 10px; padding: 22px; border: 1px solid var(--line-2); border-radius: 18px; background: rgba(232, 230, 228, 0.03); }
-.ini-destaque h2 { margin: 0; font-size: clamp(1.35rem, 1.05rem + 1.3vw, 2rem); font-weight: 600; letter-spacing: -0.025em; text-wrap: balance; }
-.ini-destaque p { margin: 0; }
-.ini-ok { border-color: var(--cyan-line); }
-.ini-onde { color: var(--text-2); font-size: 0.9rem; }
-.ini-numeros strong { font-size: 1.25rem; }
-.ini-barra { position: relative; height: 14px; border-radius: 999px; background: rgba(232, 230, 228, 0.1); }
-.ini-barra > span { display: block; height: 100%; border-radius: inherit; background: var(--cyan); transition: width 0.6s var(--ease); }
-.ini-marca { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--text-0); }
+/* ---------------- quadros */
+.db-grade { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
+.db-5 { grid-column: span 5; } .db-6 { grid-column: span 6; } .db-7 { grid-column: span 7; } .db-12 { grid-column: 1 / -1; }
+.db-bloco { display: flex; flex-direction: column; gap: 16px; min-width: 0; padding: 20px 22px; border: 1px solid var(--line); border-radius: 20px; background: var(--quadro); }
+.db-bloco p { margin: 0; }
+.db-bloco > header h2 { margin: 0; font-size: 1.08rem; font-weight: 600; letter-spacing: -0.02em; }
+.db-bloco > header p { margin-top: 2px; color: var(--text-2); font-size: 0.9rem; }
+.db-vazio { margin: 0; color: var(--text-2); }
+.db-secao { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; }
+.db-secao h2 { margin: 0; font-size: 1.35rem; font-weight: 600; letter-spacing: -0.03em; }
+.db-secao button { min-height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--text-2); font: inherit; font-size: 0.92rem; cursor: pointer; }
+.db-secao button:hover { background: var(--marca); color: var(--text-0); }
 
-.ini-cartoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
-.ini-cartoes .stat { margin: 0; min-width: 0; }
+/* o destaque: anel do ponto de equilibrio */
+.db-heroi { align-items: center; justify-content: center; gap: 14px; text-align: center; background: radial-gradient(90% 70% at 50% 34%, rgba(58, 150, 214, 0.15), transparent 72%), var(--quadro); }
+.db-frase { display: grid; gap: 4px; }
+.db-frase h2 { margin: 0; font-size: 1.5rem; font-weight: 600; letter-spacing: -0.03em; text-wrap: balance; }
+.db-frase p { color: var(--text-1); text-wrap: balance; }
+.db-frase strong { color: var(--text-0); }
+.db-frase .db-ritmo { color: var(--text-2); font-size: 0.9rem; }
+.an { position: relative; width: min(230px, 66vw); aspect-ratio: 1; }
+.an svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.an circle { fill: none; }
+.an-orbita { stroke: var(--line-2); stroke-width: 1; opacity: 0.7; }
+.an-trilho { stroke: rgba(232, 230, 228, 0.09); stroke-width: 13; }
+.an-arco { stroke: var(--c-azul); stroke-width: 13; stroke-linecap: round; filter: drop-shadow(0 0 7px rgba(58, 150, 214, 0.55)); animation: an-enche 1.1s var(--ease) both; }
+.an-cheio { stroke: var(--cyan); }
+.an-zero { visibility: hidden; }
+.an-marca { stroke: var(--text-0); stroke-width: 3; stroke-linecap: round; }
+@keyframes an-enche { from { stroke-dasharray: 0 100; } }
+.an-centro, .rs-centro { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; pointer-events: none; }
+.an-centro strong { font: 600 3.1rem/1 var(--font-display); letter-spacing: -0.05em; }
+.an-centro span { margin-top: 6px; color: var(--text-2); font-size: 0.85rem; }
 
+/* cartoes de numero */
+.db-cartoes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.db-cartoes:has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.db-cartao { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; min-height: 124px; padding: 14px 16px; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--quadro); color: var(--text-0); font: inherit; text-align: left; }
+button.db-cartao { cursor: pointer; transition: border-color var(--dur-1), transform var(--dur-2) var(--ease); }
+button.db-cartao:hover { border-color: rgba(232, 230, 228, 0.34); transform: translateY(-2px); }
+.db-nome { color: var(--text-2); font-size: 0.875rem; }
+.db-numero { font: 600 1.42rem/1.2 var(--font-display); letter-spacing: -0.035em; white-space: nowrap; }
+.db-detalhe, .db-variacao { color: var(--text-2); font-size: 0.8125rem; line-height: 1.35; }
+.db-variacao.sobe { color: var(--cyan); }
+.db-variacao.desce { color: var(--risk); }
+.db-grave .db-numero { color: var(--risk); }
+.lp { width: calc(100% + 32px); height: 34px; margin: auto -16px -14px; }
+.lp-area { fill: var(--c); opacity: 0.12; }
+.lp-linha { fill: none; stroke: var(--c); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+
+/* ---------------- colunas e linhas */
+.gr-fig { flex: 1; display: flex; flex-direction: column; gap: 10px; min-width: 0; margin: 0; }
+.gr-legenda { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--text-1); font-size: 0.875rem; }
+.gr-legenda span { display: inline-flex; align-items: center; gap: 7px; }
+.gr-chave { flex: none; display: inline-block; width: 11px; height: 11px; border-radius: 3px; background: var(--c); }
+.gr-chave-linha { height: 3px; width: 16px; border-radius: 2px; }
+.gr-chave-meta { width: 16px; height: 0; border-top: 2px dashed var(--text-2); border-radius: 0; background: none; }
+.gr-palco { position: relative; flex: 1; min-width: 0; border-radius: 10px; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.gr-palco:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.gr-abre { cursor: pointer; }
+.gr { position: absolute; inset: 0; display: block; }
+.gr-grade { stroke: var(--line); }
+.gr-base { stroke: var(--line-2); }
+.gr-eixo { fill: var(--text-2); font: 12px var(--font); font-variant-numeric: tabular-nums; }
+.gr-eixo-aqui { fill: var(--text-0); font-weight: 600; }
+.gr-aqui { fill: rgba(232, 230, 228, 0.045); }
+.gr-faixa { fill: rgba(232, 230, 228, 0.07); }
+.gr-fio { stroke: rgba(232, 230, 228, 0.35); }
+.gr-coluna { fill: var(--c); }
+.gr-linha { fill: none; stroke: var(--c); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.gr-tracejada { stroke-width: 1.5; stroke-dasharray: 2 5; }
+.gr-de { stop-color: var(--c); stop-opacity: 0.34; }
+.gr-ate { stop-color: var(--c); stop-opacity: 0; }
+.gr-ponto { fill: var(--c); stroke: var(--quadro); stroke-width: 2; }
+.gr-meta { stroke: var(--text-2); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.gr-meta-nome { fill: var(--text-1); font: 500 12px var(--font); paint-order: stroke; stroke: var(--quadro); stroke-width: 4px; stroke-linejoin: round; }
+.gr-entra .gr-coluna { transform-box: fill-box; transform-origin: bottom; animation: gr-sobe 0.6s var(--ease) both; }
+.gr-entra .gr-linha[pathLength] { stroke-dasharray: 1; animation: gr-risca 1.1s var(--ease) both; }
+.gr-entra .gr-area, .gr-entra .gr-ponto { animation: gr-aparece 0.5s 0.6s both; }
+@keyframes gr-sobe { from { transform: scaleY(0); } }
+@keyframes gr-risca { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes gr-aparece { from { opacity: 0; } }
+.gr-dica { position: absolute; top: 0; z-index: 2; display: grid; gap: 5px; width: max-content; max-width: min(330px, 84%); padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 12px; background: #16181d; box-shadow: var(--sombra); font-size: 0.85rem; pointer-events: none; }
+.gr-dica[hidden] { display: none; }
+.gr-dica-linha { display: flex; align-items: center; gap: 8px; color: var(--text-1); }
+.gr-dica-linha b { margin-left: auto; padding-left: 12px; color: var(--text-0); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gr-dica em { color: var(--text-2); font-size: 0.8rem; font-style: normal; }
+.gr-tabela > summary { width: max-content; min-height: 28px; color: var(--text-2); font-size: 0.8125rem; cursor: pointer; }
+.gr-tabela .table-wrap { max-height: 300px; overflow-y: auto; margin-inline: 0; }
+
+/* ---------------- rosca */
+.db-bloco:has(> .rs) { container-type: inline-size; }
+.rs { display: grid; grid-template-columns: 210px minmax(0, 1fr); align-items: center; gap: 22px; margin-block: auto; }
+@container (max-width: 500px) { .rs { grid-template-columns: 150px minmax(0, 1fr); gap: 12px; } .rs-centro strong { font-size: 1.5rem; } .rs-centro span { font-size: 0.75rem; } .rs-lista button { padding-inline: 6px; } }
+.rs-roda { position: relative; aspect-ratio: 1; }
+.rs-roda svg { display: block; width: 100%; height: 100%; animation: rs-gira 0.8s var(--ease) both; }
+@keyframes rs-gira { from { opacity: 0; transform: rotate(-70deg); } }
+.rs circle { fill: none; stroke-width: 22; }
+.rs-trilho { stroke: rgba(232, 230, 228, 0.06); }
+.rs-arco { stroke: var(--c); cursor: pointer; pointer-events: stroke; transition: opacity var(--dur-1), stroke-width var(--dur-2) var(--ease); }
+.rs .rs-arco:hover { stroke-width: 27; }
+.rs .apagada { opacity: 0.35; }
+.rs-centro strong { font: 600 2rem/1 var(--font-display); letter-spacing: -0.04em; }
+.rs-centro span { max-width: 104px; margin-top: 4px; color: var(--text-2); font-size: 0.8125rem; line-height: 1.2; text-align: center; }
+.rs-lista, .dt { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.rs-lista button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 6px 10px; border: 0; border-radius: 12px; background: none; color: var(--text-0); font: inherit; text-align: left; cursor: pointer; transition: opacity var(--dur-1), background var(--dur-1); }
+.rs-lista button:hover { background: var(--marca); }
+.rs-nome { flex: 1; min-width: 0; line-height: 1.25; }
+.rs-nome small, .dt-nome small { display: block; color: var(--text-2); font-size: 0.8125rem; font-weight: 400; }
+.rs-lista b, .dt b { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ---------------- barras deitadas */
+.dt { gap: 4px; margin-block: auto; }
+.dt li > * { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 7px 12px; width: 100%; padding: 8px 10px; border: 0; border-radius: 12px; background: none; color: var(--text-0); font: inherit; text-align: left; text-decoration: none; }
+.dt :is(button, a) { cursor: pointer; transition: background var(--dur-1); }
+.dt :is(button, a):hover { background: var(--marca); }
+.dt-nome { min-width: 0; line-height: 1.3; }
+.dt-trilho { grid-column: 1 / -1; height: 8px; border-radius: 0 4px 4px 0; background: rgba(232, 230, 228, 0.06); }
+.dt-trilho i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--c); transform-origin: left; animation: dt-cresce 0.7s var(--ease) both; }
+@keyframes dt-cresce { from { transform: scaleX(0); } }
+
+/* ---------------- a lista por tras do numero */
+.db-folha { width: min(560px, 100vw); max-width: none; height: 100dvh; max-height: none; margin: 0 0 0 auto; padding: 20px 24px calc(32px + env(safe-area-inset-bottom)); overflow-y: auto; border: 0; border-left: 1px solid var(--line-2); background: #111214; color: var(--text-0); }
+.db-folha[open] { animation: db-folha 0.28s var(--ease); }
+.db-folha::backdrop { background: rgba(4, 5, 6, 0.62); }
+@keyframes db-folha { from { opacity: 0; transform: translateX(48px); } }
+.db-folha > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.db-folha h2 { margin: 0; font-size: 1.35rem; font-weight: 600; letter-spacing: -0.03em; }
+.db-folha p { margin: 4px 0 0; color: var(--text-2); }
+.db-folha caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* o titulo ja diz */
+.db-folha .table-wrap + p { margin-top: 18px; }
+.db-fechar { flex: none; width: 42px; height: 42px; border: 1px solid var(--line-2); border-radius: 12px; background: none; color: var(--text-0); font: 1.4rem/1 var(--font); cursor: pointer; }
+
+/* enquanto os numeros chegam */
+.db-ossos { display: grid; gap: 16px; }
+.db-ossos i { min-height: 380px; border-radius: 20px; background: linear-gradient(100deg, var(--quadro) 30%, #1b1d22 50%, var(--quadro) 70%) 0 0 / 300% 100%; animation: db-osso 1.5s linear infinite; }
+.db-ossos .db-osso-p { min-height: 124px; border-radius: 16px; }
+.db-ossos .db-6 { min-height: 260px; }
+@keyframes db-osso { from { background-position: 100% 0; } to { background-position: 0 0; } }
+
+@media (max-width: 1100px) {
+  .db-cartoes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .db-5, .db-6, .db-7 { grid-column: 1 / -1; }
+}
 @media (max-width: 640px) {
-  .ini-abas button { font-size: 0.82rem; }
+  .ini-topo { display: contents; } /* so as abas ficam presas no alto: sobra tela para os graficos */
+  .ini-abas { position: sticky; top: var(--topbar-h); z-index: 5; padding: 6px 0; background: var(--bg-0); display: grid; grid-template-columns: repeat(4, auto); width: 100%; }
+  .ini-abas button { padding: 4px 6px; font-size: 0.8125rem; }
   .ini-controles { justify-content: center; }
-  .ini-cartoes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ini-cartoes .stat-figure { font-size: 1.15rem; }
-  .ini-destaque { padding: 16px; }
+  .ini-visoes button { padding: 0 12px; }
+  .db-grade, .ini-corpo { gap: 12px; }
+  .db-cartoes, .db-cartoes:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .db-cartao { min-height: 112px; padding: 12px 14px; }
+  .db-numero { font-size: 1.25rem; }
+  .lp { width: calc(100% + 28px); margin: auto -14px -12px; }
+  .db-bloco { padding: 16px; border-radius: 18px; }
+  .db-bloco > .rs { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 12px; }
+  .rs-roda { width: 190px; }
+  .rs-lista { width: 100%; }
+  .db-folha { height: auto; max-height: 86dvh; margin: auto 0 0; padding: 18px 16px calc(28px + env(safe-area-inset-bottom)); border: 0; border-top: 1px solid var(--line-2); border-radius: 22px 22px 0 0; }
+  @keyframes db-folha { from { opacity: 0; transform: translateY(60px); } }
 }
 
 /* a abertura sai para o lado do menu (esquerda) e o painel entra pela direita */
@@ -50,6 +197,6 @@
 @keyframes ini-entra { from { transform: translateX(100%); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .ini-da-direita, .ini-da-esquerda, .ini-entrando .content { animation: none; }
+  .ini-da-direita, .ini-da-esquerda, .ini-entrando .content, .an-arco, .rs-roda svg, .dt-trilho i, .db-folha[open], .db-ossos i { animation: none; }
   .abertura.saindo { animation-duration: 0.01s; }
 }
