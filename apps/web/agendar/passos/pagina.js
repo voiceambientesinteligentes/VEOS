@@ -1,5 +1,5 @@
 // Agendamento em passos (uma pergunta por tela). Mesma api e mesma agenda do formulario de uma pagina so.
-import { anuncio, chamar, data, linkAgenda, linkWhatsApp, quandoPorExtenso } from "../comum.js";
+import { anuncio, chamar, data, falhou, linkAgenda, linkWhatsApp, quandoPorExtenso } from "../comum.js";
 import { medir } from "../pixel.js";
 
 const form = document.getElementById("passo"), barra = document.getElementById("barra"), voltar = document.getElementById("voltar");
@@ -53,7 +53,7 @@ const opcoes = (lista, campo) => el("div", { className: "opcoes" }, ...lista.map
 const texto = (campo, titulo, attrs, valido, falta) => ({ titulo, campo, valido, falta, corpo: () => el("input", { name: campo, value: r[campo], ariaLabel: titulo, ...attrs }) });
 
 const PASSOS = [
-  { titulo: "Agende sua primeira reunião", nota: "Para escritórios de arquitetura e interiores: três reuniões gratuitas de 1 hora sobre automação, som, rede e Wi-Fi no projeto. Balneário Camboriú, Itajaí, Itapema e Curitiba.", botao: "Começar" },
+  { titulo: "Agende sua primeira reunião", nota: "Para escritórios de arquitetura e interiores: três reuniões gratuitas de 1 hora sobre automação, som, rede e Wi-Fi no projeto. Você marca a primeira; as outras duas a gente combina pessoalmente. Balneário Camboriú, Itajaí, Itapema e Curitiba.", botao: "Começar" },
   { titulo: "Qual desses tópicos você acha mais relevante ou urgente?", campo: "topico", corpo: () => opcoes(TOPICOS.map((t) => [t, t]), "topico") },
   { titulo: "Qual dia fica melhor?", campo: "dia", corpo: () => opcoes(livres.map((x) => [x.dia, data(x.dia, { weekday: "long", day: "numeric", month: "long" })]), "dia") },
   { titulo: "Em qual horário?", campo: "hora", corpo: () => opcoes((livres.find((x) => x.dia === r.dia)?.horarios ?? []).map((h) => [h, h]), "hora") },
@@ -131,4 +131,4 @@ addEventListener("keydown", (e) => {
   form.querySelectorAll(".opcoes button")["abcdefgh".indexOf(e.key.toLowerCase())]?.click();
 });
 voltar.addEventListener("click", () => trocar(-1));
-carregar().then(desenhar, (e) => form.replaceChildren(el("p", { className: "erro" }, `${e.message} Chame a gente no WhatsApp (47) 3056-1121.`)));
+carregar().then(desenhar, (e) => form.replaceChildren(falhou(e.message)));

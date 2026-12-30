@@ -137,6 +137,12 @@ export async function mudarSituacao(id: string, ligar: boolean) {
   if (ligar && String(k.name).startsWith(PREFIXO)) {
     for (const s of k.adsets?.data ?? []) {
       if (s.end_time && Date.parse(s.end_time) < Date.now()) throw new HttpError(409, "o prazo desse anúncio já acabou: crie outro");
+      // campanha de verba total que ainda nao gastou nada: o prazo passa a contar de quando e ligada, nao de quando foi criada
+      if (s.end_time && !(await m.ler(`/${id}/insights`, { fields: "spend", date_preset: "maximum" }))?.data?.length) {
+        const c = await m.ler(`/${s.id}`, { fields: "created_time,end_time,lifetime_budget,daily_budget" });
+        const duracao = Date.parse(c.end_time) - Date.parse(c.created_time);
+        if (!Number(c.daily_budget) && duracao > 0) await m.gravar(`/${s.id}`, { end_time: Math.floor((Date.now() + duracao) / 1000) });
+      }
       for (const a of s.ads?.data ?? []) await m.gravar(`/${a.id}`, { status: "ACTIVE" });
       await m.gravar(`/${s.id}`, { status: "ACTIVE" });
     }

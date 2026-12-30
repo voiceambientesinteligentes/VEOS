@@ -1,5 +1,5 @@
 // Agendamento publico dos escritorios. Os horarios livres vem da agenda do Google da VOICE (api/agendar).
-import { anuncio, chamar, data, linkAgenda, linkWhatsApp, quandoPorExtenso } from "./comum.js";
+import { anuncio, chamar, data, falhou, linkAgenda, linkWhatsApp, quandoPorExtenso } from "./comum.js";
 import { medir } from "./pixel.js";
 
 const $ = (id) => document.getElementById(id);
@@ -26,7 +26,7 @@ async function carregar() {
     if (!livres.some((x) => x.dia === escolhido.dia && x.horarios.includes(escolhido.hora))) escolhido = { dia: livres[0].dia, hora: "" };
     desenhar();
   } catch (e) {
-    dias.replaceChildren(Object.assign(document.createElement("p"), { className: "erro", textContent: `${e.message} Chame a gente no WhatsApp (47) 3056-1121.` }));
+    dias.replaceChildren(falhou(e.message));
     horas.replaceChildren();
   }
 }
