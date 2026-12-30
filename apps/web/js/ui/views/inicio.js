@@ -15,7 +15,7 @@ import { carregarBase } from "./painel_dono.js";
 const ABAS = [["geral", "Visão geral"], ["equilibrio", "Ponto de equilíbrio"], ["comercial", "Comercial"], ["financeiro", "Financeiro"]];
 const brl = (v) => (v === null || v === undefined ? "—" : formatBRL(Number(v).toFixed(2)));
 const inteiro = (v) => (v === null || v === undefined ? "—" : formatBRL(String(Math.round(Number(v)))).replace(/,\d\d$/, "")); // nos cartoes, sem centavos
-const mil = (v) => (v >= 1e6 ? `${(v / 1e6).toFixed(1).replace(".", ",")} mi` : v >= 1e3 ? `${(v / 1e3).toFixed(v % 1e3 && v < 1e4 ? 1 : 0).replace(".", ",")} mil` : String(Math.round(v)));
+const mil = (v) => (v >= 1e6 ? `${(v / 1e6).toFixed(1).replace(".", ",")} mi` : v >= 1e3 ? `${(v / 1e3).toFixed(v % 1e3 && v < 1e5 ? 1 : 0).replace(".", ",")} mil` : String(Math.round(v)));
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 const lembrar = (k, v) => { try { localStorage.setItem(`veos.inicio.${k}`, v); } catch { /* sem armazenamento: vale so nesta vez */ } };
 const lembrado = (k, lista, padrao) => { try { const v = localStorage.getItem(`veos.inicio.${k}`); return lista.some(([x]) => x === v) ? v : padrao; } catch { return padrao; } };
@@ -63,7 +63,8 @@ function metaDoMes(base) {
   const canal = p.canais.find((c) => c.nome === p.canalPadrao) ?? p.canais[0];
   const mc = margemPorReal({ tProduto: imp.tProduto, tServico: imp.tServico, v: canal.v, multiplicador: mix.multiplicador, mixProduto: mix.mixProduto });
   const eq = pontoEquilibrio(saidas, mc);
-  return eq ? { valor: eq.meta, margem: mc.media, saidas, canal: canal.nome, simulado: imp.simulado } : null;
+  // sem custo fixo informado a conta daria zero: isso e falta de dado, nao meta batida
+  return eq?.meta > 0 ? { valor: eq.meta, margem: mc.media, saidas, canal: canal.nome, simulado: imp.simulado } : null;
 }
 
 // ---------------------------------------------------------------- pecas da tela
@@ -160,7 +161,7 @@ function blocoFunil(c, largo) {
 }
 function blocoResultado(c, largo) {
   return bloco({ titulo: "Fechou ou não fechou", sub: "Propostas decididas nos últimos 12 meses", largo }, [...c.historico.fechadas, ...c.historico.perdidas].some(Boolean)
-    ? grafico({ titulo: "Propostas fechadas e não fechadas por mês", ...eixoMeses(c), empilhar: true, formatar: String, compacto: (v) => (Number.isInteger(v) ? String(v) : ""),
+    ? grafico({ titulo: "Propostas fechadas e não fechadas por mês", ...eixoMeses(c), empilhar: true, contagem: true, formatar: String, compacto: String,
       series: [{ nome: "Fechadas", valores: c.historico.fechadas, cor: "azul", tipo: "coluna" }, { nome: "Não fechadas", valores: c.historico.perdidas, cor: "violeta", tipo: "coluna" }] })
     : vazio("Nenhuma proposta decidida nos últimos 12 meses."));
 }
@@ -192,6 +193,12 @@ function blocoFaturado(c, largo) {
 }
 function blocoSaidas(c, largo) {
   const linhas = c.d.base?.saidas?.linhas.filter(([, v]) => v > 0) ?? [], total = linhas.reduce((t, [, v]) => t + v, 0);
+  // sem os custos fixos no formulario, as contas em aberto do periodo, que sao dado de verdade
+  if (!linhas.length && c.cp?.vencem.length) {
+    const xs = [...c.cp.vencem].sort((a, b) => b.valor - a.valor).slice(0, 6);
+    return bloco({ titulo: "Para onde vai o dinheiro", sub: `Contas em aberto ${c.quando}: ${inteiro(c.cp.aPagar)}`, largo },
+      deitadas({ titulo: "Contas em aberto", cor: "ouro", linhas: xs.map((x) => ({ nome: x.descricao, detalhe: `vence em ${formatDate(x.vencimento)}`, valor: Number(x.valor), texto: inteiro(x.valor), aoTocar: c.ver.vencem })) }));
+  }
   return bloco({ titulo: "Para onde vai o dinheiro", sub: total ? `Saídas fixas: ${inteiro(total)} por mês` : "Saídas fixas por mês", largo }, linhas.length
     ? deitadas({ titulo: "Saídas fixas do mês", cor: "ouro", linhas: [...linhas].sort((a, b) => b[1] - a[1]).map(([t, v]) => { const [, nome, resto] = /^([^(]+?)\s*(?:\((.+)\))?$/.exec(t) ?? [null, t]; return { nome, detalhe: resto, valor: v, texto: inteiro(v) }; }) })
     : vazio("Falta informar os custos fixos. ", h("a", { href: "#/cfo/formulario" }, "Preencher o Formulário do CFO")));
@@ -199,7 +206,15 @@ function blocoSaidas(c, largo) {
 
 /** O destaque: anel com o quanto do ponto de equilibrio ja foi vendido e a frase que resume. */
 function blocoEquilibrio(c, largo) {
-  if (!c.e) return bloco({ titulo: "Ponto de equilíbrio", largo }, vazio("Faltam dados para calcular: custos fixos, impostos ou itens com custo nos orçamentos. ", h("a", { href: "#/cfo/formulario" }, "Preencher o Formulário do CFO")));
+  if (!c.e) {
+    // sem meta para comparar: mostra o que existe (vendido e fechamento) e o que falta informar
+    const f = c.historico.fechadas.reduce((t, n) => t + n, 0), n = c.historico.perdidas.reduce((t, x) => t + x, f);
+    const falta = !c.d.base ? "O ponto de equilíbrio não carregou" : !(c.d.base.saidas.total > 0) ? "Informe os custos fixos para ver o ponto de equilíbrio" : "Faltam impostos ou itens com custo para calcular o ponto de equilíbrio";
+    return h("section", { class: `db-bloco db-heroi db-${largo}` },
+      n ? anel({ pct: Math.round((100 * f) / n), rotulo: "Propostas fechadas em 12 meses", legenda: "fechamento em 12 meses" }) : null,
+      h("div", { class: "db-frase" }, h("h2", null, `${inteiro(c.k.vendido)} vendidos ${c.quando}`), h("p", null, falta)),
+      c.d.base ? h("a", { class: "btn btn-primary", href: "#/cfo/formulario" }, "Informar agora") : null);
+  }
   const { e } = c, escopo = c.visao === "ano" ? "no ano" : "no mês", bateu = e.falta === 0, ritmo = e.vendido - e.esperado;
   const frase = bateu ? "Ponto de equilíbrio atingido" : e.obrasFaltam === null ? `Faltam ${inteiro(e.falta)} para empatar` : `${e.obrasFaltam === 1 ? "Falta" : "Faltam"} ${plural(e.obrasFaltam, "obra", "obras")} para empatar`;
   const situacao = bateu ? `${inteiro(e.sobra)} acima do necessário` : e.restam > 0 ? `${ritmo >= 0 ? `${inteiro(ritmo)} à frente` : `${inteiro(-ritmo)} atrás`} do ritmo · ${plural(e.restam, "dia útil", "dias úteis")} pela frente` : `Faltaram ${inteiro(e.falta)}`;
@@ -230,7 +245,7 @@ function abaGeral(c) {
   ];
 }
 function abaEquilibrio(c) {
-  if (!c.e) return [grade(blocoEquilibrio(c, "12"))];
+  if (!c.e) return [grade(blocoEquilibrio(c, "5"), blocoRitmo(c, "7"), blocoVendas(c, "7"), blocoSaidas(c, "5"))];
   const { e, meta, ticket } = c, conta = (v) => String(Math.round(v));
   return [
     grade(blocoEquilibrio(c, "5"), blocoRitmo(c, "7")),

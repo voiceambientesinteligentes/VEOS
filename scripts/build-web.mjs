@@ -17,6 +17,8 @@ cpSync("apps/web", "dist", { recursive: true });
 const ENTREGA = "docs/entrega-painel-residencial";
 for (const [de, para] of [["sistema/painel/voice-casa.js", "kit/voice-casa.js"], ["referencias/Soft_UI_Claro.css", "kit/soft.css"], ["sistema/INSTALAR.md", "kit/INSTALAR.md"], ["sistema/instalar-recursos.ps1", "kit/instalar-recursos.ps1"], ["sistema/veos.js", "js/kit/veos.js"]]) cpSync(`${ENTREGA}/${de}`, `dist/${para}`);
 // a abertura pede de uma vez todos os arquivos da primeira tela (em vez de descobrir um nivel por vez)
-const primeiros = modulosDaPrimeiraTela((a) => readFileSync(`dist/${a}`, "utf8"));
+const ler = (a) => readFileSync(`dist/${a}`, "utf8");
+// o painel (#/inicio) abre junto com o VEOS, mas e baixado sob demanda: entra na mesma lista
+const primeiros = [...new Set([...modulosDaPrimeiraTela(ler), ...modulosDaPrimeiraTela(ler, "js/ui/views/inicio.js")])];
 writeFileSync("dist/index.html", comPreCarga(readFileSync("dist/index.html", "utf8"), primeiros));
 console.log(`dist/ pronto: ${REUSO.length} itens do portal + apps/web, ${primeiros.length} arquivos na abertura`);

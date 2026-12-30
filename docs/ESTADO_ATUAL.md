@@ -14,7 +14,8 @@ tags: [estado, novidades]
 - **Interativo**: passar o mouse ou o dedo mostra os valores; tocar em um mês ou dia abre aquele período; tocar em um número, fatia ou etapa abre a lista. Peças em `ui/graficos.js`, contas em `domain/inicio.js`.
 - **Abertura**: os números começam a ser buscados enquanto o logo se escreve. O ícone instalado antes de 29/12, que ainda apontava para a IA, também cai no painel.
 - **Testes**: o GitHub rodava as baterias a cada envio, a cada publicação e todo dia. Agora só a pedido (`docs/PUBLICACAO_E_VERIFICACOES.md` e `AGENTS.md`).
-- **Conferido**: só o visual, com dados de exemplo. **Não testado**: baterias de testes, dados reais e o celular dele.
+- **Sem custos fixos no Formulário do CFO** (situação de 29/12) não há ponto de equilíbrio: o destaque mostra o vendido e o fechamento de 12 meses, com o botão para informar. Sem extrato, entram as contas a pagar.
+- **Conferido**: só o visual, com dados de exemplo e uma olhada no ar com os dados reais. **Não testado**: baterias de testes e o celular dele.
 
 ## 29/12/2026 — Guia de copy e vídeo curto
 

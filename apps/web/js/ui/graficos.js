@@ -3,10 +3,16 @@
 // Cores (css/inicio.css, .c-azul .c-ouro .c-violeta .c-risco): conferidas para daltonismo e contraste no fundo escuro. O texto nunca leva a cor da serie.
 // O desenho usa a largura real do quadro (ResizeObserver): a letra do eixo tem o mesmo tamanho no celular e no computador.
 import { clear, h, por, s, table } from "./dom.js";
-import { escala } from "../domain/painel.js";
 import { contarAte, reduzido } from "./movimento.js";
 
 let serie = 0; // nome unico para cada degrade
+/** Tres marcas redondas, com pouca sobra acima do maior valor. contagem: so numero inteiro. */
+function escala(max, contagem) {
+  if (!(max > 0)) return { topo: 1, marcas: [] };
+  const alvo = max / 3, base = 10 ** Math.floor(Math.log10(alvo));
+  const passo = contagem ? Math.ceil(alvo) : [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map((m) => m * base).find((p) => p >= alvo * 0.9999);
+  return { topo: passo * 3, marcas: [passo, passo * 2, passo * 3] };
+}
 const chave = (cor, linha = false) => h("i", { class: `gr-chave${linha ? " gr-chave-linha" : ""} c-${cor}`, "aria-hidden": "true" });
 
 function coluna(x, y0, largura, altura, classe, redondo = true) {
@@ -18,7 +24,7 @@ function coluna(x, y0, largura, altura, classe, redondo = true) {
  * Colunas e linhas no mesmo eixo. series: [{ nome, valores, cor, tipo: "coluna" | "area" | "tracejada" }] (null = sem dado);
  * referencia: { nome, valor }; destaque: indice em evidencia; aoEscolher(i): tocar abre aquele mes ou dia (no dedo, o segundo toque).
  */
-export function grafico({ titulo, chaves, rotulo, nome = rotulo, coluna1 = "Período", series, referencia = null, formatar, compacto = formatar, altura = 240, empilhar = false, destaque = -1, aoEscolher = null, podeEscolher = () => true, convite = "abrir" }) {
+export function grafico({ titulo, chaves, rotulo, nome = rotulo, coluna1 = "Período", series, referencia = null, formatar, compacto = formatar, altura = 240, empilhar = false, contagem = false, destaque = -1, aoEscolher = null, podeEscolher = () => true, convite = "abrir" }) {
   const dica = h("div", { class: "gr-dica", "aria-live": "polite", hidden: true });
   const palco = h("div", { class: "gr-palco", tabindex: "0", role: "group", "aria-label": `${titulo}. Use as setas para percorrer.` }, dica);
   palco.style.minHeight = `${altura}px`; palco.style.maxHeight = `${Math.round(altura * 1.5)}px`; // cresce ate preencher o quadro ao lado de outro mais alto
@@ -26,7 +32,7 @@ export function grafico({ titulo, chaves, rotulo, nome = rotulo, coluna1 = "Per�
   const numero = (v) => (v === null || v === undefined ? null : Number(v));
   const pilha = (i) => colunas.reduce((t, x) => t + (numero(x.valores[i]) ?? 0), 0);
   const maior = Math.max(0, numero(referencia?.valor) ?? 0, ...linhas.flatMap((x) => x.valores.map((v) => numero(v) ?? 0)), ...(empilhar ? chaves.map((_, i) => pilha(i)) : colunas.flatMap((x) => x.valores.map((v) => numero(v) ?? 0))));
-  const { topo: teto, marcas } = escala(maior), id = `gr${++serie}`;
+  const { topo: teto, marcas } = escala(maior, contagem), id = `gr${++serie}`;
   const esq = 50, dir = 10, cima = 16, base = 26;
   let W = 0, A = altura, svg = null, guia = null, atual = -1, primeira = true;
   const passo = () => (W - esq - dir) / n, meio = (i) => esq + (i + 0.5) * passo();

@@ -57,7 +57,7 @@
 @keyframes an-enche { from { stroke-dasharray: 0 100; } }
 .an-centro, .rs-centro { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; pointer-events: none; }
 .an-centro strong { font: 600 3.1rem/1 var(--font-display); letter-spacing: -0.05em; }
-.an-centro span { margin-top: 6px; color: var(--text-2); font-size: 0.85rem; }
+.an-centro span { max-width: 142px; margin-top: 6px; text-align: center; text-wrap: balance; color: var(--text-2); font-size: 0.85rem; }
 
 /* cartoes de numero */
 .db-cartoes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
