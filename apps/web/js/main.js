@@ -76,7 +76,7 @@ const TELAS = {
   "#/alexa": { fn: de("alexa", "telaAlexa"), titulo: ["Alexa por cliente", "E-mail da VOICE, roteiro com os nomes e rotinas padrão e a situação da implantação de cada casa"] },
   "#/radar": { fn: de("radar", "telaRadar"), titulo: ["Alertas e tarefas", "O Radar: alertas e tarefas de todos os setores"] },
   "#/conselho": { fn: de("conselho", "telaConselho"), titulo: ["Conselho consultivo", "Os diretores especialistas da VOICE"] },
-  "#/inicio": { fn: de("inicio", (m, root, signal) => m.telaInicio(root, signal)), titulo: ["Painel", "Visão geral, ponto de equilíbrio, comercial e financeiro, por dia, mês ou ano"], calmo: false, cabeca: false },
+  "#/inicio": { fn: de("inicio", (m, root, signal) => m.telaInicio(root, signal)), titulo: ["Painel", "Visão geral, ponto de equilíbrio, comercial e financeiro, por trimestre, 6 meses ou ano"], calmo: false, cabeca: false },
   "#/ia": { fn: (root, signal) => renderIA(root, signal, eu), titulo: ["IA VEOS", "Converse com os diretores por voz ou texto"], calmo: false, cabeca: false },
   "#/orbita": { fn: de("orbita", "telaOrbita"), titulo: ["Órbita", "Os setores em órbita do VEOS"], calmo: false, cabeca: false },
   "#/visao": { fn: de("avulsas", (m, root) => m.telaVisao(root, eu, { ano: consulta().get("ano"), de: consulta().get("de"), ate: consulta().get("ate") })), titulo: ["Visão geral", "Painel executivo: vendas, faturamento, caixa, funil e alertas"] },
