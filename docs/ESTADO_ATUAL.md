@@ -7,6 +7,10 @@ tags: [estado, novidades]
 
 # Estado atual — 30/12/2026 (as seções do topo são as mais recentes)
 
+## 2026-12-30 — Formulário em passos com a casa acendendo
+
+`/agendar/passos/` ganhou o jeito do Typeform: foto de cômodo em tela cheia (as da pasta `planta/`), que muda a cada resposta; a pergunta sobe e a próxima entra por baixo; opções com letra (A–E) que piscam ao escolher; Enter avança; selo animado no fim. Conferido no computador com horários de mentira; sem envio real e sem teste em celular de verdade.
+
 ## 30/12/2026 — Mais dois formulários para os escritórios
 
 - Em passos, uma pergunta por tela: https://voiceambientesinteligentes.github.io/VEOS/agendar/passos/ (mesma agenda e mesmo caminho do formulário de uma página, que agora leva ao WhatsApp ao enviar e pergunta o tema mais urgente).
