@@ -10,7 +10,7 @@ const calmo = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const espera = (ms) => new Promise((ok) => setTimeout(ok, calmo ? 0 : ms));
 let ocupado = false;
 function acender(i) {
-  const src = `../../planta/${CENAS[i]}.webp`;
+  const src = `/VEOS/planta/${CENAS[i]}.webp`;
   if (cena.lastChild?.getAttribute("src") !== src) {
     const foto = el("img", { src, alt: "" });
     cena.append(foto);
@@ -19,7 +19,7 @@ function acender(i) {
       setTimeout(() => { while (foto.previousSibling) foto.previousSibling.remove(); }, 1300);
     });
   }
-  if (CENAS[i + 1]) new Image().src = `../../planta/${CENAS[i + 1]}.webp`;
+  if (CENAS[i + 1]) new Image().src = `/VEOS/planta/${CENAS[i + 1]}.webp`;
 }
 // Sai a pergunta atual e entra a outra: para frente sobe, para tras desce.
 async function trocar(passo) {
@@ -62,9 +62,11 @@ const PASSOS = [
   texto("cidade", "Em qual cidade fica o escritório?", { autocomplete: "address-level2", maxLength: 80 }, (v) => v.length >= 2, "Escreva a cidade."),
 ];
 
+// A barra corre nas duas primeiras respostas e anda devagar depois, para parecer rapido.
+const ANDAMENTO = [0, 0.35, 0.65, 0.73, 0.8, 0.87, 0.92, 0.96];
 function desenhar(voltando = false) {
   const p = PASSOS[n], ultimo = n === PASSOS.length - 1;
-  barra.value = n / PASSOS.length;
+  barra.value = ANDAMENTO[n];
   voltar.hidden = n === 0;
   acender(n);
   const partes = [];
