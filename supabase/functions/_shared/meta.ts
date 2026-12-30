@@ -7,7 +7,7 @@ import { apagarIntegracao, gravarIntegracao, lerIntegracao } from "./integracoes
 import { receberNasConversas } from "./conversas.ts";
 import { CAMPOS_META, eventosDaMeta, hmacHex, identidadeDoEvento, VERSAO_GRAPH } from "./dominio/meta.js";
 
-const GRAPH = `https://graph.facebook.com/${VERSAO_GRAPH}`;
+export const GRAPH = `https://graph.facebook.com/${VERSAO_GRAPH}`;
 export const URL_WEBHOOK_META = `${URL_BASE}/functions/v1/meta`;
 
 /** Chama a API da Meta. O token vai no cabecalho (nunca na URL) e nunca entra no log. */

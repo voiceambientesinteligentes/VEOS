@@ -91,7 +91,7 @@ async function enviar() {
   const botao = form.querySelector(".chama");
   botao.disabled = true;
   botao.textContent = "Marcando…";
-  const corpo = { ...r, quando: `${r.dia}T${r.hora}` };
+  const corpo = { ...r, quando: `${r.dia}T${r.hora}`, formulario: "em passos" };
   try {
     await chamar(corpo);
   } catch (x) {

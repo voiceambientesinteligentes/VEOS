@@ -5,6 +5,7 @@
 // deno-lint-ignore-file no-explicit-any
 import { HttpError, lerCorpo, servico } from "../_shared/banco.ts";
 import { chamarPonte } from "../_shared/google.ts";
+import { brevoPronta, enviarPelaBrevo } from "../_shared/brevo.ts";
 import { idsTeste } from "../_shared/teste.ts";
 import { feriados } from "../_shared/dominio/inicio.js";
 import { lembreteEm } from "../_shared/dominio/funil.js";
@@ -63,7 +64,7 @@ async function marcar(corpo: any) {
   const usadas = (await servico(`/rest/v1/atividades_comerciais?chave=like.agendar:${dia}T${hora.replace(":", "")}:*&estado=eq.cancelada&select=id`)).length;
   const chave = `agendar:${dia}T${hora.replace(":", "")}:${usadas}`;
   const titulo = `Reunião com ${d.escritorio}`.slice(0, 200);
-  const observacao = [`Contato: ${d.nome}`, `WhatsApp: ${d.telefone}`, d.email && `E-mail: ${d.email}`, `Cidade: ${d.cidade}`, d.pessoas && `Pessoas: ${d.pessoas}`, `Assunto mais urgente: ${d.topico}`, "Pedido feito na página pública de agendamento."].filter(Boolean).join("\n");
+  const observacao = [`Contato: ${d.nome}`, `WhatsApp: ${d.telefone}`, d.email && `E-mail: ${d.email}`, `Cidade: ${d.cidade}`, d.pessoas && `Pessoas: ${d.pessoas}`, corpo.formulario && `Formulário: ${limpo(corpo.formulario, 30)}`, `Assunto mais urgente: ${d.topico}`, "Pedido feito na página pública de agendamento."].filter(Boolean).join("\n");
   const linha = { chave, tipo: "reuniao", titulo, quando, duracao_min: 60, responsavel: dono, criado_por: dono, lembrete_min: 1440, lembrete_em: lembreteEm(quando, 1440), observacao };
   const [nova] = await servico("/rest/v1/atividades_comerciais?on_conflict=chave", { method: "POST", headers: { Prefer: "return=representation,resolution=ignore-duplicates" }, body: JSON.stringify(linha) });
   if (!nova) throw new HttpError(409, "Esse horário acabou de ser ocupado. Escolha outro.");
@@ -82,6 +83,11 @@ async function marcar(corpo: any) {
     await servico(`/rest/v1/atividades_comerciais?id=eq.${nova.id}`, { method: "PATCH", headers: minimo, body: JSON.stringify({ registro_id: lead.id }) });
   } catch (e) { console.error("agendar: lead", e); }
   await servico("/rest/v1/atividades_comerciais_historico", { method: "POST", headers: minimo, body: JSON.stringify({ atividade_id: nova.id, acao: "criada", depois: { quando, google_evento: evento }, usuario: null }) });
+  try { // aviso para a VOICE: o pedido nunca fica so no banco
+    const b = await brevoPronta();
+    if (b) await enviarPelaBrevo(b, { id: nova.id, para: "contato@voiceambientesinteligentes.com", assunto: `Novo pedido de reunião: ${d.escritorio}, ${dia.split("-").reverse().join("/")} às ${hora}`,
+      texto: `${titulo}\n${dia.split("-").reverse().join("/")} às ${hora}\n\n${observacao}\n\nChamar no WhatsApp: https://wa.me/${d.telefone.length <= 11 ? "55" : ""}${d.telefone}` });
+  } catch (e) { console.error("agendar: aviso", e); }
   return { ok: true, quando };
 }
 

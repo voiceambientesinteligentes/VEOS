@@ -4,7 +4,7 @@
 // deno-lint-ignore-file no-explicit-any
 import { HttpError } from "./banco.ts";
 import { lerIntegracao } from "./integracoes.ts";
-import { credencialMeta, graph } from "./meta.ts";
+import { credencialMeta, graph, GRAPH } from "./meta.ts";
 
 export const TETO_DIA = 500; // reais por dia
 export const TETO_DIAS = 90;
@@ -154,4 +154,84 @@ export async function mudarValor(id: string, valorDia: number) {
   else if (conjuntos.length === 1) await m.gravar(`/${conjuntos[0].id}`, { daily_budget: centavos });
   else throw new HttpError(409, "essa campanha não tem um valor por dia único: mude no Gerenciador de Anúncios");
   return { campanha_id: id, nome: k.name, valor_dia: valorDia };
+}
+
+// CAMPANHA DE VIDEOS DO COMPUTADOR (30/12/2026): o programa scripts/meta/campanha-videos.mjs manda cada video em pedacos
+// e monta uma campanha com verba total (a Meta escolhe o que mostrar) e um conjunto por destino. Tudo PAUSADO.
+
+export async function interesses(q: string) {
+  const m = await abrir();
+  const r = await m.ler("/search", { type: "adinterest", q, locale: "pt_BR", limit: "8" });
+  return { interesses: (r?.data ?? []).map((x: any) => ({ id: x.id, nome: x.name, publico: x.audience_size_upper_bound ?? null, tema: x.topic ?? null })) };
+}
+
+export async function iniciarVideo(tamanho: number) {
+  const m = await abrir();
+  return await m.gravar(`${m.act}/advideos`, { upload_phase: "start", file_size: tamanho });
+}
+
+export async function parteVideo(sessao: string, inicio: string, dados: string) {
+  const m = await abrir();
+  const f = new FormData();
+  f.set("upload_phase", "transfer");
+  f.set("upload_session_id", sessao);
+  f.set("start_offset", inicio);
+  f.set("appsecret_proof", m.prova);
+  f.set("video_file_chunk", new Blob([Uint8Array.from(atob(dados), (c) => c.charCodeAt(0))]), "parte.mp4");
+  const r = await fetch(`${GRAPH}${m.act}/advideos`, { method: "POST", headers: { Authorization: `Bearer ${m.token}` }, body: f, signal: AbortSignal.timeout(90_000) });
+  const d = await r.json().catch(() => null);
+  if (!r.ok || d?.error) throw new HttpError(400, `a Meta recusou o pedaço do vídeo: ${String(d?.error?.error_user_msg ?? d?.error?.message ?? r.status).slice(0, 220)}`);
+  return d;
+}
+
+export async function fimVideo(sessao: string, titulo: string) {
+  const m = await abrir();
+  return await m.gravar(`${m.act}/advideos`, { upload_phase: "finish", upload_session_id: sessao, title: titulo });
+}
+
+async function paginaDe(m: Meta) {
+  const id = (await m.ler(`/${m.usuario}/assigned_pages`, { fields: "id" }).catch(() => null))?.data?.[0]?.id
+    ?? (await m.ler("/me/accounts", { fields: "id" }))?.data?.[0]?.id;
+  if (!id) throw new HttpError(409, "a chave não enxerga a página da VOICE");
+  return String(id);
+}
+
+export type Teste = { nome: string; verba_total: number; dias: number; idade_min: number; idade_max: number; cidades: string[]; interesses: string[]; destinos: { nome: string; tipo: "whatsapp" | "site" }[] };
+
+export async function campanhaTeste(e: Teste) {
+  const m = await abrir();
+  const pagina = await paginaDe(m);
+  const alvo = await publico(m, e as unknown as Pedido);
+  const nome = `${PREFIXO}${e.nome}`.slice(0, 200);
+  const campanha = (await m.gravar(`${m.act}/campaigns`, { name: nome, objective: "OUTCOME_TRAFFIC", status: "PAUSED", special_ad_categories: [],
+    lifetime_budget: Math.round(e.verba_total * 100), bid_strategy: "LOWEST_COST_WITHOUT_CAP" })).id;
+  try {
+    const conjuntos = [];
+    for (const d of e.destinos) {
+      const id = (await m.gravar(`${m.act}/adsets`, { name: `${nome} · ${d.nome}`.slice(0, 200), campaign_id: campanha, status: "PAUSED", billing_event: "IMPRESSIONS",
+        optimization_goal: "LINK_CLICKS", destination_type: d.tipo === "whatsapp" ? "WHATSAPP" : "WEBSITE", ...(d.tipo === "whatsapp" ? { promoted_object: { page_id: pagina } } : {}),
+        end_time: Math.floor(Date.now() / 1000) + e.dias * 86_400, targeting: alvo.targeting })).id;
+      conjuntos.push({ id, nome: d.nome, tipo: d.tipo });
+    }
+    return { campanha_id: campanha, nome, conjuntos, publico: alvo.escolhido, verba_total: e.verba_total };
+  } catch (x) {
+    await graph(m.token, "DELETE", `/${campanha}`, {}, m.prova).catch(() => {});
+    throw x;
+  }
+}
+
+export type AnuncioVideo = { conjunto_id: string; video_id: string; nome: string; tipo: "whatsapp" | "site"; link: string; texto: string; titulo: string };
+
+export async function anuncioVideo(e: AnuncioVideo) {
+  const m = await abrir();
+  const video = await m.ler(`/${e.video_id}`, { fields: "status,picture" });
+  if (video?.status?.video_status !== "ready") return { pronto: false, situacao: video?.status?.video_status ?? "?" };
+  const nome = `${PREFIXO}${e.nome}`.slice(0, 200);
+  const botao = e.tipo === "whatsapp"
+    ? { type: "WHATSAPP_MESSAGE", value: { app_destination: "WHATSAPP" } }
+    : { type: "BOOK_TRAVEL", value: { link: e.link } }; // "Reservar agora"
+  const criativo = (await m.gravar(`${m.act}/adcreatives`, { name: nome, object_story_spec: { page_id: await paginaDe(m), instagram_user_id: await perfil(m),
+    video_data: { video_id: e.video_id, image_url: video.picture, message: e.texto, title: e.titulo, call_to_action: botao } } })).id;
+  const anuncio = (await m.gravar(`${m.act}/ads`, { name: nome, adset_id: e.conjunto_id, creative: { creative_id: criativo }, status: "PAUSED" })).id;
+  return { pronto: true, anuncio_id: anuncio };
 }

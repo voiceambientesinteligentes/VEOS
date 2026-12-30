@@ -7,7 +7,7 @@
 //   POST /anuncios/{id}/valor {valor_dia, confirmado}
 import { HttpError, lerCorpo, type Membro } from "../_shared/banco.ts";
 import { registrarAcao } from "../_shared/integracoes.ts";
-import { criarAnuncio, listarAnuncios, mudarSituacao, mudarValor, OBJETIVOS, publicacoes, TETO_DIA, TETO_DIAS } from "../_shared/anuncios.ts";
+import { anuncioVideo, campanhaTeste, criarAnuncio, fimVideo, iniciarVideo, interesses, listarAnuncios, parteVideo, mudarSituacao, mudarValor, OBJETIVOS, publicacoes, TETO_DIA, TETO_DIAS } from "../_shared/anuncios.ts";
 import { ehTeste } from "../_shared/teste.ts";
 
 const inteiro = (v: unknown, padrao: number) => (v === undefined || v === null || v === "" ? padrao : Number(v));
@@ -24,12 +24,28 @@ export async function rotearAnuncios(req: Request, partes: string[], eu: Membro)
   const [, a, b] = partes;
   if (req.method === "GET" && !a) return await listarAnuncios(new URL(req.url).searchParams.get("periodo") ?? "");
   if (req.method === "GET" && a === "publicacoes") return await publicacoes();
+  if (req.method === "GET" && a === "interesses") return await interesses(String(new URL(req.url).searchParams.get("q") ?? "").slice(0, 80));
   if (req.method !== "POST") throw new HttpError(404, "rota de anúncios não encontrada");
   if (!/^[A-Za-z0-9-]{16,64}$/.test(req.headers.get("Idempotency-Key") ?? "")) throw new HttpError(400, "Idempotency-Key obrigatorio");
-  const corpo = (await lerCorpo(req)) ?? {};
+  // pedaco de video passa do limite de 64 KB dos outros corpos
+  const corpo = a === "video" ? await req.json().catch(() => ({})) : (await lerCorpo(req)) ?? {};
   const origem = (req.headers.get("X-VEOS-Origem") ?? "tela").slice(0, 60);
   const anotar = (texto: string) => registrarAcao(eu.user_id, "anuncio", texto, true, origem);
 
+  if (a === "video") {
+    if (corpo.fase === "iniciar") return await iniciarVideo(Number(corpo.tamanho));
+    if (corpo.fase === "parte") return await parteVideo(String(corpo.sessao), String(corpo.inicio), String(corpo.dados));
+    if (corpo.fase === "fim") return await fimVideo(String(corpo.sessao), String(corpo.titulo ?? "").slice(0, 120));
+    throw new HttpError(400, "fase: iniciar, parte ou fim");
+  }
+  if (a === "teste") {
+    const verba = Number(corpo.verba_total);
+    if (!(verba >= 50 && verba <= 5000)) throw new HttpError(400, "a verba total vai de R$ 50 a R$ 5.000");
+    const r = await campanhaTeste({ ...corpo, verba_total: verba });
+    await anotar(`Campanha de teste criada pausada: ${r.nome}`);
+    return r;
+  }
+  if (a === "anuncio-video") return await anuncioVideo(corpo);
   if (a === "criar") {
     const objetivo = String(corpo.objetivo ?? "perfil");
     if (!(OBJETIVOS as readonly string[]).includes(objetivo)) throw new HttpError(400, `objetivo: ${OBJETIVOS.join(", ")}`);

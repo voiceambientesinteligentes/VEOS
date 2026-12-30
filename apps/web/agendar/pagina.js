@@ -38,7 +38,7 @@ form.addEventListener("submit", async (e) => {
   enviar.disabled = true;
   enviar.textContent = "Marcando…";
   try {
-    await chamar(corpo);
+    await chamar({ ...corpo, formulario: "de uma página" });
     const texto = quandoPorExtenso(escolhido.dia, escolhido.hora);
     const em = (ms) => new Date(Date.parse(`${corpo.quando}:00-03:00`) + ms).toISOString().replace(/[-:]|\.\d{3}/g, "");
     $("resumo").textContent = `${texto}. Abrindo o WhatsApp para você confirmar com a gente…`;
