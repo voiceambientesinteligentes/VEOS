@@ -1,0 +1,5 @@
+#cookies{position:fixed;left:12px;right:12px;bottom:12px;z-index:20;margin:0 auto;max-width:560px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 14px;border-radius:14px;background:#1d1f28;color:#f5f2ed;box-shadow:0 8px 30px rgba(0,0,0,.35);font:14px/1.4 system-ui,sans-serif}
+#cookies p{flex:1 1 220px;margin:0}
+#cookies a{color:inherit}
+#cookies button{width:auto;margin:0;padding:8px 16px;border-radius:999px;border:1px solid #f5f2ed66;background:transparent;color:#f5f2ed;font:inherit;cursor:pointer}
+#cookies button.sim{background:#f5f2ed;color:#14151c}

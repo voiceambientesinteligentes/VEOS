@@ -1,5 +1,6 @@
 // Agendamento em passos (uma pergunta por tela). Mesma api e mesma agenda do formulario de uma pagina so.
 import { chamar, data, linkWhatsApp, quandoPorExtenso } from "../comum.js";
+import { medir } from "../pixel.js";
 
 const form = document.getElementById("passo"), barra = document.getElementById("barra"), voltar = document.getElementById("voltar");
 const TOPICOS = ["Automação e iluminação", "Som ambiente e caixas de som", "Rede e Wi-Fi", "Cortinas e persianas motorizadas", "Infraestrutura no projeto"];
@@ -99,6 +100,8 @@ async function enviar() {
     if (x.status === 409) { await carregar().catch(() => {}); r.hora = ""; n = 2; }
     return desenhar();
   }
+  medir("Lead");
+  medir("Schedule");
   const quando = quandoPorExtenso(r.dia, r.hora), zap = linkWhatsApp(quando, r);
   barra.value = 1;
   voltar.hidden = true;

@@ -1,5 +1,6 @@
 // Agendamento publico dos escritorios. Os horarios livres vem da agenda do Google da VOICE (api/agendar).
 import { chamar, data, linkWhatsApp, quandoPorExtenso } from "./comum.js";
+import { medir } from "./pixel.js";
 
 const $ = (id) => document.getElementById(id);
 const form = $("form"), dias = $("dias"), horas = $("horas"), erro = $("erro"), enviar = $("enviar");
@@ -39,6 +40,8 @@ form.addEventListener("submit", async (e) => {
   enviar.textContent = "Marcando…";
   try {
     await chamar({ ...corpo, formulario: "de uma página" });
+    medir("Lead");
+    medir("Schedule");
     const texto = quandoPorExtenso(escolhido.dia, escolhido.hora);
     const em = (ms) => new Date(Date.parse(`${corpo.quando}:00-03:00`) + ms).toISOString().replace(/[-:]|\.\d{3}/g, "");
     $("resumo").textContent = `${texto}. Abrindo o WhatsApp para você confirmar com a gente…`;
