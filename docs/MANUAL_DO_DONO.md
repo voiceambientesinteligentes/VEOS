@@ -45,10 +45,10 @@ tags: [uso, ia, gerado]
 *Onde:* a primeira tela, depois da abertura
 
 - **Para que serve:** Ver a VOICE inteira em gráficos: vendas, meta, margem, caixa, o que precisa de você e o que ainda falta informar.
-- **Como pedir:** Escolha Visão geral, Ponto de equilíbrio, Comercial ou Financeiro e o dia, mês ou ano. Toque num gráfico ou número para abrir a lista. Traço vermelho piscando é número que só você tem: toque, digite e salve. O painel se atualiza na hora. Na dúvida, “Pedir ajuda ao diretor” está na mesma janela.
+- **Como pedir:** Escolha Visão geral, Ponto de equilíbrio, Comercial ou Financeiro e Trimestre, 6 meses ou 1 ano. Toque num gráfico ou número para abrir a lista. Traço vermelho piscando é número que só você tem: toque, digite e salve. O painel se atualiza na hora. Na dúvida, “Pedir ajuda ao diretor” está na mesma janela.
 - **Frases de exemplo:**
   - “O que falta informar no painel?”
-  - “Me ajude a definir a meta do mês.”
+  - “Me ajude a definir a meta do trimestre.”
   - “Quanto podemos crescer sem empréstimo?”
 - **O VEOS faz sozinho:** Calcula ponto de equilíbrio, margem estimada, caixa dos próximos meses, orçamentos parados e de onde vem a venda.
 - **Volta para você:** Meta, custos fixos, impostos, saldo e o que você recebeu: só você informa.

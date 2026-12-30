@@ -14,7 +14,7 @@ redesenho com liberdade total, com as animações de que ele gosta).
 
 - Futurista, luxuoso e orbital, sempre em fundo preto. **Nunca tema claro.**
 - Ele comanda por áudio e quase não clica. **Desde 29/12/2026 (pedido dele) a primeira tela é o painel** (`#/inicio`, `ui/views/inicio.js`):
-  visual, com gráficos em que se toca. Abre sempre na Visão geral; depois ponto de equilíbrio, comercial e financeiro, por dia, mês ou ano. A tela da IA (só o VEOS e a conversa) está guardada, sem mudança, em
+  visual, com gráficos em que se toca. Abre sempre na Visão geral; depois ponto de equilíbrio, comercial e financeiro, por trimestre, 6 meses ou ano (nunca por mês ou dia: pedido dele em 30/12/2026). A tela da IA (só o VEOS e a conversa) está guardada, sem mudança, em
   `#/ia`; para voltar a abrir por ela, `PAINEL_NA_ABERTURA = false` em `data/navegacao.js`. Na IA VEOS continuam não entrando blocos novos.
 - **Dado que só ele tem e ainda não informou** (30/12/2026, pedido dele): traço vermelho que pulsa no lugar do número, com o convite ("Digite a meta"). Tocar abre a
   janela (`ui/preencher.js`) que grava e refaz o painel. Nunca zero no lugar do que falta. Com movimento reduzido, o traço fica parado.

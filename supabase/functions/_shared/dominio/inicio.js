@@ -1,10 +1,12 @@
 // GERADO por scripts/gerar-catalogo.mjs a partir de apps/web/js/domain/inicio.js - nao editar a mao.
-// PAINEL INICIAL (29/12/2026): as contas dos tres campos (ponto de equilibrio, comercial e financeiro) por dia, mes ou ano.
+// PAINEL INICIAL (29/12/2026): as contas dos tres campos (ponto de equilibrio, comercial e financeiro) por trimestre, semestre ou ano (30/12/2026: ele pediu
+// para sair do mes). Periodo de calendario: o 1o trimestre vai de janeiro a marco.
 // Sem DOM. Regra de sempre: o que nao existe fica null ("—"), nunca vira zero inventado.
 
-export const VISOES = [["dia", "Diário"], ["mes", "Mensal"], ["ano", "Anual"]];
+export const VISOES = [["tri", "Trimestre"], ["sem", "6 meses"], ["ano", "1 ano"]];
+/** Meses de cada visao. "mes" so existe por dentro: e a barra dos graficos de trimestre e de 6 meses. */
+export const MESES_DA_VISAO = { mes: 1, tri: 3, sem: 6, ano: 12 };
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
-const SEMANA = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 const num = (v) => Number(v) || 0;
 const r2 = (v) => Math.round(v * 100) / 100;
 const utc = (d) => new Date(`${d}T12:00:00Z`);
@@ -13,22 +15,24 @@ export const diaDeSP = (quando) => (!quando ? "" : String(quando).length === 10 
 
 /** Primeiro e ultimo dia do periodo que contem `ref`, com o nome dele. */
 export function periodo(visao, ref) {
-  const [a, m, d] = ref.split("-").map(Number);
-  if (visao === "ano") return { de: `${a}-01-01`, ate: `${a}-12-31`, rotulo: String(a) };
-  if (visao === "mes") return { de: `${ref.slice(0, 7)}-01`, ate: iso(new Date(Date.UTC(a, m, 0))), rotulo: `${MESES[m - 1]} de ${a}` };
-  return { de: ref, ate: ref, rotulo: `${SEMANA[utc(ref).getUTCDay()]}, ${d} de ${MESES[m - 1]} de ${a}` };
+  const [a, m] = ref.split("-").map(Number), n = MESES_DA_VISAO[visao], i = Math.floor((m - 1) / n);
+  return { de: iso(new Date(Date.UTC(a, i * n, 1))), ate: iso(new Date(Date.UTC(a, (i + 1) * n, 0))),
+    rotulo: visao === "ano" ? String(a) : visao === "mes" ? `${MESES[m - 1]} de ${a}` : `${i + 1}º ${visao === "tri" ? "trimestre" : "semestre"} de ${a}` };
 }
 
 /** Passo para tras (-1) ou para a frente (+1). Nunca passa de hoje. */
 export function andar(visao, ref, passo, hoje) {
-  const [a, m, d] = ref.split("-").map(Number);
-  let x;
-  if (visao === "ano") x = new Date(Date.UTC(a + passo, m - 1, 1));
-  else if (visao === "mes") x = new Date(Date.UTC(a, m - 1 + passo, 1));
-  else x = new Date(Date.UTC(a, m - 1, d + passo));
-  const novo = iso(x);
+  const [a, m] = ref.split("-").map(Number), novo = iso(new Date(Date.UTC(a, m - 1 + passo * MESES_DA_VISAO[visao], 1)));
   return novo > hoje ? hoje : novo;
 }
+
+/** O pedaco de tempo de uma barra ou ponto do grafico: trimestre (2026-T4), mes (2026-10) ou tudo ate um dia (2026-10-07). */
+export function faixa(k) {
+  if (k.includes("T")) return periodo("tri", `${k.slice(0, 4)}-${String(k.slice(6) * 3).padStart(2, "0")}-01`);
+  if (k.length === 7) return periodo("mes", `${k}-01`);
+  return { de: k, ate: k, rotulo: `até ${Number(k.slice(8))} de ${MESES[k.slice(5, 7) - 1]} de ${k.slice(0, 4)}` };
+}
+const chaveTri = (dia) => `${dia.slice(0, 4)}-T${Math.ceil(dia.slice(5, 7) / 3)}`;
 
 /** Dias uteis (segunda a sexta; feriados nao entram) entre duas datas, inclusive. */
 export function diasUteis(de, ate) {
@@ -49,7 +53,7 @@ export function juntarOrcamentos(zoho = [], veos = []) {
 }
 
 const soma = (xs, f = (x) => x.total) => r2(xs.reduce((t, x) => t + num(f(x)), 0));
-const dentro = (dia, p) => dia >= p.de && dia <= p.ate;
+export const dentro = (dia, p) => dia >= p.de && dia <= p.ate;
 
 /** Ticket medio das vendas fechadas nos 12 meses ate hoje (vendas acima de R$ 500, como no Painel do dono). */
 export function ticketMedio(orcamentos, hoje) {
@@ -73,16 +77,9 @@ export function comercial(orcamentos, p, hoje) {
 
 /** Ponto de equilibrio no periodo. `metaMes` = vendas necessarias por mes; `ticket` = valor medio de uma obra. */
 export function equilibrio({ metaMes, ticket, orcamentos, visao, ref, hoje }) {
-  const p = periodo(visao, ref);
-  // no dia, a conta e a do mes ate aquele dia (uma obra nao se fecha "por dia")
-  const base = visao === "dia" ? periodo("mes", ref) : p;
-  const vendidoAte = visao === "dia" ? ref : p.ate;
-  const vendas = orcamentos.filter((o) => o.situacao === "fechada" && o.dia >= base.de && o.dia <= vendidoAte);
-  const vendido = soma(vendas);
-  const meta = metaMes > 0 ? (visao === "ano" ? metaMes * 12 : metaMes) : null;
-  const uteis = diasUteis(base.de, base.ate);
-  const corte = vendidoAte < hoje ? vendidoAte : hoje;
-  const passados = corte < base.de ? 0 : diasUteis(base.de, corte);
+  const p = periodo(visao, ref), vendas = orcamentos.filter((o) => o.situacao === "fechada" && dentro(o.dia, p)), vendido = soma(vendas);
+  const meta = metaMes > 0 ? r2(metaMes * MESES_DA_VISAO[visao]) : null, uteis = diasUteis(p.de, p.ate), corte = p.ate < hoje ? p.ate : hoje;
+  const passados = corte < p.de ? 0 : diasUteis(p.de, corte);
   const falta = meta === null ? null : r2(Math.max(0, meta - vendido));
   const obras = (v) => (v === null || !(ticket > 0) ? null : Math.ceil(v / ticket - 1e-9));
   return {
@@ -112,19 +109,33 @@ export function contas(abertas, pagas, p, hoje) {
   return { vencem, aPagar: soma(vencem, (c) => c.valor), pagas: quitadas, pago: soma(quitadas, (c) => c.valor_pago ?? c.valor), vencidas, vencido: soma(vencidas, (c) => c.valor) };
 }
 
-/** Soma dos meses do painel executivo que caem no periodo (so mes e ano: o painel nao separa por dia). */
-export function doPainel(meses, visao, ref) {
-  if (!meses || visao === "dia") return null;
-  const alvo = meses.filter((m) => m.mes.startsWith(visao === "ano" ? ref.slice(0, 4) : ref.slice(0, 7)));
+/** Os meses do painel executivo que caem no periodo. */
+export const mesesEm = (meses, p) => (meses ?? []).filter((m) => m.mes >= p.de.slice(0, 7) && m.mes <= p.ate.slice(0, 7));
+/** Faturado, recebido e previsto no periodo, pelo painel executivo. */
+export function doPainel(meses, p) {
+  if (!meses) return null;
+  const alvo = mesesEm(meses, p);
   const campo = (...ks) => { const xs = alvo.flatMap((m) => ks.map((k) => m[k])).filter((v) => v !== null && v !== undefined); return xs.length ? r2(xs.reduce((t, v) => t + Number(v), 0)) : null; };
   return { faturado: campo("nf_total", "faturas_zoho_total"), recebido: campo("caixa_recebido"), previsto: campo("caixa_previsto") };
 }
 
 // ---------------------------------------------------------------- series dos graficos (29/12/2026)
-/** Os meses do ano (visao anual) ou os dias do mes (mensal e diaria): o eixo dos graficos que seguem o periodo escolhido. */
+/** As barras do periodo: no ano, os quatro trimestres; no trimestre e em 6 meses, os meses. */
 export function chavesDoPeriodo(visao, ref) {
-  return visao === "ano" ? Array.from({ length: 12 }, (_, i) => `${ref.slice(0, 4)}-${String(i + 1).padStart(2, "0")}`)
-    : Array.from({ length: Number(periodo("mes", ref).ate.slice(8)) }, (_, i) => `${ref.slice(0, 7)}-${String(i + 1).padStart(2, "0")}`);
+  const p = periodo(visao, ref), a = p.de.slice(0, 4), m = Number(p.de.slice(5, 7));
+  return visao === "ano" ? [1, 2, 3, 4].map((t) => `${a}-T${t}`) : Array.from({ length: MESES_DA_VISAO[visao] }, (_, i) => `${a}-${String(m + i).padStart(2, "0")}`);
+}
+/** Os `n` trimestres que terminam no de `ref`, do mais antigo ao mais novo. */
+export function trimestres(ref, n) {
+  const [a, m] = ref.split("-").map(Number);
+  return Array.from({ length: n }, (_, i) => chaveTri(iso(new Date(Date.UTC(a, m - 1 - 3 * (n - 1 - i), 1)))));
+}
+/** Os pontos da linha de vendas acumuladas: semana a semana; no ano, mes a mes. */
+function pontos(visao, p) {
+  if (visao === "ano") return Array.from({ length: 12 }, (_, i) => `${p.de.slice(0, 4)}-${String(i + 1).padStart(2, "0")}`);
+  const r = [];
+  for (const x = new Date(utc(p.de).getTime() + 6 * 86_400_000); iso(x) < p.ate; x.setUTCDate(x.getUTCDate() + 7)) r.push(iso(x));
+  return [...r, p.ate];
 }
 
 /** Os 12 meses que terminam no mes de `ref`, do mais antigo ao mais novo. */
@@ -133,46 +144,43 @@ export function dozeMeses(ref) {
   return Array.from({ length: 12 }, (_, i) => iso(new Date(Date.UTC(a, m - 12 + i, 1))).slice(0, 7));
 }
 
-/** Vendido, obras fechadas e propostas perdidas em cada chave (mes ou dia). */
+/** Vendido, obras fechadas e propostas perdidas em cada barra (mes ou trimestre). */
 export function porChave(orcamentos, chaves) {
-  const na = (k, s) => orcamentos.filter((o) => o.situacao === s && o.dia.startsWith(k));
+  const na = (k, s) => orcamentos.filter((o) => o.situacao === s && dentro(o.dia, faixa(k)));
   return { vendido: chaves.map((k) => soma(na(k, "fechada"))), fechadas: chaves.map((k) => na(k, "fechada").length), perdidas: chaves.map((k) => na(k, "perdida").length) };
 }
 
-/** Vendas somadas dia a dia (ou mes a mes) e o ritmo que leva a meta. O que ainda nao aconteceu fica null: a linha para em hoje. */
+/** Vendas somadas ponto a ponto e o ritmo que leva a meta. O que ainda nao aconteceu fica null: a linha para em hoje. */
 export function acumulado(orcamentos, visao, ref, hoje, metaMes) {
-  const chaves = chavesDoPeriodo(visao, ref), base = periodo(visao === "ano" ? "ano" : "mes", ref);
-  const limite = visao === "dia" && ref < hoje ? ref : hoje;
-  const vendas = orcamentos.filter((o) => o.situacao === "fechada" && o.dia >= base.de && o.dia <= base.ate && o.dia <= limite);
-  const fim = (k) => (visao === "ano" ? periodo("mes", `${k}-01`).ate : k);
-  const meta = metaMes > 0 ? (visao === "ano" ? metaMes * 12 : metaMes) : null, uteis = diasUteis(base.de, base.ate);
+  const p = periodo(visao, ref), chaves = pontos(visao, p), fim = (k) => faixa(k).ate;
+  const vendas = orcamentos.filter((o) => o.situacao === "fechada" && dentro(o.dia, p) && o.dia <= hoje);
+  const meta = metaMes > 0 ? r2(metaMes * MESES_DA_VISAO[visao]) : null, uteis = diasUteis(p.de, p.ate);
   return {
     chaves, meta,
-    vendido: chaves.map((k) => (k > limite.slice(0, k.length) ? null : soma(vendas.filter((o) => o.dia <= fim(k))))),
-    ritmo: meta === null || !uteis ? null : chaves.map((k) => r2((meta * diasUteis(base.de, fim(k))) / uteis)),
+    vendido: chaves.map((k, i) => ((i ? fim(chaves[i - 1]) >= hoje : p.de > hoje) ? null : soma(vendas.filter((o) => o.dia <= fim(k))))),
+    ritmo: meta === null || !uteis ? null : chaves.map((k) => r2((meta * diasUteis(p.de, fim(k))) / uteis)),
   };
 }
 
-/** Vendido no periodo contra o anterior. Periodo em andamento compara com o mesmo trecho do anterior (dia 1 ao dia de hoje). */
+/** Vendido no periodo contra o anterior. Periodo em andamento compara com o mesmo trecho do anterior (`ate` = onde ele foi cortado). */
 export function comparar(orcamentos, visao, ref, hoje) {
-  if (visao === "dia") return null;
-  const p = periodo(visao, ref), a = periodo(visao, andar(visao, ref, -1, hoje)), parcial = p.ate > hoje;
-  const corte = !parcial ? a.ate : `${visao === "ano" ? `${a.de.slice(0, 4)}-${hoje.slice(5, 7)}` : a.de.slice(0, 7)}-${hoje.slice(8)}`;
-  const vendido = (de, ate) => soma(orcamentos.filter((o) => o.situacao === "fechada" && o.dia >= de && o.dia <= ate));
-  const antes = vendido(a.de, corte < a.ate ? corte : a.ate), agora = vendido(p.de, p.ate);
-  return antes > 0 ? { antes, pct: Math.round((100 * (agora - antes)) / antes), nome: visao === "ano" ? a.rotulo : a.rotulo.split(" ")[0], parcial } : null;
+  const p = periodo(visao, ref), a = periodo(visao, iso(new Date(utc(p.de).getTime() - 86_400_000))), parcial = p.ate > hoje, [ha, hm] = hoje.split("-").map(Number);
+  const trecho = `${iso(new Date(Date.UTC(ha, hm - 1 - MESES_DA_VISAO[visao], 1))).slice(0, 7)}-${hoje.slice(8)}`, ate = parcial && trecho < a.ate ? trecho : a.ate;
+  const vendido = (x) => soma(orcamentos.filter((o) => o.situacao === "fechada" && dentro(o.dia, x)));
+  const antes = vendido({ de: a.de, ate }), agora = vendido(p);
+  return antes > 0 ? { antes, pct: Math.round((100 * (agora - antes)) / antes), nome: visao === "ano" ? a.rotulo : `o ${a.rotulo.split(" de ")[0]}`, parcial, ate } : null;
 }
 
 /** Entrou e saiu do caixa em cada chave do periodo. null = nenhum lancamento no extrato. */
 export function serieCaixa(movimentos, visao, ref) {
-  const chaves = chavesDoPeriodo(visao, ref), partes = chaves.map((k) => extrato(movimentos, { de: visao === "ano" ? `${k}-01` : k, ate: visao === "ano" ? `${k}-31` : k }));
+  const chaves = chavesDoPeriodo(visao, ref), partes = chaves.map((k) => extrato(movimentos, faixa(k)));
   return partes.some(Boolean) ? { chaves, entrou: partes.map((x) => x?.entrou ?? 0), saiu: partes.map((x) => x?.saiu ?? 0) } : null;
 }
 
 /** Contas em cada chave: pagas (pelo dia do pagamento), a vencer e vencidas (pelo vencimento). null = nenhuma conta no periodo. */
 export function serieContas(abertas, pagas, visao, ref, hoje) {
   const chaves = chavesDoPeriodo(visao, ref);
-  const em = (xs, dia, valor) => chaves.map((k) => soma(xs.filter((c) => String(dia(c) ?? "").startsWith(k)), valor));
+  const em = (xs, dia, valor) => chaves.map((k) => soma(xs.filter((c) => dentro(dia(c) ?? "", faixa(k))), valor));
   const r = {
     chaves, pagas: em(pagas, (c) => c.pago_em, (c) => c.valor_pago ?? c.valor),
     aVencer: em(abertas.filter((c) => c.vencimento >= hoje), (c) => c.vencimento, (c) => c.valor), vencidas: em(abertas.filter((c) => c.vencimento < hoje), (c) => c.vencimento, (c) => c.valor),

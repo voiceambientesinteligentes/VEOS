@@ -1,9 +1,9 @@
 // PAINEL VISUAL (29/12/2026, pedido do Fernando): depois da abertura, o VEOS abre direto aqui, sempre na Visao geral. Quatro campos: visao geral,
-// ponto de equilibrio, comercial e financeiro, por dia, mes ou ano. Graficos primeiro; as listas abrem ao tocar num numero, numa fatia ou numa barra,
-// e tocar num mes ou dia do grafico leva a ele. A conversa com a IA esta inteira em #/ia (PAINEL_NA_ABERTURA em data/navegacao.js).
+// ponto de equilibrio, comercial e financeiro, por trimestre, 6 meses ou ano. Graficos primeiro; as listas abrem ao tocar num numero, numa fatia ou numa barra,
+// e tocar numa barra abre o trimestre (no ano) ou as vendas do mes. A conversa com a IA esta inteira em #/ia (PAINEL_NA_ABERTURA em data/navegacao.js).
 // Numero que falta aparece como um traco vermelho que pulsa (30/12/2026): tocar abre a janela de ui/preencher.js, que grava e refaz o painel.
 import { api } from "../../data/api.js";
-import { acumulado, andar, chavesDoPeriodo, comercial, comparar, contas, doPainel, dozeMeses, equilibrio, extrato, juntarOrcamentos, periodo, porChave, serieCaixa, serieContas, ticketMedio, VISOES } from "../../domain/inicio.js";
+import { acumulado, andar, chavesDoPeriodo, comercial, comparar, contas, dentro, doPainel, dozeMeses, equilibrio, extrato, faixa, juntarOrcamentos, MESES_DA_VISAO, periodo, porChave, serieCaixa, serieContas, ticketMedio, trimestres, VISOES } from "../../domain/inicio.js";
 import { dinheiroDasVendas, FALTAS, faltasDoPainel, juntar, margemDoPeriodo, origens, parados, precisaDeVoce, proximosMeses, quandoFalta, serieMargem } from "../../domain/inicio_decisao.js";
 import { margemPorReal, pontoEquilibrio } from "../../domain/equilibrio.js";
 import { hojeSP } from "../../domain/dia.js";
@@ -108,24 +108,24 @@ const valorNegocio = (r) => Number(r.valor ?? r.dados?.valor_estimado) || 0;
 
 /** Tudo o que os quatro campos usam, calculado uma vez por desenho. */
 function montarContexto({ d, ano, visao, ref, hoje, ir, abrir, verAba, janela }) {
-  const orc = juntarOrcamentos(d.base?.orc.orcamentos, d.veos?.orcamentos), p = periodo(visao, ref), meses = dozeMeses(ref);
+  const orc = juntarOrcamentos(d.base?.orc.orcamentos, d.veos?.orcamentos), p = periodo(visao, ref), tris = trimestres(ref, 8);
   const movs = ano.movimentos?.movimentos, bancos = d.bancos?.contas?.filter((x) => x.ativa && x.saldo_hoje !== null) ?? [];
   const meta = metaDoMes(d.base), ticket = ticketMedio(orc, hoje);
   const c = {
-    d, ano, visao, ref, hoje, p, ir, verAba, orc, meta, ticket, meses, k: comercial(orc, p, hoje), historico: porChave(orc, meses), mudou: comparar(orc, visao, ref, hoje), movs,
+    d, ano, visao, ref, hoje, p, ir, verAba, orc, meta, ticket, tris, nMeses: MESES_DA_VISAO[visao], k: comercial(orc, p, hoje), historico: porChave(orc, tris), umAno: porChave(orc, dozeMeses(ref)), mudou: comparar(orc, visao, ref, hoje), movs,
     e: meta ? equilibrio({ metaMes: meta.valor, ticket: ticket?.valor, orcamentos: orc, visao, ref, hoje }) : null,
     ex: movs ? extrato(movs, p) : null, cp: d.abertas && d.pagas ? contas(d.abertas.contas, d.pagas.contas, p, hoje) : null,
     saldo: bancos.length ? bancos.reduce((t, x) => t + Number(x.saldo_hoje), 0) : null,
     negocios: d.funil ? (d.funil.registros ?? []).filter((r) => r.tipo === "oportunidade" && ETAPA[r.estado]) : null,
     obras: d.pedidos ? (d.pedidos.pedidos ?? []).filter((x) => OBRA[x.estado]) : null,
-    quando: { ano: "no ano", mes: "no mês", dia: "no dia" }[visao],
+    quando: { ano: "no ano", sem: "no semestre", tri: "no trimestre" }[visao],
   };
   const informado = d.base?.respostas.pedidos?.dados?.por_orcamento ?? {}, umAno = andar("ano", hoje, -1, hoje), fechadas = orc.filter((o) => o.situacao === "fechada" && o.dia <= hoje), recentes = fechadas.filter((o) => o.dia >= umAno);
   const dinheiro = (xs) => dinheiroDasVendas(xs, informado, d.pedidos?.pedidos), deOnde = (xs) => (d.clientes ? origens(xs, d.clientes.clientes) : null), metaDono = d.base?.p.metas?.meta_vendas_mes;
   Object.assign(c, {
     preencher: (tipo, opcoes) => janela(tipo, c, opcoes), metaDono: metaDono > 0 ? metaDono : null, mediaMes: recentes.reduce((t, o) => t + o.total, 0) / 12,
     parados: parados(orc, informado, hoje), dinheiro: dinheiro(c.k.fechadas), aberto: dinheiro(fechadas), ultimas: dinheiro(recentes), origem: deOnde(c.k.fechadas), origemAno: deOnde(recentes),
-    margem: margemDoPeriodo(ano.painel?.meses, visao, ref),
+    margem: margemDoPeriodo(ano.painel?.meses, p),
   });
   // a meta que ele escolheu guia o ritmo; sem ela, o ponto de equilibrio
   c.alvo = c.metaDono ? { nome: "Meta", valor: c.metaDono } : meta ? { nome: "Ponto de equilíbrio", valor: meta.valor } : null;
@@ -136,6 +136,7 @@ function montarContexto({ d, ano, visao, ref, hoje, ir, abrir, verAba, janela })
   // as listas que os numeros, as fatias e as barras abrem
   c.ver = {
     fechadas: () => abrir("Obras fechadas", p.rotulo, ["Cliente", "Data", "Valor"], k.fechadas.map(linhaOrc), "Nenhuma obra fechada neste período."),
+    doMes: (k) => abrir("Obras fechadas", faixa(k).rotulo, ["Cliente", "Data", "Valor"], orc.filter((o) => o.situacao === "fechada" && dentro(o.dia, faixa(k))).map(linhaOrc), "Nenhuma obra fechada neste mês."),
     perdidas: () => abrir("Propostas não fechadas", `Recusadas ou expiradas · ${p.rotulo}`, ["Cliente", "Data", "Valor"], k.perdidas.map(linhaOrc), "Nenhuma proposta perdida neste período."),
     negociacao: () => abrir("Propostas em negociação", `Enviadas há até 90 dias.${k.semResposta.length ? ` Outras ${k.semResposta.length} estão há mais tempo sem resposta.` : ""}`, ["Cliente", "Enviada em", "Valor"], k.emNegociacao.map(linhaOrc), "Nenhuma proposta aguardando resposta."),
     obras: () => abrir("Obras em andamento", "Pedidos do VEOS, hoje", ["Cliente", "Situação", "Valor"], c.obras.map((x) => [h("a", { href: `#/pedidos/${x.id}` }, x.cliente_nome || x.numero), OBRA[x.estado], brl(x.valor_total)]), "Nenhuma obra em andamento registrada nos pedidos."),
@@ -147,34 +148,34 @@ function montarContexto({ d, ano, visao, ref, hoje, ir, abrir, verAba, janela })
     semResposta: () => abrir("Propostas sem resposta", "Enviadas há mais de 90 dias", ["Cliente", "Enviada em", "Valor"], k.semResposta.map(linhaOrc), "Nenhuma proposta sem resposta."),
     origem: (g) => abrir(g.nome, `Vendas · ${p.rotulo}`, ["Cliente", "Data", "Valor"], g.lista.map(linhaOrc), "Nenhuma venda."),
     pagas: () => abrir("Contas pagas", p.rotulo, ["Conta", "Paga em", "Valor"], cp.pagas.map((x) => [x.descricao, formatDate(x.pago_em), brl(x.valor_pago ?? x.valor)]), "Nenhuma conta paga neste período.", CONTAS),
-    extrato: () => abrir("Lançamentos do extrato", p.rotulo, ["Descrição", "Data", "Valor"], c.ex.lancamentos.map((m) => [m.descricao || "—", formatDate(m.data), brl(m.valor)]), "Nenhum lançamento neste período.", ["#/cfo/caixa", "Abrir caixa e extrato"]),
+    extrato: (x = p) => abrir("Lançamentos do extrato", x.rotulo, ["Descrição", "Data", "Valor"], (extrato(movs, x)?.lancamentos ?? []).map((m) => [m.descricao || "—", formatDate(m.data), brl(m.valor)]), "Nenhum lançamento neste período.", ["#/cfo/caixa", "Abrir caixa e extrato"]),
   };
   return c;
 }
 
-/** Eixo do periodo escolhido: dias do mes ou meses do ano. Tocar leva ao dia ou ao mes. */
+const tri = (k) => k.includes("T"), curto = (k) => (tri(k) ? `${k.slice(6)}º tri` : k.length === 7 ? rotuloMes(k).slice(0, 3) : `${Number(k.slice(8))}/${rotuloMes(k.slice(0, 7)).slice(0, 3)}`);
+/** Eixo do periodo escolhido. No ano, uma barra por trimestre e tocar abre o trimestre; no trimestre e em 6 meses, uma por mes e tocar mostra a lista. */
 function eixo(c) {
   const ano = c.visao === "ano", chaves = chavesDoPeriodo(c.visao, c.ref);
-  return { chaves, rotulo: (k) => (ano ? rotuloMes(k).slice(0, 3) : String(Number(k.slice(8)))), nome: (k) => periodo(ano ? "mes" : "dia", ano ? `${k}-01` : k).rotulo, coluna1: ano ? "Mês" : "Dia",
-    destaque: chaves.indexOf(ano ? c.hoje.slice(0, 7) : c.visao === "dia" ? c.ref : c.hoje), formatar: brl, compacto: mil,
-    podeEscolher: (k) => k <= c.hoje.slice(0, k.length), convite: ano ? "abrir o mês" : "abrir o dia", aoEscolher: (k) => c.ir(ano ? "mes" : "dia", ano ? `${k}-01` : k) };
+  return { chaves, rotulo: curto, nome: (k) => faixa(k).rotulo, coluna1: ano ? "Trimestre" : "Mês", destaque: chaves.findIndex((k) => dentro(c.hoje, faixa(k))), formatar: brl, compacto: mil,
+    podeEscolher: (k) => faixa(k).de <= c.hoje, convite: ano ? "abrir o trimestre" : "ver as vendas", aoEscolher: (k) => (ano ? c.ir("tri", faixa(k).de) : c.ver.doMes(k)) };
 }
-/** Eixo dos ultimos 12 meses: tocar leva ao mes. */
-const eixoMeses = (c) => ({ chaves: c.meses, rotulo: (k) => rotuloMes(k).slice(0, 3), nome: (k) => periodo("mes", `${k}-01`).rotulo, coluna1: "Mês", destaque: c.meses.indexOf(c.ref.slice(0, 7)), convite: "abrir o mês", aoEscolher: (k) => c.ir("mes", `${k}-01`) });
-const noPeriodo = (c) => (c.visao === "ano" ? `Em ${c.ref.slice(0, 4)}, mês a mês` : `Em ${periodo("mes", c.ref).rotulo}, dia a dia`);
+/** Eixo dos ultimos 8 trimestres: tocar abre o trimestre. */
+const eixoTris = (c) => ({ chaves: c.tris, rotulo: (k) => `${k.slice(6)}º/${k.slice(2, 4)}`, nome: (k) => faixa(k).rotulo, coluna1: "Trimestre", destaque: c.tris.length - 1, convite: "abrir o trimestre", aoEscolher: (k) => c.ir("tri", faixa(k).de) });
+const noPeriodo = (c) => `${c.p.rotulo}, por ${c.visao === "ano" ? "trimestre" : "mês"}`;
 
 // ---------------------------------------------------------------- graficos
 function blocoRitmo(c, largo) {
   const a = acumulado(c.orc, c.visao, c.ref, c.hoje, c.alvo?.valor), nomeRitmo = c.alvo?.nome === "Meta" ? "Ritmo da meta" : "Ritmo para empatar";
-  return bloco({ titulo: "Vendas acumuladas", sub: noPeriodo(c), largo },
-    grafico({ titulo: "Vendas acumuladas e o ritmo", ...eixo(c), altura: 270, referencia: a.meta ? { nome: c.alvo.nome, valor: a.meta } : null,
+  return bloco({ titulo: "Vendas acumuladas", sub: `${c.p.rotulo}, ${c.visao === "ano" ? "mês a mês" : "semana a semana"}`, largo },
+    grafico({ titulo: "Vendas acumuladas e o ritmo", chaves: a.chaves, rotulo: curto, nome: (k) => faixa(k).rotulo, coluna1: c.visao === "ano" ? "Mês" : "Até", formatar: brl, compacto: mil, altura: 270, destaque: a.vendido.findLastIndex((v) => v !== null), referencia: a.meta ? { nome: c.alvo.nome, valor: a.meta } : null,
       series: [{ nome: "Vendido", valores: a.vendido, cor: "azul", tipo: "area" }, ...(a.ritmo ? [{ nome: nomeRitmo, valores: a.ritmo, cor: "cinza", tipo: "tracejada" }] : [])] }));
 }
 function blocoVendas(c, largo) {
   const v = porChave(c.orc, chavesDoPeriodo(c.visao, c.ref));
   return bloco({ titulo: "Vendas fechadas", sub: noPeriodo(c), largo }, v.vendido.some((x) => x > 0)
-    ? grafico({ titulo: "Vendas fechadas", ...eixo(c), series: [{ nome: "Vendido", valores: v.vendido, cor: "azul", tipo: "coluna" }], referencia: c.visao === "ano" ? c.alvo : null })
-    : vazio(`Nenhuma venda fechada em ${c.visao === "ano" ? c.ref.slice(0, 4) : periodo("mes", c.ref).rotulo}.`));
+    ? grafico({ titulo: "Vendas fechadas", ...eixo(c), series: [{ nome: "Vendido", valores: v.vendido, cor: "azul", tipo: "coluna" }], referencia: c.alvo && { nome: c.alvo.nome, valor: c.alvo.valor * (c.visao === "ano" ? 3 : 1) } })
+    : vazio("Nenhuma venda fechada neste período."));
 }
 function blocoPropostas(c, largo) {
   const { k } = c, conta = (xs) => plural(xs.length, "proposta", "propostas");
@@ -192,10 +193,10 @@ function blocoFunil(c, largo) {
     : c.negocios.length ? deitadas({ titulo: "Negócios por etapa", linhas }) : [vazio("Nenhum negócio aberto no funil."), falta(c, "negocio")]);
 }
 function blocoResultado(c, largo) {
-  return bloco({ titulo: "Fechou ou não fechou", sub: "Propostas decididas nos últimos 12 meses", largo }, [...c.historico.fechadas, ...c.historico.perdidas].some(Boolean)
-    ? grafico({ titulo: "Propostas fechadas e não fechadas por mês", ...eixoMeses(c), empilhar: true, contagem: true, formatar: String, compacto: String,
+  return bloco({ titulo: "Fechou ou não fechou", sub: "Propostas decididas nos últimos 8 trimestres", largo }, [...c.historico.fechadas, ...c.historico.perdidas].some(Boolean)
+    ? grafico({ titulo: "Propostas fechadas e não fechadas por trimestre", ...eixoTris(c), empilhar: true, contagem: true, formatar: String, compacto: String,
       series: [{ nome: "Fechadas", valores: c.historico.fechadas, cor: "azul", tipo: "coluna" }, { nome: "Não fechadas", valores: c.historico.perdidas, cor: "violeta", tipo: "coluna" }] })
-    : vazio("Nenhuma proposta decidida nos últimos 12 meses."));
+    : vazio("Nenhuma proposta decidida nos últimos 8 trimestres."));
 }
 function blocoMaiores(c, largo) {
   const xs = [...c.k.fechadas].sort((a, b) => b.total - a.total).slice(0, 6);
@@ -206,7 +207,7 @@ function blocoMaiores(c, largo) {
 function blocoCaixa(c, largo) {
   const x = c.movs ? serieCaixa(c.movs, c.visao, c.ref) : null;
   return bloco({ titulo: "Entrou e saiu do caixa", sub: noPeriodo(c), largo }, x
-    ? grafico({ titulo: "Entradas e saídas do caixa", ...eixo(c), series: [{ nome: "Entrou", valores: x.entrou, cor: "azul", tipo: "coluna" }, { nome: "Saiu", valores: x.saiu, cor: "ouro", tipo: "coluna" }] })
+    ? grafico({ titulo: "Entradas e saídas do caixa", ...eixo(c), ...(c.visao === "ano" ? {} : { convite: "ver o extrato", aoEscolher: (k) => c.ver.extrato(faixa(k)) }), series: [{ nome: "Entrou", valores: x.entrou, cor: "azul", tipo: "coluna" }, { nome: "Saiu", valores: x.saiu, cor: "ouro", tipo: "coluna" }] })
     : c.movs ? [vazio("O extrato deste período ainda não foi importado."), h("a", { class: "db-falta", href: "#/cfo/caixa" }, traco(), "Importe o extrato")] : vazio("Não carregou. ", h("a", { href: "#/cfo/caixa" }, "Abrir caixa e extrato")));
 }
 function blocoContas(c, largo) {
@@ -217,11 +218,11 @@ function blocoContas(c, largo) {
     : vazio(c.cp ? "Nenhuma conta neste período. " : "Não carregou. ", h("a", { href: "#/contas-pagar" }, "Abrir contas a pagar")));
 }
 function blocoFaturado(c, largo) {
-  const chaves = chavesDoPeriodo("ano", c.ref), vendido = porChave(c.orc, chaves).vendido;
-  const faturado = chaves.map((m) => juntar(doPainel(c.ano.painel?.meses, "mes", `${m}-01`)?.faturado, dinheiroDasVendas(c.orc.filter((o) => o.situacao === "fechada" && o.dia.startsWith(m)), c.d.base?.respostas.pedidos?.dados?.por_orcamento, c.d.pedidos?.pedidos).faturado));
-  return bloco({ titulo: "Vendido e faturado", sub: `Em ${c.ref.slice(0, 4)}, mês a mês`, largo }, [...vendido, ...faturado].some((v) => v > 0)
-    ? grafico({ titulo: "Vendido e faturado por mês", ...eixo({ ...c, visao: "ano" }), destaque: chaves.indexOf(c.ref.slice(0, 7)), series: [{ nome: "Vendido", valores: vendido, cor: "azul", tipo: "coluna" }, { nome: "Faturado", valores: faturado, cor: "ouro", tipo: "coluna" }] })
-    : vazio(`Nada vendido nem faturado em ${c.ref.slice(0, 4)}.`));
+  const chaves = chavesDoPeriodo(c.visao, c.ref), vendido = porChave(c.orc, chaves).vendido;
+  const faturado = chaves.map((k) => juntar(doPainel(c.ano.painel?.meses, faixa(k))?.faturado, dinheiroDasVendas(c.orc.filter((o) => o.situacao === "fechada" && dentro(o.dia, faixa(k))), c.d.base?.respostas.pedidos?.dados?.por_orcamento, c.d.pedidos?.pedidos).faturado));
+  return bloco({ titulo: "Vendido e faturado", sub: noPeriodo(c), largo }, [...vendido, ...faturado].some((v) => v > 0)
+    ? grafico({ titulo: "Vendido e faturado", ...eixo(c), series: [{ nome: "Vendido", valores: vendido, cor: "azul", tipo: "coluna" }, { nome: "Faturado", valores: faturado, cor: "ouro", tipo: "coluna" }] })
+    : vazio("Nada vendido nem faturado neste período."));
 }
 function blocoSaidas(c, largo) {
   const linhas = c.d.base?.saidas?.linhas.filter(([, v]) => v > 0) ?? [], total = linhas.reduce((t, [, v]) => t + v, 0);
@@ -241,13 +242,13 @@ function blocoEquilibrio(c, largo, soEquilibrio = false) {
   const e = c.e ?? (soEquilibrio ? null : c.eMeta), daMeta = !c.e;
   if (!e) {
     // sem nada para comparar: mostra o que existe (vendido e fechamento) e pede o que falta
-    const f = c.historico.fechadas.reduce((t, n) => t + n, 0), n = c.historico.perdidas.reduce((t, x) => t + x, f), semCustos = c.d.base && !(c.d.base.saidas.total > 0);
+    const f = c.umAno.fechadas.reduce((t, n) => t + n, 0), n = c.umAno.perdidas.reduce((t, x) => t + x, f), semCustos = c.d.base && !(c.d.base.saidas.total > 0);
     return h("section", { class: `db-bloco db-heroi db-${largo}` },
       n ? anel({ pct: Math.round((100 * f) / n), rotulo: "Propostas fechadas em 12 meses", legenda: "fechamento em 12 meses" }) : null,
       h("div", { class: "db-frase" }, h("h2", null, `${inteiro(c.k.vendido)} vendidos ${c.quando}`), h("p", null, !c.d.base ? "O ponto de equilíbrio não carregou" : semCustos ? "Falta saber quanto a VOICE gasta por mês" : "Faltam itens com custo para calcular o ponto de equilíbrio")),
       semCustos ? falta(c, "fixos") : null);
   }
-  const escopo = c.visao === "ano" ? "no ano" : "no mês", bateu = e.falta === 0, ritmo = e.vendido - e.esperado, fim = daMeta ? "para a meta" : "para empatar";
+  const escopo = c.quando, bateu = e.falta === 0, ritmo = e.vendido - e.esperado, fim = daMeta ? "para a meta" : "para empatar";
   const frase = bateu ? (daMeta ? "Meta batida" : "Ponto de equilíbrio atingido") : e.obrasFaltam === null ? `Faltam ${inteiro(e.falta)} ${fim}` : `${e.obrasFaltam === 1 ? "Falta" : "Faltam"} ${plural(e.obrasFaltam, "obra", "obras")} ${fim}`;
   const situacao = bateu ? `${inteiro(e.sobra)} acima do necessário` : e.restam > 0 ? `${ritmo >= 0 ? `${inteiro(ritmo)} à frente` : `${inteiro(-ritmo)} atrás`} do ritmo · ${plural(e.restam, "dia útil", "dias úteis")} pela frente` : `Faltaram ${inteiro(e.falta)}`;
   return h("section", { class: `db-bloco db-heroi db-${largo}${bateu ? " db-bateu" : ""}` },
@@ -283,7 +284,7 @@ function blocoOrigem(c, largo) {
       x.sem.length ? [vazio(`${plural(x.sem.length, "venda", "vendas")} sem origem: ${inteiro(x.totalSem)}`), falta(c, "origem")] : null]);
 }
 function blocoProximos(c, largo) {
-  const x = c.proximos, aperto = quandoFalta(c.saldo, x), nome = (k) => periodo("mes", `${k}-01`).rotulo;
+  const x = c.proximos, aperto = quandoFalta(c.saldo, x), nome = (k) => faixa(k).rotulo;
   if (!x) return bloco({ titulo: "Caixa dos próximos meses", largo }, vazio("Não carregou."));
   return bloco({ titulo: "Caixa dos próximos meses", sub: `Até ${nome(x.chaves.at(-1))}: entram ${inteiro(x.entra)}, saem ${inteiro(x.sai)}`, largo },
     x.entra > 0 || x.sai > 0 ? grafico({ titulo: "Entradas e saídas previstas", chaves: x.chaves, rotulo: (k) => rotuloMes(k).slice(0, 3), nome, coluna1: "Mês", formatar: brl, compacto: mil, series: [{ nome: "Entra", valores: x.entradas, cor: "azul", tipo: "coluna" }, { nome: "Sai", valores: x.saidas, cor: "ouro", tipo: "coluna" }] }) : vazio("Nada previsto."),
@@ -292,15 +293,15 @@ function blocoProximos(c, largo) {
     x.entra === 0 && c.ultimas.semInformar.length ? falta(c, "recebimentos", { dinheiro: c.ultimas }, "Digite o que falta receber") : null, c.d.bancos && c.saldo === null ? falta(c, "saldo") : null);
 }
 function blocoMargem(c, largo) {
-  const x = serieMargem(c.ano.painel?.meses, chavesDoPeriodo("ano", c.ref)), nome = (k) => periodo("mes", `${k}-01`).rotulo;
-  return bloco({ titulo: "Venda e custo", sub: `Em ${c.ref.slice(0, 4)}, antes de imposto e comissão`, largo }, x.venda.some(Boolean)
-    ? grafico({ titulo: "Venda e custo dos itens por mês", ...eixo({ ...c, visao: "ano" }), destaque: x.chaves.indexOf(c.ref.slice(0, 7)), series: [{ nome: "Venda", valores: x.venda, cor: "azul", tipo: "coluna" }, { nome: "Custo", valores: x.custo, cor: "ouro", tipo: "coluna" }] }) : vazio(c.ano.painel ? "Nenhuma venda com custo cadastrado neste ano." : "Não carregou."),
-    x.noVermelho.map((k) => h("button", { type: "button", class: "db-falta", onclick: () => { c.ir("mes", `${k}-01`); c.verAba("comercial"); } }, traco(), `Em ${nome(k)} o custo passou da venda. Confira`)));
+  const x = serieMargem(c.ano.painel?.meses, chavesDoPeriodo(c.visao, c.ref)), ano = c.visao === "ano";
+  return bloco({ titulo: "Venda e custo", sub: `${noPeriodo(c)}, antes de imposto e comissão`, largo }, x.venda.some(Boolean)
+    ? grafico({ titulo: "Venda e custo dos itens", ...eixo(c), series: [{ nome: "Venda", valores: x.venda, cor: "azul", tipo: "coluna" }, { nome: "Custo", valores: x.custo, cor: "ouro", tipo: "coluna" }] }) : vazio(c.ano.painel ? "Nenhuma venda com custo cadastrado neste período." : "Não carregou."),
+    x.noVermelho.map((k) => h("button", { type: "button", class: "db-falta", onclick: () => { if (ano) c.ir("tri", faixa(k).de); else c.ver.doMes(k); } }, traco(), `${ano ? "No" : "Em"} ${faixa(k).rotulo} o custo passou da venda. Confira`)));
 }
 const perguntar = (setor, quem, pergunta) => h("a", { class: "btn btn-ghost", href: `#/diretores?setor=${setor}&pergunta=${encodeURIComponent(pergunta)}` }, `Perguntar ao ${quem}`);
 
 // ---------------------------------------------------------------- os quatro campos
-const cVendido = (c) => cartao({ nome: `Vendido ${c.quando}`, valor: c.k.vendido, variacao: c.mudou && { ...c.mudou, trecho: c.visao === "ano" ? formatDate(c.hoje).slice(0, 5) : `dia ${Number(c.hoje.slice(8))}` }, detalhe: c.mudou ? null : plural(c.k.fechadas.length, "obra fechada", "obras fechadas"), linha: c.historico.vendido, abrir: c.ver.fechadas });
+const cVendido = (c) => cartao({ nome: `Vendido ${c.quando}`, valor: c.k.vendido, variacao: c.mudou && { ...c.mudou, trecho: formatDate(c.mudou.ate).slice(0, 5) }, detalhe: c.mudou ? null : plural(c.k.fechadas.length, "obra fechada", "obras fechadas"), linha: c.historico.vendido, abrir: c.ver.fechadas });
 const cObraMedia = (c) => cartao({ nome: "Obra média", valor: c.ticket?.valor, detalhe: c.ticket ? `${plural(c.ticket.vendas, "venda", "vendas")} em 12 meses` : "sem vendas em 12 meses" });
 const cNegociacao = (c) => cartao({ nome: "Em negociação", valor: c.k.valorEmNegociacao, detalhe: `${plural(c.k.emNegociacao.length, "proposta", "propostas")} · hoje`, abrir: c.ver.negociacao });
 const cObras = (c) => cartao({ nome: "Obras em andamento", valor: c.obras?.length, escrever: (v) => String(Math.round(v)), detalhe: c.obras ? `${inteiro(c.obras.reduce((t, x) => t + Number(x.valor_total || 0), 0))} · hoje` : "não carregou", abrir: c.obras ? c.ver.obras : null });
@@ -313,15 +314,15 @@ function cReceber(c) {
     pedir: resumo && sem ? { texto: valor === null ? "Digite o que falta receber" : `${plural(sem, "venda", "vendas")} sem informar`, abrir: () => c.preencher("recebimentos", { dinheiro: c.ultimas }) } : null });
 }
 function cMeta(c) {
-  const v = c.metaDono === null ? null : c.metaDono * (c.visao === "ano" ? 12 : 1), abrir = () => c.preencher("meta");
-  return cartao({ nome: c.visao === "ano" ? "Meta do ano" : "Meta do mês", valor: v, detalhe: v ? `${c.eMeta.pct}% vendido` : null, abrir, pedir: v || !c.d.base ? null : { texto: FALTAS.meta.digite, abrir } });
+  const v = c.metaDono === null ? null : c.metaDono * c.nMeses, abrir = () => c.preencher("meta");
+  return cartao({ nome: `Meta ${c.quando.replace("no ", "do ")}`, valor: v, detalhe: v ? `${c.eMeta.pct}% vendido` : null, abrir, pedir: v || !c.d.base ? null : { texto: FALTAS.meta.digite, abrir } });
 }
 const cMargem = (c) => cartao({ nome: "Margem estimada", valor: c.margem?.pct, escrever: (v) => `${v.toFixed(1).replace(".", ",")}%`, detalhe: c.margem ? `sobram ${inteiro(c.margem.lucro_bruto)} antes de imposto e comissão` : c.ano.painel ? "sem venda com custo no período" : "não carregou", tom: c.margem?.pct < 0 ? "grave" : null, abrir: () => c.verAba("financeiro") });
 const cParados = (c) => cartao({ nome: "Orçamentos parados", valor: c.d.base || c.d.veos ? c.parados.total : null, detalhe: `${plural(c.parados.lista.length, "orçamento", "orçamentos")} sem enviar`, abrir: () => c.preencher("parados") });
 const cVisitas = (c) => cartao({ nome: "Visitas e reuniões", valor: c.d.agenda?.eventos?.length, escrever: (v) => String(Math.round(v)), detalhe: c.d.agenda ? "nos próximos 7 dias" : "agenda não carregou", abrir: () => { location.hash = "#/agenda"; } });
 /** Faturado e recebido do periodo: notas e parcelas do VEOS mais o que ele informou das vendas do periodo. */
 function cDinheiro(c, nome, campo) {
-  const valor = juntar(doPainel(c.ano.painel?.meses, c.visao, c.ref)?.[campo], c.dinheiro[campo]), falta_ = c.dinheiro.lista.some((o) => o[campo] === null);
+  const valor = juntar(doPainel(c.ano.painel?.meses, c.p)?.[campo], c.dinheiro[campo]), falta_ = c.dinheiro.lista.some((o) => o[campo] === null);
   return cartao({ nome: `${nome} ${c.quando}`, valor, detalhe: valor === null ? (c.k.fechadas.length ? null : "sem venda no período") : "vendas do período e notas", pedir: falta_ && valor === null && c.d.base ? { texto: campo === "faturado" ? "Digite o que faturou" : FALTAS.recebimentos.digite, abrir: () => c.preencher("recebimentos") } : null });
 }
 const cPagar = (c) => cartao({ nome: `A pagar ${c.quando}`, valor: c.cp?.aPagar, detalhe: c.cp ? plural(c.cp.vencem.length, "conta em aberto", "contas em aberto") : "não carregou", abrir: c.cp ? c.ver.vencem : null });
@@ -345,11 +346,11 @@ function abaEquilibrio(c) {
     grade(blocoEquilibrio(c, "5"), blocoRitmo(c, "7")),
     cartoes(
       cartao({ nome: "Obras para empatar", valor: e.obrasMeta, escrever: conta, detalhe: ticket ? `obra média de ${inteiro(ticket.valor)}` : "sem vendas para calcular a obra média" }),
-      cartao({ nome: "Obras fechadas", valor: e.obrasFechadas, escrever: conta, detalhe: c.visao === "ano" ? "no ano" : "no mês" }),
+      cartao({ nome: "Obras fechadas", valor: e.obrasFechadas, escrever: conta, detalhe: c.quando }),
       cartao({ nome: "Obras que faltam", valor: e.obrasFaltam, escrever: conta, detalhe: e.falta === 0 ? "meta coberta" : `${inteiro(e.falta)} em vendas` }),
       cartao({ nome: "Venda por dia útil", valor: e.porDiaUtil, detalhe: `em média, ${plural(e.diasUteis, "dia útil", "dias úteis")}` })),
     grade(blocoVendas(c, "7"), blocoSaidas(c, "5")),
-    bloco({ titulo: "De onde vem a meta" }, h("p", null, `As saídas fixas somam ${brl(meta.saidas.total)} por mês. De cada venda sobram ${String(meta.margem).replace(".", ",")}% (canal ${meta.canal}). Saídas ÷ sobra = `, h("strong", null, brl(meta.valor)), " por mês. A conta usa os custos de hoje também para períodos passados."),
+    bloco({ titulo: "De onde vem a meta" }, h("p", null, `As saídas fixas somam ${brl(meta.saidas.total)} por mês. De cada venda sobram ${String(meta.margem).replace(".", ",")}% (canal ${meta.canal}). Saídas ÷ sobra = `, h("strong", null, brl(meta.valor)), ` por mês, ou ${inteiro(meta.valor * c.nMeses)} ${c.quando}. A conta usa os custos de hoje também para períodos passados.`),
       meta.simulado ? h("p", { class: "notice notice-warn" }, "Os impostos usados são simulados. ", falta(c, "impostos")) : null,
       c.d.base?.saidas.semValor?.length ? vazio("Há pessoa da equipe sem valor informado: a meta real é maior.") : null,
       h("p", null, h("a", { class: "btn btn-ghost", href: "#/painel-dono" }, "Abrir o Painel do dono"))),
@@ -362,14 +363,14 @@ function abaComercial(c) {
       cartao({ nome: "Fechamento", valor: k.conversao, escrever: (v) => `${Math.round(v)}%`, detalhe: `${k.fechadas.length} de ${plural(k.fechadas.length + k.perdidas.length, "proposta decidida", "propostas decididas")}` }),
       cObraMedia(c), cNegociacao(c), cParados(c), cartao({ nome: "Não fechadas", valor: k.valorPerdido, detalhe: plural(k.perdidas.length, "proposta", "propostas"), abrir: c.ver.perdidas }), cVisitas(c)),
     grade(blocoVendas(c, "7"), blocoPropostas(c, "5"), blocoOrigem(c, "7"), blocoParados(c, "5"), blocoResultado(c, "7"), blocoFunil(c, "5"), blocoMaiores(c, "12")),
-    h("div", { class: "row" }, perguntar("vendas", "diretor comercial", "Olhe os números comerciais da VOICE e me diga as três ações que mais aumentam a venda neste mês.")),
+    h("div", { class: "row" }, perguntar("vendas", "diretor comercial", "Olhe os números comerciais da VOICE e me diga as três ações que mais aumentam a venda neste trimestre.")),
   ];
 }
 function abaFinanceiro(c) {
   const sem = c.movs ? "sem extrato neste período" : "não carregou";
   return [
     cartoes(cSaldo(c), cReceber(c), cPagar(c), cAtraso(c), cMargem(c), cDinheiro(c, "Recebido", "recebido"), cDinheiro(c, "Faturado", "faturado"),
-      cartao({ nome: "Resultado do caixa", valor: c.ex?.resultado, detalhe: c.ex ? `entrou ${inteiro(c.ex.entrou)}, saiu ${inteiro(c.ex.saiu)}` : sem, tom: c.ex?.resultado < 0 ? "grave" : null, abrir: c.ex ? c.ver.extrato : null })),
+      cartao({ nome: "Resultado do caixa", valor: c.ex?.resultado, detalhe: c.ex ? `entrou ${inteiro(c.ex.entrou)}, saiu ${inteiro(c.ex.saiu)}` : sem, tom: c.ex?.resultado < 0 ? "grave" : null, abrir: c.ex ? () => c.ver.extrato() : null })),
     c.movs?.length >= 1000 ? h("p", { class: "notice notice-warn" }, "O ano tem mais de 1.000 lançamentos: o extrato aqui está incompleto. Veja em Caixa e extrato.") : null,
     grade(blocoProximos(c, "7"), blocoSaidas(c, "5"), blocoMargem(c, "7"), blocoFaturado(c, "5"), blocoCaixa(c, "6"), blocoContas(c, "6")),
     h("div", { class: "row" }, perguntar("financas", "diretor financeiro", "Olhe os números da VOICE e me diga o maior risco do caixa e o que devo decidir agora."), h("a", { class: "btn btn-ghost", href: "#/cfo/caixa" }, "Caixa e extrato"), h("a", { class: "btn btn-ghost", href: "#/contas-pagar" }, "Contas a pagar"), h("a", { class: "btn btn-ghost", href: "#/cfo/fluxo" }, "Próximas 13 semanas")),
@@ -383,7 +384,7 @@ const ossos = () => h("div", { class: "db-ossos", role: "status", "aria-label": 
 export async function telaInicio(root, signal) {
   const hoje = hojeSP(), pronto = adiantado && Date.now() - adiantado.em < 60_000 ? adiantado : null;
   adiantado = null;
-  let visao = lembrado("visao", VISOES, "mes"), ref = hoje, dados = null;
+  let visao = lembrado("visao", VISOES, "tri"), ref = hoje, dados = null;
   const anos = new Map(pronto ? [[pronto.ano, pronto.doAno]] : []); // extrato e painel de cada ano ja visto
   const doAno = (a) => { if (!anos.has(a)) anos.set(a, pedirAno(a)); return anos.get(a); };
 

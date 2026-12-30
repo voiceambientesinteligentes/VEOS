@@ -47,7 +47,7 @@ async function percorrer(v) {
   const semNulo = () => { if (/undefined|NaN|\bnull\b/.test(v.textContent)) throw new Error("texto ruim"); };
   tem(v, "Vendas acumuladas", "do ponto de equilíbrio", "Para onde foram as propostas", "Funil", "Para onde vai o dinheiro", "Saldo em conta"); semNulo();
   if (v.querySelectorAll(".gr").length < 2) throw new Error("os gráficos não desenharam");
-  for (const s of ["Diário", "Anual", "Mensal"]) { await clicar(s); tem(v, "Vendas acumuladas"); semNulo(); }
+  for (const s of ["6 meses", "1 ano", "Trimestre"]) { await clicar(s); tem(v, "Vendas acumuladas"); semNulo(); }
   const palco = v.querySelector(".gr-palco");
   palco.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" }));
   if (palco.querySelector(".gr-dica").hidden) throw new Error("a dica do gráfico não apareceu");
@@ -68,7 +68,7 @@ async function percorrer(v) {
   janela.querySelector("form").requestSubmit(); await espera();
   if (gravadas.length || !janela.open) throw new Error("gravou sem valor");
   janela.querySelector("#pf-meta").value = "90.000"; janela.querySelector("form").requestSubmit(); await espera(); await espera();
-  if (janela.open || gravadas[0]?.[0] !== "metas" || gravadas[0][1].meta_vendas_mes !== "90000,00") throw new Error("a meta não foi gravada");
+  if (janela.open || gravadas[0]?.[0] !== "metas" || gravadas[0][1].meta_vendas_mes !== "30000,00") throw new Error("a meta não foi gravada");
   for (const k of Object.keys(antes)) if (k !== "meta_vendas_mes" && gravadas[0][1][k] !== antes[k]) throw new Error(`apagou ${k}`);
   tem(v, "90.000", "Painel atualizado"); semNulo();
   await clicar("Hoje"); await clicar("Visão geral");

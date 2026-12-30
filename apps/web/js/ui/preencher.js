@@ -41,14 +41,14 @@ const valoresPorOrcamento = (novos) => gravarSecao("pedidos", (d) => {
 // ---------------------------------------------------------------- um montador por tipo: devolve { corpo, salvar }
 const TIPOS = {
   meta(c) {
-    const m = c.d.base?.p.metas ?? {}, campo = dinheiro("pf-meta", m.meta_vendas_mes);
+    const m = c.d.base?.p.metas ?? {}, porMes = numeroBR(m.meta_vendas_mes), campo = dinheiro("pf-meta", porMes > 0 ? Math.round(porMes * 3) : "");
     const usar = (v, nome) => (v > 0 ? h("button", { type: "button", class: "pf-dica", onclick: () => { campo.value = noCampo(Math.round(v)); campo.focus(); } }, h("small", null, nome), h("b", null, brl(Math.round(v)))) : null);
     return {
-      corpo: [field("pf-meta", "Quanto quer vender por mês (R$)", campo), c.mediaMes > 0 || c.meta ? h("div", { class: "pf-dicas" }, usar(c.meta?.valor, "Para empatar"), usar(c.mediaMes, "Sua média em 12 meses")) : null],
+      corpo: [field("pf-meta", "Quanto quer vender por trimestre (R$)", campo, "Para 6 meses e 1 ano, o VEOS faz a conta a partir daqui."), c.mediaMes > 0 || c.meta ? h("div", { class: "pf-dicas" }, usar(c.meta?.valor * 3, "Para empatar"), usar(c.mediaMes * 3, "Sua média por trimestre")) : null],
       async salvar() {
         const v = ler(campo, "meta");
-        if (!(v > 0)) { campo.focus(); aviso("Digite a meta de vendas por mês."); }
-        await gravarSecao("metas", (d) => ({ ...d, meta_vendas_mes: noCampo(v) }));
+        if (!(v > 0)) { campo.focus(); aviso("Digite a meta de vendas por trimestre."); }
+        await gravarSecao("metas", (d) => ({ ...d, meta_vendas_mes: noCampo(v / 3) })); // guardada por mes: e assim que o resto do VEOS usa
       },
     };
   },

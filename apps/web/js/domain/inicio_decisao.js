@@ -4,6 +4,7 @@
 import { numeroBR } from "./formulario_cfo.js";
 import { margemEstimada } from "./painel.js";
 import { ORIGENS } from "./clientes.js";
+import { faixa, mesesEm } from "./inicio.js";
 
 const r2 = (v) => Math.round(v * 100) / 100;
 const soma = (xs, f) => r2(xs.reduce((t, x) => t + (Number(f(x)) || 0), 0));
@@ -14,7 +15,7 @@ const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 // ---------------------------------------------------------------- o que falta informar
 /** Cada numero que so o dono sabe: o convite que aparece no lugar do valor e o diretor que cuida dele. */
 export const FALTAS = {
-  meta: { nome: "Meta de vendas", digite: "Digite a meta", diretor: "vendas", serve: "dizer se o mês vai bem e quantas obras faltam" },
+  meta: { nome: "Meta de vendas", digite: "Digite a meta", diretor: "vendas", serve: "dizer se o trimestre vai bem e quantas obras faltam" },
   fixos: { nome: "Custos fixos e sua retirada", digite: "Digite os custos fixos", diretor: "financas", serve: "calcular o ponto de equilíbrio" },
   impostos: { nome: "Impostos", digite: "Digite os impostos", diretor: "financas", serve: "saber a margem e o preço certos" },
   saldo: { nome: "Saldo em conta", digite: "Digite o saldo", diretor: "financas", serve: "prever o caixa dos próximos meses" },
@@ -64,11 +65,11 @@ export function origens(fechadas, clientes = []) {
 }
 
 // ---------------------------------------------------------------- financeiro
-/** Margem bruta estimada do periodo (o dia usa o mes dele): venda menos o custo dos itens, antes de imposto e comissao. */
-export const margemDoPeriodo = (meses, visao, ref) => margemEstimada((meses ?? []).filter((m) => m.mes.startsWith(ref.slice(0, visao === "ano" ? 4 : 7))));
-/** Venda e custo dos mesmos itens, mes a mes, e os meses em que o custo passou da venda (cadastro para conferir). */
+/** Margem bruta estimada do periodo: venda menos o custo dos itens, antes de imposto e comissao. */
+export const margemDoPeriodo = (meses, p) => margemEstimada(mesesEm(meses, p));
+/** Venda e custo dos mesmos itens, por barra do grafico, e as barras em que o custo passou da venda (cadastro para conferir). */
 export function serieMargem(meses, chaves) {
-  const de = new Map((meses ?? []).map((m) => [m.mes, m])), v = (k, c) => { const x = Number(de.get(k)?.[c]); return x > 0 ? x : null; };
+  const v = (k, c) => soma(mesesEm(meses, faixa(k)), (m) => m[c]) || null;
   const venda = chaves.map((k) => v(k, "venda_com_custo")), custo = chaves.map((k) => v(k, "custo_estimado"));
   return { chaves, venda, custo, noVermelho: chaves.filter((_, i) => venda[i] && custo[i] > venda[i]) };
 }

@@ -7,6 +7,13 @@ tags: [estado, novidades]
 
 # Estado atual — 30/12/2026 (as seções do topo são as mais recentes)
 
+## 30/12/2026 — Painel por trimestre, 6 meses e 1 ano
+
+- **Pedido do fundador**: resultados por trimestre, e não por mês. Ficam só três visões: Trimestre (a que abre), 6 meses e 1 ano. Saem Diário e Mensal.
+- **Como conta**: períodos de calendário. No ano, uma barra por trimestre; no trimestre e em 6 meses, uma por mês. A comparação é com o período anterior, no mesmo trecho.
+- **Meta**: ele digita por trimestre; o Formulário do CFO continua guardando por mês (dividida por 3), porque o resto do VEOS usa assim.
+- **Continua por mês**: só o Caixa dos próximos meses, que serve para saber quando falta dinheiro.
+
 ## 30/12/2026 — Painel que pede o que falta e diretores com nível executivo
 
 - **Pedido do fundador**: criar tudo o que faltava no painel; o que não tiver registro vira traço vermelho pulsando; tocar abre uma janela para digitar, que grava e atualiza tudo; diretores financeiro, comercial e de operações com conhecimento de alto nível.
