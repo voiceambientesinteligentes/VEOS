@@ -7,6 +7,12 @@ tags: [estado, novidades]
 
 # Estado atual — 30/12/2026 (as seções do topo são as mais recentes)
 
+## 30/12/2026 — Site principal na Cloudflare
+
+- voiceambientesinteligentes.com e www agora saem do Cloudflare Pages, projeto `site-voice` (grátis). Netlify e Wix não são mais usados; o e-mail não mudou.
+- Publicar mudança no site: enviar de novo os arquivos do repositório voiceambientesinteligentes-site em Workers & Pages → site-voice → Create deployment (só index.html, llms.txt, pixel.*, robots.txt, sitemap.xml e _redirects).
+- O chat "Vera" do site não responde (a função dele não existe; já era assim no Netlify).
+
 ## 30/12/2026 — Pixel da Meta, SEO/GEO e três revisores (personas)
 
 - Formulários em agendar.voiceambientesinteligentes.com: pixel 498996515391161 (o criado pelo Wix, vale para Facebook e Instagram), só depois do aceite no aviso de cookies; SEO, dados estruturados, robots, sitemap e llms.txt (Worker atualizado).
