@@ -1,7 +1,7 @@
 // DIGITE O QUE FALTA (30/12/2026, pedido do Fernando): a janela que o traco vermelho do painel abre. Cada tipo diz o que pede, para que serve e
 // onde grava. Grava sempre no lugar de verdade (Formulario do CFO, contas do caixa, funil, ficha do cliente), nunca numa copia do painel.
 import { api } from "../data/api.js";
-import { FALTAS, DIRETORES } from "../domain/inicio_decisao.js";
+import { FALTAS, DIRETORES, origemDaImportacao } from "../domain/inicio_decisao.js";
 import { FASES_OBRA, ORIGENS, TIPOS_IMOVEL } from "../domain/clientes.js";
 import { numeroDigitado } from "../domain/compras.js";
 import { hojeSP } from "../domain/dia.js";
@@ -171,10 +171,10 @@ const TIPOS = {
     // um cliente com varias vendas aparece uma vez so
     const nomes = new Map(); for (const o of origem.sem) if (o.cliente && !nomes.has(o.cliente)) nomes.set(o.cliente, o);
     const parceiros = [...new Set((c.d.clientes?.clientes ?? []).map((x) => x.parceiro).filter(Boolean))];
-    const linhas = [...nomes.values()].slice(0, 10).map((o) => { const n = ++vez; return { o, origem: escolha(`pf-o${n}`, ORIGENS, o.ficha?.origem, "Como chegou?"), parceiro: texto(`pf-p${n}`, o.ficha?.parceiro, { list: "pf-parceiros", placeholder: "Nome do arquiteto ou parceiro" }) }; });
+    const linhas = [...nomes.values()].slice(0, 10).map((o) => { const n = ++vez, veio = origemDaImportacao(o.ficha); return { o, origem: escolha(`pf-o${n}`, veio ? ORIGENS.filter(([k]) => k !== o.ficha.origem) : ORIGENS, veio ? "" : o.ficha?.origem, "Como chegou?"), parceiro: texto(`pf-p${n}`, o.ficha?.parceiro, { list: "pf-parceiros", placeholder: "Nome do arquiteto ou parceiro" }) }; });
     return {
       corpo: linhas.length ? [h("datalist", { id: "pf-parceiros" }, parceiros.map((x) => h("option", { value: x }))), linhas.map((l) => h("fieldset", { class: "pf-venda" }, h("legend", null, l.o.cliente, h("small", null, brl(l.o.total))),
-        h("div", { class: "pf-par" }, field(l.origem.id, "Como o cliente chegou", l.origem), field(l.parceiro.id, "Quem indicou", l.parceiro))))] : h("p", null, "Todas as vendas deste período já têm origem."),
+        h("div", { class: "pf-par" }, field(l.origem.id, "Como chegou na primeira vez", l.origem), field(l.parceiro.id, "Quem indicou", l.parceiro))))] : h("p", null, "Todas as vendas deste período já têm origem."),
       nota: "Fica gravado na ficha do cliente. Quem ainda não tem ficha ganha uma.",
       async salvar() {
         const feitas = linhas.filter((l) => l.origem.value || l.parceiro.value.trim());

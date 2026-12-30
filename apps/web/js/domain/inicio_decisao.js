@@ -49,11 +49,13 @@ export function parados(orcamentos, porOrcamento = {}, hoje) {
   return { lista, total: soma(lista, (o) => o.total), faixas };
 }
 
+/** A importacao do Zoho marcou todo mundo como "cliente antigo": isso nao diz quem trouxe a venda, entao a origem continua faltando. */
+export const origemDaImportacao = (c) => c?.origem === "cliente_antigo_reativacao" && Boolean(c.zoho_contact_id) && !c.parceiro?.trim();
 /** Vendas do periodo por quem trouxe: o parceiro da ficha do cliente; sem parceiro, como ele chegou; sem nada, "sem origem". */
 export function origens(fechadas, clientes = []) {
   const ficha = new Map(clientes.map((c) => [chave(c.nome), c])), grupos = new Map(), sem = [];
   for (const o of fechadas) {
-    const c = ficha.get(chave(o.cliente)) ?? null, nome = c?.parceiro?.trim() || ORIGENS.find(([id]) => id === c?.origem)?.[1];
+    const c = ficha.get(chave(o.cliente)) ?? null, nome = c?.parceiro?.trim() || (origemDaImportacao(c) ? null : ORIGENS.find(([id]) => id === c?.origem)?.[1]);
     if (!nome) { sem.push({ ...o, ficha: c }); continue; }
     const g = grupos.get(chave(nome)) ?? { nome, parceiro: Boolean(c.parceiro?.trim()), lista: [] };
     g.lista.push(o); grupos.set(chave(nome), g);
