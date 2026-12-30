@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Três reuniões no seu escritório · VOICE Ambientes Inteligentes</title>
+  <meta name="description" content="Três reuniões técnicas gratuitas no seu escritório de arquitetura ou interiores. Escolha a data.">
+  <meta name="theme-color" content="#f5f2ed">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Três reuniões no seu escritório · VOICE">
+  <meta property="og:description" content="Automação, som e rede no projeto. Gratuitas, para arquitetos e designers.">
+  <meta property="og:image" content="https://voiceambientesinteligentes.github.io/VEOS/email/sala-dia.jpg">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://vkrwxvnfstvriibjwuvw.supabase.co; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="pagina.css">
+</head>
+<body>
+  <main>
+    <header>
+      <img class="marca" src="../planta/logo-escura.png" width="336" height="107" alt="VOICE Ambientes Inteligentes">
+      <p class="sobre">Para escritórios de arquitetura e interiores</p>
+      <h1>Três reuniões no seu escritório. <em>Gratuitas.</em></h1>
+      <p>A gente senta com você e a sua equipe, em cima de um projeto de vocês, e tira as dúvidas de automação, som, rede e Wi-Fi: o que especificar, o que prever na infraestrutura e como manter a tecnologia discreta.</p>
+      <img class="foto" src="../email/sala-dia.jpg" width="1280" height="912" alt="Sala com painel de nogueira e um único comando na parede">
+    </header>
+    <form id="form" novalidate>
+      <fieldset>
+        <legend>1. Escolha o dia da primeira reunião</legend>
+        <p class="nota">As outras duas a gente combina pessoalmente. Cada uma dura 1 hora.</p>
+        <div id="dias" class="dias" role="group" aria-label="Dias livres"><p class="nota">Buscando os horários…</p></div>
+        <div id="horas" class="horas" role="group" aria-label="Horários"></div>
+      </fieldset>
+      <fieldset>
+        <legend>2. Sobre o escritório</legend>
+        <label>Nome do escritório<input name="escritorio" autocomplete="organization" maxlength="100" required></label>
+        <label>Seu nome<input name="nome" autocomplete="name" maxlength="80" required></label>
+        <label>WhatsApp com DDD<input name="whatsapp" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" required></label>
+        <label>E-mail <span>(se quiser)</span><input name="email" type="email" autocomplete="email" maxlength="120"></label>
+        <label>Cidade<input name="cidade" autocomplete="address-level2" maxlength="80" required></label>
+        <label>Quantas pessoas vão participar<input name="pessoas" inputmode="numeric" maxlength="3"></label>
+        <label class="inteira">O que vocês querem ver <span>(se quiser)</span><textarea name="recado" rows="3" maxlength="500"></textarea></label>
+        <label class="isca" aria-hidden="true">Deixe em branco<input name="site" tabindex="-1" autocomplete="off"></label>
+      </fieldset>
+      <p id="erro" class="erro" role="alert"></p>
+      <button id="enviar" class="chama" type="submit">Marcar a reunião</button>
+      <p class="nota">Usamos estes dados só para combinar a reunião. <a href="../privacidade.html">Privacidade</a></p>
+    </form>
+    <section id="feito" class="feito" hidden tabindex="-1">
+      <h2>Reunião marcada</h2>
+      <p id="resumo"></p>
+      <a id="minha" class="chama" target="_blank" rel="noopener">Colocar na minha agenda</a>
+    </section>
+  </main>
+  <footer><p>VOICE Ambientes Inteligentes · Balneário Camboriú · Curitiba · <a href="https://wa.me/554730561121">(47) 3056-1121</a></p></footer>
+  <script type="module" src="pagina.js"></script>
+</body>
+</html>

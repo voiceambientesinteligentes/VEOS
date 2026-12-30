@@ -103,7 +103,7 @@ export async function agendarVisita(a, chamar) {
     const r = await tentar(() => chamar("POST", "agenda/eventos", { titulo, inicio, fim, local: a.local, descricao: a.descricao ?? (nome ? `Cliente: ${nome}` : undefined), convidados: [], confirmado: false }));
     if (r.ok) { evento = r.dados; feito.push(`Compromisso na agenda do Google: ${a.data} ${hora}`); } else pendencias.push(`Agenda do Google não recebeu o compromisso (${r.erro}). Crie na agenda ou tente de novo.`);
   }
-  const at = await tentar(() => chamar("POST", "funil/atividades", { tipo: "visita", titulo, data: a.data, hora, registro_id: a.registro_id, cliente_id: a.cliente_id, lembrete_min: a.lembrete_min !== undefined ? (a.lembrete_min === "sem" ? null : Number(a.lembrete_min)) : 60, observacao: a.descricao ?? undefined }));
+  const at = await tentar(() => chamar("POST", "funil/atividades", { tipo: "visita", titulo, data: a.data, hora, registro_id: a.registro_id, cliente_id: a.cliente_id, lembrete_min: a.lembrete_min !== undefined ? (a.lembrete_min === "sem" ? null : Number(a.lembrete_min)) : 60, observacao: a.descricao ?? undefined, sem_agenda: Boolean(evento) || a.criar_evento === false }));
   if (at.ok) { atividade = at.dados; feito.push(`Atividade com lembrete no funil: ${titulo}`); } else pendencias.push(`Atividade do funil não criada (${at.erro}).`);
   const preparo = soDia(a.data, -1);
   const t = await tentar(() => chamar("POST", "tarefas", { setor: a.setor_id ?? "vendas", titulo: `Preparar a visita${nome ? ` de ${nome}` : ""}: planta, checklist e perguntas (veos_playbook visita_tecnica)`.slice(0, 200), prazo: preparo }));

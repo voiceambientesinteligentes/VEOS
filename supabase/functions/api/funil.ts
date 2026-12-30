@@ -12,6 +12,7 @@
 import { HttpError, lerCorpo, type Membro, servico } from "../_shared/banco.ts";
 import { filtroAutor, idsTeste, ehTeste } from "../_shared/teste.ts";
 import { lembreteEm, normalizarAtividade } from "../_shared/dominio/funil.js";
+import { chamarPonte } from "../_shared/google.ts";
 
 const CHAVE_RE = /^[A-Za-z0-9-]{16,64}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -72,6 +73,20 @@ async function fecharTarefaDoLembrete(id: string, estado: "feita" | "cancelada",
 const historico = (atividade_id: string, acao: string, antes: unknown, depois: unknown, usuario: string | null) =>
   servico("/rest/v1/atividades_comerciais_historico", { method: "POST", headers: minimo, body: JSON.stringify({ atividade_id, acao, antes, depois, usuario }) });
 
+// A agenda do Google e a unica: atividade criada, remarcada ou cancelada aqui vai para la (30/12/2026). O id do
+// compromisso fica no historico da criacao. Falha do Google nao desfaz a atividade; volta em "agenda".
+const fimDe = (quando: string, min: unknown) => new Date(Date.parse(quando) + (Number(min) || 60) * 60_000).toISOString();
+const SEM_AGENDA = "a agenda do Google não foi atualizada: confira em Integrações → E-mail e agenda";
+async function eventoDa(id: string): Promise<string | null> {
+  const l = await servico(`/rest/v1/atividades_comerciais_historico?atividade_id=eq.${id}&acao=eq.criada&select=depois&limit=1`);
+  return l?.[0]?.depois?.google_evento ?? null;
+}
+async function mudarNaAgenda(id: string, acao: "remarcar" | "cancelar", dados: Record<string, unknown> = {}) {
+  const evento = await eventoDa(id);
+  if (!evento) return undefined;
+  return await chamarPonte(acao, { id: evento, ...dados }).then(() => undefined).catch((e) => { console.error("agenda", e); return SEM_AGENDA; });
+}
+
 export async function rotearFunil(req: Request, partes: string[], eu: Membro) {
   const [, a, b] = partes;
   const post = req.method === "POST";
@@ -123,8 +138,13 @@ export async function rotearFunil(req: Request, partes: string[], eu: Membro) {
     if (ja) return { ...ja, repetido: true };
     const linha = { ...dados, chave: k, responsavel: dados.responsavel ?? eu.user_id, lembrete_em: lembreteEm(dados.quando, dados.lembrete_min), criado_por: eu.user_id };
     const [nova] = await servico("/rest/v1/atividades_comerciais", { method: "POST", headers: completo, body: JSON.stringify(linha) });
-    await historico(nova.id, "criada", null, dados, eu.user_id);
-    return nova;
+    let evento: string | null = null, agenda: string | undefined;
+    if (corpo.sem_agenda !== true && !ehTeste(eu)) {
+      evento = await chamarPonte("evento", { titulo: nova.titulo, inicio: nova.quando, fim: fimDe(nova.quando, nova.duracao_min), descricao: nova.observacao ?? "", convidados: [] })
+        .then((r) => r.id as string).catch((e) => { console.error("agenda", e); agenda = SEM_AGENDA; return null; });
+    }
+    await historico(nova.id, "criada", null, evento ? { ...dados, google_evento: evento } : dados, eu.user_id);
+    return agenda ? { ...nova, agenda } : nova;
   }
 
   // ------------------------------------------------------------ alterar / concluir / cancelar
@@ -140,7 +160,8 @@ export async function rotearFunil(req: Request, partes: string[], eu: Membro) {
       });
       await historico(b, estado, { estado: "agendada" }, { estado, resultado: texto }, eu.user_id);
       await fecharTarefaDoLembrete(b, estado === "feita" ? "feita" : "cancelada", eu);
-      return { id: b, estado };
+      const agenda = estado === "cancelada" ? await mudarNaAgenda(b, "cancelar") : undefined;
+      return { id: b, estado, ...(agenda ? { agenda } : {}) };
     }
     const { dados, erros } = normalizarAtividade(corpo, { parcial: true });
     if (erros.length) throw new HttpError(400, erros.join(" "));
@@ -156,7 +177,10 @@ export async function rotearFunil(req: Request, partes: string[], eu: Membro) {
     const antes = Object.fromEntries(Object.keys(dados).map((k) => [k, at[k] ?? null]));
     await servico(`/rest/v1/atividades_comerciais?id=eq.${b}&estado=eq.agendada`, { method: "PATCH", headers: minimo, body: JSON.stringify(patch) });
     await historico(b, "alterada", antes, dados, eu.user_id);
-    return { id: b, ok: true };
+    const agenda = mudou("quando") || mudou("duracao_min") || mudou("titulo")
+      ? await mudarNaAgenda(b, "remarcar", { inicio: dados.quando ?? at.quando, fim: fimDe(dados.quando ?? at.quando, dados.duracao_min ?? at.duracao_min), titulo: dados.titulo ?? at.titulo })
+      : undefined;
+    return { id: b, ok: true, ...(agenda ? { agenda } : {}) };
   }
   throw new HttpError(404, "rota do funil inexistente");
 }

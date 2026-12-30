@@ -17,6 +17,7 @@
 //   /api/instalacoes/... -> imoveis e dossie tecnico das instalacoes; /api/bancada/... = estacao do tecnico (ver instalacoes.ts)
 //   POST /api/guia-da-casa {codigo} -> publica: o guia do cliente pelo link privado (ver entrega.ts)
 //   /api/prospeccao/... -> escritorios de arquitetura/interiores pelos dados abertos do CNPJ (ver prospeccao.ts)
+//   GET|POST /api/agendar -> publica: o escritorio escolhe o horario na agenda do Google (ver agendar.ts)
 //   POST /api/voz        -> a resposta falada com voz natural: devolve som, nao JSON (ver voz.ts)
 // Escritas exigem header Idempotency-Key (repetir nao duplica).
 // Identidade: token do Supabase Auth validado no servidor + cadastro ativo em `membros`.
@@ -26,6 +27,7 @@ import { ANON, HttpError, type Membro, SERVICE, servico, URL_BASE } from "../_sh
 import { rotearComMembro } from "./roteador.ts";
 import { rotearBancada } from "./instalacoes.ts";
 import { abrirGuia } from "./entrega.ts";
+import { agendar } from "./agendar.ts";
 
 const ORIGENS = [
   /^https:\/\/voiceambientesinteligentes\.github\.io$/,
@@ -76,7 +78,7 @@ async function membro(req: Request): Promise<Membro> {
 
 // bancada/...: acesso temporario de UMA instalacao (cabecalho X-Bancada), sem login de pessoa (ver instalacoes.ts)
 const rotear = async (req: Request, rota: string) =>
-  rota === "guia-da-casa" ? await abrirGuia(req) : rota.startsWith("bancada/") ? await rotearBancada(req, rota.split("/")) : rotearComMembro(req, rota, await membro(req));
+  rota === "guia-da-casa" ? await abrirGuia(req) : rota === "agendar" ? await agendar(req) : rota.startsWith("bancada/") ? await rotearBancada(req, rota.split("/")) : rotearComMembro(req, rota, await membro(req));
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
