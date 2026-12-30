@@ -7,6 +7,13 @@ tags: [estado, novidades]
 
 # Estado atual — 30/12/2026 (as seções do topo são as mais recentes)
 
+## 30/12/2026 — Anúncios testados na Meta
+
+- A chave com permissão de anúncios está no VEOS (vence em 28/02/2027). Instagram e WhatsApp ligados; o WhatsApp precisou da identificação da conta no campo "Tentar de novo".
+- Anúncio de teste criado **pausado**: visita ao perfil, R$ 6 por dia, 2 dias. Nada foi gasto.
+- Corrigido: visita ao perfil exige o botão "Ver perfil". Ligar e mudar valor continuam sem teste.
+- A conta está com o limite de gasto esgotado e tem três campanhas antigas ativas sem data de fim: pausar antes de liberar verba.
+
 ## 30/12/2026 — Anúncios da Meta pela IA
 
 - Novo: ver campanhas e resultados, listar publicações do Instagram, criar anúncio (nasce pausado), pausar, ligar e mudar o valor por dia. Ferramentas `veos_anuncios`, `veos_publicacoes_instagram`, `veos_criar_anuncio`, `veos_atualizar_anuncio`; rota `api/anuncios`, só direção. Não há tela.
