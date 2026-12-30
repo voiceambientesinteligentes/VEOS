@@ -111,6 +111,8 @@ export async function criarAnuncio(e: Pedido) {
     const criativo = (await m.gravar(`${m.act}/adcreatives`, {
       name: nome, object_id: pagina, instagram_user_id: ig, source_instagram_media_id: e.publicacao_id,
       ...(e.objetivo === "site" ? { call_to_action: { type: "LEARN_MORE", value: { link: e.site } } } : {}),
+      // Visita ao perfil so aceita o botao "Ver perfil"
+      ...(e.objetivo === "perfil" ? { call_to_action: { type: "VIEW_INSTAGRAM_PROFILE", value: { link: `https://www.instagram.com/${(await m.ler(`/${ig}`, { fields: "username" })).username}/` } } } : {}),
     })).id;
     etapa = "anúncio";
     const anuncio = (await m.gravar(`${m.act}/ads`, { name: nome, adset_id: conjunto, creative: { creative_id: criativo }, status: "PAUSED" })).id;
