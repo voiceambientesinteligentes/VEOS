@@ -7,6 +7,12 @@ tags: [estado, novidades]
 
 # Estado atual — 30/12/2026 (as seções do topo são as mais recentes)
 
+## 30/12/2026 — Mais dois formulários para os escritórios
+
+- Em passos, uma pergunta por tela: https://voiceambientesinteligentes.github.io/VEOS/agendar/passos/ (mesma agenda e mesmo caminho do formulário de uma página, que agora leva ao WhatsApp ao enviar e pergunta o tema mais urgente).
+- Formulário nativo da Meta criado e ativo na página: "Reuniões para escritórios (VEOS)". Os cadastros dele ficam na Meta (Business Suite → Formulários → Baixar): não entram no VEOS nem na agenda.
+- Sem teste: nenhum envio em nenhum dos três.
+
 ## 30/12/2026 — Agendamento dos escritórios e agenda do Google como única
 
 - Página pública: https://voiceambientesinteligentes.github.io/VEOS/agendar/ (três reuniões gratuitas; sempre os próximos 5 dias úteis a partir de amanhã, às 14h, 16h30 e 19h). O que estiver na agenda do Google bloqueia o horário.
