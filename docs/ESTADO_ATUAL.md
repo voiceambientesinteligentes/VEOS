@@ -9,7 +9,7 @@ tags: [estado, novidades]
 
 ## 30/12/2026 — Agendamento dos escritórios e agenda do Google como única
 
-- Página pública: https://voiceambientesinteligentes.github.io/VEOS/agendar/ (três reuniões gratuitas; 9h, 14h e 16h em dias úteis, a partir de 04/01, até 45 dias à frente). O que estiver na agenda do Google bloqueia o horário.
+- Página pública: https://voiceambientesinteligentes.github.io/VEOS/agendar/ (três reuniões gratuitas; sempre os próximos 5 dias úteis a partir de amanhã, às 14h, 16h30 e 19h). O que estiver na agenda do Google bloqueia o horário.
 - Cada pedido vira compromisso no Google, atividade com lembrete e lead no funil. Não envia mensagem a ninguém. Código: `supabase/functions/api/agendar.ts` e `apps/web/agendar/`.
 - Atividade do funil criada, remarcada ou cancelada agora vai para o Google. As antigas não foram copiadas; registros com data de outros setores ainda não vão.
 - Sem teste: enviar o formulário e o espelho das atividades. No ar conferi os horários livres e a tela.

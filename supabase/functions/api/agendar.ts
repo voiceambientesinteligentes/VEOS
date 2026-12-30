@@ -9,9 +9,9 @@ import { idsTeste } from "../_shared/teste.ts";
 import { feriados } from "../_shared/dominio/inicio.js";
 import { lembreteEm } from "../_shared/dominio/funil.js";
 
-const HORAS = ["09:00", "14:00", "16:00"];
-const PRIMEIRO_DIA = "2027-01-04"; // a campanha promete datas de janeiro
-const JANELA_DIAS = 45;
+const HORAS = ["14:00", "16:30", "19:00"]; // so a tarde; a ultima termina as 20h
+const DIAS_NA_TELA = 5; // sempre os proximos 5 dias uteis com horario livre, a partir de amanha (pedido do dono)
+const JANELA_DIAS = 30; // ate onde procurar quando a agenda esta cheia
 const MAX_POR_DIA = 10; // pedidos por 24 h: a pagina e publica
 const DURACAO = 60 * 60_000;
 const minimo = { Prefer: "return=minimal" };
@@ -21,12 +21,12 @@ const somar = (dia: string, n: number) => new Date(Date.parse(`${dia}T12:00:00Z`
 const instante = (dia: string, hora: string) => Date.parse(`${dia}T${hora}:00-03:00`);
 
 async function livres() {
-  const de = [somar(hojeSP(), 2), PRIMEIRO_DIA].sort()[1];
+  const de = somar(hojeSP(), 1);
   const ate = somar(hojeSP(), JANELA_DIAS);
   const r = await chamarPonte("agenda", { de: new Date(instante(de, "00:00")).toISOString(), ate: new Date(instante(ate, "23:59")).toISOString() });
   const ocupado = (r.eventos ?? []).map((e: any) => [Date.parse(e.inicio), Date.parse(e.fim)]);
   const dias: { dia: string; horarios: string[] }[] = [];
-  for (let d = de; d <= ate; d = somar(d, 1)) {
+  for (let d = de; d <= ate && dias.length < DIAS_NA_TELA; d = somar(d, 1)) {
     if (!(new Date(`${d}T12:00:00Z`).getUTCDay() % 6) || feriados(Number(d.slice(0, 4))).has(d)) continue;
     const horarios = HORAS.filter((h) => !ocupado.some(([i, f]: number[]) => instante(d, h) < f && instante(d, h) + DURACAO > i));
     if (horarios.length) dias.push({ dia: d, horarios });
