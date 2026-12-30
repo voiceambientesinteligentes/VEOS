@@ -9,6 +9,7 @@ import { idsTeste } from "../_shared/teste.ts";
 import { feriados } from "../_shared/dominio/inicio.js";
 import { lembreteEm } from "../_shared/dominio/funil.js";
 
+const TOPICOS = ["Automação e iluminação", "Som ambiente e caixas de som", "Rede e Wi-Fi", "Cortinas e persianas motorizadas", "Infraestrutura no projeto"]; // iguais aos da pagina
 const HORAS = ["14:00", "16:30", "19:00"]; // so a tarde; a ultima termina as 20h
 const DIAS_NA_TELA = 5; // sempre os proximos 5 dias uteis com horario livre, a partir de amanha (pedido do dono)
 const JANELA_DIAS = 30; // ate onde procurar quando a agenda esta cheia
@@ -39,10 +40,11 @@ const limpo = (v: unknown, max: number) => String(v ?? "").replace(/[\u0000-\u00
 async function marcar(corpo: any) {
   if (corpo.site) return { ok: true }; // campo escondido preenchido = robo: nada e gravado
   const d = { escritorio: limpo(corpo.escritorio, 100), nome: limpo(corpo.nome, 80), telefone: String(corpo.whatsapp ?? "").replace(/\D/g, "").slice(0, 13),
-    email: limpo(corpo.email, 120).toLowerCase(), cidade: limpo(corpo.cidade, 80), pessoas: limpo(corpo.pessoas, 10), recado: limpo(corpo.recado, 500) };
+    email: limpo(corpo.email, 120).toLowerCase(), cidade: limpo(corpo.cidade, 80), pessoas: limpo(corpo.pessoas, 10), topico: TOPICOS.includes(corpo.topico) ? String(corpo.topico) : "" };
   if (d.escritorio.length < 2 || d.nome.length < 2 || d.cidade.length < 2) throw new HttpError(400, "Preencha o escritório, o seu nome e a cidade.");
   if (d.telefone.length < 10) throw new HttpError(400, "Informe o WhatsApp com DDD.");
   if (d.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) throw new HttpError(400, "Confira o e-mail.");
+  if (!d.topico) throw new HttpError(400, "Escolha o tópico mais relevante para vocês.");
   const [dia, hora] = String(corpo.quando ?? "").split("T");
   if (!(await livres()).some((x) => x.dia === dia && x.horarios.includes(hora))) throw new HttpError(409, "Esse horário acabou de ser ocupado. Escolha outro.");
 
@@ -61,7 +63,7 @@ async function marcar(corpo: any) {
   const usadas = (await servico(`/rest/v1/atividades_comerciais?chave=like.agendar:${dia}T${hora.replace(":", "")}:*&estado=eq.cancelada&select=id`)).length;
   const chave = `agendar:${dia}T${hora.replace(":", "")}:${usadas}`;
   const titulo = `Reunião com ${d.escritorio}`.slice(0, 200);
-  const observacao = [`Contato: ${d.nome}`, `WhatsApp: ${d.telefone}`, d.email && `E-mail: ${d.email}`, `Cidade: ${d.cidade}`, d.pessoas && `Pessoas: ${d.pessoas}`, d.recado && `Recado (texto do visitante): ${d.recado}`, "Pedido feito na página pública de agendamento."].filter(Boolean).join("\n");
+  const observacao = [`Contato: ${d.nome}`, `WhatsApp: ${d.telefone}`, d.email && `E-mail: ${d.email}`, `Cidade: ${d.cidade}`, d.pessoas && `Pessoas: ${d.pessoas}`, `Assunto mais urgente: ${d.topico}`, "Pedido feito na página pública de agendamento."].filter(Boolean).join("\n");
   const linha = { chave, tipo: "reuniao", titulo, quando, duracao_min: 60, responsavel: dono, criado_por: dono, lembrete_min: 1440, lembrete_em: lembreteEm(quando, 1440), observacao };
   const [nova] = await servico("/rest/v1/atividades_comerciais?on_conflict=chave", { method: "POST", headers: { Prefer: "return=representation,resolution=ignore-duplicates" }, body: JSON.stringify(linha) });
   if (!nova) throw new HttpError(409, "Esse horário acabou de ser ocupado. Escolha outro.");
@@ -76,7 +78,7 @@ async function marcar(corpo: any) {
   }
   try {
     const lead = await servico("/rest/v1/rpc/salvar_registro", { method: "POST", body: JSON.stringify({ p: { chave: `lead:${chave}:${nova.id}`, usuario_id: dono, modo: "criar", registro_id: crypto.randomUUID(), setor: "vendas", tipo: "lead",
-      campos: { titulo: `${d.escritorio} — ${d.nome}`.slice(0, 200), estado: "novo", dados: Object.fromEntries(Object.entries({ nome_contato: d.nome, telefone: d.telefone, email: d.email, cidade: d.cidade, origem: "instagram", tipo_imovel: "outro", campanha_origem: "Reuniões para escritórios", interesse: `Escritório ${d.escritorio}: três reuniões no escritório` }).filter(([, v]) => v)) } } }) });
+      campos: { titulo: `${d.escritorio} — ${d.nome}`.slice(0, 200), estado: "novo", dados: Object.fromEntries(Object.entries({ nome_contato: d.nome, telefone: d.telefone, email: d.email, cidade: d.cidade, origem: "instagram", tipo_imovel: "outro", campanha_origem: "Reuniões para escritórios", interesse: `${d.topico} (escritório ${d.escritorio}, três reuniões)` }).filter(([, v]) => v)) } } }) });
     await servico(`/rest/v1/atividades_comerciais?id=eq.${nova.id}`, { method: "PATCH", headers: minimo, body: JSON.stringify({ registro_id: lead.id }) });
   } catch (e) { console.error("agendar: lead", e); }
   await servico("/rest/v1/atividades_comerciais_historico", { method: "POST", headers: minimo, body: JSON.stringify({ atividade_id: nova.id, acao: "criada", depois: { quando, google_evento: evento }, usuario: null }) });

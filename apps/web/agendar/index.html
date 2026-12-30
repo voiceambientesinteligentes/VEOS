@@ -19,13 +19,13 @@
     <header>
       <img class="marca" src="../planta/logo-escura.png" width="336" height="107" alt="VOICE Ambientes Inteligentes">
       <p class="sobre">Para escritórios de arquitetura e interiores</p>
-      <h1>Três reuniões no seu escritório. <em>Gratuitas.</em></h1>
-      <p>A gente senta com você e a sua equipe, em cima de um projeto de vocês, e tira as dúvidas de automação, som, rede e Wi-Fi: o que especificar, o que prever na infraestrutura e como manter a tecnologia discreta.</p>
+      <h1>Agende sua primeira reunião</h1>
+      <p>São três reuniões gratuitas no seu escritório. A gente senta com você e a sua equipe, em cima de um projeto de vocês, e tira as dúvidas de automação, som, rede e Wi-Fi: o que especificar, o que prever na infraestrutura e como manter a tecnologia discreta.</p>
       <img class="foto" src="../email/sala-dia.jpg" width="1280" height="912" alt="Sala com painel de nogueira e um único comando na parede">
     </header>
     <form id="form" novalidate>
       <fieldset>
-        <legend>1. Escolha o dia da primeira reunião</legend>
+        <legend>1. Escolha o dia e o horário</legend>
         <p class="nota">As outras duas a gente combina pessoalmente. Cada uma dura 1 hora.</p>
         <div id="dias" class="dias" role="group" aria-label="Dias livres"><p class="nota">Buscando os horários…</p></div>
         <div id="horas" class="horas" role="group" aria-label="Horários"></div>
@@ -38,8 +38,15 @@
         <label>E-mail <span>(se quiser)</span><input name="email" type="email" autocomplete="email" maxlength="120"></label>
         <label>Cidade<input name="cidade" autocomplete="address-level2" maxlength="80" required></label>
         <label>Quantas pessoas vão participar<input name="pessoas" inputmode="numeric" maxlength="3"></label>
-        <label class="inteira">O que vocês querem ver <span>(se quiser)</span><textarea name="recado" rows="3" maxlength="500"></textarea></label>
         <label class="isca" aria-hidden="true">Deixe em branco<input name="site" tabindex="-1" autocomplete="off"></label>
+      </fieldset>
+      <fieldset class="topicos">
+        <legend>3. Qual desses tópicos você acha mais relevante ou urgente?</legend>
+        <label><input type="radio" name="topico" value="Automação e iluminação">Automação e iluminação</label>
+        <label><input type="radio" name="topico" value="Som ambiente e caixas de som">Som ambiente e caixas de som</label>
+        <label><input type="radio" name="topico" value="Rede e Wi-Fi">Rede e Wi-Fi</label>
+        <label><input type="radio" name="topico" value="Cortinas e persianas motorizadas">Cortinas e persianas motorizadas</label>
+        <label><input type="radio" name="topico" value="Infraestrutura no projeto">Infraestrutura no projeto</label>
       </fieldset>
       <p id="erro" class="erro" role="alert"></p>
       <button id="enviar" class="chama" type="submit">Marcar a reunião</button>
@@ -48,7 +55,8 @@
     <section id="feito" class="feito" hidden tabindex="-1">
       <h2>Reunião marcada</h2>
       <p id="resumo"></p>
-      <a id="minha" class="chama" target="_blank" rel="noopener">Colocar na minha agenda</a>
+      <a id="zap" class="chama">Abrir o WhatsApp</a>
+      <a id="minha" class="outro" target="_blank" rel="noopener">Colocar na minha agenda</a>
     </section>
   </main>
   <footer><p>VOICE Ambientes Inteligentes · Balneário Camboriú · Curitiba · <a href="https://wa.me/554730561121">(47) 3056-1121</a></p></footer>

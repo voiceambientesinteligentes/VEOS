@@ -24,13 +24,17 @@ label { display: grid; gap: 4px; min-width: 0; color: var(--suave); font-size: .
 label span { color: #8b8279; }
 input, textarea { width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid var(--linha); border-radius: 0; background: #fdfcfa; color: var(--tinta); font: 1rem var(--sans); }
 textarea { resize: vertical; }
-.inteira { grid-column: 1 / -1; }
+.topicos { grid-template-columns: 1fr; gap: 8px; }
+.topicos label { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 14px; border: 1px solid var(--linha); color: var(--tinta); font-size: 1rem; cursor: pointer; }
+.topicos label:has(:checked) { border-color: var(--tinta); background: #f5f2ed; }
+.topicos input { flex: none; width: 18px; min-height: 18px; margin: 0; accent-color: var(--tinta); }
 .isca { position: absolute; left: -9999px; }
 .erro { margin: 0 0 10px; color: #a33a26; }
 .erro:empty { display: none; }
 .chama { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; margin-bottom: 12px; border: 0; background: var(--tinta); color: #f5f2ed; font: 1.05rem var(--sans); text-decoration: none; cursor: pointer; }
 .chama:hover { background: #45403a; }
 .chama:disabled { opacity: .6; cursor: wait; }
+.outro { display: block; text-align: center; color: inherit; }
 h2 { margin: 0 0 10px; font: 400 2rem/1.2 var(--serifa); }
 :is(button, input, textarea, a):focus-visible { outline: 2px solid #1779a3; outline-offset: 2px; }
 footer { max-width: 1140px; margin: 0 auto; padding: 22px 20px 40px; border-top: 1px solid #d9d0c3; color: #6b6259; font-size: .9rem; }

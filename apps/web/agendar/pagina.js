@@ -41,6 +41,7 @@ form.addEventListener("submit", async (e) => {
   e.preventDefault();
   erro.textContent = "";
   if (!escolhido.hora) { erro.textContent = "Escolha o dia e o horário."; return; }
+  if (!form.topico.value) { erro.textContent = "Escolha o tópico mais relevante para vocês."; return; }
   const corpo = { ...Object.fromEntries(new FormData(form)), quando: `${escolhido.dia}T${escolhido.hora}` };
   enviar.disabled = true;
   enviar.textContent = "Marcando…";
@@ -48,11 +49,14 @@ form.addEventListener("submit", async (e) => {
     await chamar(corpo);
     const texto = `${data(escolhido.dia, { weekday: "long", day: "numeric", month: "long" })}, às ${escolhido.hora}`;
     const em = (ms) => new Date(Date.parse(`${corpo.quando}:00-03:00`) + ms).toISOString().replace(/[-:]|\.\d{3}/g, "");
-    $("resumo").textContent = `${texto}. A VOICE confirma com você pelo WhatsApp.`;
+    $("resumo").textContent = `${texto}. Abrindo o WhatsApp para você confirmar com a gente…`;
+    const mensagem = `Olá! Marquei a primeira reunião para ${texto}. Escritório: ${corpo.escritorio}. Meu nome: ${corpo.nome}. Assunto mais urgente: ${corpo.topico}.`;
+    $("zap").href = `https://wa.me/554730561121?text=${encodeURIComponent(mensagem)}`;
     $("minha").href = `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: "TEMPLATE", text: "Reunião com a VOICE", dates: `${em(0)}/${em(3_600_000)}` })}`;
     form.hidden = true;
     $("feito").hidden = false;
     $("feito").focus();
+    setTimeout(() => location.assign($("zap").href), 1500);
   } catch (x) {
     erro.textContent = x.message;
     if (x.status === 409) await carregar();
