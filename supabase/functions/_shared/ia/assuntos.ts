@@ -8,7 +8,7 @@ import type { DefFerramenta } from "./provedores.ts";
 /** Nunca pela IA do VEOS (so a pessoa, na tela ou confirmando): enviar, dar baixa, aceitar e responder pela pessoa. */
 export const PROIBIDAS = /^veos_(enviar_|pagar_|aceitar_|responder_pergunta|responder_protocolo|perguntas_pendentes|manual_diretor|consultar_precedentes)/;
 /** Ferramentas que gravam alguma coisa (nome sem o prefixo veos_). */
-export const ESCREVE = /^(guardar_|criar_|atualizar_|cancelar_|concluir_|preparar_|registrar_|enviar_|rascunho_|pedir_|onboarding_|agendar_|remarcar_|projeto_|solicitar_|email_conta_|importar_|testar_)/;
+export const ESCREVE = /^(guardar_|criar_|atualizar_|cancelar_|concluir_|preparar_|registrar_|enviar_|rascunho_|pedir_|onboarding_|agendar_|remarcar_|projeto_|solicitar_|email_conta_|importar_|testar_|lancar_|excluir_|arrumar_)/;
 
 export type Assunto = { id: string; sobre: string; re: RegExp; ferramentas: string[] };
 /** Em cada assunto, as ferramentas da mais usada para a menos usada (o corte tira do fim). */
@@ -16,9 +16,9 @@ export const ASSUNTOS: Assunto[] = [
   { id: "agenda", sobre: "agenda, reunião, visita, compromisso, lembrete",
     re: /\b(agendas?|agendar|agende|agendad[oa]s?|reuni(?:ao|oes)|compromissos?|eventos?|remarcar|remarque|desmarcar|desmarque|visitas?|lembretes?|marque|marcar)\b/g,
     ferramentas: ["agenda", "criar_evento", "remarcar_evento", "agendar_visita", "criar_atividade", "atualizar_atividade"] },
-  { id: "contas", sobre: "contas a pagar, despesas que se repetem, boletos, fornecedores",
-    re: /\b(contas?|despesas?|alugue(?:l|is)|boletos?|faturas?|vencimentos?|vence(?:m|ndo)?|vencid[oa]s?|recorrentes?|mensal(?:idade|mente|idades)?|todo mes|parcelas?|pagar|pago|pagamentos?|notas? fisca(?:l|is)|salarios?|pro labore|impostos?|fornecedor(?:es)?|gastos?|custos? fixos?|lancar|lance|lanca|lancou|lancei|lancad[oa]s?|lancamentos?)\b/g,
-    ferramentas: ["contas_a_pagar", "criar_conta_recorrente", "criar_conta_a_pagar", "atualizar_conta_recorrente", "cancelar_conta_a_pagar", "contas_no_email", "caixa_e_contas", "fornecedores", "criar_fornecedor", "fluxo_13_semanas"] },
+  { id: "contas", sobre: "contas a pagar, despesas que se repetem, receita ou despesa avulsa, boletos, fornecedores",
+    re: /\b(contas?|despesas?|alugue(?:l|is)|boletos?|faturas?|vencimentos?|vence(?:m|ndo)?|vencid[oa]s?|recorrentes?|mensal(?:idade|mente|idades)?|todo mes|parcelas?|pagar|pago|pagamentos?|notas? fisca(?:l|is)|salarios?|pro labore|impostos?|fornecedor(?:es)?|gastos?|custos? fixos?|lancar|lance|lanca|lancou|lancei|lancad[oa]s?|lancamentos?|avuls[oa]s?|a receber|receber|recebi|recebid[oa]s?)\b/g,
+    ferramentas: ["contas_a_pagar", "criar_conta_recorrente", "criar_conta_a_pagar", "lancar_avulso", "atualizar_conta_recorrente", "contas_a_receber", "excluir_conta_recorrente", "cancelar_conta_a_pagar", "cancelar_conta_a_receber", "contas_no_email", "caixa_e_contas", "fornecedores", "criar_fornecedor", "fluxo_13_semanas"] },
   { id: "clientes", sobre: "cadastro e ficha de cliente",
     re: /\b(clientes?|cadastros?|cadastre|cadastrar|cadastrad[oa]s?|telefones?|enderecos?|moradores?|ficha|onboarding)\b/g,
     ferramentas: ["tudo_sobre", "criar_cliente", "atualizar_cliente", "checklist_cliente", "guardar_cadastro_cliente", "onboarding_cliente", "cliente_novo", "base_comercial"] },
@@ -27,16 +27,16 @@ export const ASSUNTOS: Assunto[] = [
     ferramentas: ["funil", "funil_comercial", "criar_lead", "criar_negocio", "criar_atividade", "atualizar_atividade", "historico_contato", "canais_e_cadencias", "tudo_sobre"] },
   { id: "orcamentos", sobre: "orçamentos e estimativas, preço, margem, desconto, produtos",
     re: /\b(orcamentos?|estimativas?|orv|est|margem|margens|descontos?|precos?|precificar|custos?|produtos?|catalogo|planta|cotac(?:ao|oes)|quanto cobr\w+)\b/g,
-    ferramentas: ["analisar_orcamento", "buscar_orcamentos", "orcamento_do_veos", "simular_correcao_orcamento", "criar_orcamento_rascunho", "preco_pela_politica", "margem_de_um_preco", "custo_real_do_produto", "buscar_produtos", "politica_financeira", "diagnostico_dos_orcamentos", "projeto_automacao", "qualidade_dos_orcamentos"] },
+    ferramentas: ["analisar_orcamento", "buscar_orcamentos", "orcamento_do_veos", "simular_correcao_orcamento", "criar_orcamento_rascunho", "cancelar_orcamento", "preco_pela_politica", "margem_de_um_preco", "custo_real_do_produto", "buscar_produtos", "politica_financeira", "diagnostico_dos_orcamentos", "projeto_automacao", "qualidade_dos_orcamentos"] },
   { id: "emails", sobre: "e-mails recebidos, preparar e-mail, caixa de saída",
     re: /\b(e ?mails?|mensage(?:m|ns)|caixa de (?:entrada|saida)|gmail|responda|responder|escreva|escrever|redija|mande|mandar|envie|enviar)\b/g,
     ferramentas: ["emails_recebidos", "ler_conversa_email", "preparar_email", "caixa_de_saida", "emails_dos_clientes", "buscar_produtos", "historico_contato", "entregabilidade_de_email", "correio_tecnologia"] },
   { id: "alexa", sobre: "Alexa, conta da Amazon e e-mail da VOICE para o cliente",
     re: /\b(alexa|amazon|echos?|rotinas?|e ?mail (?:da )?voice|e ?mail (?:do|da|de um|para o|para a) (?:cliente|conta)|codigo d[ae]|conta d[ao] cliente|skills?)\b/g,
-    ferramentas: ["email_conta_alexa", "emails_dos_clientes", "testar_email_cliente", "roteiro_alexa", "backup_alexa", "guardar_backup_alexa", "preparar_entrega_casa", "preparar_migracao_alexa", "instalacao", "instalacoes", "projeto_automacao"] },
+    ferramentas: ["email_conta_alexa", "emails_dos_clientes", "testar_email_cliente", "roteiro_alexa", "backup_alexa", "guardar_backup_alexa", "arrumar_aparelhos", "preparar_entrega_casa", "preparar_migracao_alexa", "instalacao", "instalacoes", "projeto_automacao"] },
   { id: "instalacoes", sobre: "instalações, equipamentos, central da casa, passo a passo técnico",
     re: /\b(instalac(?:ao|oes)|equipamentos?|protocolos?|home assistant|zigbee|smart life|imove(?:l|is)|obras?|backup d[ae]|entreg(?:a|ar|ue|uei|amos) (?:d[aeo] |o |a )?(?:apartamento|apto|casa|imovel|chaves)|(?:guia|manual) d[aeo] (?:casa|cliente|morador)|circuitos?|quadro|rede|wi ?fi|cftv|cameras?)\b/g,
-    ferramentas: ["instalacoes", "instalacao", "preparar_instalacao", "atualizar_instalacao", "backup_alexa", "guardar_backup_alexa", "preparar_entrega_casa", "solicitar_protocolo", "protocolos_pendentes", "projeto_automacao"] },
+    ferramentas: ["instalacoes", "instalacao", "preparar_instalacao", "atualizar_instalacao", "backup_alexa", "guardar_backup_alexa", "arrumar_aparelhos", "preparar_entrega_casa", "solicitar_protocolo", "protocolos_pendentes", "projeto_automacao"] },
   { id: "prospeccao", sobre: "arquitetos, escritórios, mercado, achar empresas e contatos",
     re: /\b(arquitet[oa]s?|arquitetura|escritorios?|designers?|construtoras?|incorporadoras?|prospec\w*|mercado|captar|captac(?:ao|oes)|concorrentes?|distribuidor(?:es)?|apresentac(?:ao|oes))\b/g,
     ferramentas: ["mercado", "encontrar_contatos", "historico_contato", "preparar_email", "guardar_mercado", "canais_e_cadencias", "metas_comerciais", "funil_reverso", "ler_pagina"] },
@@ -45,7 +45,7 @@ export const ASSUNTOS: Assunto[] = [
     ferramentas: ["fechamento", "pendencias_e_agenda", "criar_tarefa", "concluir_tarefa", "agenda", "demandas", "criar_demanda", "caixa_de_saida"] },
   { id: "resultado", sobre: "vendas, faturamento, caixa, lucro, metas, indicadores",
     re: /\b(resultados?|faturamento|faturei|faturamos|vend(?:a|as|i|emos|eu|ido|idos)|receitas?|lucros?|prejuizo|dre|caixa|saldo|fluxo|extrato|indicador(?:es)?|metas?|ponto de equilibrio|como estamos|quanto (?:temos|tenho|entrou|saiu)|recebiveis|a receber|inadimpl\w*|financeir[oa])\b/g,
-    ferramentas: ["painel_executivo", "numeros_que_faltam", "caixa_e_contas", "fluxo_13_semanas", "previsao_de_caixa", "fechamento_do_mes", "pedidos_e_recebiveis", "contas_a_pagar", "indicadores_da_politica", "metas_comerciais", "parametros_financeiros"] },
+    ferramentas: ["painel_executivo", "numeros_que_faltam", "caixa_e_contas", "fluxo_13_semanas", "previsao_de_caixa", "fechamento_do_mes", "pedidos_e_recebiveis", "contas_a_pagar", "contas_a_receber", "lancar_avulso", "indicadores_da_politica", "metas_comerciais", "parametros_financeiros"] },
   { id: "pedidos", sobre: "pedidos, compras, estoque, entregas",
     re: /\b(pedidos?|ped|compras?|comprar|estoque|entregas?|faltas?|importac(?:ao|oes)|recebimento de material)\b/g,
     ferramentas: ["pedidos_e_recebiveis", "pedido_operacional", "estoque_e_compras", "fornecedores", "criar_fornecedor", "buscar_produtos"] },

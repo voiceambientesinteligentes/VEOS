@@ -187,7 +187,7 @@ export async function rotearFluxo(req: Request, partes: string[], eu: Membro) {
   const chave = req.headers.get("Idempotency-Key") ?? "";
   if (post && !CHAVE_RE.test(chave)) throw new HttpError(400, "Idempotency-Key obrigatorio (16-64 caracteres)");
   if (a === "contratos-suporte") return await rotearContratos(req, partes, eu, corpo, chave);
-  if (a === "compras" || a === "contas-pagar" || a === "caixa" || a === "fornecedores") return await rotearCompras(req, partes, eu, corpo, chave, vigiar);
+  if (a === "compras" || a === "contas-pagar" || a === "contas-receber" || a === "avulsos" || a === "caixa" || a === "fornecedores") return await rotearCompras(req, partes, eu, corpo, chave, vigiar);
 
   // ---------------------------------------------------------------- leitura
   if (!post && a === "resumo") {
@@ -199,16 +199,19 @@ export async function rotearFluxo(req: Request, partes: string[], eu: Membro) {
     const fimMes = new Date(Date.UTC(ano_, mes_n, 0)).toISOString().slice(0, 10);
     // robos de teste fora dos numeros reais: parcelas e notas pelo autor do pedido
     const doPedido = await filtroAutor(eu, "pedido.criado_por");
-    const [pedidos, abertas, notasMes, recebidasMes, saldos] = await Promise.all([
+    const [pedidos, abertas, notasMes, recebidasMes, saldos, avulsas] = await Promise.all([
       servico(`/rest/v1/pedidos?select=estado,valor_total${await filtroAutor(eu)}&limit=10000`),
       servico(`/rest/v1/parcelas?estado=eq.aberta&select=vencimento,valor,pedido:pedidos!inner(estado,criado_por)${doPedido}&limit=10000`),
       servico(`/rest/v1/notas_fiscais?emitida_em=gte.${mes}-01&emitida_em=lte.${fimMes}&select=valor,pedido:pedidos!inner(criado_por)${doPedido}&limit=10000`),
       servico(`/rest/v1/parcelas?estado=eq.recebida&recebido_em=gte.${mes}-01&recebido_em=lte.${fimMes}&select=valor_recebido,pedido:pedidos!inner(criado_por)${doPedido}&limit=10000`),
       servico(`/rest/v1/${viewSaldos(ehTeste(eu))}?select=fisico,reservado,custo_medio&limit=10000`),
+      // receitas avulsas (sem pedido): a receber e recebidas no mes
+      servico(`/rest/v1/contas_receber?or=(estado.eq.aberta,and(estado.eq.recebida,recebido_em.gte.${mes}-01,recebido_em.lte.${fimMes}))${await filtroAutor(eu)}&select=estado,vencimento,valor,valor_recebido&limit=10000`),
     ]);
     const porEstado: Record<string, { quantidade: number; valor: number }> = {};
     for (const p of pedidos) { const e = (porEstado[p.estado] ??= { quantidade: 0, valor: 0 }); e.quantidade++; e.valor += num(p.valor_total); }
-    const validas = abertas.filter((x: { pedido: { estado: string } | null }) => x.pedido && x.pedido.estado !== "cancelado");
+    const doAvulso = (est: string) => avulsas.filter((x: { estado: string }) => x.estado === est);
+    const validas = [...abertas.filter((x: { pedido: { estado: string } | null }) => x.pedido && x.pedido.estado !== "cancelado"), ...doAvulso("aberta")];
     const previsao: Record<string, number> = {};
     for (const x of validas) previsao[x.vencimento.slice(0, 7)] = (previsao[x.vencimento.slice(0, 7)] ?? 0) + num(x.valor);
     return {
@@ -216,7 +219,7 @@ export async function rotearFluxo(req: Request, partes: string[], eu: Membro) {
       a_receber: validas.reduce((s: number, x: { valor: string }) => s + num(x.valor), 0).toFixed(2),
       vencido: validas.filter((x: { vencimento: string }) => x.vencimento < hoje).reduce((s: number, x: { valor: string }) => s + num(x.valor), 0).toFixed(2),
       faturado_mes: notasMes.reduce((s: number, x: { valor: string }) => s + num(x.valor), 0).toFixed(2),
-      recebido_mes: recebidasMes.reduce((s: number, x: { valor_recebido: string }) => s + num(x.valor_recebido), 0).toFixed(2),
+      recebido_mes: [...recebidasMes, ...doAvulso("recebida")].reduce((s: number, x: { valor_recebido: string }) => s + num(x.valor_recebido), 0).toFixed(2),
       estoque_valor: saldos.reduce((s: number, x: { fisico: string; custo_medio: string | null }) => s + num(x.fisico) * num(x.custo_medio), 0).toFixed(2),
       previsao: Object.entries(previsao).sort().map(([mes_, valor]) => ({ mes: mes_, valor: valor.toFixed(2) })),
       mes,

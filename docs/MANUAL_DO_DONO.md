@@ -195,6 +195,20 @@ tags: [uso, ia, gerado]
 - **O VEOS faz sozinho:** Cria a conta de cada mês e não repete a que já existe.
 - **Volta para você:** Pagar e dar baixa.
 
+## Lançamento avulso
+
+*Onde:* Operação → Contas a pagar ou Recebimentos
+
+- **Para que serve:** Lançar uma despesa ou uma receita que não tem orçamento no VEOS, como um trabalho que já estava em andamento.
+- **Como pedir:** Toque em Novo lançamento, diga o que é, o valor, o vencimento e em quantas parcelas. Pode marcar que já foi pago ou recebido. Entra na previsão de caixa e nos resultados.
+- **Frases de exemplo:**
+  - “Lança uma receita de R$ 5.000 em 4 parcelas.”
+  - “O que tenho para receber?”
+  - “Exclui a conta fixa que lancei errado.”
+  - “Cancela o orçamento repetido.”
+- **O VEOS faz sozinho:** Divide as parcelas sem perder centavo e guarda quem excluiu ou cancelou, quando e por quê.
+- **Volta para você:** Dar baixa do que foi pago ou recebido.
+
 ## CRM VEOS (ligado ao VEOS)
 
 *Onde:* Ajustes → CRM VEOS

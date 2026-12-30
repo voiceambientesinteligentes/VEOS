@@ -727,7 +727,7 @@ const FERRAMENTAS: Ferramenta[] = [
       }
       const soma = (l: any[]) => (l ?? []).filter((s) => s.saldo !== null).reduce((t: number, s: any) => t + Number(s.saldo), 0);
       const tem = (l: any[]) => (l ?? []).some((s) => s.saldo !== null);
-      const r = dre({ movimentos: d.movimentos, plano: d.plano, impostos: d.impostos, saldoInicio: tem(d.saldo_inicio) ? soma(d.saldo_inicio) : null, saldoFim: tem(d.saldo_fim) ? soma(d.saldo_fim) : null });
+      const r = dre({ movimentos: d.movimentos, plano: d.plano, impostos: d.impostos, saldoInicio: tem(d.saldo_inicio) ? soma(d.saldo_inicio) : null, saldoFim: tem(d.saldo_fim) ? soma(d.saldo_fim) : null, semExtrato: d.sem_extrato });
       fonte(ctx, `Fechamento do mês ${mes} (extrato classificado no plano de contas)`, "dado");
       return { mes, linhas: r.linhas.map((l: any) => ({ linha: l.nome, valor: l.valor, pct_receita_liquida: l.pct ?? null })), indicadores: r.indicadores, por_categoria: r.categorias, pendentes: r.pendentes, imposto: r.imposto, conferencia: r.conferencia, completo: r.completo, avisos: r.avisos,
         faturado_nf: r2((d.notas ?? []).reduce((s: number, n: any) => s + Number(n.valor), 0)), recorrentes_do_mes: r2((d.contas_competencia ?? []).reduce((s: number, k: any) => s + Number(k.valor), 0)) };

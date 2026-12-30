@@ -152,7 +152,7 @@ export async function telaCaixa(root) {
       const b = h("button", { class: "btn btn-ghost", type: "button" }, "Conciliar");
       b.addEventListener("click", async () => { try { await api.caixaConciliar(s.movimento_id, { tipo: s.tipo, alvo_id: s.alvo_id }); await desenhar("Conciliado."); } catch (e) { saida.append(errorNotice(e.message)); } });
       const m = porId.get(s.movimento_id);
-      const alvo = s.tipo === "parcela" ? `Parcela ${s.alvo.numero} do ${s.alvo.pedido} (vence ${formatDate(s.alvo.vencimento)})` : s.tipo === "conta_pagar" ? `${s.alvo.descricao} · ${s.alvo.fornecedor} (vence ${formatDate(s.alvo.vencimento)})` : `Transferência ${s.alvo.conta} em ${formatDate(s.alvo.data)}`;
+      const alvo = s.tipo === "parcela" ? `Parcela ${s.alvo.numero} do ${s.alvo.pedido} (vence ${formatDate(s.alvo.vencimento)})` : s.tipo === "conta_receber" ? `${s.alvo.descricao} · ${s.alvo.cliente} (vence ${formatDate(s.alvo.vencimento)})` : s.tipo === "conta_pagar" ? `${s.alvo.descricao} · ${s.alvo.fornecedor} (vence ${formatDate(s.alvo.vencimento)})` : `Transferência ${s.alvo.conta} em ${formatDate(s.alvo.data)}`;
       return [m ? `${formatDate(m.data)} · ${m.descricao}` : s.movimento_id.slice(0, 8), m ? brl(m.valor) : "", alvo, s.unica ? stamp("sem dúvida", "ok") : stamp(`${s.dias} dia(s)`, "neutral"), b];
     };
 
@@ -217,7 +217,6 @@ export async function telaRecorrentes(root) {
   async function desenhar(msg) {
     const [{ recorrentes }, { plano }] = await Promise.all([api.caixaRecorrentes(), api.caixaPlano()]);
     const saida = h("div", { role: "status" });
-    const nomePlano = new Map(plano.map((p) => [p.codigo, p.nome]));
     const ativas = recorrentes.filter((r) => r.ativa);
     const fixos = ativas.filter((r) => String(r.plano_conta).startsWith("4.")).reduce((s, r) => s + Number(r.valor), 0);
     const res = reserva({ recorrentes: ativas });
@@ -233,8 +232,26 @@ export async function telaRecorrentes(root) {
         if (r.ativa && !confirm(`Desativar "${r.descricao}"? As contas futuras em aberto serão canceladas.`)) return;
         try { await api.caixaSalvarRecorrente(r.id, { ativa: !r.ativa }); await desenhar(r.ativa ? "Desativada." : "Reativada."); } catch (e) { saida.append(errorNotice(e.message)); }
       });
-      return [h("strong", null, r.descricao), r.fornecedor, `${r.plano_conta} ${nomePlano.get(r.plano_conta) ?? ""}`, brl(r.valor), Number(r.dia_vencimento) === 31 ? "último dia do mês" : `dia ${r.dia_vencimento}`, r.parcelas ? `${r.parcelas} parcela(s) desde ${formatDate(r.inicio)}` : "todo mês",
-        r.proxima ? formatDate(r.proxima.vencimento) : "—", r.ativa ? "" : stamp("Inativa", "neutral"), h("div", { class: "row" }, valor, liga)];
+      const catLinha = seletorCategoria(plano, r.plano_conta, "saida");
+      catLinha.setAttribute("aria-label", `Categoria de ${r.descricao}`);
+      catLinha.addEventListener("change", async () => {
+        if (!catLinha.value) return;
+        try { await api.caixaSalvarRecorrente(r.id, { plano_conta: catLinha.value }); await desenhar("Categoria alterada."); } catch (e) { saida.append(errorNotice(e.message)); }
+      });
+      // so sai a que nunca foi paga (o banco confere); o motivo e quem excluiu ficam no historico
+      const excluir = h("button", { class: "btn btn-ghost", type: "button" }, "Excluir");
+      excluir.addEventListener("click", async () => {
+        clear(saida);
+        const motivo = prompt(`Excluir "${r.descricao}" (${brl(r.valor)})?\nEscreva o motivo. Ele fica registrado com o seu nome, a data e os dados do lançamento.`);
+        if (motivo === null) return;
+        try {
+          if (motivo.trim().length < 3) throw new Error("Escreva o motivo da exclusão.");
+          await api.caixaExcluirRecorrente(r.id, motivo.trim());
+          await desenhar(`"${r.descricao}" excluída. O motivo ficou no histórico.`);
+        } catch (e) { saida.append(errorNotice(e.message)); }
+      });
+      return [h("strong", null, r.descricao), r.fornecedor, catLinha, brl(r.valor), Number(r.dia_vencimento) === 31 ? "último dia do mês" : `dia ${r.dia_vencimento}`, r.parcelas ? `${r.parcelas} parcela(s) desde ${formatDate(r.inicio)}` : "todo mês",
+        r.proxima ? formatDate(r.proxima.vencimento) : "—", r.ativa ? "" : stamp("Inativa", "neutral"), h("div", { class: "row" }, valor, liga, excluir)];
     };
     const d = h("input", { class: "input", id: "rc-desc" }), f = h("input", { class: "input", id: "rc-forn" }), v = h("input", { class: "input num", id: "rc-valor", inputmode: "decimal" });
     const dia = h("input", { class: "input num", id: "rc-dia", type: "number", min: 1, max: 31, value: 10 }), parc = h("input", { class: "input num", id: "rc-parc", type: "number", min: 1, max: 360, placeholder: "vazio = todo mês" });
@@ -252,7 +269,7 @@ export async function telaRecorrentes(root) {
       h("div", { class: "cfo-stats" }, stat("Despesas fixas por mês", brl(fixos), "contas recorrentes do grupo 4"), stat("Reserva da Política (3 meses)", brl(res.meta), "Política V1 sec.12: meta de pelo menos 3 meses de custos fixos médios"), stat("Recorrentes ativas", String(ativas.length), "geram as contas a pagar dos próximos 3 meses")),
       panel({ title: "Contas fixas, dívidas e retirada", subtitle: "Cada recorrente vira conta a pagar todo mês (até ~100 dias à frente, renovado todo dia). Assim o fluxo de caixa já nasce com os custos fixos.", actions: importar },
         saida, recorrentes.length ? table({ caption: "Contas fixas", head: ["Descrição", "Fornecedor", "Categoria", "Valor", "Vencimento", "Duração", "Próxima", "", ""], align: ["", "", "", "r", "", "", "", "", ""], rows: recorrentes.map(linha) }) : h("p", { class: "result-empty" }, "Nenhuma recorrente. Use 'Trazer do Formulário do CFO' ou cadastre abaixo.")),
-      panel({ title: "Nova recorrente" }, form, method("Regras", "Alterar valor ou dia muda só as contas futuras ainda em aberto; as pagas ficam como foram.", "Desativar cancela as contas futuras em aberto; o histórico fica guardado.", "Dívida com parcelas para depois da última.")),
+      panel({ title: "Nova recorrente" }, form, method("Regras", "Alterar valor ou dia muda só as contas futuras ainda em aberto; as pagas ficam como foram.", "Desativar cancela as contas futuras em aberto; o histórico fica guardado.", "Excluir vale só para conta que nunca foi paga e exige o motivo.", "Dívida com parcelas para depois da última.")),
     ].filter(Boolean));
   }
   await desenhar();
@@ -296,7 +313,7 @@ export async function telaFechamento(root) {
     const d = await api.caixaFechamento(mes.value);
     const soma = (lista) => (lista ?? []).filter((s) => s.saldo !== null).reduce((t, s) => t + Number(s.saldo), 0);
     const temSaldo = (lista) => (lista ?? []).some((s) => s.saldo !== null);
-    const r = dre({ movimentos: d.movimentos, plano: d.plano, impostos: d.impostos, saldoInicio: temSaldo(d.saldo_inicio) ? soma(d.saldo_inicio) : null, saldoFim: temSaldo(d.saldo_fim) ? soma(d.saldo_fim) : null });
+    const r = dre({ movimentos: d.movimentos, plano: d.plano, impostos: d.impostos, saldoInicio: temSaldo(d.saldo_inicio) ? soma(d.saldo_inicio) : null, saldoFim: temSaldo(d.saldo_fim) ? soma(d.saldo_fim) : null, semExtrato: d.sem_extrato });
     const faturado = (d.notas ?? []).reduce((s, n) => s + Number(n.valor), 0);
     const fixasComp = (d.contas_competencia ?? []).reduce((s, k) => s + Number(k.valor), 0);
     clear(corpo).append(
@@ -311,7 +328,7 @@ export async function telaFechamento(root) {
       method(`Por categoria (${r.categorias.length})`, ...r.categorias.map((c) => `${c.codigo} ${c.nome}: ${brl(c.valor)} (${c.quantidade} lançamento(s))`)),
       method("Competência e imposto",
         `Imposto sobre a receita deste mês (vence dia 20 do próximo): ${brl(r.imposto.estimadoSobreReceita)} · ${r.imposto.aliquota !== null ? `${String(r.imposto.aliquota).replace(".", ",")}%` : "sem alíquota"} (${r.imposto.origem ?? "LACUNA"}).`,
-        `Despesas recorrentes com competência no mês (pagas ou não): ${brl(fixasComp)}.`,
+        `Despesas do mês, fixas e avulsas (pagas ou não): ${brl(fixasComp)}.`,
         `Notas fiscais emitidas no mês: ${(d.notas ?? []).length} · ${brl(faturado)}.`,
         `Conferência: soma dos lançamentos ${brl(r.conferencia.somaLancamentos)} × variação do saldo ${brl(r.conferencia.variacaoSaldo)}.`));
   }

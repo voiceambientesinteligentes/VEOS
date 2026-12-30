@@ -99,7 +99,7 @@ export async function contasComSaldo(comTeste = false) {
 export async function dadosSemanas(n: number, comTeste = false) {
   const semanas = Math.min(26, Math.max(4, n || 13));
   const hoje = hojeSP(), ate = somaDias(hoje, semanas * 7);
-  const [saldosTodos, parcelas, contas, recorrentes, imp, mesAtual, cobrancasContrato, doMundo] = await Promise.all([
+  const [saldosTodos, parcelas, contas, recorrentes, imp, mesAtual, cobrancasContrato, doMundo, avulsas] = await Promise.all([
     rpc("saldo_contas", { p_data: hoje }),
     servico(`/rest/v1/parcelas?estado=eq.aberta&vencimento=lte.${ate}&select=id,numero,vencimento,valor,pedido:pedidos!inner(numero,estado)&pedido.estado=neq.cancelado${await semRobos(comTeste, "pedido.criado_por")}&order=vencimento&limit=2000`),
     servico(`/rest/v1/contas_pagar?estado=eq.aberta&vencimento=lte.${ate}${await semRobos(comTeste, "criado_por")}&select=id,descricao,fornecedor,categoria,plano_conta,vencimento,valor,recorrente_id&order=vencimento&limit=3000`),
@@ -110,12 +110,14 @@ export async function dadosSemanas(n: number, comTeste = false) {
     // receita recorrente: cobrancas abertas de contratos de suporte ativos entram como entradas previstas
     servico(`/rest/v1/contrato_cobrancas?estado=eq.aberta&vencimento=lte.${ate}&select=id,vencimento,valor,contrato:contratos_suporte!inner(codigo,estado,criado_por)&contrato.estado=eq.ativo&order=vencimento&limit=2000`).catch(() => []),
     contasDoMundo(comTeste),
+    // receitas avulsas (sem pedido)
+    servico(`/rest/v1/contas_receber?estado=eq.aberta&vencimento=lte.${ate}${await semRobos(comTeste, "criado_por")}&select=id,parcela,vencimento,valor,descricao,cliente_nome&order=vencimento&limit=2000`),
   ]);
   const saldos = saldosTodos.filter((s: { conta_id: string }) => doMundo.has(s.conta_id));
   const testes = new Set(await idsTeste()); // cobrancas de contrato de robo so entram na previsao do robo (e vice-versa)
   const recorrencia = cobrancasContrato.filter((x: Record<string, any>) => testes.has(x.contrato?.criado_por) === comTeste).map((x: Record<string, any>) => ({ id: x.id, numero: 1, vencimento: x.vencimento, valor: x.valor, pedido: x.contrato?.codigo }));
   const entradasRealizadasMes = r2(mesAtual.filter((x: { grupo: string }) => x.grupo === "receita").reduce((t: number, x: { entradas: number }) => t + Number(x.entradas ?? 0), 0));
-  return { hoje, semanas, entradas_realizadas_mes: entradasRealizadasMes, saldos, parcelas: [...parcelas.map((x: Record<string, any>) => ({ ...x, pedido: x.pedido?.numero })), ...recorrencia], contas, recorrentes, impostos: imp };
+  return { hoje, semanas, entradas_realizadas_mes: entradasRealizadasMes, saldos, parcelas: [...parcelas.map((x: Record<string, any>) => ({ ...x, pedido: x.pedido?.numero })), ...avulsas.map((x: Record<string, any>) => ({ id: x.id, numero: x.parcela, vencimento: x.vencimento, valor: x.valor, pedido: `${x.cliente_nome}: ${x.descricao}` })), ...recorrencia], contas, recorrentes, impostos: imp };
 }
 
 /** Dados do fechamento (DRE) de um mes AAAA-MM. */
@@ -130,19 +132,31 @@ export async function dadosFechamento(mes: string, comTeste = false) {
     rpc("saldo_contas", { p_data: somaDias(ini, -1) }),
     rpc("saldo_contas", { p_data: fim }),
     servico(`/rest/v1/notas_fiscais?emitida_em=gte.${ini}&emitida_em=lte.${fim}${await semRobos(comTeste, "registrada_por")}&select=tipo,valor,emitida_em`).catch(() => []),
-    servico(`/rest/v1/contas_pagar?estado=eq.paga&pago_em=gte.${ini}&pago_em=lte.${fim}${await semRobos(comTeste, "criado_por")}&select=valor_pago,categoria,plano_conta`),
+    servico(`/rest/v1/contas_pagar?estado=eq.paga&pago_em=gte.${ini}&pago_em=lte.${fim}${await semRobos(comTeste, "criado_por")}&select=id,descricao,pago_em,valor_pago,categoria,plano_conta`),
     servico(`/rest/v1/contas_pagar?estado=neq.cancelada&competencia=eq.${mes}${await semRobos(comTeste, "criado_por")}&select=valor,estado,plano_conta`),
     aliquotaMedia(fim), // o imposto do regime daquele mes
   ]);
   const saldoIni = saldoIniTodos.filter((s: { conta_id: string }) => doMundo.has(s.conta_id));
   const saldoFim = saldoFimTodos.filter((s: { conta_id: string }) => doMundo.has(s.conta_id));
-  return { mes, ini, fim, movimentos: movs.map((m: Record<string, any>) => ({ ...m, descricao: String(m.descricao).slice(0, 80) })), plano, saldo_inicio: saldoIni, saldo_fim: saldoFim, notas: nfs, contas_pagas: pagas, contas_competencia: competencia, impostos: imp };
+  // mes sem extrato importado: o fechamento usa as baixas registradas no VEOS (e a tela avisa), em vez de ficar em branco
+  let movimentos = movs, sem_extrato = false;
+  if (!movs.length) {
+    const [parc, avulsas] = await Promise.all([
+      servico(`/rest/v1/parcelas?estado=eq.recebida&recebido_em=gte.${ini}&recebido_em=lte.${fim}&select=id,numero,valor,valor_recebido,recebido_em,pedido:pedidos!inner(numero,estado)&pedido.estado=neq.cancelado${await semRobos(comTeste, "pedido.criado_por")}&limit=2000`),
+      servico(`/rest/v1/contas_receber?estado=eq.recebida&recebido_em=gte.${ini}&recebido_em=lte.${fim}${await semRobos(comTeste, "criado_por")}&select=id,descricao,plano_conta,valor_recebido,recebido_em&limit=2000`)]);
+    const DA_CATEGORIA: Record<string, string> = { compra: "3.1", frete: "3.2", servico_terceiro: "3.3", imposto: "2.1", despesa_fixa: "4.9" };
+    movimentos = [...parc.map((x: Record<string, any>) => ({ id: x.id, data: x.recebido_em, valor: Number(x.valor_recebido ?? x.valor), descricao: `Parcela ${x.numero} do ${x.pedido?.numero}`, categoria: "1.1" })),
+      ...avulsas.map((x: Record<string, any>) => ({ id: x.id, data: x.recebido_em, valor: Number(x.valor_recebido), descricao: x.descricao, categoria: x.plano_conta })),
+      ...pagas.map((x: Record<string, any>) => ({ id: x.id, data: x.pago_em, valor: -Number(x.valor_pago), descricao: x.descricao, categoria: x.plano_conta ?? DA_CATEGORIA[x.categoria] ?? null }))];
+    sem_extrato = movimentos.length > 0;
+  }
+  return { mes, ini, fim, sem_extrato, movimentos: movimentos.map((m: Record<string, any>) => ({ ...m, descricao: String(m.descricao).slice(0, 80) })), plano, saldo_inicio: saldoIni, saldo_fim: saldoFim, notas: nfs, contas_pagas: pagas, contas_competencia: competencia, impostos: imp };
 }
 
 /** Dados dos indicadores (12 meses). */
 export async function dadosIndicadores(comTeste = false) {
   const hoje = hojeSP(), de = somaDias(hoje, -365);
-  const [resumo, parcelas, contas, ests, saldosTodos, recorrentes, alertas, imp, doMundo] = await Promise.all([
+  const [resumo, parcelas, contas, ests, saldosTodos, recorrentes, alertas, imp, doMundo, avulsas] = await Promise.all([
     // extrato do banco real e vendas reais: o robo de teste nao recebe
     comTeste ? [] : rpc("caixa_resumo_mensal", { p_de: `${de.slice(0, 7)}-01`, p_ate: hoje }),
     servico(`/rest/v1/parcelas?select=vencimento,valor,estado,recebido_em,valor_recebido,pedido:pedidos!inner(estado)&pedido.estado=neq.cancelado${await semRobos(comTeste, "pedido.criado_por")}&limit=5000`),
@@ -153,6 +167,7 @@ export async function dadosIndicadores(comTeste = false) {
     servico("/rest/v1/alertas?estado=eq.ativo&sentinela=eq.FLX_EXPOSICAO_PEDIDO&select=chave").catch(() => []),
     aliquotaMedia(),
     contasDoMundo(comTeste),
+    servico(`/rest/v1/contas_receber?estado=neq.cancelada${await semRobos(comTeste, "criado_por")}&select=vencimento,valor,estado,recebido_em,valor_recebido&limit=5000`),
   ]);
   const saldos = saldosTodos.filter((s: { conta_id: string }) => doMundo.has(s.conta_id));
   // alerta de exposicao de pedido de robo nao entra na conta de quem usa de verdade
@@ -165,7 +180,7 @@ export async function dadosIndicadores(comTeste = false) {
     exposicao -= peds.filter((p: { criado_por: string }) => testes.has(p.criado_por) !== comTeste).length;
   }
   return {
-    hoje, resumo_mensal: resumo, parcelas: parcelas.map((x: Record<string, any>) => ({ ...x, pedido: undefined })), contas_abertas: contas,
+    hoje, resumo_mensal: resumo, parcelas: [...parcelas.map((x: Record<string, any>) => ({ ...x, pedido: undefined })), ...avulsas], contas_abertas: contas,
     vendas: ests.map((e) => ({ total: e.total, data: e.data, cliente: e.origem === "zoho" ? (e.codigo || `cliente-${String(e.cliente).slice(-5)}`) : codigoCliente(e.cliente) })),
     saldos, recorrentes, alertas_exposicao: exposicao, impostos: imp,
     // fonte de vendas do VEOS que falhou: a lista esta menor que a real (a tela avisa)

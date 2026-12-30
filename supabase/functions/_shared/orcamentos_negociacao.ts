@@ -17,7 +17,7 @@ export async function orcamentosParaNegociar(eu: Membro, busca: string, status: 
   const situacao = SITUACOES.includes(status) ? status : "";
   const estado = Object.keys(DO_VEOS).find((k) => DO_VEOS[k] === situacao);
   const [veos, zoho] = await Promise.all([
-    situacao && !estado ? [] : servico(`/rest/v1/comercial_orcamentos?${estado ? `estado=eq.${estado}` : "estado=neq.substituido"}${b ? `&or=(cliente_nome.ilike.*${e}*,numero.ilike.*${e}*)` : ""}${await filtroAutor(eu)}&select=id,numero,cliente:cliente_nome,criado_em,total:valor_total,estado,referencia&order=criado_em.desc&limit=60`),
+    situacao && !estado ? [] : servico(`/rest/v1/comercial_orcamentos?${estado ? `estado=eq.${estado}` : "estado=not.in.(substituido,cancelado)"}${b ? `&or=(cliente_nome.ilike.*${e}*,numero.ilike.*${e}*)` : ""}${await filtroAutor(eu)}&select=id,numero,cliente:cliente_nome,criado_em,total:valor_total,estado,referencia&order=criado_em.desc&limit=60`),
     servico(`/rest/v1/zoho_registros?produto=eq.books&modulo=eq.estimates&excluido=is.false${situacao ? `&dados->>status=eq.${situacao}` : ""}${b ? `&or=(dados->>customer_name.ilike.*${e}*,dados->>estimate_number.ilike.*${e}*)` : ""}&select=id:zoho_id,numero:dados->>estimate_number,cliente:dados->>customer_name,data:dados->>date,total:dados->>total,status:dados->>status,referencia:dados->>reference_number&order=dados->>date.desc,dados->>estimate_number.desc&limit=60`),
   ]);
   return [

@@ -7,6 +7,18 @@ tags: [estado, novidades]
 
 # Estado atual — 30/12/2026 (as seções do topo são as mais recentes)
 
+## 30/12/2026 — Lançamento avulso, excluir conta fixa, cancelar orçamento e arrumar aparelhos
+
+- **De onde veio**: a fila de funções que o fundador pediu ao Muse e à IA do painel (DEM-00061, 62, 63, 67, 68, 69 e 70).
+- **Lançamento avulso**: em Contas a pagar e em Recebimentos, "Novo lançamento" aceita despesa ou receita sem orçamento, uma vez ou em parcelas (todo mês ou a cada 30 dias), em aberto ou já paga/recebida, com data passada e centro de custo opcional. A receita fica na tabela nova `contas_receber`; entra na previsão de caixa, nas 13 semanas, em "a receber", nos alertas de vencimento e na conciliação. Não conta como venda.
+- **Fechamento sem extrato**: mês sem extrato importado agora usa o que foi registrado como pago e recebido, e avisa.
+- **Contas fixas**: "Excluir" só para conta nunca paga, com motivo obrigatório; quem, quando, motivo e os dados ficam em `financeiro_historico`. A categoria troca na própria linha.
+- **Orçamento cancelado**: situação nova, com motivo, fora das vendas e da conversão; dá para reabrir. Não é recusa do cliente.
+- **Aparelhos do backup**: renomear, juntar repetidos e apagar linha errada (`veos_arrumar_aparelhos`); a revisão anterior guarda como estava.
+- **Aviso ao assistente**: quando um pedido fica pronto, cada assistente conectado (o Muse, por exemplo) recebe uma vez, na próxima chamada ao VEOS, o que já pode usar e a orientação de terminar o que ficou parado. Antes, quem falasse primeiro gastava o recado (`pedidos_avisos.contado_a`).
+- **E-mail novo de cliente** sai testado sozinho, sem perguntar (pedido de 29/12 que o Muse só tinha anotado).
+- **Não testado**: as gravações novas (lançar, receber, estornar, excluir, cancelar, juntar aparelhos) e as baterias. Conferido: a migração no banco, a conta das parcelas e o desenho das telas.
+
 ## 30/12/2026 — Painel por trimestre, 6 meses e 1 ano
 
 - **Pedido do fundador**: resultados por trimestre, e não por mês. Ficam só três visões: Trimestre (a que abre), 6 meses e 1 ano. Saem Diário e Mensal.

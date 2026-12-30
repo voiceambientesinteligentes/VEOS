@@ -83,6 +83,47 @@ export async function guardarBackup(a, chamar) {
   return { ok: true, revisao: r.revisao, feito, avisos: avisos.length ? avisos : undefined, situacao: s.estado, falta: s.faltas, link: `#/instalacoes/${k.id}?aba=backup` };
 }
 
+/** Arruma a lista de aparelhos: renomear, juntar repetidos (o que fica recebe o que faltava) ou apagar. A revisao anterior guarda tudo. */
+export async function arrumarAparelhos({ instalacao, renomear, juntar, apagar, motivo }, chamar) {
+  const x = await abrir(instalacao, chamar);
+  if (x.escolher) return x.escolher;
+  const { k, f } = x, feito = [], avisos = [];
+  const um = (nome, canal) => {
+    const n = sem(nome), l = f.itens.filter((i) => [i.uid, i.nome, i.alexa_nome, i.identificador, i.entidade].some((v) => v && sem(v) === n) && (!t(canal) || sem(i.canal) === sem(canal)));
+    if (l.length === 1) return l[0];
+    avisos.push(l.length ? `${nome}: há ${l.length} com esse nome; diga também o canal ou use o código da central` : `${nome}: não encontrado`);
+    return null;
+  };
+  const nomeDe = (i) => i.alexa_nome || i.nome;
+  for (const r of renomear ?? []) {
+    const i = um(r.de, r.canal), para = t(r.para).slice(0, 80);
+    if (!i || !para) continue;
+    const antes = nomeDe(i);
+    if (i.nome === i.alexa_nome || !i.alexa_nome) i.nome = para;
+    if (i.alexa_nome) i.alexa_nome = para;
+    feito.push(`${antes} agora é ${para}`);
+  }
+  for (const j of juntar ?? []) {
+    const fica = um(j.fica, j.canal_fica), sai = um(j.sai, j.canal_sai);
+    if (!fica || !sai) continue;
+    if (fica === sai) { avisos.push(`${j.fica}: é o mesmo aparelho`); continue; }
+    for (const [c, v] of Object.entries(sai)) if (!["uid", "nome", "alexa_nome", "par"].includes(c) && v && !fica[c]) fica[c] = v;
+    if (fica.ambiente === "Definir ambiente" && sai.ambiente) fica.ambiente = sai.ambiente;
+    fica.par = ajustarPar({ ...fica, par: fica.par || sai.par });
+    f.itens = f.itens.filter((i) => i !== sai);
+    feito.push(`${nomeDe(sai)} juntado em ${nomeDe(fica)}`);
+  }
+  for (const a of apagar ?? []) {
+    const i = um(a);
+    if (!i) continue;
+    f.itens = f.itens.filter((y) => y !== i);
+    feito.push(`${nomeDe(i)} apagado`);
+  }
+  if (!feito.length) return { nada_mudou: true, avisos };
+  const r = await chamar("POST", `instalacoes/${k.id}`, { base: k.revisao, ficha: f, resumo: `${feito.join("; ")}${t(motivo) ? ` · ${t(motivo)}` : ""}`.slice(0, 300) });
+  return { ok: true, revisao: r.revisao, feito, avisos: avisos.length ? avisos : undefined, total_de_aparelhos: f.itens.length, observacao: "a lista de antes continua guardada na revisão anterior", link: cab(x.d, k).link };
+}
+
 /** Roteiro para refazer a casa em outra conta. feitos/desfeitos = ids dos passos; concluir = a conta nova passa a valer. */
 export async function migrarConta({ instalacao, conta_nova, feitos, desfeitos, fase, concluir }, chamar) {
   const x = await abrir(instalacao, chamar);

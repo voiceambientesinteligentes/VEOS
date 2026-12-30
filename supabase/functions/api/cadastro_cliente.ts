@@ -34,7 +34,7 @@ const arquivosDe = (id: string): Promise<Obj[]> => servico(`/rest/v1/cliente_arq
 
 /** Tudo do checklist. Quem nao ve arquivos recebe arquivos = null e o checklist so diz "tem" ou "falta". */
 export async function cadastroCompleto(eu: Membro, c: Obj, ja: { orcamentos?: Obj[]; pedidos?: Obj[]; contratos?: Obj[] | null } = {}) {
-  const orcs: Obj[] = ja.orcamentos ?? await servico(`/rest/v1/comercial_orcamentos?cliente_id=eq.${c.id}&estado=neq.substituido&select=id,numero,estado,valor_total,pedido_id&order=atualizado_em.desc&limit=100`);
+  const orcs: Obj[] = ja.orcamentos ?? await servico(`/rest/v1/comercial_orcamentos?cliente_id=eq.${c.id}&estado=not.in.(substituido,cancelado)&select=id,numero,estado,valor_total,pedido_id&order=atualizado_em.desc&limit=100`);
   const pids = orcs.map((o) => o.pedido_id).filter(Boolean);
   const [arquivos, instalacoes, pedidos, contratos] = await Promise.all([arquivosDe(c.id), casasDoCliente(c.id),
     ja.pedidos ?? (pids.length ? servico(`/rest/v1/pedidos?id=in.(${pids.join(",")})&select=id,numero,estado`) : []),

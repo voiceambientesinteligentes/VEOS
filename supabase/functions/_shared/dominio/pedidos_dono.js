@@ -87,7 +87,7 @@ export function julgarResposta({ pedido, resposta, gravou = false, consultou = f
 }
 
 // ---------------------------------------------------------------- Muse, Claude e ChatGPT pelo conector
-export const ESCRITA = /^veos_(guardar_|criar_|registrar_|responder_|rascunho_|preparar_|enviar_|atualizar_|cancelar_|concluir_|pedir_|onboarding_|agendar_|remarcar_|projeto_|solicitar_|email_conta_|importar_|testar_)/;
+export const ESCRITA = /^veos_(guardar_|criar_|registrar_|responder_|rascunho_|preparar_|enviar_|atualizar_|cancelar_|concluir_|pedir_|onboarding_|agendar_|remarcar_|projeto_|solicitar_|email_conta_|importar_|testar_|lancar_|excluir_|arrumar_)/;
 const AVISOU = new Set(["veos_pedir_funcao_nova", "veos_criar_demanda"]);
 const MIN = 60_000;
 /** Conversa parada ha mais que isto terminou. Pedido pela metade espera mais: a IA pode ter perguntado algo a ele. */
@@ -202,14 +202,20 @@ export function situacaoDoPedido(p, agora = Date.now()) {
   return agora - Date.parse(p.criado_em) > 60 * MIN ? "o aviso ao Claude Code ainda não saiu: o VEOS continua tentando" : "avisando o Claude Code";
 }
 
-/** Recado para a IA do conector passar a ele: o que ficou pronto, o que nao saiu e o acesso que vence. "" = nada a dizer. */
-export function recadoAoDono({ prontos = [], abertos = [], vence = null } = {}) {
+/**
+ * Recado para a IA do conector passar a ele: o que ficou pronto, o que nao saiu e o acesso que vence. "" = nada a dizer.
+ * novas = o que ficou pronto e ESTA IA ainda nao sabe: ela ja pode usar e termina o que ficou parado (30/12/2026).
+ */
+export function recadoAoDono({ prontos = [], abertos = [], vence = null, novas = [] } = {}) {
   const l = [
     ...prontos.slice(0, 3).map((p) => `ficou pronto o que ele pediu em ${quando(p.criado_em)}: "${curto(p.pedido, 140)}"${p.resolucao ? ` (${curto(p.resolucao, 200)})` : ""}`),
     ...abertos.slice(0, 3).map((p) => `ainda não saiu o que ele pediu em ${quando(p.criado_em)}: "${curto(p.pedido, 140)}" (${situacaoDoPedido(p)})`),
     ...(vence ? [`este acesso ao VEOS vence em ${quando(vence)}; para não parar, ele abre o VEOS em Integrações e toca em "Tirar a validade"`] : []),
   ];
-  return l.length ? `RECADO DO VEOS PARA O DONO (diga a ele agora, em uma frase cada):\n${l.map((x) => `- ${x}`).join("\n")}` : "";
+  const dono = l.length ? `RECADO DO VEOS PARA O DONO (diga a ele agora, em uma frase cada):\n${l.map((x) => `- ${x}`).join("\n")}` : "";
+  const ia = novas.length ? `AVISO DO VEOS PARA VOCÊ, ASSISTENTE: o Claude Code terminou e já dá para usar:\n${novas.map((p) => `- pedido: "${curto(pedidoLimpo(p.pedido), 140)}"${p.resolucao ? ` → ${curto(p.resolucao, 400)}` : ""}`).join("\n")}\n` +
+    "Se algo que ele pediu ficou parado por falta disto, termine agora e diga o que fez. Pagar, enviar, cancelar ou excluir: confirme com ele antes. Se a ferramenta não aparecer na sua lista, atualize a lista do VEOS." : "";
+  return [dono, ia].filter(Boolean).join("\n\n");
 }
 
 /** O que ficou pronto, dito pela IA do painel no fim da proxima resposta (uma vez so). */

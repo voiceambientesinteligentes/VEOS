@@ -13,6 +13,7 @@ import { nomeCodigo } from "../nome.js";
 import { historicoDaFicha } from "../passos.js";
 import { painelFicha } from "../titulo.js";
 import { barrasMensais } from "../grafico.js";
+import { formAvulso } from "../avulso.js";
 import { perguntarBaixa, perguntarEstorno } from "../baixa.js";
 import { lerInventario, modeloInventarioCSV, numeroDigitado, previaInventario } from "../../domain/compras.js";
 import { painelAceite, painelHoras, painelMargem, painelObra } from "./obra.js";
@@ -390,6 +391,8 @@ export async function telaItemEstoque(root, id, eu) {
 // ---------------------------------------------------------------- Recebimentos e faturamento
 export async function telaRecebimentos(root) {
   const [resumo, { parcelas }, caixa] = await Promise.all([api.fluxoResumo(), api.fluxoParcelas("aberta"), api.caixaPrevisao().catch(() => null)]);
+  const avulsas = h("div", { class: "stack" });
+  receitasAvulsas(avulsas).catch(() => {}); // so direcao e financas
   const maior = Math.max(1, ...resumo.previsao.map((x) => Number(x.valor)));
   const barras = h("ul", { class: "list-plain stack-s previsao" }, resumo.previsao.map((x) => {
     const barra = h("span", { class: "previsao-barra" });
@@ -406,7 +409,28 @@ export async function telaRecebimentos(root) {
       parcelas.length
         ? table({ head: ["Cliente", "Parcela", "Vencimento", "Valor", ""], align: ["", "", "", "r", ""],
             rows: parcelas.map((x) => [nomeCodigo(x.pedido.cliente_nome, x.pedido.numero, `#/pedidos/${x.pedido.id}`), `${x.numero}${x.descricao ? ` · ${x.descricao}` : ""}`, formatDate(x.vencimento), brl(x.valor), x.vencimento < hoje() ? stamp("Vencida", "risk") : ""]) })
-        : h("p", { class: "result-empty" }, "Nada em aberto.")));
+        : h("p", { class: "result-empty" }, "Nada em aberto.")), avulsas);
+}
+
+/** Receitas sem pedido: lista, recebimento, estorno, cancelamento e o lancamento de uma nova. */
+async function receitasAvulsas(area, estado = "aberta", msg = null) {
+  const [{ contas }, form] = await Promise.all([api.contasReceber(estado), formAvulso({ natureza: "receita", aoGravar: (m, n) => (n === "receita" ? receitasAvulsas(area, "aberta", m) : (location.hash = "#/contas-pagar")) })]);
+  const saida = h("div", { role: "status" });
+  const abas = h("div", { class: "segmented" }, Object.entries({ aberta: "Em aberto", recebida: "Recebidas", cancelada: "Canceladas" }).map(([k, t]) => h("button", { class: "btn btn-ghost", type: "button", "aria-pressed": String(k === estado), onclick: () => receitasAvulsas(area, k) }, t)));
+  const b = (t, fn) => { const x = botao(t); x.addEventListener("click", async () => { clear(saida); try { const m = await fn(); if (m) await receitasAvulsas(area, estado, m); } catch (e) { saida.append(errorNotice(e.message)); } }); return x; };
+  const acoes = (k) => h("div", { class: "row" }, k.estado === "aberta" ? [
+    b("Receber", async () => { const x = perguntarBaixa({ devido: k.valor, titulo: "conta", rotulo: "recebimento", lerValor: parseMoneyInput }); if (!x) return null; const r = await api.contaReceberAcao(k.id, "receber", x); return r?.saldo ? `Recebimento parcial registrado. O saldo de ${brl(r.saldo)} ficou em aberto.` : "Recebimento registrado."; }),
+    b("Cancelar", async () => { const motivo = prompt("Motivo do cancelamento:"); if (!motivo?.trim()) return null; await api.contaReceberAcao(k.id, "cancelar", { motivo }); return "Conta cancelada."; }),
+  ] : k.estado === "recebida" ? b("Estornar", async () => { const motivo = perguntarEstorno(`o recebimento de "${k.descricao}"`); if (!motivo) return null; await api.contaReceberAcao(k.id, "estorno", { motivo }); return "Recebimento desfeito: a conta voltou para Em aberto."; }) : null);
+  clear(area).append(...[
+    msg ? h("p", { class: "notice notice-ok", role: "status" }, msg) : null,
+    panel({ title: "Receitas avulsas", subtitle: "Dinheiro a receber que não veio de um pedido do VEOS.", actions: abas }, saida,
+      contas.length ? table({ caption: "Receitas avulsas", head: ["Cliente", "O que é", "Vencimento", "Valor", "", ""], align: ["", "", "", "r", "", ""],
+        rows: contas.map((k) => [k.cliente_nome, h("span", null, k.descricao, k.centro_custo ? h("span", { class: "field-hint" }, ` ${k.centro_custo}`) : null), formatDate(k.vencimento), brl(k.estado === "recebida" ? k.valor_recebido : k.valor),
+          k.estado === "aberta" && k.vencimento < hoje() ? stamp("Vencida", "risk") : k.estado === "recebida" ? `recebida em ${formatDate(k.recebido_em)}` : k.estado === "cancelada" ? (k.motivo_cancelamento ?? "cancelada") : "", acoes(k)]) })
+        : h("p", { class: "result-empty" }, "Nada nesta situação.")),
+    panel({ title: "Novo lançamento", subtitle: "Receita ou despesa avulsa, sem orçamento. Entra no caixa, mas não conta como venda." }, form),
+  ].filter(Boolean));
 }
 
 // Previsao de caixa (financas e direcao): entradas (parcelas) - saidas (contas a pagar), por mes.

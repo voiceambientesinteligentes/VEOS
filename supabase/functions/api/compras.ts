@@ -303,6 +303,64 @@ async function rotear(req: Request, partes: string[], eu: Membro, corpo: Record<
     }
   }
 
+  // ---------------------------------------------------------------- lancamento avulso (despesa ou receita, sem orcamento)
+  if (a === "avulsos" && !post) {
+    exigir(eu, FINANCEIRO);
+    // o que a tela precisa para lancar: categorias e os centros de custo ja usados (mais os setores)
+    const [plano, p, r] = await Promise.all([servico("/rest/v1/plano_contas?ativo=is.true&select=codigo,nome,grupo,natureza&order=codigo"),
+      servico(`/rest/v1/contas_pagar?centro_custo=not.is.null${await filtroAutor(eu)}&select=centro_custo&limit=2000`), servico(`/rest/v1/contas_receber?centro_custo=not.is.null${await filtroAutor(eu)}&select=centro_custo&limit=2000`)]);
+    return { plano, centros: [...new Set([...p, ...r].map((x: { centro_custo: string }) => x.centro_custo))].sort() };
+  }
+  if (a === "avulsos" && post && !b) {
+    exigir(eu, FINANCEIRO);
+    const natureza = String(corpo.natureza ?? ""), linhas = Array.isArray(corpo.linhas) ? corpo.linhas as Record<string, unknown>[] : [];
+    if (!["despesa", "receita"].includes(natureza)) throw new HttpError(400, "diga se é despesa ou receita");
+    const proprio = natureza === "despesa" && corpo.fornecedor_id ? await fornecedorVisivel(eu, String(corpo.fornecedor_id)) : null;
+    const descricao = texto(corpo.descricao, 280), pessoa = proprio ? String(proprio.nome) : texto(corpo.pessoa, 200) ?? descricao?.slice(0, 200);
+    if (!descricao) throw new HttpError(400, "diga o que é (descrição)");
+    if (!linhas.length || linhas.length > 120) throw new HttpError(400, "informe de 1 a 120 parcelas");
+    let cliente: string | null = null;
+    if (natureza === "receita" && corpo.cliente_id) {
+      const [c] = UUID_RE.test(String(corpo.cliente_id)) ? await servico(`/rest/v1/clientes?id=eq.${corpo.cliente_id}&select=id,criado_por`) : [];
+      if (!c || !(await mesmoMundo(eu, c.criado_por))) throw new HttpError(404, "cliente inexistente");
+      cliente = c.id;
+    }
+    const prontas = linhas.map((l, i) => {
+      const onde = linhas.length > 1 ? `parcela ${i + 1}: ` : "";
+      if (!dataReal(String(l?.vencimento))) throw new HttpError(400, `${onde}data inválida`);
+      if (!MONEY_RE.test(String(l.valor)) || Number(l.valor) <= 0) throw new HttpError(400, `${onde}valor inválido`);
+      const baixa = l.baixa_em ? String(l.baixa_em) : null;
+      if (baixa && (!dataReal(baixa) || baixa > hojeSP())) throw new HttpError(400, `${onde}o que já foi pago ou recebido não pode ter data no futuro`);
+      return { vencimento: l.vencimento, valor: l.valor, ...(baixa ? { baixa_em: baixa } : {}) };
+    });
+    const r = await rpc("lancamento_avulso_criar", { p: { chave: `${eu.user_id}:${chave}`, usuario: eu.user_id, natureza, descricao, pessoa, cliente_id: cliente, fornecedor_id: proprio?.id ?? null, plano_conta: texto(corpo.plano_conta, 10) ?? (natureza === "receita" ? "1.9" : "4.9"), centro_custo: texto(corpo.centro_custo, 80), observacao: texto(corpo.observacao, 500), linhas: prontas } });
+    await vigiar();
+    return r;
+  }
+  if (a === "contas-receber" && !post) {
+    exigir(eu, FINANCEIRO);
+    const est = ["aberta", "recebida", "cancelada"].includes(q.get("estado") ?? "") ? q.get("estado") : "aberta";
+    return { contas: await servico(`/rest/v1/contas_receber?estado=eq.${est}${await filtroAutor(eu)}&select=*&order=${est === "recebida" ? "recebido_em.desc" : "vencimento"}&limit=500`) };
+  }
+  if (a === "contas-receber" && post && b && UUID_RE.test(b)) {
+    exigir(eu, FINANCEIRO);
+    const [dona] = await servico(`/rest/v1/contas_receber?id=eq.${b}&select=criado_por`);
+    if (!dona || !(await mesmoMundo(eu, dona.criado_por))) throw new HttpError(404, "conta inexistente");
+    const motivo = texto(corpo.motivo, 500);
+    let r;
+    if (c === "receber") {
+      if (!dataReal(String(corpo.data))) throw new HttpError(400, "data do recebimento inválida");
+      if (String(corpo.data) > hojeSP()) throw new HttpError(400, "a data do recebimento não pode ser no futuro");
+      if (!MONEY_RE.test(String(corpo.valor)) || Number(corpo.valor) <= 0) throw new HttpError(400, "valor recebido inválido");
+      r = await rpc("conta_receber_receber", { p_conta: b, p_data: corpo.data, p_valor: corpo.valor, p_usuario: eu.user_id, ...modoBaixa(corpo) });
+    } else if (c === "cancelar" || c === "estorno") {
+      if (!motivo) throw new HttpError(400, "informe o motivo");
+      r = await rpc(c === "cancelar" ? "conta_receber_cancelar" : "conta_receber_estornar", { p_conta: b, p_usuario: eu.user_id, p_motivo: motivo });
+    } else throw new HttpError(404, "rota inexistente");
+    await vigiar();
+    return r;
+  }
+
   // ---------------------------------------------------------------- contas a pagar
   if (a === "contas-pagar" && !post) {
     exigir(eu, FINANCEIRO);

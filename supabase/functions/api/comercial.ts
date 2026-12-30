@@ -9,7 +9,7 @@
 //   POST /comercial/orcamentos/:id/devolver {motivo}: so a direcao; volta a rascunho e avisa quem criou
 //   GET  /comercial/orcamentos/:id         orcamento completo (cabecalho + itens), de qualquer versao
 //   POST /comercial/orcamentos             {cliente_nome, itens:[...], valor_total, ...}: cria ou versiona (CSO-04)
-//   POST /comercial/orcamentos/:id/situacao {estado: enviado|recusado|expirado|rascunho, motivo?} (aceito: POST /fluxo/pedidos {orcamento_veos_id})
+//   POST /comercial/orcamentos/:id/situacao {estado: enviado|recusado|expirado|cancelado|rascunho, motivo?} (aceito: POST /fluxo/pedidos {orcamento_veos_id})
 //   POST /comercial/orcamentos/:id/aprovar  {observacao?}: a direcao aprova a alcada (grava quem e quando)
 //   GET  /comercial/negocios[?busca=]       negocios abertos do funil (oportunidades) para ligar ao orcamento
 //   GET  /comercial/canais                  nomes dos canais de venda (sem percentuais) para escolher no orcamento
@@ -301,7 +301,7 @@ export async function rotearComercial(req: Request, partes: string[], eu: Membro
     const aguardando = q.get("aguardando") === "direcao";
     const filtro = (busca ? `&or=(cliente_nome.ilike.*${encodeURIComponent(busca)}*,numero.ilike.*${encodeURIComponent(busca)}*)` : "")
       + (aguardando ? "&estado=eq.rascunho&resumo->>precisa_direcao=eq.true&aprovado_em=is.null&devolvido_em=is.null"
-        : ["rascunho", "enviado", "aceito", "recusado", "expirado"].includes(estado) ? `&estado=eq.${estado}` : "&estado=neq.substituido")
+        : ["rascunho", "enviado", "aceito", "recusado", "expirado", "cancelado"].includes(estado) ? `&estado=eq.${estado}` : estado === "todas" ? "" : "&estado=not.in.(substituido,cancelado)")
       + (UUID_RE.test(q.get("cliente") ?? "") ? `&cliente_id=eq.${q.get("cliente")}` : "");
     return { orcamentos: await servico(`/rest/v1/comercial_orcamentos?select=${ORC_COLS}${filtro}${await filtroAutor(eu)}&order=atualizado_em.desc&limit=300`) };
   }
@@ -309,11 +309,13 @@ export async function rotearComercial(req: Request, partes: string[], eu: Membro
     exigir(eu, COMERCIAL);
     if (!UUID_RE.test(b)) throw new HttpError(400, "orçamento inválido");
     const estado = String(corpo.estado ?? "");
-    if (!["enviado", "recusado", "expirado", "rascunho"].includes(estado)) throw new HttpError(400, "situação: enviado, recusado, expirado ou rascunho (aceito = gerar o pedido)");
-    const [o] = await servico(`/rest/v1/comercial_orcamentos?id=eq.${b}&select=id,criado_por,estado,valor_total,resumo,aprovado_em`);
+    if (!["enviado", "recusado", "expirado", "rascunho", "cancelado"].includes(estado)) throw new HttpError(400, "situação: enviado, recusado, expirado, cancelado ou rascunho (aceito = gerar o pedido)");
+    let [o] = await servico(`/rest/v1/comercial_orcamentos?id=eq.${b}&select=id,numero,serie,criado_por,estado,valor_total,resumo,aprovado_em`);
+    // cancelar pelo numero antigo: vale para a versao que esta valendo
+    if (o?.estado === "substituido" && estado === "cancelado") [o] = await servico(`/rest/v1/comercial_orcamentos?serie=eq.${o.serie}&estado=neq.substituido&select=id,numero,serie,criado_por,estado,valor_total,resumo,aprovado_em&order=versao.desc&limit=1`);
     if (!o || !(await visivel(eu, o.criado_por))) throw new HttpError(404, "orçamento inexistente");
     if (estado === "enviado" && o.estado !== "enviado") await exigirAlcada(eu, o, "ir ao cliente");
-    return await servico("/rest/v1/rpc/orcamento_veos_situacao", { method: "POST", body: JSON.stringify({ p: { id: b, estado, motivo: texto(corpo.motivo, 500), usuario: eu.user_id } }) });
+    return await servico("/rest/v1/rpc/orcamento_veos_situacao", { method: "POST", body: JSON.stringify({ p: { id: o.id, estado, motivo: texto(corpo.motivo, 500), usuario: eu.user_id } }) });
   }
   if (post && a === "orcamentos" && b && partes[3] === "aprovar") {
     if (eu.papel !== "direcao") throw new HttpError(403, "só a direção aprova a alçada do orçamento");
@@ -378,7 +380,7 @@ export async function rotearComercial(req: Request, partes: string[], eu: Membro
     const c = await clienteVisivel(eu, b);
     const autorReg = await filtroAutor(eu);
     const [orcamentos, oportunidades, historico, posvenda] = await Promise.all([
-      servico(`/rest/v1/comercial_orcamentos?cliente_id=eq.${b}&estado=neq.substituido&select=${ORC_COLS}&order=atualizado_em.desc&limit=100`),
+      servico(`/rest/v1/comercial_orcamentos?cliente_id=eq.${b}&estado=not.in.(substituido,cancelado)&select=${ORC_COLS}&order=atualizado_em.desc&limit=100`),
       servico(`/rest/v1/registros?setor_id=eq.vendas&dados->>cliente_ref=eq.${encodeURIComponent(c.codigo)}${autorReg}&select=id,tipo,titulo,estado,valor::text,atualizado_em&order=atualizado_em.desc&limit=50`),
       servico(`/rest/v1/clientes_historico?cliente_id=eq.${b}&select=acao,detalhe,usuario,em&order=id.desc&limit=50`),
       // pos-venda do cliente (chamados, garantias, visitas, pesquisas) pelo codigo CLI- informado no registro

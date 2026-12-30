@@ -33,7 +33,7 @@ export function agrupar(movimentos, plano) {
  * DRE pelo caixa. g = grupos (somas com sinal: entradas +, saidas -).
  * impostos = {aliquota_media_pct, origem} para estimar o imposto da receita do mes (a pagar no dia 20 seguinte).
  */
-export function dre({ movimentos = [], plano = [], impostos = null, saldoInicio = null, saldoFim = null }) {
+export function dre({ movimentos = [], plano = [], impostos = null, saldoInicio = null, saldoFim = null, semExtrato = false }) {
   const { grupos: g, categorias, pendentes } = agrupar(movimentos, plano);
   const v = (k) => g[k] ?? 0;
   const receita = v("receita");
@@ -69,6 +69,7 @@ export function dre({ movimentos = [], plano = [], impostos = null, saldoInicio 
   ];
   const avisos = [];
   if (!movimentos.length) avisos.push("LACUNA: nenhum lançamento de extrato no mês. Importe o extrato das contas da empresa.");
+  else if (semExtrato) avisos.push("Sem extrato importado neste mês: a conta usa o que foi registrado como pago e recebido no VEOS.");
   if (pendentes.quantidade) avisos.push(`DRE INCOMPLETO: ${pendentes.quantidade} lançamento(s) sem categoria (entradas ${reais(pendentes.entradas)}, saídas ${reais(pendentes.saidas)}).`);
   if (naoOperacional) avisos.push("Há despesa pessoal paga pela conta da empresa: separe as contas (proposta PL-004).");
   if (receita > 0 && !categorias.some((c) => c.codigo === "2.1") && impostoEstimado !== null) avisos.push(`Nenhum imposto pago no mês: o imposto desta receita (estimado em ${reais(impostoEstimado)}) vence no dia 20 do mês seguinte.`);
@@ -78,7 +79,7 @@ export function dre({ movimentos = [], plano = [], impostos = null, saldoInicio 
     indicadores: { receita: r2(receita), receitaLiquida: rl, margemContribuicao: mc, margemContribuicaoPct: pct(mc, rl), resultadoOperacional: operacional, margemOperacionalPct: pct(operacional, rl), resultadoCaixa },
     imposto: { estimadoSobreReceita: impostoEstimado, aliquota: Number.isFinite(aliq) ? aliq : null, origem: impostos?.origem ?? null },
     conferencia: { somaLancamentos: soma, variacaoSaldo: variacao, bate: variacao === null ? null : Math.abs(variacao - soma) <= 0.01 },
-    completo: movimentos.length > 0 && pendentes.quantidade === 0,
+    completo: movimentos.length > 0 && !semExtrato && pendentes.quantidade === 0,
     avisos,
   };
 }

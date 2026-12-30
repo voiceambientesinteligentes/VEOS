@@ -5,6 +5,7 @@
 import { numeroDigitado } from "./compras.js";
 import { DICA_NAO_CHEGOU } from "./contas_email.js";
 import { hojeSP } from "./dia.js";
+import { montarParcelas, TIPOS_AVULSO } from "./lancamentos.js";
 
 const plano = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 const brl = (n) => Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -16,7 +17,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export const TIPOS_DESPESA = { aluguel: "4.2", condominio: "4.2", energia_agua: "4.2", salarios: "4.1", contador: "4.3", sistemas: "4.4", telefone_internet: "4.5", veiculo: "4.6", marketing: "4.7", escritorio: "4.8",
   retirada_do_socio: "5.1", emprestimo: "6.2", imposto_parcelado: "6.3", outro: "4.9" };
 const NOME_DO_PLANO = { "4.1": "pessoal", "4.2": "aluguel, condomínio e energia", "4.3": "contador", "4.4": "sistemas", "4.5": "telefone e internet", "4.6": "veículo", "4.7": "marketing", "4.8": "escritório", "4.9": "outras despesas fixas", "5.1": "retirada do sócio", "6.2": "empréstimo", "6.3": "imposto parcelado" };
-export const ONDE_CONTAS = { fixas: "Financeiro → Contas fixas", a_pagar: "Operação → Contas a pagar" };
+export const ONDE_CONTAS = { fixas: "Financeiro → Contas fixas", a_pagar: "Operação → Contas a pagar", a_receber: "Operação → Recebimentos" };
 
 /** Valor falado ou digitado -> numero. "8.200" e oito mil e duzentos. */
 export function valorDaConta(v) {
@@ -79,11 +80,64 @@ export async function atualizarContaRecorrente(a, chamar) {
   const achadas = UUID_RE.test(qual) ? l.filter((r) => r.id === qual) : l.filter((r) => r.ativa && plano(r.descricao).includes(plano(qual)));
   if (achadas.length !== 1) return { ok: false, pergunta: achadas.length ? "Qual destas despesas?" : `Não achei despesa mensal com "${qual}".`, opcoes: (achadas.length ? achadas : l.filter((r) => r.ativa)).map(fixa) };
   const r = achadas[0];
-  const mudou = soPreenchidos({ descricao: a.descricao, fornecedor: a.fornecedor, valor: a.valor ? valorDaConta(a.valor) : null, dia_vencimento: a.dia_vencimento ? diaDoVencimento(a.dia_vencimento) : null, parcelas: a.parcelas ? Number(a.parcelas) : null, ativa: a.encerrar === true ? false : a.encerrar === false ? true : null });
-  if (!Object.keys(mudou).length) throw new Error("diga o que muda: valor, dia_vencimento, descricao, fornecedor, parcelas ou encerrar=true");
+  const mudou = soPreenchidos({ descricao: a.descricao, fornecedor: a.fornecedor, valor: a.valor ? valorDaConta(a.valor) : null, dia_vencimento: a.dia_vencimento ? diaDoVencimento(a.dia_vencimento) : null, parcelas: a.parcelas ? Number(a.parcelas) : null, plano_conta: a.tipo ? TIPOS_DESPESA[plano(a.tipo).replace(/ /g, "_")] : null, ativa: a.encerrar === true ? false : a.encerrar === false ? true : null });
+  if (!Object.keys(mudou).length) throw new Error("diga o que muda: valor, dia_vencimento, descricao, fornecedor, tipo, parcelas ou encerrar=true");
   await chamar("POST", `caixa/recorrentes/${r.id}`, mudou);
   const nova = (await chamar("GET", "caixa/recorrentes")).recorrentes.find((x) => x.id === r.id);
   return { ok: true, antes: { valor: Number(r.valor), quando: textoDoDia(r.dia_vencimento) }, agora: fixa(nova ?? { ...r, ...mudou }), vale_para: a.encerrar === true ? "as contas futuras em aberto foram canceladas; as pagas ficam como estão" : "as próximas contas ainda não pagas", onde_ver: ONDE_CONTAS };
+}
+
+/** Exclui a despesa mensal que nunca foi paga. O motivo e quem excluiu ficam no historico; com pagamento, o banco recusa. */
+export async function excluirContaRecorrente({ id, motivo }, chamar) {
+  const l = (await chamar("GET", "caixa/recorrentes")).recorrentes, qual = String(id ?? "").trim();
+  const achadas = UUID_RE.test(qual) ? l.filter((r) => r.id === qual) : l.filter((r) => plano(r.descricao).includes(plano(qual)));
+  if (achadas.length !== 1) return { ok: false, pergunta: achadas.length ? "Qual destas despesas?" : `Não achei despesa mensal com "${qual}".`, opcoes: (achadas.length ? achadas : l).map(fixa) };
+  const r = await chamar("POST", `caixa/recorrentes/${achadas[0].id}/excluir`, { motivo });
+  return { ok: true, excluida: achadas[0].descricao, contas_em_aberto_canceladas: r.contas_canceladas, registro: "motivo, data e quem excluiu ficaram no histórico", onde_ver: ONDE_CONTAS.fixas };
+}
+
+/** Despesa ou receita avulsa, sem orcamento: uma vez ou em parcelas, em aberto ou ja paga/recebida. */
+export async function lancarAvulso(a, chamar, { hoje = hojeSP() } = {}) {
+  const natureza = plano(a.natureza), receita = natureza === "receita", tipos = TIPOS_AVULSO[natureza], tipo = plano(a.tipo).replace(/ /g, "_");
+  if (!tipos) throw new Error("natureza: despesa ou receita");
+  if (tipo && !tipos[tipo]) throw new Error(`tipo de ${natureza}: use ${Object.keys(tipos).join(", ")}`);
+  if (!a.valor && !a.total) throw new Error("diga o valor de cada parcela (valor) ou o total (total)");
+  const descricao = String(a.descricao ?? "").trim(), pessoa = String(a.pessoa ?? "").trim() || descricao;
+  const linhas = montarParcelas({ valor: a.valor, total: a.total, vencimento: a.vencimento, vezes: a.vezes, cada: a.cada, jaBaixado: a.ja_pago_ou_recebido === true, hoje });
+  const estados = receita ? ["aberta", "recebida"] : ["aberta", "paga"];
+  const ja = (await Promise.all(estados.map((e) => chamar("GET", `fluxo/contas-${receita ? "receber" : "pagar"}?estado=${e}`)))).flatMap((x) => x.contas);
+  const igual = ja.find((c) => c.vencimento === linhas[0].vencimento && Math.abs(Number(c.valor) - Number(linhas[0].valor)) < 0.01 && plano(c.cliente_nome ?? c.fornecedor) === plano(pessoa) && plano(c.descricao).startsWith(plano(descricao)));
+  if (igual) return { ok: false, ja_existe: { id: igual.id, descricao: igual.descricao, vencimento: dataBR(igual.vencimento), valor: Number(igual.valor), situacao: igual.estado }, como_seguir: "já está lançado: não lance de novo" };
+  let cliente_id = null;
+  if (receita && a.pessoa) {
+    const { clientes } = await chamar("GET", `comercial/clientes?busca=${encodeURIComponent(pessoa)}`).catch(() => ({ clientes: [] })), iguais = (clientes ?? []).filter((c) => plano(c.nome) === plano(pessoa));
+    if (iguais.length === 1) cliente_id = iguais[0].id;
+  }
+  const r = await chamar("POST", "fluxo/avulsos", soPreenchidos({ natureza, descricao, pessoa, cliente_id, plano_conta: tipos[tipo || "outro"], centro_custo: a.centro_custo, observacao: a.observacao, linhas }));
+  return soPreenchidos({ ok: true, ja_existia: r.repetido || null, natureza, descricao, pessoa, parcelas: linhas.map((l) => ({ vencimento: dataBR(l.vencimento), valor: Number(l.valor), situacao: l.baixa_em ? (receita ? "recebida" : "paga") : "em aberto" })), total: brl(linhas.reduce((t, l) => t + Number(l.valor), 0)),
+    centro_de_custo: a.centro_custo, entra_em: "previsão de caixa e fechamento do mês (não conta como venda)", onde_ver: receita ? ONDE_CONTAS.a_receber : ONDE_CONTAS.a_pagar });
+}
+
+/** Receitas avulsas em aberto (o que e de pedido fica em veos_pedidos). */
+export async function contasAReceber({ busca } = {}, chamar, { hoje = hojeSP() } = {}) {
+  const { contas } = await chamar("GET", "fluxo/contas-receber?estado=aberta"), b = plano(busca), l = contas.filter((c) => !b || plano(`${c.cliente_nome} ${c.descricao}`).includes(b)), soma = (x) => brl(x.reduce((t, c) => t + Number(c.valor), 0));
+  const linha = (c) => soPreenchidos({ id: c.id, cliente: c.cliente_nome, descricao: c.descricao, vencimento: dataBR(c.vencimento), valor: Number(c.valor), centro_de_custo: c.centro_custo }), atrasadas = l.filter((c) => c.vencimento < hoje);
+  return { resumo: l.length ? `${l.length} a receber (${soma(l)})${atrasadas.length ? `, ${atrasadas.length} em atraso (${soma(atrasadas)})` : ""}` : "nenhuma receita avulsa em aberto", em_atraso: atrasadas.map(linha), a_vencer: l.filter((c) => c.vencimento >= hoje).slice(0, 80).map(linha), observacao: "parcelas de pedido ficam em veos_pedidos", onde_ver: ONDE_CONTAS.a_receber };
+}
+
+/** Cancela o orcamento pelo numero (ou id). Numero de versao antiga vale para a versao que esta valendo. */
+export async function cancelarOrcamento({ orcamento, motivo }, chamar) {
+  const t = String(orcamento ?? "").trim(), limpo = (o) => ({ id: o.id, numero: o.numero, cliente: o.cliente_nome, valor: Number(o.valor_total), situacao: o.estado });
+  let id = UUID_RE.test(t) ? t : null, nome = t;
+  if (!id) {
+    const { orcamentos } = await chamar("GET", `comercial/orcamentos?estado=todas&busca=${encodeURIComponent(t)}`), numero = orcamentos.filter((o) => plano(o.numero) === plano(t));
+    const vivos = numero.length ? numero : orcamentos.filter((o) => !["substituido", "cancelado", "aceito"].includes(o.estado));
+    if (vivos.length !== 1) return { ok: false, pergunta: vivos.length ? "Qual destes orçamentos?" : `Não achei orçamento com "${t}".`, opcoes: vivos.slice(0, 10).map(limpo) };
+    if (vivos[0].estado === "cancelado") return { ok: true, ja_estava_cancelado: true, ...limpo(vivos[0]) };
+    id = vivos[0].id; nome = `${vivos[0].numero} · ${vivos[0].cliente_nome}`;
+  }
+  const r = await chamar("POST", `comercial/orcamentos/${id}/situacao`, { estado: "cancelado", motivo });
+  return { ok: true, cancelado: nome, id: r.id, observacao: "saiu das vendas e da negociação; o motivo ficou no histórico e dá para reabrir na ficha", onde_ver: "Vender → Orçamentos" };
 }
 
 /** O que foi perguntado a IA do painel e o que ela respondeu e fez. Do mais novo para o mais antigo. */

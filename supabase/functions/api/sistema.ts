@@ -61,6 +61,7 @@ export const CONJUNTOS: Record<string, { nome: string; caminho: string; autor?: 
   compras: { nome: "Compras", caminho: "compras?select=*,pedido:pedidos(numero)&order=criado_em.desc", autor: "criado_por" },
   compra_itens: { nome: "Itens das compras", caminho: "compra_itens?select=compra:compras!inner(numero,fornecedor_nome),*&order=compra_id,ordem", autor: "compra.criado_por" },
   contas_pagar: { nome: "Contas a pagar", caminho: "contas_pagar?select=compra:compras(numero),pedido:pedidos(numero),*&order=vencimento.desc", autor: "criado_por" },
+  contas_receber: { nome: "Contas a receber avulsas", caminho: "contas_receber?select=*&order=vencimento.desc", autor: "criado_por" },
   // extrato separado pela conta bancaria (quem cadastrou a conta); o robo de teste nao grava no caixa (caixa.ts)
   movimentos_bancarios: { nome: "Movimentos bancários (extrato)", autor: "conta.criado_por", caminho: "movimentos_bancarios?select=conta:contas_bancarias!inner(nome),data,valor,descricao,documento,categoria,parcela_id,conta_pagar_id,observacao,classificado_por,classificado_em,criado_em&order=data.desc" },
   produtos: { nome: "Catálogo de produtos do VEOS", caminho: "produtos?select=codigo,nome,marca,modelo,unidade,tipo,categoria,situacao,custo_ultimo,custo_data,preco_venda,zoho_item_id,origem,descricao,observacao&situacao=neq.excluido&order=codigo", autor: "criado_por", autorNulo: true },

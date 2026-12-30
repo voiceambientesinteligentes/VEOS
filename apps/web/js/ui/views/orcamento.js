@@ -506,7 +506,11 @@ export async function telaOrcamentoFicha(root, id) {
       if (motivo && motivo.trim()) await mudar("recusado", motivo.trim());
     }));
     if (o.estado === "enviado" && o.validade && o.validade < hojeSP()) acoes.append(btn("Marcar expirado", "btn-ghost", () => mudar("expirado")));
-  } else if (o.estado === "recusado") {
+    acoes.append(btn("Cancelar orçamento", "btn-ghost", async () => {
+      const motivo = prompt("Cancelar este orçamento? Ele sai das vendas e pode ser reaberto depois.\nMotivo (duplicado, lançado errado…):");
+      if (motivo && motivo.trim()) await mudar("cancelado", motivo.trim());
+    }));
+  } else if (["recusado", "cancelado"].includes(o.estado)) {
     acoes.append(btn("Reabrir (voltar a rascunho)", "btn-ghost", () => mudar("rascunho")));
   } else if (o.estado === "aceito" && o.pedido_id) {
     acoes.append(h("a", { class: "btn btn-primary", href: `#/pedidos/${o.pedido_id}` }, "Abrir o pedido"));
@@ -525,7 +529,7 @@ export async function telaOrcamentoFicha(root, id) {
       d.cliente ? h("p", null, "Cliente: ", h("a", { href: `#/clientes/${d.cliente.id}` }, `${d.cliente.nome} (${d.cliente.codigo})`), d.cliente.telefone ? ` · ${formatarTelefone(d.cliente.telefone)}` : "") : null,
       d.negocio ? h("p", null, "Negócio do funil: ", h("a", { href: "#/funil" }, d.negocio.titulo), ` · ${noMeio(d.negocio.estado === "ganha" ? "Ganho" : legivel(d.negocio.estado))}`) : null,
       o.condicao ? h("p", null, h("strong", null, "Pagamento: "), o.condicao) : null,
-      o.motivo_recusa ? h("p", { class: "notice notice-warn" }, `Recusado: ${o.motivo_recusa}`) : null,
+      o.motivo_recusa ? h("p", { class: "notice notice-warn" }, `${o.estado === "cancelado" ? "Cancelado" : "Recusado"}: ${o.motivo_recusa}`) : null,
       vigente ? acoes : h("p", { class: "notice" }, "Esta versão foi substituída. Abra a versão vigente abaixo."), saida),
     panel({ title: "Itens", subtitle: secoes.map((s) => `${s.secao}: ${brl(s.total)}`).join(" · ") },
       table({ head: ["Ambiente", "Item", "Qtd", "Preço unit.", "Total", "Custo unit."], align: ["", "", "r", "r", "r", "r"],

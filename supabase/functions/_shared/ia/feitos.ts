@@ -8,11 +8,11 @@ import { semContato } from "./texto.ts";
 const FIXAS = "Financeiro → Contas fixas", PAGAR = "Operação → Contas a pagar", AGENDA = "Hoje → Agenda", TAREFAS = "Hoje → Alertas e tarefas", FUNIL = "Vender → Funil", CASAS = "Operação → Instalações", CADASTRO = "Vender → Clientes";
 /** Em que tela a pessoa confere o que cada ferramenta gravou. */
 export const ONDE_VER: Record<string, string> = {
-  criar_conta_recorrente: FIXAS, atualizar_conta_recorrente: FIXAS, criar_conta_a_pagar: PAGAR, cancelar_conta_a_pagar: PAGAR,
+  criar_conta_recorrente: FIXAS, atualizar_conta_recorrente: FIXAS, criar_conta_a_pagar: PAGAR, cancelar_conta_a_pagar: PAGAR, excluir_conta_recorrente: FIXAS, lancar_avulso: "Operação → Contas a pagar ou Recebimentos", cancelar_conta_a_receber: "Operação → Recebimentos", cancelar_orcamento: "Vender → Orçamentos",
   criar_evento: AGENDA, remarcar_evento: AGENDA, agendar_visita: AGENDA, criar_atividade: FUNIL, atualizar_atividade: FUNIL, criar_lead: FUNIL, criar_negocio: FUNIL,
   criar_tarefa: TAREFAS, concluir_tarefa: TAREFAS, preparar_email: "Hoje → Mensagens a enviar", rascunho_mensagem: "Hoje → Mensagens a enviar", email_conta_alexa: "Hoje → E-mails dos clientes",
   criar_cliente: CADASTRO, atualizar_cliente: CADASTRO, guardar_cadastro_cliente: CADASTRO, onboarding_cliente: CADASTRO, criar_orcamento_rascunho: "Vender → Orçamentos", guardar_mercado: "Vender → Prospecção",
-  preparar_instalacao: CASAS, atualizar_instalacao: CASAS, guardar_backup_alexa: CASAS, preparar_migracao_alexa: CASAS, solicitar_protocolo: CASAS, criar_fornecedor: "Operação → Fornecedores", criar_contrato_suporte: "Operação → Contratos de suporte",
+  preparar_instalacao: CASAS, atualizar_instalacao: CASAS, guardar_backup_alexa: CASAS, arrumar_aparelhos: CASAS, preparar_migracao_alexa: CASAS, solicitar_protocolo: CASAS, criar_fornecedor: "Operação → Fornecedores", criar_contrato_suporte: "Operação → Contratos de suporte",
   criar_cadastro: "Empresa → Cadastros internos", registrar_ideia_ou_proposta: "Biblioteca", criar_demanda: "Órbita → o setor que recebeu", pedir_funcao_nova: "Órbita → Tecnologia",
 };
 const SETOR: Record<string, string> = { direcao: "Direção", financas: "Financeiro", vendas: "Comercial", marketing: "Marketing", operacoes: "Operações", tecnologia: "Tecnologia", posvenda: "Pós-venda", pessoas: "Pessoas", secretaria: "Secretaria" };

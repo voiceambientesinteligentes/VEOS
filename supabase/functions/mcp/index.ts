@@ -101,7 +101,7 @@ async function executarFerramenta(m: Mensagem, link: Link, dono: Membro, respond
   const base = { link_id: link.id, ferramenta: nome, pedido: frase(args.pedido_do_dono) ?? (nome === "veos_pedir_funcao_nova" ? frase(args.pedido) : null) };
   // a linha nasce como "nao terminou": se a funcao cair no meio, a falha fica registrada do mesmo jeito
   const linha = gravarChamada({ ...base, ok: false, detalhe: "não terminou" }).then((l) => l?.[0]?.id as number | undefined).catch((e) => { console.error("mcp registro", e); return undefined; });
-  const recado = recadoPendente(dono.user_id, vence).catch((e) => { console.error("mcp recado", e); return ""; });
+  const recado = recadoPendente(dono.user_id, vence, quemPediu(link.rotulo)).catch((e) => { console.error("mcp recado", e); return ""; });
   const r = await responder(m, chamarApi(dono, link, nome, rotas)), texto = r?.result?.content?.[0]?.text ?? "";
   const erro = r?.error?.message ?? (r?.result?.isError ? texto : null);
   let vazio = false;

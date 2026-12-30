@@ -134,12 +134,12 @@ export async function fecharPedido(demandaId: string, o: { resolucao: string | n
   const [a] = await servico(`/rest/v1/pedidos_avisos?demanda_id=eq.${demandaId}&resolvido_em=is.null&select=pedido,autor,teste`);
   if (!a) return;
   const calado = !o.pronto || o.sozinho === true;
-  await mudar(`demanda_id=eq.${demandaId}`, { resolvido_em: agoraIso(), resolucao: o.resolucao?.slice(0, 1500) ?? null, ...(calado ? { contado_em: agoraIso(), visto_em: agoraIso() } : {}) });
+  await mudar(`demanda_id=eq.${demandaId}`, { resolvido_em: agoraIso(), resolucao: o.resolucao?.slice(0, 1500) ?? null, ...(calado ? { contado_em: agoraIso(), visto_em: agoraIso(), contado_a: ["*"] } : {}) });
   if (!calado && !a.teste) await avisarPessoa(a.autor, { titulo: "VEOS · ficou pronto", corpo: String(a.pedido).slice(0, 160), href: "#/hoje", tag: `pedido-${demandaId}` }).catch((e) => console.error("aviso de pronto", e));
 }
 /** Parou por falta de algo (um dado, uma lista, um OK): o motivo volta como recado, para o dono e para a IA que pode resolver. */
 export const pedidoEsperando = (demandaId: string) => mudar(`demanda_id=eq.${demandaId}&resolvido_em=is.null`, { avisado_em: null });
-export const reabrirPedido = (demandaId: string) => mudar(`demanda_id=eq.${demandaId}`, { resolvido_em: null, resolucao: null, contado_em: null, visto_em: null });
+export const reabrirPedido = (demandaId: string) => mudar(`demanda_id=eq.${demandaId}`, { resolvido_em: null, resolucao: null, contado_em: null, visto_em: null, contado_a: [] });
 
 const COLUNAS = "demanda_id,tipo,origem,pedido,motivo,vezes,criado_em,email_em,email_chegou_em,email_erro,avisado_em,resolvido_em,resolucao,contado_em,visto_em,demanda:demandas(codigo,estado,bloqueio_motivo)";
 /** Os pedidos de uma pessoa: o que ainda nao saiu e o que ficou pronto nos ultimos dias. */
@@ -152,13 +152,20 @@ export async function retornoDosPedidos(autor: string, { dias = 7 } = {}) {
 }
 export const pedidoVisto = (demandaId: string, autor: string) => mudar(`demanda_id=eq.${demandaId}&autor=eq.${autor}&resolvido_em=not.is.null`, { visto_em: agoraIso(), contado_em: agoraIso() });
 
-/** O que a pessoa ainda nao soube, em texto para a IA passar a ela. Marca como contado. vence = o acesso usado vence logo. */
-export async function recadoPendente(autor: string, vence: string | null = null): Promise<string> {
+/**
+ * O que a pessoa ainda nao soube, em texto para a IA passar a ela, e o que ficou pronto e ESTA IA (quem) ainda nao sabe.
+ * Marca como contado: o dono uma vez so; cada assistente uma vez. vence = o acesso usado vence logo.
+ */
+export async function recadoPendente(autor: string, vence: string | null = null, quem = "assistente conectado"): Promise<string> {
+  const eu = quem.replace(/["\\{},]/g, "").slice(0, 60) || "assistente conectado", desde = encodeURIComponent(new Date(Date.now() - 14 * DIA).toISOString());
+  const novas: any[] = await servico(`/rest/v1/pedidos_avisos?autor=eq.${autor}&resolvido_em=gte.${desde}&contado_a=not.ov.${encodeURIComponent(`{"${eu}","*"}`)}&select=demanda_id,pedido,resolucao,contado_a&order=resolvido_em&limit=5`)
+    .catch((e) => { console.error("aviso ao assistente", e); return []; });
   const l: any[] = await servico(`/rest/v1/pedidos_avisos?autor=eq.${autor}&or=(and(resolvido_em.is.null,avisado_em.is.null),and(resolvido_em.not.is.null,contado_em.is.null,visto_em.is.null))&select=${COLUNAS}&order=criado_em&limit=12`);
   const prontos = l.filter((a) => a.resolvido_em).slice(0, 3), abertos = l.filter((a) => !a.resolvido_em).slice(0, 3), agora = agoraIso();
   if (prontos.length) await mudar(`demanda_id=in.(${prontos.map((a) => a.demanda_id).join(",")})`, { contado_em: agora });
   if (abertos.length) await mudar(`demanda_id=in.(${abertos.map((a) => a.demanda_id).join(",")})`, { avisado_em: agora });
-  return recadoAoDono({ prontos, abertos, vence });
+  for (const a of novas) await mudar(`demanda_id=eq.${a.demanda_id}`, { contado_a: [...a.contado_a, eu] });
+  return recadoAoDono({ prontos, abertos, vence, novas });
 }
 
 /** Encerra a demanda que se resolveu sem ninguem mexer (a IA conseguiu depois). */

@@ -35,7 +35,7 @@ export async function vigiarFluxo(agora = Date.now()) {
   const hoje = dia(agora);
   // o que e de robo de teste (serie T) fica fora: o alerta da vigia nao tem autor e apareceria para todos, ate no celular
   const robos = await idsTeste(), semRobos = (coluna = "criado_por") => (robos.length ? `&${coluna}=not.in.(${robos.join(",")})` : "");
-  const [faltasTodas, parcelas, entregues, confirmados, aceitos, pedidosOrc, contas, compras, ativos, recebidas, compromissos, semAceite, garantias]: Obj[][] = await Promise.all([
+  const [faltasTodas, parcelas, entregues, confirmados, aceitos, pedidosOrc, contas, compras, ativos, recebidas, compromissos, semAceite, garantias, avulsas]: Obj[][] = await Promise.all([
     servico("/rest/v1/rpc/fluxo_faltas_compra", { method: "POST", body: "{}" }),
     servico(`/rest/v1/parcelas?estado=eq.aberta&vencimento=lte.${dia(agora + 3 * DIA)}&select=id,numero,vencimento,valor,pedido:pedidos!inner(id,numero,cliente_nome,estado)${semRobos("pedido.criado_por")}&limit=1000`),
     servico(`/rest/v1/pedidos?estado=eq.entregue&entregue_em=lt.${new Date(agora - 2 * DIA).toISOString()}${semRobos()}&select=id,numero,cliente_nome,valor_total,entregue_em&limit=500`),
@@ -49,6 +49,7 @@ export async function vigiarFluxo(agora = Date.now()) {
     servico("/rest/v1/contas_pagar?estado=neq.cancelada&pedido_id=not.is.null&select=pedido_id,valor&limit=10000"),
     servico(`/rest/v1/pedidos?estado=in.(entregue,faturado,concluido)&aceite_em=is.null&entregue_em=lt.${new Date(agora - 7 * DIA).toISOString()}${semRobos()}&select=id,numero,cliente_nome,entregue_em&limit=500`),
     servico(`/rest/v1/pedidos?estado=neq.cancelado&garantia_ate=gte.${hoje}&garantia_ate=lte.${dia(agora + 60 * DIA)}${semRobos()}&select=id,numero,cliente_nome,garantia_ate&limit=500`),
+    servico(`/rest/v1/contas_receber?estado=eq.aberta&vencimento=lte.${dia(agora + 3 * DIA)}${semRobos()}&select=id,cliente_nome,descricao,vencimento,valor&limit=1000`),
   ]);
   const faltas = faltasTodas.filter((f) => !String(f.numero).startsWith("PED-T"));
   const alvos = new Map<string, Alvo>();
@@ -90,6 +91,15 @@ export async function vigiarFluxo(agora = Date.now()) {
       notificar: vencida ? ["CFO", "analista_receber"] : [],
       rascunhos: modelo("financas", "whatsapp_lembrete_boleto", { cliente: x.pedido.cliente_nome, parcela: String(x.numero), valor: brl(x.valor), vencimento: dataBR(x.vencimento) }),
       tarefas: vencida ? [{ titulo: `Cobrar parcela ${x.numero} do pedido ${x.pedido.numero} (${x.pedido.cliente_nome})`.slice(0, 240), papel: "analista_receber", prazo: hoje }] : [] });
+  }
+  // 2a. receitas avulsas (sem pedido) vencidas / vencendo em ate 3 dias
+  for (const x of avulsas) {
+    const vencida = x.vencimento < hoje;
+    add({ chave: `${vencida ? "FLX_RECEBER_VENCIDA" : "FLX_RECEBER_VENCENDO"}:${x.id}`, setor: "financas", sentinela: vencida ? "FLX_PARCELA_VENCIDA" : "FLX_PARCELA_VENCENDO", severidade: vencida ? "ALTO" : "INFO",
+      titulo: `${vencida ? "Conta a receber vencida" : "Conta a receber vence"} em ${dataBR(x.vencimento)}: ${x.cliente_nome}`.slice(0, 300),
+      mensagem: `${x.descricao}: ${brl(x.valor)}. ${vencida ? "Cobre e registre em Recebimentos." : "Lembre o cliente."}`,
+      notificar: vencida ? ["CFO", "analista_receber"] : [],
+      tarefas: vencida ? [{ titulo: `Cobrar: ${x.cliente_nome} (${x.descricao})`.slice(0, 240), papel: "analista_receber", prazo: hoje }] : [] });
   }
   // 2b. contas a pagar vencidas / vencendo em ate 3 dias
   for (const k of contas) {

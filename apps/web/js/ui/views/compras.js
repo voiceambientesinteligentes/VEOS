@@ -10,6 +10,7 @@ import { clear, errorNotice, field, h, method, panel, stamp, stat, tabelaAberta,
 import { nomeCodigo } from "../nome.js";
 import { historicoDaFicha } from "../passos.js";
 import { painelFicha } from "../titulo.js";
+import { formAvulso } from "../avulso.js";
 import { perguntarBaixa, perguntarEstorno } from "../baixa.js";
 
 const ESTADOS = { aberta: ["Aberta", "live"], parcial: ["Recebida em parte", "warn"], recebida: ["Recebida", "ok"], cancelada: ["Cancelada", "risk"] };
@@ -288,30 +289,13 @@ export async function telaContasPagar(root) {
         });
         acoes.append(est);
       }
-      return [formatDate(k.vencimento), k.descricao, k.fornecedor, CATEGORIAS[k.categoria] ?? k.categoria,
+      return [formatDate(k.vencimento), k.centro_custo ? h("span", null, k.descricao, h("span", { class: "field-hint" }, ` ${k.centro_custo}`)) : k.descricao, k.fornecedor, CATEGORIAS[k.categoria] ?? k.categoria,
         k.compra ? h("a", { href: `#/compras/${k.compra.id}` }, k.compra.numero) : k.pedido ? h("a", { href: `#/pedidos/${k.pedido.id}` }, k.pedido.numero) : "—",
         brl(k.estado === "paga" ? k.valor_pago : k.valor),
         k.estado === "aberta" && k.vencimento < hoje() ? stamp("Vencida", "risk") : k.estado === "paga" ? `paga em ${formatDate(k.pago_em)}` : k.estado === "cancelada" ? (k.motivo_cancelamento ?? "cancelada") : "",
         acoes];
     };
-    const desc = inp({ id: "cp-desc" }), forn = inp({ id: "cp-forn", list: "cp-fornecedores" }), venc = h("input", { class: "input", id: "cp-venc", type: "date" }), valor = inp({ id: "cp-valor", inputmode: "decimal", class: "input num" });
-    const cat = h("select", { class: "select", id: "cp-cat" }, Object.entries(CATEGORIAS).filter(([k]) => k !== "compra").map(([k, v]) => h("option", { value: k }, v)));
-    const erro = h("div", { role: "alert" });
-    const criar = h("button", { class: "btn btn-primary", type: "submit" }, "Lançar conta");
-    const form = h("form", { class: "stack-s", novalidate: true },
-      h("div", { class: "form-grid" }, field(desc.id, "Descrição *", desc), h("datalist", { id: "cp-fornecedores" }, proprios.map((f) => h("option", { value: f.nome }))), field(forn.id, "Fornecedor / favorecido *", forn, "Escolha do cadastro de Fornecedores ou digite outro."), field(cat.id, "Categoria", cat), field(venc.id, "Vencimento *", venc), field(valor.id, "Valor (R$) *", valor)),
-      h("div", { class: "row" }, criar), erro);
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      clear(erro);
-      const v = parseMoneyInput(valor.value.trim());
-      if (!desc.value.trim() || !forn.value.trim() || !venc.value || !v) return erro.append(errorNotice("Preencha descrição, fornecedor, vencimento e valor."));
-      criar.disabled = true;
-      try {
-        await api.contaPagarCriar({ descricao: desc.value, fornecedor: forn.value, fornecedor_id: proprios.find((f) => f.nome === forn.value.trim())?.id ?? null, categoria: cat.value, vencimento: venc.value, valor: v });
-        await desenhar("Conta lançada.");
-      } catch (err) { erro.append(errorNotice(err.message)); criar.disabled = false; }
-    });
+    const form = await formAvulso({ natureza: "despesa", fornecedores: proprios, aoGravar: (m, n) => desenhar(n === "receita" ? h("span", null, m, " ", h("a", { href: "#/recebimentos" }, "Ver em Recebimentos")) : m) });
     const abertasTotal = estado === "aberta" ? contas.reduce((s, k) => s + Number(k.valor), 0) : null;
     clear(conteudo).append(...[
       msg ? h("p", { class: "notice notice-ok", role: "status" }, msg) : null,
@@ -319,8 +303,8 @@ export async function telaContasPagar(root) {
         saida,
         contas.length ? table({ caption: "Contas", head: ["Vencimento", "Descrição", "Fornecedor", "Categoria", "Origem", "Valor", "", ""], align: ["", "", "", "", "", "r", "", ""], rows: contas.map(linha) })
           : h("p", { class: "result-empty" }, "Nenhuma conta nesta situação.")),
-      panel({ title: "Lançar conta avulsa", subtitle: "Frete, serviço de terceiro, imposto, despesa fixa. Parcelas de compra nascem em Compras." }, form,
-        method("Regras", "Pagamento não pode ter data futura. Valor diferente da conta exige o motivo: quitar (desconto, juros) ou pagamento parcial (o saldo vira nova conta). Pagamento errado se corrige pelo estorno, com motivo. Cancelar exige motivo; parcela de compra só se cancela cancelando ou encerrando a compra.", "Tudo fica no histórico, que não pode ser alterado.")),
+      panel({ title: "Novo lançamento", subtitle: "Despesa ou receita avulsa, sem orçamento. Serve também para o que já estava em andamento." }, form,
+        method("Regras", "Despesa que se repete todo mês, sem fim: cadastre em Contas fixas. Parcelas de compra nascem em Compras.", "Receita avulsa entra no caixa, mas não conta como venda.", "Pagamento não pode ter data futura. Valor diferente da conta exige o motivo: quitar (desconto, juros) ou pagamento parcial (o saldo vira nova conta). Pagamento errado se corrige pelo estorno, com motivo. Cancelar exige motivo; parcela de compra só se cancela cancelando ou encerrando a compra.", "Tudo fica no histórico, que não pode ser alterado.")),
     ].filter(Boolean));
   };
   await desenhar();

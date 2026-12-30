@@ -76,7 +76,7 @@ async function buscarCliente(eu: Membro, id: unknown): Promise<Obj> {
 /** Orcamentos e pedidos do cliente (sem valores) e, para a direcao, os projetos: opcoes de vinculo da instalacao. */
 async function opcoesDeVinculo(eu: Membro, clienteId: string) {
   const [orcamentos, projetos] = await Promise.all([
-    servico(`/rest/v1/comercial_orcamentos?cliente_id=eq.${clienteId}&estado=neq.substituido&select=id,numero,versao,estado,pedido_id,pedido:pedidos(id,numero,estado)&order=atualizado_em.desc&limit=50`),
+    servico(`/rest/v1/comercial_orcamentos?cliente_id=eq.${clienteId}&estado=not.in.(substituido,cancelado)&select=id,numero,versao,estado,pedido_id,pedido:pedidos(id,numero,estado)&order=atualizado_em.desc&limit=50`),
     ["direcao", "financas"].includes(eu.papel) ? servico(`/rest/v1/projetos?ambiente=eq.${ehTeste(eu) ? "TESTE" : "PRODUCAO"}&status=eq.ativo&select=id,codigo,nome&order=criado_em.desc&limit=100`) : [],
   ]);
   const pedidos = new Map<string, Obj>();

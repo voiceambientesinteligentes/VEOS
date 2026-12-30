@@ -99,6 +99,8 @@ async function criar(eu: Membro, corpo: Obj, chave: string, origem: string): Pro
   await registrarAcao(eu.user_id, "email_do_cliente", `${conta} (${jaExistia ? "já existia" : novo ? "cliente novo" : "cliente existente"})`, true, origem);
   const falta = faltaNoCadastro(cliente, { provisorio: provisorio || /nome provis[oó]rio/i.test(String(cliente.observacao ?? "")) });
   return { ok: true, email_da_voice: conta, ja_existia: jaExistia, cliente: { id: cliente.id, codigo: cliente.codigo, nome: cliente.nome }, cliente_novo: novo, link: `#/clientes/${cliente.id}`,
+    // pedido do Fernando (29/12/2026): e-mail novo ja sai testado, sem perguntar. Falha no teste nao desfaz o e-mail criado
+    teste: jaExistia || eu.papel !== "direcao" ? undefined : await testar(eu, { endereco: conta }, `${chave}:teste`, origem).then((t: Obj) => t.chegou ? `testado: chegou em ${t.segundos} s` : "a mensagem de teste ainda não chegou: teste de novo em 2 minutos (veos_testar_email_cliente)").catch((e: Error) => `não deu para testar agora: ${e.message}`),
     encaminhamento: "já ligado: tudo que chegar nesse endereço cai no Gmail da VOICE e na tela E-mails dos clientes", cadastro_amazon: CADASTRO_AMAZON, falta: falta.length ? falta : undefined, avisos: avisos.length ? avisos : undefined };
 }
 

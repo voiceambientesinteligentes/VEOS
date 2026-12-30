@@ -8,10 +8,11 @@
 //   POST /caixa/contas/:id/extrato             {arquivo, formato, saldo_final?, saldo_final_em?, linhas[<=400]}
 //   GET  /caixa/movimentos?conta=&de=&ate=&filtro=pendentes|sem_categoria|todos
 //   POST /caixa/movimentos/:id/classificar     {categoria, observacao?, padrao?}
-//   POST /caixa/movimentos/:id/conciliar       {tipo: parcela|conta_pagar|transferencia|desfazer, alvo_id?}
+//   POST /caixa/movimentos/:id/conciliar       {tipo: parcela|conta_receber|conta_pagar|transferencia|desfazer, alvo_id?}
 //   GET  /caixa/sugestoes                      POST /caixa/sugestoes/aplicar   (so as sugestoes unicas)
 //   GET  /caixa/plano                          POST /caixa/plano {codigo, nome, grupo, natureza}   POST /caixa/plano/:codigo {nome?, ativo?}
 //   GET  /caixa/recorrentes                    POST /caixa/recorrentes {..}   POST /caixa/recorrentes/:id {..}
+//   POST /caixa/recorrentes/:id/excluir         {motivo}: so sem pagamento; fica no historico
 //   POST /caixa/recorrentes/importar           custos fixos, dividas e retirada do Formulario do CFO
 //   GET  /caixa/semanas?semanas=13             dados do fluxo de 13 semanas
 //   GET  /caixa/fechamento?mes=AAAA-MM         dados do DRE gerencial do mes
@@ -136,7 +137,7 @@ async function rotear(req: Request, partes: string[], eu: Membro, corpo: Record<
     if (dataReal(q.get("ate") ?? "")) f.push(`data=lte.${q.get("ate")}`);
     const filtro = q.get("filtro");
     if (filtro === "sem_categoria") f.push("categoria=is.null");
-    if (filtro === "pendentes") f.push("or=(categoria.is.null,and(parcela_id.is.null,conta_pagar_id.is.null,transferencia_de.is.null,categoria.in.(1.1,3.1,3.2,3.3)))");
+    if (filtro === "pendentes") f.push("or=(categoria.is.null,and(parcela_id.is.null,conta_receber_id.is.null,conta_pagar_id.is.null,transferencia_de.is.null,categoria.in.(1.1,3.1,3.2,3.3)))");
     const movs = await servico(`/rest/v1/movimentos_bancarios?select=id,conta_id,data,valor,descricao,documento,categoria,parcela_id,conta_pagar_id,transferencia_de,observacao,classificado_por,parcela:parcelas(numero,pedido:pedidos(id,numero)),conta:contas_pagar(id,descricao,fornecedor)&${f.join("&")}${f.length ? "&" : ""}order=data.desc,criado_em.desc&limit=${Math.min(1000, Number(q.get("limite")) || 300)}`);
     await registrarAcesso(u, "caixa:movimentos (histórico do extrato)");
     return { movimentos: movs };
@@ -148,7 +149,7 @@ async function rotear(req: Request, partes: string[], eu: Membro, corpo: Record<
   }
   if (a === "movimentos" && post && b && UUID_RE.test(b) && c === "conciliar") {
     const tipo = String(corpo.tipo ?? "");
-    if (!["parcela", "conta_pagar", "transferencia", "desfazer"].includes(tipo)) throw new HttpError(400, "tipo de conciliação inválido");
+    if (!["parcela", "conta_receber", "conta_pagar", "transferencia", "desfazer"].includes(tipo)) throw new HttpError(400, "tipo de conciliação inválido");
     if (tipo !== "desfazer" && !UUID_RE.test(String(corpo.alvo_id ?? ""))) throw new HttpError(400, "informe o título a conciliar");
     const r = await rpc("movimento_conciliar", { p: { usuario: u, movimento_id: b, tipo, alvo_id: corpo.alvo_id ?? null } });
     vigiarDepois();
@@ -196,13 +197,21 @@ async function rotear(req: Request, partes: string[], eu: Membro, corpo: Record<
   if (a === "recorrentes" && !post) {
     // recorrentes do mundo de quem pede (o robo nao ve as reais)
     const [lista, proximas] = await Promise.all([
-      servico(`/rest/v1/contas_recorrentes?select=*${await filtroAutor(eu)}&order=ativa.desc,plano_conta,descricao`),
+      servico(`/rest/v1/contas_recorrentes?excluida_em=is.null&select=*${await filtroAutor(eu)}&order=ativa.desc,plano_conta,descricao`),
       servico(`/rest/v1/contas_pagar?recorrente_id=not.is.null&estado=eq.aberta${await filtroAutor(eu)}&select=recorrente_id,vencimento,valor&order=vencimento&limit=500`),
     ]);
     return { recorrentes: lista.map((r: Record<string, any>) => ({ ...r, proxima: proximas.find((p: { recorrente_id: string }) => p.recorrente_id === r.id) ?? null })) };
   }
   if (a === "recorrentes" && post && b === "importar") return await importarDoFormulario(u);
-  if (a === "recorrentes" && post && (!b || UUID_RE.test(b))) {
+  if (a === "recorrentes" && post && b && UUID_RE.test(b) && c === "excluir") {
+    // so sem movimentacao (o banco confere); quem, quando, motivo e os dados do lancamento ficam em financeiro_historico
+    const motivo = txt(corpo.motivo, 500);
+    if (!motivo || motivo.length < 3) throw new HttpError(400, "informe o motivo da exclusão");
+    const r = await rpc("recorrente_excluir", { p_id: b, p_usuario: u, p_motivo: motivo });
+    vigiarDepois();
+    return r;
+  }
+  if (a === "recorrentes" && post && (!b || UUID_RE.test(b)) && !c) {
     const v = corpo.valor === undefined ? null : num(corpo.valor);
     const p: Record<string, unknown> = { usuario: u, id: b ?? null };
     if (!b || "descricao" in corpo) { const d = txt(corpo.descricao, 200); if (!d) throw new HttpError(400, "descrição obrigatória"); p.descricao = d; }

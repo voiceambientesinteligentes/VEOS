@@ -12,6 +12,7 @@ Fonte: `apps/web/js/domain/mcp.js` (as mesmas funções valem para a IA do paine
 ## Conta Alexa e e-mails
 - Criar o e-mail da VOICE do cliente para a conta Amazon/Alexa numa chamada só, sem perguntar (`veos_email_conta_alexa`): acha ou cadastra o cliente, escolhe o endereço (prédio e número, ou primeiro nome), guarda na ficha e devolve o link da Amazon. A pessoa só resolve o captcha e o código do SMS (28/12).
 - Ver o que chegou nos e-mails dos clientes, por casa, com o código da Amazon em destaque (`veos_emails_dos_clientes`); na tela: Hoje → E-mails dos clientes (28/12).
+- O e-mail novo já sai testado sozinho, sem perguntar (30/12).
 - Testar de verdade se o endereço está recebendo (`veos_testar_email_cliente`): manda por fora do Gmail e espera chegar, até 30 segundos (28/12).
 - Guardar de uma vez as contas da Alexa que já existiam (`veos_importar_contas_clientes`, até 100 por chamada): acha o cliente pelo nome ou pelo prédio e apartamento; a dúvida volta como pergunta (28/12).
 - Roteiro de implantação da Alexa de uma casa: dispositivos, nomes e rotinas padrão (`veos_roteiro_alexa`).
@@ -22,6 +23,7 @@ Fonte: `apps/web/js/domain/mcp.js` (as mesmas funções valem para a IA do paine
 ## Vendas e funil
 - Funil, leads, negócios e atividades com lembrete (`veos_funil`, `veos_criar_lead`, `veos_criar_negocio`, `veos_criar_atividade`, `veos_atualizar_atividade`).
 - Clientes e rascunho de orçamento (`veos_clientes`, `veos_criar_cliente`, `veos_criar_orcamento_rascunho`); pedidos e itens (`veos_pedidos`, `veos_pedido`).
+- Cancelar orçamento duplicado ou errado, pelo número, com motivo; dá para reabrir (`veos_cancelar_orcamento`) (30/12).
 - Achar empresas e escritórios de arquitetura com contato público (`veos_encontrar_contatos`); pesquisar na web e ler páginas (`veos_pesquisar_web`, `veos_ler_pagina`).
 - Pesquisa ampla: `veos_pesquisar_web` aceita variações da pergunta e mais resultados, sem repetidos, e avisa que é amostra (25/12).
 - Mercado de uma cidade: `veos_mercado` (Receita + o que já foi achado, com fonte e data) e `veos_guardar_mercado` (guarda uma lista; não cria parceiro nem manda mensagem) (25/12).
@@ -38,6 +40,8 @@ Fonte: `apps/web/js/domain/mcp.js` (as mesmas funções valem para a IA do paine
 - Margem de um orçamento, na IA do painel (`analisar_orcamento`, `orcamento_do_veos`, `simular_correcao_orcamento`): a mesma conta da Negociação ao vivo; responde com `margem.frase_pronta`. Aceita a RT dita por ele (`rt_pct`); sem ela, traz sem RT e com RT de 10% (28/12).
 - Despesa que se repete todo mês, com o dia de 1 a 31 (31 = último dia) (`veos_criar_conta_recorrente`); mudar valor ou dia, ou encerrar (`veos_atualizar_conta_recorrente`) (28/12).
 - Conta de uma vez só (`veos_criar_conta_a_pagar`) e cancelar a lançada por engano (`veos_cancelar_conta_a_pagar`). Pagar é do Fernando. Contrato de suporte (`veos_criar_contrato_suporte`).
+- Despesa ou receita avulsa, sem orçamento, em parcelas, em aberto ou já paga/recebida, com centro de custo opcional (`veos_lancar_avulso`); ver e cancelar as receitas avulsas (`veos_contas_a_receber`, `veos_cancelar_conta_a_receber`) (30/12).
+- Excluir despesa mensal que nunca foi paga, com motivo no histórico (`veos_excluir_conta_recorrente`); trocar a categoria (`veos_atualizar_conta_recorrente` com `tipo`) (30/12).
 - Previsão de caixa e painel executivo (`veos_previsao_caixa`, `veos_painel`); leitura livre de telas de dados (`veos_ler`).
 - Resultado de um ano ou de um período: `veos_painel` com `ano` ou `de`/`ate`; "resultado do ano passado" abre a tela pronta (25/12).
 
@@ -68,6 +72,7 @@ Sem agente ligado e sem gastar IA no servidor: o **playbook** é dado (`apps/web
 - **`veos_checklist_cliente`** (o que falta no cadastro, com até 3 perguntas prontas por vez) e **`veos_guardar_cadastro_cliente`** (uma frase preenche dados, obra, quem é quem, orçamento de terceiros mesmo sem papel e links de planta ou projeto; campo errado vira aviso e não derruba os outros). Código: `cadastro_cliente.js` e `cadastro_fluxos.js`.
 - **`veos_preparar_entrega_casa`** (a entrega do apartamento: diz se dá para finalizar, o que falta, as frases de cada ambiente e o que explicar pessoalmente; `finalizar=true` encerra e `link=true` devolve o link do guia do cliente). Sem o backup completo não finaliza e o link não sai; `veos_atualizar_instalacao` com a etapa Aceita segue a mesma trava. Código: `entrega_casa.js` e `entrega_fluxos.js`. Playbook: `entrega_apartamento`.
 - **`veos_backup_alexa`** (situação, o que falta e cada parte), **`veos_guardar_backup_alexa`** (guarda aos poucos os dois lados: Alexa e central, uma linha por tecla, com o par) e **`veos_preparar_migracao_alexa`** (refazer a casa em outra conta, passo a passo, lembrando onde parou). Só diz "completo" quando tudo foi lido até o fim e todo aparelho tem par. Código: `casa_backup.js` e `backup_fluxos.js`. A skill `backup-alexa-home-assistant` (`.claude/skills/`) usa estas ferramentas.
+- Arrumar a lista de aparelhos da casa: renomear, juntar repetidos ou apagar linha errada (`veos_arrumar_aparelhos`) (30/12).
 - **`veos_remarcar_evento`** (remarca/cancela, sem convidar ninguém) e **`veos_atualizar_cliente`**.
 - Responder e-mail: ler a conversa e preparar com `veos_preparar_email(responder_a)`; enviar só com o OK. Mover etapa do negócio: `veos_atualizar_registro`.
 - Fora do escopo por decisão do Fernando (24/12): contas a receber, extrato/conciliação; cadastro de produto novo é pedido por texto à IA (a IA pergunta o que falta).

@@ -103,9 +103,11 @@ export function travaDeInvencao(nome: string, args: Record<string, any>, o: { fa
   if (["criar_tarefa", "criar_demanda"].includes(nome) && COMPROMISSO.test(normalizar(a.titulo))) return "nada foi gravado: isso é um compromisso, vai para a AGENDA. Use criar_evento com o dia e a hora que a pessoa disse; se ela não disse, pergunte só isso.";
 
   // dinheiro: valor e vencimento ditos pela pessoa ou lidos agora
-  if (["criar_conta_a_pagar", "criar_conta_recorrente", "atualizar_conta_recorrente"].includes(nome)) {
-    if (!vazio(a.valor)) {
-      const v = Number(numeroDigitado(a.valor)), ditos = valoresDitos(o.falas), t = normalizar(o.falas), bate = (x: number) => Math.abs(x - v) < 0.01;
+  if (["criar_conta_a_pagar", "criar_conta_recorrente", "atualizar_conta_recorrente", "lancar_avulso"].includes(nome)) {
+    const dado = vazio(a.valor) ? a.total : a.valor; // no lancamento avulso pode vir o total
+    if (nome === "lancar_avulso" && vazio(dado)) return perguntar("o valor");
+    if (!vazio(dado)) {
+      const v = Number(numeroDigitado(dado)), ditos = valoresDitos(o.falas), t = normalizar(o.falas), bate = (x: number) => Math.abs(x - v) < 0.01;
       if (![...ditos, ...numerosDe(lido)].some(bate)) {
         if (!Number.isFinite(v) || !ditos.length) return perguntar("o valor");
         // valor calculado ou dito de um jeito que o leitor nao entende: segue, menos quando a virgula saiu do lugar (8.200 lido como 8,20)
@@ -113,7 +115,7 @@ export function travaDeInvencao(nome: string, args: Record<string, any>, o: { fa
         if (virgula || !(POR_EXTENSO.test(t) || CALCULO.test(o.falas.toLowerCase()) || CALCULO.test(t))) return `nada foi gravado: você usou ${brl(v)}, mas a pessoa disse ${(ditos.filter((x) => !diasDitos(o.falas).includes(x)).length ? ditos.filter((x) => !diasDitos(o.falas).includes(x)) : ditos).map(brl).join(" e ")} (em português, 8.200 é oito mil e duzentos). Chame de novo com o valor certo${virgula ? `: ${virgula.toFixed(2)}` : ""}.`;
       }
     }
-    if (nome === "criar_conta_a_pagar") {
+    if (nome === "criar_conta_a_pagar" || nome === "lancar_avulso") {
       if (!dia(a.vencimento)) return perguntar("o vencimento");
       const [ano, mes, d] = String(a.vencimento ?? "").slice(0, 10).split("-").map(Number);
       const e = dataLida(a.vencimento, lido) || !d ? null : diaErrado(d, new Date(Date.UTC(ano, mes, 0)).getUTCDate());

@@ -291,7 +291,7 @@ export const linhasDosItens = (itens = []) => itens.map((i) => ({
 }));
 
 export const SITUACOES = {
-  rascunho: ["Rascunho", "neutral"], enviado: ["Enviado ao cliente", "live"], aceito: ["Aceito", "ok"], recusado: ["Recusado", "risk"], expirado: ["Expirado", "warn"], substituido: ["Substituído", "neutral"],
+  rascunho: ["Rascunho", "neutral"], enviado: ["Enviado ao cliente", "live"], aceito: ["Aceito", "ok"], recusado: ["Recusado", "risk"], expirado: ["Expirado", "warn"], substituido: ["Substituído", "neutral"], cancelado: ["Cancelado", "neutral"],
 };
 
 /** Proximo passo do orcamento (para a lista e a ficha). */
@@ -302,6 +302,7 @@ export function proximoPasso(o, hoje = hojeSP()) {
   if (o.estado === "enviado") return o.validade && o.validade < hoje ? "Validade vencida: renovar (nova versão) ou marcar expirado" : "Acompanhar: ligar em 2 dias, registrar a resposta";
   if (o.estado === "aceito") return "Pedido criado: parcelas, compras e obra";
   if (o.estado === "recusado") return "Registrar o aprendizado (motivo) e reativar em 90 dias";
+  if (o.estado === "cancelado") return "Nada a fazer: fora das vendas";
   if (o.estado === "expirado") return "Oferecer revisão com preço atualizado";
   return "—";
 }
