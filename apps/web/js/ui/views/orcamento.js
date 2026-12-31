@@ -121,13 +121,19 @@ async function listaZoho(corpo) {
   const lista = h("div", { "aria-live": "polite" });
   const ROT = { draft: "Rascunho", sent: "Enviado", expired: "Expirado", declined: "Recusado" };
   let t;
+  // apagar tira so das listas do VEOS; no Zoho nada muda
+  const botaoApagar = (o) => h("button", { class: "btn btn-ghost btn-mini", type: "button", onclick: async () => {
+    const motivo = prompt(`Apagar a estimativa ${o.numero} de ${o.cliente} das listas do VEOS? O Zoho não muda.\nMotivo:`);
+    if (motivo === null) return;
+    try { await api.retomarApagar(o.zoho_id, { motivo, numero: o.numero }); await desenhar(); } catch (e) { lista.prepend(errorNotice(e.message)); }
+  } }, "Apagar");
   async function desenhar() {
     clear(lista).append(h("p", { class: "muted" }, "Carregando orçamentos antigos…"));
     try {
       const { orcamentos } = await api.retomarLista(busca.value.trim());
       clear(lista).append(orcamentos.length ? table({ caption: `${orcamentos.length} orçamento(s) sem fechar`, head: ["Cliente", "Data", "Situação no Zoho", "Valor", ""], align: ["", "", "", "r", ""],
         rows: orcamentos.map((o) => [nomeCodigo(o.cliente, o.numero), o.data ? formatDate(o.data) : "—", ROT[o.status] ?? o.status, brl(o.total),
-          o.retomado ? h("span", { class: "field-hint" }, `retomado: ${o.retomado.numero}`) : h("a", { class: "btn btn-ghost btn-mini", href: `#/orcamentos/novo?zoho=${o.zoho_id}` }, "Retomar")]) })
+          o.retomado ? h("span", { class: "field-hint" }, `retomado: ${o.retomado.numero}`) : h("span", { class: "row" }, h("a", { class: "btn btn-ghost btn-mini", href: `#/orcamentos/novo?zoho=${o.zoho_id}` }, "Retomar"), botaoApagar(o))]) })
         : h("p", { class: "result-empty" }, "Nenhum orçamento antigo em aberto no espelho do Zoho."));
     } catch (e) { clear(lista).append(errorNotice(e.message)); }
   }

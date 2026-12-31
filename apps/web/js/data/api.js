@@ -159,6 +159,7 @@ export const api = {
   // inventario inicial em lote: a mesma chave em nova tentativa nao duplica as linhas
   fluxoEstoqueLote: (dados, chave = crypto.randomUUID()) => request("POST", "fluxo/estoque/lote", dados, { "Idempotency-Key": chave }),
   retomarLista: (busca = "") => request("GET", `comercial/retomar${busca ? `?busca=${encodeURIComponent(busca)}` : ""}`),
+  retomarApagar: (id, d) => request("POST", `comercial/retomar/${encodeURIComponent(id)}`, d, { "Idempotency-Key": crypto.randomUUID() }),
   retomar: (zid) => request("GET", `comercial/retomar/${encodeURIComponent(zid)}`),
   comercialOrcamento: (id) => request("GET", `comercial/orcamentos/${encodeURIComponent(id)}`),
   comercialOrcamentoCriar: (dados) => request("POST", "comercial/orcamentos", dados, { "Idempotency-Key": crypto.randomUUID() }),

@@ -7,6 +7,10 @@ tags: [estado, novidades]
 
 # Estado atual — 30/12/2026 (as seções do topo são as mais recentes)
 
+## 31/12/2026 — Estimativas antigas apagadas das listas
+
+Pedido do Fernando. Botão Apagar em Orçamentos > Retomar do Zoho (tabela `zoho_ocultos`). As estimativas em aberto do espelho saíram dessa lista e as cópias de orçamentos e estimativas do CRM VEOS foram para a lixeira do CRM. **Nunca apagar nada no Zoho** (ordem dele); os backups ficaram. Desfazer: apagar as linhas de `zoho_ocultos` e de `veos_crm.lixeira` gravadas neste dia. Publicado sem testes.
+
 ## 31/12/2026 — Ponto de equilíbrio com dois gráficos
 
 Pedido do Fernando pelo Muse (DEM-00072). Na aba Ponto de equilíbrio do painel: receitas contra despesas por mês (com saldo) e a sobra das vendas contra os custos fixos, com o que ajustar. Sem custos no formulário, usa as contas que se repetem. Publicado sem testes.

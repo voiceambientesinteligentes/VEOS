@@ -74,13 +74,16 @@ export async function rotearCfo(req: Request, partes: string[], eu: Membro) {
     return { rbt12: rb, fonte: rb.fonte };
   }
   if (a === "orcamentos" && !post) {
-    const [estimativas, itens, faturamento] = await Promise.all([
+    const [estimativas, itens, faturamento, ocultos] = await Promise.all([
       orcamentosDoEspelho(),
       servico("/rest/v1/zoho_registros?produto=eq.books&modulo=eq.items&excluido=is.false&select=zoho_id,tipo:dados->>product_type,custo:dados->>purchase_rate,unidade:dados->>unit&limit=10000"),
       rbt12(),
+      servico("/rest/v1/zoho_ocultos?select=numero&limit=5000"),
     ]);
+    // rascunho que ele apagou deixa de contar como parado; venda e recusa continuam no historico
+    const apagados = new Set(ocultos.map((x: { numero: string }) => x.numero));
     const item = new Map(itens.map((i: { zoho_id: string }) => [i.zoho_id, i]));
-    const orcamentos = estimativas.map((e) => ({
+    const orcamentos = estimativas.filter((e) => !(e.status === "draft" && apagados.has(e.estimate_number))).map((e) => ({
       numero: e.estimate_number, data: e.date, status: e.status, cliente: e.customer_name, vendedor: e.salesperson_name ?? "",
       desconto: Number(e.discount_total) || 0, ajuste: Number(e.adjustment) || 0, total: Number(e.total) || 0, imposto: Number(e.tax_total) || 0,
       condicao_pagamento: PAGAMENTO_RE.test(`${e.terms ?? ""} ${e.notes ?? ""}`),

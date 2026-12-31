@@ -447,12 +447,23 @@ export async function rotearComercial(req: Request, partes: string[], eu: Membro
     exigir(eu, VER);
     const busca = limparBusca(new URL(req.url).searchParams.get("busca"));
     const f = busca ? `&or=(nome.ilike.*${encodeURIComponent(busca)}*,dados->>customer_name.ilike.*${encodeURIComponent(busca)}*)` : "";
-    const [est, retomados] = await Promise.all([
+    const [est, retomados, ocultos] = await Promise.all([
       servico(`/rest/v1/zoho_registros?produto=eq.books&modulo=eq.estimates&excluido=is.false&dados->>status=in.(draft,sent,expired,declined)${f}&select=zoho_id,numero:dados->>estimate_number,data:dados->>date,status:dados->>status,cliente:dados->>customer_name,cliente_id:dados->>customer_id,total:dados->>total&order=dados->>date.desc&limit=300`),
       servico(`/rest/v1/comercial_orcamentos?referencia=like.Zoho*&select=referencia,numero,estado${await filtroAutor(eu)}&limit=2000`),
+      servico("/rest/v1/zoho_ocultos?select=zoho_id&limit=5000"),
     ]);
+    const fora = new Set(ocultos.map((x: any) => x.zoho_id));
     const por = new Map(retomados.map((r: any) => [String(r.referencia).replace(/^Zoho\s+/, ""), r]));
-    return { orcamentos: est.map((e: any) => ({ ...e, total: Number(e.total) || 0, retomado: por.get(e.numero) ?? null })) };
+    return { orcamentos: est.filter((e: any) => !fora.has(e.zoho_id)).map((e: any) => ({ ...e, total: Number(e.total) || 0, retomado: por.get(e.numero) ?? null })) };
+  }
+  // apagar da lista: o Zoho e o espelho nao mudam (tabela zoho_ocultos); so a direcao, com o motivo
+  if (post && a === "retomar" && b) {
+    if (eu.papel !== "direcao") throw new HttpError(403, "só a direção apaga estimativas");
+    if (!ZID_RE.test(b)) throw new HttpError(400, "orçamento inválido");
+    const motivo = String(corpo.motivo ?? "").trim().slice(0, 500);
+    if (motivo.length < 3) throw new HttpError(400, "informe o motivo");
+    await servico("/rest/v1/zoho_ocultos?on_conflict=zoho_id", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates" }, body: JSON.stringify({ zoho_id: b, numero: String(corpo.numero ?? "").slice(0, 60) || null, motivo, por: eu.user_id }) });
+    return { ok: true };
   }
   if (!post && a === "retomar" && b) {
     exigir(eu, VER);
