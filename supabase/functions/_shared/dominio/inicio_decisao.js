@@ -177,3 +177,21 @@ export function precisaDeVoce({ abertas, alertas, tarefas, instalacoes, eventos,
   if (atrasadas.length) r.push({ id: "tarefas", nome: plural(atrasadas.length, "tarefa atrasada", "tarefas atrasadas"), detalhe: atrasadas[0].titulo, href: "#/radar" });
   return r.slice(0, max);
 }
+
+// ---------------------------------------------------------------- ponto de equilibrio com o que ja esta lancado (31/12/2026)
+/** As contas que se repetem e valem no mes de `hoje`: [[descricao, valor]]. */
+export function custosLancados(recorrentes = [], hoje) {
+  const n = (k) => Number(k.slice(0, 4)) * 12 + Number(k.slice(5, 7)), mes = n(hoje);
+  return recorrentes.filter((r) => r.ativa && Number(r.valor) > 0 && (!r.inicio || n(r.inicio) <= mes) && (!r.parcelas || !r.inicio || mes <= n(r.inicio) + Number(r.parcelas) - 1))
+    .map((r) => [r.descricao, Number(r.valor)]);
+}
+/** Receitas e despesas de cada mes: o que ja entrou ou saiu (pelo dia) e o que esta em aberto (pelo vencimento). */
+export function fluxoPorMes(chaves, { avulsas = [], parcelas = [], recebidas = [], abertas = [], pagas = [], recorrentes = [] }, hoje) {
+  const no = (xs, dia, valor) => chaves.map((k) => soma(xs.filter((x) => String(dia(x) ?? "").startsWith(k)), valor));
+  const juntos = (a, b) => a.map((v, i) => r2(v + b[i]));
+  const diaDe = (x) => (x.estado === "recebida" ? x.recebido_em : x.vencimento), valorDe = (x) => (x.estado === "recebida" ? x.valor_recebido ?? x.valor : x.valor);
+  const receitas = no([...avulsas.filter((x) => x.estado !== "cancelada"), ...[...parcelas, ...recebidas].filter((x) => x.pedido?.estado !== "cancelado")], diaDe, valorDe);
+  const porVir = fixasNaoGeradas(chaves, { recorrentes, abertas }, hoje).map((v, i) => (chaves[i] >= hoje.slice(0, 7) ? v : 0));
+  const despesas = juntos(juntos(no(abertas, (x) => x.vencimento, (x) => x.valor), no(pagas, (x) => x.pago_em, (x) => x.valor_pago ?? x.valor)), porVir);
+  return { chaves, receitas, despesas, saldo: receitas.map((v, i) => r2(v - despesas[i])) };
+}
