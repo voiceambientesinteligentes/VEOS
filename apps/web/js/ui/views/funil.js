@@ -99,7 +99,7 @@ function linhaAtividade(a, { pessoas = [], nomeAlvo = "", aoMudar, agora = Date.
     canc.addEventListener("click", async () => { canc.disabled = true; try { await api.funilAlterarAtividade(a.id, { acao: "cancelar" }); aoMudar(); } catch (e) { area.append(errorNotice(e.message)); canc.disabled = false; } });
     acoes.append(feita, reag, canc);
   }
-  return h("li", { class: "panel panel-tight funil-atividade" },
+  return h("li", { class: "panel panel-tight funil-atividade", dataset: { id: a.id } },
     h("div", { class: "row funil-linha" }, stamp(rot, tom), h("strong", null, a.titulo)),
     h("p", { class: "field-hint" }, `${rotuloTipoAtividade(a.tipo)} · ${dataBR(a.quando)} às ${horaSP(a.quando)}${quem ? ` · ${quem}` : ""}${nomeAlvo ? ` · ${nomeAlvo}` : ""}${a.lembrete_min != null && a.estado === "agendada" ? " · com lembrete" : ""}`),
     a.resultado ? h("p", { class: "field-hint" }, `Resultado: ${a.resultado}`) : null,
@@ -116,7 +116,7 @@ export async function telaFunil(root, eu = null, signal = null) {
   const gaveta = h("aside", { class: "funil-gaveta da-vez", "aria-label": "Ficha", hidden: true, dataset: { calma: "nao" } });
   let aba = abaInicial, etapaMovel = {}, arrastando = null, chegou = "", voltarPara = null;
 
-  const recarregar = async () => { d = await api.funil(); desenhar(); };
+  const recarregar = async () => { d = await api.funil(); desenhar(); dispatchEvent(new Event("veos:atividades")); };
   const fecharGaveta = () => { if (gaveta.hidden) return; clear(gaveta); gaveta.hidden = true; gaveta.dataset.ficha = ""; voltarPara?.isConnected && voltarPara.focus?.(); };
   const abrirGaveta = (titulo, sub, ...conteudo) => {
     if (gaveta.hidden) voltarPara = document.activeElement;
@@ -397,6 +397,9 @@ export async function telaFunil(root, eu = null, signal = null) {
 
   root.append(topo, recado, corpo, gaveta);
   desenhar();
+  // veio da faixa de lembretes: mostra a atividade tocada
+  const alvo = consulta().get("atividade"), linha = alvo && [...corpo.querySelectorAll(".funil-atividade")].find((x) => x.dataset.id === alvo);
+  if (linha) { linha.classList.add("alvo"); requestAnimationFrame(() => linha.scrollIntoView({ block: "center" })); }
   const pedido = consulta().get("novo");
   if (pedido === "lead") novoLead();
   else if (pedido === "negocio") novoNegocio();

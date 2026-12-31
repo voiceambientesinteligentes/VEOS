@@ -45,7 +45,7 @@ export async function vigiarLembretes(agora = Date.now()) {
     for (const a of reais) {
       const t = avisoDoLembrete(a, nomeReg.get(a.registro_id) ?? nomeCli.get(a.cliente_id) ?? "");
       for (const i of inscricoes.filter((x) => x.user_id === (a.responsavel ?? a.criado_por))) {
-        if ((await enviarPush(i, { titulo: `VEOS · ${t.titulo}`.slice(0, 120), corpo: t.corpo, href: "#/funil?aba=agenda", tag: `atividade-${a.id}` })) === "ok") enviados++;
+        if ((await enviarPush(i, { titulo: `VEOS · ${t.titulo}`.slice(0, 120), corpo: t.corpo, href: `#/funil?aba=agenda&atividade=${a.id}`, tag: `atividade-${a.id}` })) === "ok") enviados++;
       }
     }
   }

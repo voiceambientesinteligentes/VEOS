@@ -6,6 +6,7 @@ import { errorNotice, h } from "./ui/dom.js";
 import { enableMotion } from "./ui/motion.js";
 import { setupDrawer } from "./ui/shell.js";
 import { iniciarAvisos } from "./ui/notificar.js";
+import { iniciarFaixa, pararFaixa } from "./ui/faixa.js";
 import { abrirBusca, ligarAtalhos } from "./ui/busca_global.js";
 import { CATALOGO } from "./data/catalogo.js";
 import { abaDaRota, itensDeBusca, menuDoPerfil, NOVOS, rotaInicial, secaoDaRota } from "./data/navegacao.js";
@@ -353,6 +354,7 @@ async function cenaDeEntrada(desenhar) {
     naTela?.abort();
     naTela = controle;
     pararAssistente();
+    pararFaixa();
     gaveta.close(false);
     document.title = "Entrar · VEOS";
     el.titulo.textContent = "Entrar";
@@ -398,6 +400,7 @@ function comecar(perfil) {
   eu = perfil;
   montarMoldura();
   iniciarAvisos();
+  iniciarFaixa();
   iniciarAssistente(eu);
   // o icone instalado antes de 29/12/2026 ainda aponta para #/ia: abrir o VEOS leva ao painel (recarregar a pagina fica onde estava)
   const antigo = rotaBase() === "#/ia" && !location.hash.includes("?") && el.abertura.isConnected && performance.getEntriesByType("navigation")[0]?.type !== "reload";

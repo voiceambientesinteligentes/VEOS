@@ -7,6 +7,10 @@ tags: [estado, novidades]
 
 # Estado atual — 30/12/2026 (as seções do topo são as mais recentes)
 
+## 31/12/2026 — Faixa de lembretes no alto da tela
+
+Pedido do Fernando. As atividades atrasadas e dos próximos 7 dias passam devagar embaixo da barra de cima (`ui/faixa.js`); tocar abre a atividade na agenda do funil. O aviso do Windows/celular também abre a própria atividade. Publicado sem testes.
+
 ## 30/12/2026 — Site principal na Cloudflare
 
 - voiceambientesinteligentes.com e www agora saem do Cloudflare Pages, projeto `site-voice` (grátis). Netlify e Wix não são mais usados; o e-mail não mudou.
