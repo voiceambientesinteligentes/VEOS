@@ -4,7 +4,7 @@
 // Numero que falta aparece como um traco vermelho que pulsa (30/12/2026): tocar abre a janela de ui/preencher.js, que grava e refaz o painel.
 import { api } from "../../data/api.js";
 import { acumulado, andar, chavesDoPeriodo, comercial, comparar, contas, dentro, doPainel, dozeMeses, equilibrio, extrato, faixa, juntarOrcamentos, MESES_DA_VISAO, periodo, porChave, serieCaixa, serieContas, ticketMedio, trimestres, VISOES } from "../../domain/inicio.js";
-import { aReceber, dinheiroDasVendas, FALTAS, faltasDoPainel, gruposDeRecebimento, juntar, margemDoPeriodo, origens, paraLigar, parados, precisaDeVoce, proximosMeses, quandoFalta, recebimentosDasVendas, serieMargem } from "../../domain/inicio_decisao.js";
+import { aReceber, custosLancados, dinheiroDasVendas, FALTAS, fluxoPorMes, faltasDoPainel, gruposDeRecebimento, juntar, margemDoPeriodo, origens, paraLigar, parados, precisaDeVoce, proximosMeses, quandoFalta, recebimentosDasVendas, serieMargem } from "../../domain/inicio_decisao.js";
 import { margemPorReal, pontoEquilibrio } from "../../domain/equilibrio.js";
 import { hojeSP } from "../../domain/dia.js";
 import { formatBRL, formatDate } from "../../domain/format.js";
@@ -31,7 +31,7 @@ async function fonte(nome, pedir, faltas) {
 
 async function carregar() {
   const faltas = new Set(), talvez = (pedir) => pedir().catch(() => null); // agenda e obras: nem todo perfil ve, e a agenda do Google pode nao estar ligada
-  const [base, veos, funil, pedidos, abertas, pagas, resumo, bancos, clientes, radar, previsao, fixas, avulsas, parcelas, agenda, casas] = await Promise.all([
+  const [base, veos, funil, pedidos, abertas, pagas, resumo, bancos, clientes, radar, previsao, fixas, avulsas, parcelas, recebidas, agenda, casas] = await Promise.all([
     fonte("custos e orçamentos do Zoho", carregarBase, faltas),
     fonte("orçamentos do VEOS", () => api.comercialOrcamentos(), faltas),
     fonte("funil", () => api.funil(), faltas),
@@ -46,10 +46,11 @@ async function carregar() {
     fonte("contas fixas", () => api.caixaRecorrentes(), faltas),
     fonte("recebimentos avulsos", () => api.contasReceber("vivas"), faltas),
     fonte("parcelas a receber", () => api.fluxoParcelas("aberta"), faltas),
+    fonte("parcelas recebidas", () => api.fluxoParcelas("recebida"), faltas),
     talvez(() => api.agendaEventos(hojeSP(), hojeSP(7))),
     talvez(() => api.instalacoes()),
   ]);
-  return { faltas, base, veos, funil, pedidos, abertas, pagas, resumo, bancos, clientes, radar, previsao, fixas, avulsas, parcelas, agenda, casas };
+  return { faltas, base, veos, funil, pedidos, abertas, pagas, resumo, bancos, clientes, radar, previsao, fixas, avulsas, parcelas, recebidas, agenda, casas };
 }
 async function pedirAno(a) {
   const faltas = new Set();
@@ -68,15 +69,24 @@ export function adiantarInicio() {
 }
 
 /** Vendas necessarias por mes: a mesma conta do Painel do dono (canal padrao). */
-function metaDoMes(base) {
+function metaDoMes(base, saidas) {
   if (!base) return null;
-  const { p, imp, mix, saidas } = base;
+  const { p, imp, mix } = base;
   if (imp.tProduto === null || !mix.multiplicador || mix.mixProduto === null) return null;
   const canal = p.canais.find((c) => c.nome === p.canalPadrao) ?? p.canais[0];
   const mc = margemPorReal({ tProduto: imp.tProduto, tServico: imp.tServico, v: canal.v, multiplicador: mix.multiplicador, mixProduto: mix.mixProduto });
   const eq = pontoEquilibrio(saidas, mc);
   // sem custo fixo informado a conta daria zero: isso e falta de dado, nao meta batida
   return eq?.meta > 0 ? { valor: eq.meta, margem: mc.media, saidas, canal: canal.nome, simulado: imp.simulado } : null;
+}
+
+/** Sem os custos fixos no formulario, valem as contas que se repetem ja lancadas: ele nao precisa digitar de novo. */
+function saidasDoMes(base, fixas, hoje) {
+  if (!base) return null;
+  const lancados = custosLancados(fixas?.recorrentes, hoje);
+  if (base.p.fixos > 0 || !lancados.length) return base.saidas;
+  const linhas = [...lancados, ...base.saidas.linhas.filter(([t, v]) => v > 0 && !/^(Custos fixos|Parcelas)/.test(t))];
+  return { linhas, total: linhas.reduce((t, [, v]) => t + v, 0), semValor: base.saidas.semValor, lancados: true };
 }
 
 // ---------------------------------------------------------------- pecas da tela
@@ -112,9 +122,9 @@ const valorNegocio = (r) => Number(r.valor ?? r.dados?.valor_estimado) || 0;
 function montarContexto({ d, ano, visao, ref, hoje, ir, abrir, fechar, verAba, janela }) {
   const orc = juntarOrcamentos(d.base?.orc.orcamentos, d.veos?.orcamentos), p = periodo(visao, ref), tris = trimestres(ref, 8);
   const movs = ano.movimentos?.movimentos, bancos = d.bancos?.contas?.filter((x) => x.ativa && x.saldo_hoje !== null) ?? [];
-  const meta = metaDoMes(d.base), ticket = ticketMedio(orc, hoje);
+  const saidas = saidasDoMes(d.base, d.fixas, hoje), meta = metaDoMes(d.base, saidas), ticket = ticketMedio(orc, hoje);
   const c = {
-    d, ano, visao, ref, hoje, p, ir, verAba, orc, meta, ticket, tris, nMeses: MESES_DA_VISAO[visao], k: comercial(orc, p, hoje), historico: porChave(orc, tris), umAno: porChave(orc, dozeMeses(ref)), mudou: comparar(orc, visao, ref, hoje), movs,
+    d, ano, visao, ref, hoje, p, ir, verAba, orc, saidas, meta, ticket, tris, nMeses: MESES_DA_VISAO[visao], k: comercial(orc, p, hoje), historico: porChave(orc, tris), umAno: porChave(orc, dozeMeses(ref)), mudou: comparar(orc, visao, ref, hoje), movs,
     e: meta ? equilibrio({ metaMes: meta.valor, ticket: ticket?.valor, orcamentos: orc, visao, ref, hoje }) : null,
     ex: movs ? extrato(movs, p) : null, cp: d.abertas && d.pagas ? contas(d.abertas.contas, d.pagas.contas, p, hoje) : null,
     saldo: bancos.length ? bancos.reduce((t, x) => t + Number(x.saldo_hoje), 0) : null,
@@ -134,7 +144,7 @@ function montarContexto({ d, ano, visao, ref, hoje, ir, abrir, fechar, verAba, j
   c.alvo = c.metaDono ? { nome: "Meta", valor: c.metaDono } : meta ? { nome: "Ponto de equilíbrio", valor: meta.valor } : null;
   c.eMeta = c.metaDono ? equilibrio({ metaMes: c.metaDono, ticket: ticket?.valor, orcamentos: orc, visao, ref, hoje }) : null;
   c.proximos = proximosMeses(d.previsao?.meses, c.aberto.lista, hoje, { recorrentes: d.fixas?.recorrentes, abertas: d.abertas?.contas });
-  c.faltas = faltasDoPainel({ p: d.base?.p, impostoSimulado: d.base?.imp.simulado && !d.base.p.simulacaoAdotada, saldo: d.bancos ? c.saldo : undefined, semInformar: c.ultimas.semInformar.length, negocios: c.negocios?.length, semOrigem: c.origemAno?.sem.length });
+  c.faltas = faltasDoPainel({ p: d.base && saidas?.lancados ? { ...d.base.p, fixos: saidas.total } : d.base?.p, impostoSimulado: d.base?.imp.simulado && !d.base.p.simulacaoAdotada, saldo: d.bancos ? c.saldo : undefined, semInformar: c.ultimas.semInformar.length, negocios: c.negocios?.length, semOrigem: c.origemAno?.sem.length });
   const { k, cp } = c, CONTAS = ["#/contas-pagar", "Abrir contas a pagar"];
   // as listas que os numeros, as fatias e as barras abrem
   c.ver = {
@@ -232,7 +242,7 @@ function blocoFaturado(c, largo) {
     : vazio("Nada vendido nem faturado neste período."));
 }
 function blocoSaidas(c, largo) {
-  const linhas = c.d.base?.saidas?.linhas.filter(([, v]) => v > 0) ?? [], total = linhas.reduce((t, [, v]) => t + v, 0);
+  const linhas = c.saidas?.linhas.filter(([, v]) => v > 0) ?? [], total = linhas.reduce((t, [, v]) => t + v, 0);
   // sem os custos fixos no formulario, as contas em aberto do periodo, que sao dado de verdade
   if (!linhas.length && c.cp?.vencem.length) {
     const xs = [...c.cp.vencem].sort((a, b) => b.valor - a.valor).slice(0, 6);
@@ -249,7 +259,7 @@ function blocoEquilibrio(c, largo, soEquilibrio = false) {
   const e = c.e ?? (soEquilibrio ? null : c.eMeta), daMeta = !c.e;
   if (!e) {
     // sem nada para comparar: mostra o que existe (vendido e fechamento) e pede o que falta
-    const f = c.umAno.fechadas.reduce((t, n) => t + n, 0), n = c.umAno.perdidas.reduce((t, x) => t + x, f), semCustos = c.d.base && !(c.d.base.saidas.total > 0);
+    const f = c.umAno.fechadas.reduce((t, n) => t + n, 0), n = c.umAno.perdidas.reduce((t, x) => t + x, f), semCustos = c.d.base && !(c.saidas.total > 0);
     return h("section", { class: `db-bloco db-heroi db-${largo}` },
       n ? anel({ pct: Math.round((100 * f) / n), rotulo: "Propostas fechadas em 12 meses", legenda: "fechamento em 12 meses" }) : null,
       h("div", { class: "db-frase" }, h("h2", null, `${inteiro(c.k.vendido)} vendidos ${c.quando}`), h("p", null, !c.d.base ? "O ponto de equilíbrio não carregou" : semCustos ? "Falta saber quanto a VOICE gasta por mês" : "Faltam itens com custo para calcular o ponto de equilíbrio")),
@@ -261,7 +271,7 @@ function blocoEquilibrio(c, largo, soEquilibrio = false) {
   return h("section", { class: `db-bloco db-heroi db-${largo}${bateu ? " db-bateu" : ""}` },
     anel({ pct: e.pct, marca: e.restam > 0 && !bateu ? (100 * e.esperado) / e.meta : null, rotulo: `Vendido em relação ${daMeta ? "à meta" : "ao ponto de equilíbrio"} ${escopo}`, legenda: daMeta ? "da meta" : "do ponto de equilíbrio" }),
     h("div", { class: "db-frase" }, h("h2", null, frase), h("p", null, h("strong", null, inteiro(e.vendido)), ` vendidos de ${inteiro(e.meta)} ${escopo}`), h("p", { class: "db-ritmo" }, situacao)),
-    daMeta && c.d.base && !(c.d.base.p.fixos > 0) ? falta(c, "fixos") : null);
+    daMeta && c.d.base && !(c.saidas.total > 0) ? falta(c, "fixos") : null);
 }
 
 // ---------------------------------------------------------------- o que decidir (30/12/2026)
@@ -346,8 +356,38 @@ function abaGeral(c) {
     secao(c, "Financeiro", "financeiro"), grade(blocoProximos(c, "7"), blocoSaidas(c, "5")),
   ];
 }
+/** Receitas contra despesas, mes a mes, com o saldo. */
+function blocoFluxo(c, largo) {
+  const x = fluxoPorMes(chavesDoPeriodoEmMeses(c), { avulsas: c.d.avulsas?.contas, parcelas: c.d.parcelas?.parcelas, recebidas: c.d.recebidas?.parcelas, abertas: c.d.abertas?.contas, pagas: c.d.pagas?.contas, recorrentes: c.d.fixas?.recorrentes }, c.hoje);
+  const total = (xs) => xs.reduce((t, v) => t + v, 0), nome = (k) => faixa(k).rotulo;
+  return bloco({ titulo: "Receitas e despesas", sub: `${c.p.rotulo}: entram ${inteiro(total(x.receitas))}, saem ${inteiro(total(x.despesas))}, saldo ${inteiro(total(x.saldo))}`, largo },
+    [...x.receitas, ...x.despesas].some((v) => v > 0)
+      ? [grafico({ titulo: "Receitas, despesas e saldo por mês", chaves: x.chaves, rotulo: (k) => rotuloMes(k).slice(0, 3), nome, coluna1: "Mês", formatar: brl, compacto: mil, series: [{ nome: "Entra", valores: x.receitas, cor: "azul", tipo: "coluna" }, { nome: "Sai", valores: x.despesas, cor: "ouro", tipo: "coluna" }] }),
+        h("ul", { class: "list-plain" }, x.chaves.map((k, i) => h("li", { class: "field-hint" }, `${nome(k)}: saldo ${inteiro(x.saldo[i])}`)))]
+      : vazio("Nada lançado neste período."));
+}
+const chavesDoPeriodoEmMeses = (c) => (c.visao === "ano" ? Array.from({ length: 12 }, (_, i) => `${c.p.de.slice(0, 4)}-${String(i + 1).padStart(2, "0")}`) : chavesDoPeriodo(c.visao, c.ref));
+/** O que sobra das vendas de cada mes contra os custos fixos, e o que ajustar. */
+function blocoLucro(c, largo) {
+  const { meta, ticket } = c;
+  if (!meta) return bloco({ titulo: "Lucro das vendas contra os custos", largo }, vazio(c.saidas?.total > 0 ? "Faltam itens com custo cadastrado para saber quanto sobra de cada venda." : "Sem custos lançados não dá para calcular."));
+  const chaves = chavesDoPeriodoEmMeses(c), m = meta.margem / 100, sobra = porChave(c.orc, chaves).vendido.map((v) => Math.round(v * m * 100) / 100), custo = meta.saidas.total;
+  const media = c.mediaMes, obras = (valor, margem) => (valor > 0 && margem > 0 ? (custo / (valor * margem)).toFixed(1).replace(".", ",") : null);
+  const dicas = ticket ? [
+    `Volume: empatar pede cerca de ${obras(ticket.valor, m)} obras de ${inteiro(ticket.valor)} por mês. A média dos últimos 12 meses foi ${inteiro(media)} por mês.`,
+    `Obra 10% maior: cerca de ${obras(ticket.valor * 1.1, m)} obras por mês.`,
+    `Preço 5% maior, sem perder venda: até cerca de ${obras(ticket.valor, m + 0.05)} obras por mês (antes do imposto sobre o aumento).`,
+    "Entrada maior e menos parcelas: não muda quanto precisa vender, mas o dinheiro entra antes.",
+  ] : [];
+  const faltam = [c.saidas.linhas.some(([t]) => /equipe|sal[aá]ri|terceiri/i.test(t)) ? null : "salários e terceirizados", c.saidas.linhas.some(([t]) => /retirada|pr[oó]-labore/i.test(t)) ? null : "sua retirada", c.saidas.linhas.some(([t]) => /simples|imposto|d[ií]vida/i.test(t)) ? null : "parcelas de impostos e do Simples"].filter(Boolean);
+  return bloco({ titulo: "Lucro das vendas contra os custos", sub: `Custos de ${inteiro(custo)} por mês · sobra ${String(meta.margem).replace(".", ",")}% de cada venda · empata vendendo ${inteiro(meta.valor)} por mês`, largo },
+    grafico({ titulo: "Sobra das vendas e custos fixos por mês", chaves, rotulo: (k) => rotuloMes(k).slice(0, 3), nome: (k) => faixa(k).rotulo, coluna1: "Mês", formatar: brl, compacto: mil, series: [{ nome: "Sobra das vendas", valores: sobra, cor: "azul", tipo: "coluna" }], referencia: { nome: "Custos fixos", valor: custo } }),
+    dicas.length ? h("ul", null, dicas.map((t) => h("li", null, t))) : null,
+    faltam.length ? h("p", { class: "notice notice-warn" }, `Ainda fora da conta: ${faltam.join(", ")}. Com eles, a venda necessária é maior.`) : null);
+}
+
 function abaEquilibrio(c) {
-  if (!c.e) return [grade(blocoEquilibrio(c, "5", true), blocoRitmo(c, "7"), blocoVendas(c, "7"), blocoSaidas(c, "5"))];
+  if (!c.e) return [grade(blocoEquilibrio(c, "5", true), blocoRitmo(c, "7"), blocoFluxo(c, "12"), blocoLucro(c, "12"), blocoVendas(c, "7"), blocoSaidas(c, "5"))];
   const { e, meta, ticket } = c, conta = (v) => String(Math.round(v));
   return [
     grade(blocoEquilibrio(c, "5"), blocoRitmo(c, "7")),
@@ -356,7 +396,7 @@ function abaEquilibrio(c) {
       cartao({ nome: "Obras fechadas", valor: e.obrasFechadas, escrever: conta, detalhe: c.quando }),
       cartao({ nome: "Obras que faltam", valor: e.obrasFaltam, escrever: conta, detalhe: e.falta === 0 ? "meta coberta" : `${inteiro(e.falta)} em vendas` }),
       cartao({ nome: "Venda por dia útil", valor: e.porDiaUtil, detalhe: `em média, ${plural(e.diasUteis, "dia útil", "dias úteis")}` })),
-    grade(blocoVendas(c, "7"), blocoSaidas(c, "5")),
+    grade(blocoFluxo(c, "12"), blocoLucro(c, "12"), blocoVendas(c, "7"), blocoSaidas(c, "5")),
     bloco({ titulo: "De onde vem a meta" }, h("p", null, `As saídas fixas somam ${brl(meta.saidas.total)} por mês. De cada venda sobram ${String(meta.margem).replace(".", ",")}% (canal ${meta.canal}). Saídas ÷ sobra = `, h("strong", null, brl(meta.valor)), ` por mês, ou ${inteiro(meta.valor * c.nMeses)} ${c.quando}. A conta usa os custos de hoje também para períodos passados.`),
       meta.simulado ? h("p", { class: "notice notice-warn" }, "Os impostos usados são simulados. ", falta(c, "impostos")) : null,
       c.d.base?.saidas.semValor?.length ? vazio("Há pessoa da equipe sem valor informado: a meta real é maior.") : null,
