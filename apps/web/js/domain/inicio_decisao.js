@@ -178,10 +178,12 @@ export function precisaDeVoce({ abertas, alertas, tarefas, instalacoes, eventos,
 }
 
 // ---------------------------------------------------------------- ponto de equilibrio com o que ja esta lancado (31/12/2026)
+/** Cota de capital, aplicacao e transferencia saem do caixa, mas continuam da empresa: nao sao despesa. */
+export const guardado = (x) => ["7.4", "8.1"].includes(x?.plano_conta);
 /** As contas que se repetem e valem no mes de `hoje`: [[descricao, valor]]. */
 export function custosLancados(recorrentes = [], hoje) {
   const n = (k) => Number(k.slice(0, 4)) * 12 + Number(k.slice(5, 7)), mes = n(hoje);
-  return recorrentes.filter((r) => r.ativa && Number(r.valor) > 0 && (!r.inicio || n(r.inicio) <= mes) && (!r.parcelas || !r.inicio || mes <= n(r.inicio) + Number(r.parcelas) - 1))
+  return recorrentes.filter((r) => r.ativa && !guardado(r) && Number(r.valor) > 0 && (!r.inicio || n(r.inicio) <= mes) && (!r.parcelas || !r.inicio || mes <= n(r.inicio) + Number(r.parcelas) - 1))
     .map((r) => [r.descricao, Number(r.valor)]);
 }
 /** Receitas e despesas de cada mes: o que ja entrou ou saiu (pelo dia) e o que esta em aberto (pelo vencimento). */
@@ -190,8 +192,9 @@ export function fluxoPorMes(chaves, { avulsas = [], parcelas = [], recebidas = [
   const juntos = (a, b) => a.map((v, i) => r2(v + b[i]));
   const diaDe = (x) => (x.estado === "recebida" ? x.recebido_em : x.vencimento), valorDe = (x) => (x.estado === "recebida" ? x.valor_recebido ?? x.valor : x.valor);
   const receitas = no([...avulsas.filter((x) => x.estado !== "cancelada"), ...[...parcelas, ...recebidas].filter((x) => x.pedido?.estado !== "cancelado")], diaDe, valorDe);
-  const porVir = fixasNaoGeradas(chaves, { recorrentes, abertas }, hoje).map((v, i) => (chaves[i] >= hoje.slice(0, 7) ? v : 0));
-  const despesas = juntos(juntos(no(abertas, (x) => x.vencimento, (x) => x.valor), no(pagas, (x) => x.pago_em, (x) => x.valor_pago ?? x.valor)), porVir);
+  const gasto = (xs) => xs.filter((x) => !guardado(x));
+  const porVir = fixasNaoGeradas(chaves, { recorrentes: gasto(recorrentes), abertas }, hoje).map((v, i) => (chaves[i] >= hoje.slice(0, 7) ? v : 0));
+  const despesas = juntos(juntos(no(gasto(abertas), (x) => x.vencimento, (x) => x.valor), no(gasto(pagas), (x) => x.pago_em, (x) => x.valor_pago ?? x.valor)), porVir);
   return { chaves, receitas, despesas, saldo: receitas.map((v, i) => r2(v - despesas[i])) };
 }
 
@@ -219,16 +222,16 @@ export function intervaloCaixa(opcao, hoje, livre = {}) {
  */
 export function caixaPrevisto({ avulsas = [], parcelas = [], abertas = [], recorrentes = [], informadas = [] }, de, ate, hoje) {
   const itens = [];
-  const por = (dia, entra, sai) => { const d = dia < hoje && de <= hoje && hoje <= ate ? hoje : dia; if (d >= de && d <= ate) itens.push({ d, entra, sai }); };
+  const por = (dia, entra, sai, fica = false) => { const d = dia < hoje && de <= hoje && hoje <= ate ? hoje : dia; if (d >= de && d <= ate) itens.push({ d, entra, sai, fica }); };
   for (const x of aReceber(avulsas, parcelas)) por(x.vencimento, x.valor, 0);
   for (const x of informadas) if (x.aReceber > 0 && x.aReceberEm) por(x.aReceberEm, Number(x.aReceber), 0);
-  for (const x of abertas) por(x.vencimento, 0, Number(x.valor) || 0);
+  for (const x of abertas) por(x.vencimento, 0, Number(x.valor) || 0, guardado(x));
   for (let m = `${(de > hoje ? de : hoje).slice(0, 7)}-01`; m <= ate; m = emTexto(new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 1, 12)))) {
     const ultimoDia = new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0)).getUTCDate();
     for (const r of recorrentes) {
       const [valor] = fixasNaoGeradas([m.slice(0, 7)], { recorrentes: [r], abertas }, hoje);
       const dia = `${m.slice(0, 7)}-${String(Math.min(Number(r.dia_vencimento) || 1, ultimoDia)).padStart(2, "0")}`;
-      if (valor > 0 && dia >= hoje) por(dia, 0, valor);
+      if (valor > 0 && dia >= hoje) por(dia, 0, valor, guardado(r));
     }
   }
   const dias = Math.round((emUTC(ate) - emUTC(de)) / DIA_MS) + 1, passo = dias <= 14 ? "dia" : dias <= 92 ? "semana" : "mes";
@@ -239,5 +242,5 @@ export function caixaPrevisto({ avulsas = [], parcelas = [], abertas = [], recor
   const entradas = chaves.map(() => 0), saidas = chaves.map(() => 0);
   for (const i of itens) { const n = barra(i.d); entradas[n] = r2(entradas[n] + i.entra); saidas[n] = r2(saidas[n] + i.sai); }
   const s = (xs) => r2(xs.reduce((t, v) => t + v, 0));
-  return { passo, chaves, entradas, saidas, entra: s(entradas), sai: s(saidas), semData: soma(informadas.filter((x) => x.aReceber > 0 && !x.aReceberEm), (x) => x.aReceber) };
+  return { passo, chaves, entradas, saidas, entra: s(entradas), sai: s(saidas), aplicado: soma(itens.filter((i) => i.fica), (i) => i.sai), semData: soma(informadas.filter((x) => x.aReceber > 0 && !x.aReceberEm), (x) => x.aReceber) };
 }

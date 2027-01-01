@@ -320,6 +320,7 @@ function blocoProximos(c, largo) {
     por(clear(corpo), opcao === "livre" ? h("div", { class: "db-datas" }, campo("de", "De", de), campo("ate", "Até", ate)) : null,
       x.entra > 0 || x.sai > 0 ? grafico({ titulo: "Entradas e saídas previstas", chaves: x.chaves, rotulo, nome, coluna1: { dia: "Dia", semana: "Semana", mes: "Mês" }[x.passo], formatar: brl, compacto: mil, series: [{ nome: "Entra", valores: x.entradas, cor: "azul", tipo: "coluna" }, { nome: "Sai", valores: x.saidas, cor: "ouro", tipo: "coluna" }] }) : vazio("Nada previsto nestas datas."),
       aperto ? h("p", { class: "notice notice-risk" }, `Com o saldo de hoje, falta ${inteiro(aperto.falta)} em ${nome(aperto.mes)}.`) : null,
+      x.aplicado > 0 ? vazio(`Das saídas, ${inteiro(x.aplicado)} vão para aplicação e cotas: saem da conta, mas continuam sendo da empresa e não contam como despesa.`) : null,
       vazio("Conta o que está em aberto (contas e recebimentos lançados). Imposto estimado não entra."),
       x.semData > 0 ? vazio(`${inteiro(x.semData)} a receber sem data não entram no gráfico.`) : null,
       x.entra === 0 && c.ultimas.semInformar.length ? falta(c, "recebimentos", { dinheiro: c.ultimas }, "Digite o que falta receber") : null, c.d.bancos && c.saldo === null ? falta(c, "saldo") : null);

@@ -32,7 +32,7 @@ export function montarParcelas({ valor, total, vencimento, vezes = 1, cada = "me
 
 /** O tipo dito na conversa -> categoria do plano de contas. */
 export const TIPOS_AVULSO = {
-  despesa: { equipamento_ou_material: "3.1", frete: "3.2", servico_terceiro: "3.3", imposto: "2.1", salarios: "4.1", aluguel: "4.2", contador: "4.3", sistemas: "4.4", telefone_internet: "4.5", veiculo: "4.6", marketing: "4.7", escritorio: "4.8", retirada_do_socio: "5.1", emprestimo: "6.2", outro: "4.9" },
+  despesa: { equipamento_ou_material: "3.1", frete: "3.2", servico_terceiro: "3.3", imposto: "2.1", salarios: "4.1", aluguel: "4.2", contador: "4.3", sistemas: "4.4", telefone_internet: "4.5", veiculo: "4.6", marketing: "4.7", escritorio: "4.8", retirada_do_socio: "5.1", emprestimo: "6.2", aplicacao_ou_cota: "7.4", outro: "4.9" },
   receita: { cliente: "1.1", venda_de_equipamento: "1.2", servico: "1.3", suporte: "1.4", outro: "1.9" },
 };
 /** Sugestoes de centro de custo; a pessoa pode escrever outro (uma obra, um cliente). */

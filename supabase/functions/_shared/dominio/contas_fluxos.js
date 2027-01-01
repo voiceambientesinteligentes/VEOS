@@ -15,8 +15,8 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /** O tipo dito pela pessoa -> plano de contas do VEOS. */
 export const TIPOS_DESPESA = { aluguel: "4.2", condominio: "4.2", energia_agua: "4.2", salarios: "4.1", contador: "4.3", sistemas: "4.4", telefone_internet: "4.5", veiculo: "4.6", marketing: "4.7", escritorio: "4.8",
-  retirada_do_socio: "5.1", emprestimo: "6.2", imposto_parcelado: "6.3", outro: "4.9" };
-const NOME_DO_PLANO = { "4.1": "pessoal", "4.2": "aluguel, condomínio e energia", "4.3": "contador", "4.4": "sistemas", "4.5": "telefone e internet", "4.6": "veículo", "4.7": "marketing", "4.8": "escritório", "4.9": "outras despesas fixas", "5.1": "retirada do sócio", "6.2": "empréstimo", "6.3": "imposto parcelado" };
+  retirada_do_socio: "5.1", emprestimo: "6.2", imposto_parcelado: "6.3", aplicacao_ou_cota: "7.4", outro: "4.9" };
+const NOME_DO_PLANO = { "4.1": "pessoal", "4.2": "aluguel, condomínio e energia", "4.3": "contador", "4.4": "sistemas", "4.5": "telefone e internet", "4.6": "veículo", "4.7": "marketing", "4.8": "escritório", "4.9": "outras despesas fixas", "5.1": "retirada do sócio", "6.2": "empréstimo", "6.3": "imposto parcelado", "7.4": "aplicação ou cota de capital (não é despesa)" };
 export const ONDE_CONTAS = { fixas: "Financeiro → Contas fixas", a_pagar: "Operação → Contas a pagar", a_receber: "Operação → Recebimentos" };
 
 /** Valor falado ou digitado -> numero. "8.200" e oito mil e duzentos. */

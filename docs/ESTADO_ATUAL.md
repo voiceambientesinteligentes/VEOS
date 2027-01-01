@@ -7,6 +7,10 @@ tags: [estado, novidades]
 
 # Estado atual — 30/12/2026 (as seções do topo são as mais recentes)
 
+## 01/01/2027 — aplicação e cota de capital não são despesa (DEM-00082)
+
+Nova categoria 7.4 (Aplicações e cotas de capital). As contas fixas de cota de capital e aplicação programada passaram para ela: continuam no caixa previsto, com uma linha dizendo quanto é, e saem das despesas do gráfico de resultado e do ponto de equilíbrio. ICATU e pacote PJ seguem como despesa. A IA lança com o tipo `aplicacao_ou_cota`.
+
 ## 01/01/2027 — Caixa previsto com período à escolha (DEM-00081)
 
 O gráfico "Caixa dos próximos meses" virou "Caixa previsto": Dia, Semana, Mês, Trimestre, Semestre, Ano ou datas no calendário
