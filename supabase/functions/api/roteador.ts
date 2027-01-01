@@ -30,6 +30,7 @@ import { rotearProspeccao } from "./prospeccao.ts";
 import { rotearInstalacoes } from "./instalacoes.ts";
 import { rotearCorreio } from "./correio.ts";
 import { rotearVoz } from "./voz.ts";
+import { rotearCrm } from "./crm.ts";
 import { painelDoPeriodo } from "../_shared/painel_dados.ts";
 
 const CHAVE_RE = /^[A-Za-z0-9-]{16,64}$/;
@@ -57,6 +58,7 @@ export async function rotearComMembro(req: Request, rota: string, eu: Membro) {
   if (partes[0] === "correio") return await rotearCorreio(req, partes, eu);
   if (partes[0] === "conversas") return await rotearConversas(req, partes, eu);
   if (partes[0] === "anuncios") return await rotearAnuncios(req, partes, eu);
+  if (partes[0] === "crm") return await rotearCrm(req, partes, eu);
   if (partes[0] === "meta") return await rotearMeta(req, partes, eu);
   if (rota === "voz") return await rotearVoz(req, eu);
   if (partes[0] === "pesquisa" || partes[0] === "email" || partes[0] === "agenda") return await rotearAcoes(req, partes, eu);

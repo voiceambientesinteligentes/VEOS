@@ -7,6 +7,14 @@ tags: [estado, novidades]
 
 # Estado atual — 30/12/2026 (as seções do topo são as mais recentes)
 
+
+## 01/01/2027 — CRM pelo VEOS: IAs com acesso e entrada sem outra senha
+
+- As IAs (Muse e outras com o link do dono) leem, criam, alteram e excluem no CRM: `veos_crm_ler`, `veos_atualizar_crm`, `veos_excluir_crm`. Excluir é lixeira, dá para desfazer. Só direção.
+- Em VEOS > CRM VEOS, o botão abre o CRM já com a sessão (8 horas). Usuário e senha próprios do CRM continuam valendo.
+- Banco: `20270101120000_crm_pelo_veos.sql`. API: `supabase/functions/api/crm.ts`.
+- Sem testes automáticos rodados.
+
 ## 01/01/2027 — aplicação e cota de capital não são despesa (DEM-00082)
 
 Nova categoria 7.4 (Aplicações e cotas de capital). As contas fixas de cota de capital e aplicação programada passaram para ela: continuam no caixa previsto, com uma linha dizendo quanto é, e saem das despesas do gráfico de resultado e do ponto de equilíbrio. ICATU e pacote PJ seguem como despesa. A IA lança com o tipo `aplicacao_ou_cota`.

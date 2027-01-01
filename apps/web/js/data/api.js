@@ -43,6 +43,8 @@ const codigoTeste = () => {
 
 export const api = {
   me: () => request("GET", "me"),
+  /** Sessao do CRM VEOS para quem ja entrou aqui. */
+  crmEntrar: () => request("POST", "crm/entrar", {}, { "Idempotency-Key": crypto.randomUUID() }),
   /** O texto falado com voz natural. Devolve a resposta aberta: o som chega aos poucos (ui/fala.js). */
   voz: (texto, voz) => chamar("POST", "voz", { texto, voz }),
   setores: () => request("GET", "setores"),
