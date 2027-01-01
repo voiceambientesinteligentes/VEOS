@@ -182,7 +182,7 @@ const diaSP = (iso: string) => new Date(Date.parse(iso) - 3 * 3600_000).toISOStr
  *   - o orcamento do Zoho retomado no VEOS ("Zoho <numero>" na referencia) e aceito aqui conta so uma vez: pelo VEOS.
  * Fonte do VEOS que falhar nao vira "zero vendas" em silencio: a lista volta com `incompleto` (quem calcula imposto recusa).
  */
-export async function vendasFechadas(de: string, ate = "9999-12-31"): Promise<VendasFechadas> {
+export async function vendasFechadas(de: string, ate = "9999-12-31", paraImposto = false): Promise<VendasFechadas> {
   const ateZoho = ate < ULTIMO_DIA_ZOHO ? ate : ULTIMO_DIA_ZOHO;
   const deVeos = de > PRIMEIRO_DIA_VEOS ? de : PRIMEIRO_DIA_VEOS;
   const incompleto: string[] = [];
@@ -190,9 +190,16 @@ export async function vendasFechadas(de: string, ate = "9999-12-31"): Promise<Ve
   const testes = await idsTeste();
   const semRobo = testes.length ? `&criado_por=not.in.(${testes.join(",")})` : "";
   const inicioVeos = encodeURIComponent(`${PRIMEIRO_DIA_VEOS}T03:00:00Z`); // 24/12 00:00 em Sao Paulo
+  // Desde 01/01/2027 as vendas importadas nao aparecem nas telas (pedido do dono), mas o imposto (RBT12) continua contando
+  // o que a empresa de fato faturou.
+  let espelho = "excluido=is.false";
+  if (paraImposto) {
+    const ids: { zoho_id: string }[] = await servico(`/rest/v1/zoho_ocultos?motivo=like.${encodeURIComponent("Início 2027")}*&numero=not.is.null&select=zoho_id&limit=1000`);
+    if (ids.length) espelho = `or=(excluido.is.false,zoho_id.in.(${ids.map((x) => x.zoho_id).join(",")}))`;
+  }
   const [zoho, aceitos, pedidos, ligados] = await Promise.all([
     de <= ateZoho
-      ? servico(`/rest/v1/zoho_registros?produto=eq.books&modulo=eq.estimates&excluido=is.false&dados->>status=in.(accepted,invoiced)&dados->>date=gte.${de}&dados->>date=lte.${ateZoho}&select=zoho_id,numero:dados->>estimate_number,total:dados->>total,data:dados->>date,cliente:dados->>customer_id,codigo:dados->>contact_number&limit=10000`)
+      ? servico(`/rest/v1/zoho_registros?produto=eq.books&modulo=eq.estimates&${espelho}&dados->>status=in.(accepted,invoiced)&dados->>date=gte.${de}&dados->>date=lte.${ateZoho}&select=zoho_id,numero:dados->>estimate_number,total:dados->>total,data:dados->>date,cliente:dados->>customer_id,codigo:dados->>contact_number&limit=10000`)
       : [],
     // todos os aceitos desde o corte (tambem para saber quais orcamentos do Zoho foram retomados e aceitos aqui)
     servico(`/rest/v1/comercial_orcamentos?estado=eq.aceito&decidido_em=gte.${inicioVeos}${semRobo}&select=id,numero,valor_total,decidido_em,cliente_zoho_id,cliente_nome,referencia,pedido_id&limit=10000`).catch(falhou("orçamentos aceitos do VEOS")),
@@ -264,7 +271,7 @@ export async function rbt12(hoje = new Date()) {
   const ini = new Date(Date.UTC(hoje.getUTCFullYear(), hoje.getUTCMonth() - 12, 1));
   const fim = new Date(Date.UTC(hoje.getUTCFullYear(), hoje.getUTCMonth(), 0));
   const anoIni = `${hoje.getUTCFullYear()}-01-01`;
-  const [lista, informado] = await Promise.all([vendasFechadas(dia(ini) < anoIni ? dia(ini) : anoIni), informadoNoFormulario()]);
+  const [lista, informado] = await Promise.all([vendasFechadas(dia(ini) < anoIni ? dia(ini) : anoIni, undefined, true), informadoNoFormulario()]);
   // soma incompleta deixaria o RBT12 (e a aliquota simulada) menor e a margem inflada: sem o valor do contador, recusa.
   // Quem chama cai no caminho seguro (parametrosPolitica: alcada exige a direcao; caixa: imposto como LACUNA).
   if (lista.incompleto?.length && informado === null) throw new Error(`RBT12 indisponível: falhou a leitura de ${lista.incompleto.join(", ")}`);

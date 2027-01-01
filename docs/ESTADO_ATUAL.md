@@ -7,6 +7,17 @@ tags: [estado, novidades]
 
 # Estado atual — 30/12/2026 (as seções do topo são as mais recentes)
 
+## 01/01/2027 — VEOS começa do zero: dados importados fora das telas
+
+Pedido do dono (DEM-00076, 00077 e 00078). Saíram das telas: 200 orçamentos do Zoho (espelho), negócios, tarefas, compromissos,
+notas, ligações, campanhas e projetos do Zoho, e 1.755 registros do CRM VEOS (orçamentos, faturas, pedidos, negócios, tarefas e
+reuniões importados). Ficaram: clientes, parceiros, arquitetos, fornecedores, produtos, colaboradores, a receber, contas a pagar
+e recorrentes. Nada foi apagado e o Zoho não mudou.
+
+- Migração `20270101090000_inicio_2027_importados.sql` (o começo dela diz como desfazer). O que está em `zoho_ocultos` continua
+  escondido mesmo com nova sincronização.
+- O imposto (RBT12) continua contando as vendas importadas: a empresa de fato faturou.
+
 ## 31/12/2026 — Estimativas antigas apagadas das listas
 
 Pedido do Fernando. Botão Apagar em Orçamentos > Retomar do Zoho (tabela `zoho_ocultos`). As estimativas em aberto do espelho saíram dessa lista e as cópias de orçamentos e estimativas do CRM VEOS foram para a lixeira do CRM. **Nunca apagar nada no Zoho** (ordem dele); os backups ficaram. Desfazer: apagar as linhas de `zoho_ocultos` e de `veos_crm.lixeira` gravadas neste dia. Publicado sem testes.
