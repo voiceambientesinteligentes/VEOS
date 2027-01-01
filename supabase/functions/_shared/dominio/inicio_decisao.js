@@ -195,3 +195,50 @@ export function fluxoPorMes(chaves, { avulsas = [], parcelas = [], recebidas = [
   const despesas = juntos(juntos(no(abertas, (x) => x.vencimento, (x) => x.valor), no(pagas, (x) => x.pago_em, (x) => x.valor_pago ?? x.valor)), porVir);
   return { chaves, receitas, despesas, saldo: receitas.map((v, i) => r2(v - despesas[i])) };
 }
+
+// ---------------------------------------------------------------- caixa previsto no periodo que ele escolher (01/01/2027)
+export const PERIODOS_CAIXA = [["dia", "Dia"], ["semana", "Semana"], ["mes", "Mês"], ["tri", "Trimestre"], ["sem", "Semestre"], ["ano", "Ano"], ["livre", "Personalizado"]];
+const DIA_MS = 86_400_000, emUTC = (d) => new Date(`${d}T12:00:00Z`), emTexto = (x) => x.toISOString().slice(0, 10), maisDias = (d, n) => emTexto(new Date(emUTC(d).getTime() + n * DIA_MS));
+const ehDia = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d ?? ""));
+
+/** De hoje para a frente; "livre" usa as datas que ele marcou no calendario (trocadas, se vierem ao contrario; no maximo 3 anos). */
+export function intervaloCaixa(opcao, hoje, livre = {}) {
+  if (opcao === "livre") {
+    const a = ehDia(livre.de) ? livre.de : hoje, b = ehDia(livre.ate) ? livre.ate : maisDias(a, 29), [de, ate] = a <= b ? [a, b] : [b, a];
+    return { de, ate: ate > maisDias(de, 1095) ? maisDias(de, 1095) : ate };
+  }
+  const dias = { dia: 1, semana: 7, mes: 30 }[opcao];
+  if (dias) return { de: hoje, ate: maisDias(hoje, dias - 1) };
+  const x = emUTC(hoje);
+  x.setUTCMonth(x.getUTCMonth() + ({ tri: 3, sem: 6, ano: 12 }[opcao] ?? 6));
+  return { de: hoje, ate: maisDias(emTexto(x), -1) };
+}
+
+/**
+ * O que esta lancado para entrar e sair entre duas datas, em barras por dia (ate 2 semanas), por semana (ate 3 meses) ou por mes.
+ * Atrasado conta hoje. Conta fixa que o VEOS ainda nao gerou entra no dia do vencimento dela.
+ */
+export function caixaPrevisto({ avulsas = [], parcelas = [], abertas = [], recorrentes = [], informadas = [] }, de, ate, hoje) {
+  const itens = [];
+  const por = (dia, entra, sai) => { const d = dia < hoje && de <= hoje && hoje <= ate ? hoje : dia; if (d >= de && d <= ate) itens.push({ d, entra, sai }); };
+  for (const x of aReceber(avulsas, parcelas)) por(x.vencimento, x.valor, 0);
+  for (const x of informadas) if (x.aReceber > 0 && x.aReceberEm) por(x.aReceberEm, Number(x.aReceber), 0);
+  for (const x of abertas) por(x.vencimento, 0, Number(x.valor) || 0);
+  for (let m = `${(de > hoje ? de : hoje).slice(0, 7)}-01`; m <= ate; m = emTexto(new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 1, 12)))) {
+    const ultimoDia = new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0)).getUTCDate();
+    for (const r of recorrentes) {
+      const [valor] = fixasNaoGeradas([m.slice(0, 7)], { recorrentes: [r], abertas }, hoje);
+      const dia = `${m.slice(0, 7)}-${String(Math.min(Number(r.dia_vencimento) || 1, ultimoDia)).padStart(2, "0")}`;
+      if (valor > 0 && dia >= hoje) por(dia, 0, valor);
+    }
+  }
+  const dias = Math.round((emUTC(ate) - emUTC(de)) / DIA_MS) + 1, passo = dias <= 14 ? "dia" : dias <= 92 ? "semana" : "mes";
+  const chaves = [];
+  if (passo === "mes") for (let m = de.slice(0, 7); m <= ate.slice(0, 7); m = emTexto(new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 1, 12))).slice(0, 7)) chaves.push(m);
+  else for (let d = de; d <= ate; d = maisDias(d, passo === "dia" ? 1 : 7)) chaves.push(d);
+  const barra = (d) => (passo === "mes" ? chaves.indexOf(d.slice(0, 7)) : chaves.findLastIndex((k) => k <= d));
+  const entradas = chaves.map(() => 0), saidas = chaves.map(() => 0);
+  for (const i of itens) { const n = barra(i.d); entradas[n] = r2(entradas[n] + i.entra); saidas[n] = r2(saidas[n] + i.sai); }
+  const s = (xs) => r2(xs.reduce((t, v) => t + v, 0));
+  return { passo, chaves, entradas, saidas, entra: s(entradas), sai: s(saidas), semData: soma(informadas.filter((x) => x.aReceber > 0 && !x.aReceberEm), (x) => x.aReceber) };
+}

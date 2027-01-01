@@ -270,3 +270,10 @@ button.db-cartao:hover { border-color: rgba(232, 230, 228, 0.34); transform: tra
   .db-gravado { right: 12px; left: 12px; text-align: center; }
 }
 @media (prefers-reduced-motion: reduce) { .db-traco, .db-popup[open] { animation: none; } }
+
+/* periodo do caixa previsto: sete opcoes que quebram a linha; datas no calendario do aparelho */
+.db-periodos { flex-wrap: wrap; align-self: flex-start; max-width: 100%; border-radius: 22px; }
+.db-caixa { display: flex; flex-direction: column; gap: 12px; }
+.db-datas { display: flex; flex-wrap: wrap; gap: 12px; }
+.db-datas label { display: flex; align-items: center; gap: 8px; color: var(--text-2); }
+.db-datas input { min-height: 44px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 10px; background: none; color: var(--text-0); font: inherit; font-size: 16px; color-scheme: dark; }

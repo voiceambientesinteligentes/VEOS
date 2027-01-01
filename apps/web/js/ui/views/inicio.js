@@ -4,7 +4,7 @@
 // Numero que falta aparece como um traco vermelho que pulsa (30/12/2026): tocar abre a janela de ui/preencher.js, que grava e refaz o painel.
 import { api } from "../../data/api.js";
 import { acumulado, andar, chavesDoPeriodo, comercial, comparar, contas, dentro, doPainel, dozeMeses, equilibrio, extrato, faixa, juntarOrcamentos, MESES_DA_VISAO, periodo, porChave, serieCaixa, serieContas, ticketMedio, trimestres, VISOES } from "../../domain/inicio.js";
-import { aReceber, custosLancados, dinheiroDasVendas, FALTAS, fluxoPorMes, faltasDoPainel, gruposDeRecebimento, juntar, margemDoPeriodo, origens, paraLigar, parados, precisaDeVoce, proximosMeses, quandoFalta, recebimentosDasVendas, serieMargem } from "../../domain/inicio_decisao.js";
+import { aReceber, custosLancados, dinheiroDasVendas, FALTAS, fluxoPorMes, faltasDoPainel, gruposDeRecebimento, juntar, margemDoPeriodo, origens, paraLigar, parados, precisaDeVoce, caixaPrevisto, intervaloCaixa, PERIODOS_CAIXA, quandoFalta, recebimentosDasVendas, serieMargem } from "../../domain/inicio_decisao.js";
 import { margemPorReal, pontoEquilibrio } from "../../domain/equilibrio.js";
 import { hojeSP } from "../../domain/dia.js";
 import { formatBRL, formatDate } from "../../domain/format.js";
@@ -143,7 +143,6 @@ function montarContexto({ d, ano, visao, ref, hoje, ir, abrir, fechar, verAba, j
   // a meta que ele escolheu guia o ritmo; sem ela, o ponto de equilibrio
   c.alvo = c.metaDono ? { nome: "Meta", valor: c.metaDono } : meta ? { nome: "Ponto de equilíbrio", valor: meta.valor } : null;
   c.eMeta = c.metaDono ? equilibrio({ metaMes: c.metaDono, ticket: ticket?.valor, orcamentos: orc, visao, ref, hoje }) : null;
-  c.proximos = proximosMeses(d.previsao?.meses, c.aberto.lista, hoje, { recorrentes: d.fixas?.recorrentes, abertas: d.abertas?.contas });
   c.faltas = faltasDoPainel({ p: d.base && saidas?.lancados ? { ...d.base.p, fixos: saidas.total } : d.base?.p, impostoSimulado: d.base?.imp.simulado && !d.base.p.simulacaoAdotada, saldo: d.bancos ? c.saldo : undefined, semInformar: c.ultimas.semInformar.length, negocios: c.negocios?.length, semOrigem: c.origemAno?.sem.length });
   const { k, cp } = c, CONTAS = ["#/contas-pagar", "Abrir contas a pagar"];
   // as listas que os numeros, as fatias e as barras abrem
@@ -300,14 +299,34 @@ function blocoOrigem(c, largo) {
     : [x.grupos.length ? deitadas({ titulo: "Vendas por origem", linhas: x.grupos.slice(0, 6).map((g) => ({ nome: g.nome, detalhe: plural(g.lista.length, "venda", "vendas"), valor: g.total, texto: inteiro(g.total), aoTocar: () => c.ver.origem(g) })) }) : null,
       x.sem.length ? [vazio(`${plural(x.sem.length, "venda", "vendas")} sem origem: ${inteiro(x.totalSem)}`), falta(c, "origem")] : null]);
 }
+/** As datas do calendario valem enquanto o VEOS esta aberto. */
+const datasDoCaixa = { de: null, ate: null };
+/** Caixa previsto, no periodo que ele escolher (01/01/2027): dia, semana, mes, trimestre, semestre, ano ou datas no calendario. */
 function blocoProximos(c, largo) {
-  const x = c.proximos, aperto = quandoFalta(c.saldo, x), nome = (k) => faixa(k).rotulo;
-  if (!x) return bloco({ titulo: "Caixa dos próximos meses", largo }, vazio("Não carregou."));
-  return bloco({ titulo: "Caixa dos próximos meses", sub: `Até ${nome(x.chaves.at(-1))}: entram ${inteiro(x.entra)}, saem ${inteiro(x.sai)}`, largo },
-    x.entra > 0 || x.sai > 0 ? grafico({ titulo: "Entradas e saídas previstas", chaves: x.chaves, rotulo: (k) => rotuloMes(k).slice(0, 3), nome, coluna1: "Mês", formatar: brl, compacto: mil, series: [{ nome: "Entra", valores: x.entradas, cor: "azul", tipo: "coluna" }, { nome: "Sai", valores: x.saidas, cor: "ouro", tipo: "coluna" }] }) : vazio("Nada previsto."),
-    aperto ? h("p", { class: "notice notice-risk" }, `Com o saldo de hoje, falta ${inteiro(aperto.falta)} em ${nome(aperto.mes)}.`) : null,
-    x.semData > 0 ? vazio(`${inteiro(x.semData)} a receber sem data não entram no gráfico.`) : null,
-    x.entra === 0 && c.ultimas.semInformar.length ? falta(c, "recebimentos", { dinheiro: c.ultimas }, "Digite o que falta receber") : null, c.d.bancos && c.saldo === null ? falta(c, "saldo") : null);
+  const titulo = "Caixa previsto";
+  if (!c.d.abertas || !c.d.avulsas) return bloco({ titulo, largo }, vazio("Não carregou."));
+  const caixa = bloco({ titulo, sub: " ", largo }), sub = caixa.querySelector("header p"), corpo = h("div", { class: "db-caixa" });
+  let opcao = lembrado("caixa", PERIODOS_CAIXA, "sem");
+  const opcoes = h("div", { class: "ini-visoes db-periodos", role: "group", "aria-label": "Período do caixa" });
+  const dataBR = (d) => formatDate(d), curta = (d) => dataBR(d).slice(0, 5);
+  const campo = (chave, rotulo, valor) => h("label", null, h("span", null, rotulo), h("input", { type: "date", value: valor, onchange: (e) => { datasDoCaixa[chave] = e.target.value; desenhar(); } }));
+  function desenhar() {
+    const { de, ate } = intervaloCaixa(opcao, c.hoje, datasDoCaixa);
+    const x = caixaPrevisto({ avulsas: c.d.avulsas?.contas, parcelas: c.d.parcelas?.parcelas, abertas: c.d.abertas?.contas, recorrentes: c.d.fixas?.recorrentes, informadas: c.aberto.lista }, de, ate, c.hoje);
+    const mes = x.passo === "mes", rotulo = (k) => (mes ? rotuloMes(k).slice(0, 3) : curta(k)), nome = (k) => (mes ? faixa(k).rotulo : x.passo === "semana" ? `semana de ${curta(k)}` : dataBR(k));
+    const aperto = de <= c.hoje ? quandoFalta(c.saldo, x) : null;
+    opcoes.replaceChildren(...PERIODOS_CAIXA.map(([id, t]) => h("button", { type: "button", "aria-pressed": String(id === opcao), onclick: () => { opcao = id; lembrar("caixa", id); desenhar(); } }, t)));
+    sub.textContent = `${de === ate ? dataBR(de) : `${dataBR(de)} a ${dataBR(ate)}`}: entram ${inteiro(x.entra)}, saem ${inteiro(x.sai)}`;
+    por(clear(corpo), opcao === "livre" ? h("div", { class: "db-datas" }, campo("de", "De", de), campo("ate", "Até", ate)) : null,
+      x.entra > 0 || x.sai > 0 ? grafico({ titulo: "Entradas e saídas previstas", chaves: x.chaves, rotulo, nome, coluna1: { dia: "Dia", semana: "Semana", mes: "Mês" }[x.passo], formatar: brl, compacto: mil, series: [{ nome: "Entra", valores: x.entradas, cor: "azul", tipo: "coluna" }, { nome: "Sai", valores: x.saidas, cor: "ouro", tipo: "coluna" }] }) : vazio("Nada previsto nestas datas."),
+      aperto ? h("p", { class: "notice notice-risk" }, `Com o saldo de hoje, falta ${inteiro(aperto.falta)} em ${nome(aperto.mes)}.`) : null,
+      vazio("Conta o que está em aberto (contas e recebimentos lançados). Imposto estimado não entra."),
+      x.semData > 0 ? vazio(`${inteiro(x.semData)} a receber sem data não entram no gráfico.`) : null,
+      x.entra === 0 && c.ultimas.semInformar.length ? falta(c, "recebimentos", { dinheiro: c.ultimas }, "Digite o que falta receber") : null, c.d.bancos && c.saldo === null ? falta(c, "saldo") : null);
+  }
+  caixa.append(opcoes, corpo);
+  desenhar();
+  return caixa;
 }
 function blocoMargem(c, largo) {
   const x = serieMargem(c.ano.painel?.meses, chavesDoPeriodo(c.visao, c.ref)), ano = c.visao === "ano";

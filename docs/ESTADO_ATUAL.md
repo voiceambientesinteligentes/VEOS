@@ -7,6 +7,12 @@ tags: [estado, novidades]
 
 # Estado atual — 30/12/2026 (as seções do topo são as mais recentes)
 
+## 01/01/2027 — Caixa previsto com período à escolha (DEM-00081)
+
+O gráfico "Caixa dos próximos meses" virou "Caixa previsto": Dia, Semana, Mês, Trimestre, Semestre, Ano ou datas no calendário
+(Personalizado), de hoje para a frente. Barras por dia, semana ou mês conforme o tamanho do período. Conta só o que está
+lançado em aberto; imposto estimado não entra. Regra em `intervaloCaixa` e `caixaPrevisto` (`domain/inicio_decisao.js`).
+
 ## 01/01/2027 — Saldo em conta: banco e espécie (DEM-00079 e 00080)
 
 O Muse tinha lançado o saldo como receita recebida e o painel continuava pedindo o saldo. Agora são duas contas (banco e
