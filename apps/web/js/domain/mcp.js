@@ -19,7 +19,7 @@ import { roteiroAlexa, ROTINAS_PADRAO, TIPOS_DISPOSITIVO, AMBIENTES_PADRAO } fro
 import { PLAYBOOKS, playbook } from "./playbooks.js";
 import { CATALOGO_CADASTROS } from "./cadastros.js";
 import { agendarVisita, contasNoEmail, fechamento, historicoContato, onboardingCliente, projetoDeAutomacao, tudoSobre } from "./fluxos.js";
-import { atualizarContaRecorrente, cancelarOrcamento, contasAPagar, contasAReceber, conversasDiretores, criarContaAPagar, criarContaRecorrente, emailsDosClientes, excluirContaRecorrente, lancarAvulso, ligarRecebimento, TIPOS_DESPESA } from "./contas_fluxos.js";
+import { atualizarSaldo, atualizarContaRecorrente, cancelarOrcamento, contasAPagar, contasAReceber, conversasDiretores, criarContaAPagar, criarContaRecorrente, emailsDosClientes, excluirContaRecorrente, lancarAvulso, ligarRecebimento, TIPOS_DESPESA } from "./contas_fluxos.js";
 import { TIPOS_AVULSO } from "./lancamentos.js";
 import { ESCRITA, MARCA } from "./pedidos_dono.js";
 
@@ -179,6 +179,8 @@ const FERRAMENTAS_TODAS = [
     inputSchema: obj({ recebimento: str("id (veos_contas_a_receber) ou o nome do cliente"), venda: str("número da venda: EST-000000 ou ORV-00000"), desligar: { type: "boolean", description: "true para desfazer a ligação" } }, ["recebimento"]), composta: (a, chamar) => ligarRecebimento(a, chamar) },
   { name: "veos_cancelar_conta_a_receber", description: "Cancela UMA receita avulsa em aberto lançada por engano (id de veos_contas_a_receber). Fica no histórico.",
     inputSchema: obj({ id: str("id da conta (veos_contas_a_receber)"), motivo: str("por que cancelar") }, ["id", "motivo"]), rota: (a) => ["POST", `fluxo/contas-receber/${idOk(a.id)}/cancelar`, { motivo: a.motivo }] },
+  { name: "veos_atualizar_saldo", description: "SALDO: quanto a empresa JÁ TEM no banco ou em dinheiro numa data (inicialização de caixa, 'tenho X na conta'). Não é receita: nunca use veos_lancar_avulso para isso. Banco e espécie são contas separadas; o painel soma. Uma chamada por conta.",
+    inputSchema: obj({ valor: str("quanto há, ex.: 19317.20"), onde: str("banco ou especie", { enum: ["banco", "especie"] }), conta: str("nome da conta (opcional; só se houver mais de uma)"), data: str("AAAA-MM-DD (padrão: hoje)") }, ["valor", "onde"]), composta: (a, chamar) => atualizarSaldo(a, chamar) },
   { name: "veos_cancelar_orcamento", description: "CANCELA um orçamento do VEOS duplicado ou lançado errado: sai das vendas e da negociação, com o motivo no histórico; dá para reabrir. Não é recusa do cliente. Orçamento que já virou pedido não é cancelado por aqui.",
     inputSchema: obj({ orcamento: str("número (ORV-00001), id ou o nome do cliente"), motivo: str("por que cancelar, nas palavras do dono") }, ["orcamento", "motivo"]), composta: (a, chamar) => cancelarOrcamento(a, chamar) },
   { name: "veos_criar_conta_a_pagar", description: "Lança uma CONTA A PAGAR de UMA VEZ SÓ (com dia, mês e ano). Se ela se repete todo mês, use veos_criar_conta_recorrente. Só registra: o pagamento é feito e confirmado por uma pessoa na tela (Contas a pagar). Exige perfil financeiro ou direção.",

@@ -322,7 +322,9 @@ const cVendido = (c) => cartao({ nome: `Vendido ${c.quando}`, valor: c.k.vendido
 const cObraMedia = (c) => cartao({ nome: "Obra média", valor: c.ticket?.valor, detalhe: c.ticket ? `${plural(c.ticket.vendas, "venda", "vendas")} em 12 meses` : "sem vendas em 12 meses" });
 const cNegociacao = (c) => cartao({ nome: "Em negociação", valor: c.k.valorEmNegociacao, detalhe: `${plural(c.k.emNegociacao.length, "proposta", "propostas")} · hoje`, abrir: c.ver.negociacao });
 const cObras = (c) => cartao({ nome: "Obras em andamento", valor: c.obras?.length, escrever: (v) => String(Math.round(v)), detalhe: c.obras ? `${inteiro(c.obras.reduce((t, x) => t + Number(x.valor_total || 0), 0))} · hoje` : "não carregou", abrir: c.obras ? c.ver.obras : null });
-const cSaldo = (c) => cartao({ nome: "Saldo em conta", valor: c.saldo, detalhe: c.d.bancos ? "hoje" : "não carregou", tom: c.saldo < 0 ? "grave" : null, pedir: c.d.bancos && c.saldo === null ? { texto: FALTAS.saldo.digite, abrir: () => c.preencher("saldo") } : null });
+/** "Conta no banco R$ 19.317 · Dinheiro em espécie R$ 2.000": o saldo separado, debaixo da soma. */
+const contasDoSaldo = (contas) => { const l = contas.filter((x) => x.ativa && x.saldo_hoje !== null); return l.length > 1 ? l.map((x) => `${x.nome} ${inteiro(x.saldo_hoje)}`).join(" · ") : "hoje"; };
+const cSaldo = (c) => cartao({ nome: "Saldo em conta", valor: c.saldo, detalhe: c.d.bancos ? contasDoSaldo(c.d.bancos.contas) : "não carregou", tom: c.saldo < 0 ? "grave" : null, pedir: c.d.bancos && c.saldo === null ? { texto: FALTAS.saldo.digite, abrir: () => c.preencher("saldo") } : null });
 /** Parcelas dos pedidos mais o que ele informou das vendas sem pedido. Sem nenhum dos dois e com venda recente, o traco vermelho. */
 function cReceber(c) {
   const { resumo } = c.d, sem = c.ultimas.semInformar.length, parcelas = resumo && (c.obras?.length || Number(resumo.a_receber) > 0) ? Number(resumo.a_receber) : null;

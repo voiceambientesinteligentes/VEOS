@@ -49,6 +49,24 @@ export async function contasAPagar({ busca, dias } = {}, chamar, { hoje = hojeSP
     em_atraso: atrasadas.slice(0, 40).map(aberta), a_vencer: aVencer.slice(0, 60).map(aberta), todo_mes: mensais.map(fixa), onde_ver: ONDE_CONTAS };
 }
 
+/**
+ * Dinheiro que a empresa JA TEM (banco ou em especie), numa data: e o saldo da conta, nao uma receita.
+ * Acha a conta pelo nome; sem nome, pelo tipo (so quando ha uma); nao achando, cria.
+ */
+export async function atualizarSaldo(a, chamar) {
+  const emEspecie = /especie|dinheiro|caixa/.test(plano(a.onde)), valor = Number(numeroDigitado(a.valor)), data = String(a.data ?? "").trim() || hojeSP();
+  if (!Number.isFinite(valor)) throw new Error(`valor inválido: ${a.valor}. Use, por exemplo, 8200.00`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) throw new Error("data inválida: use AAAA-MM-DD");
+  const { contas } = await chamar("GET", "caixa/contas"), ativas = contas.filter((k) => k.ativa), nome = plano(a.conta);
+  const achadas = nome ? ativas.filter((k) => plano(k.nome).includes(nome)) : ativas.filter((k) => (k.tipo === "caixa") === emEspecie);
+  if (achadas.length > 1) return { ok: false, pergunta: "Em qual conta?", opcoes: achadas.map((k) => k.nome) };
+  const saldo = { saldo_inicial: Math.round(valor * 100) / 100, saldo_inicial_em: data };
+  if (achadas.length) await chamar("POST", `caixa/contas/${achadas[0].id}`, saldo);
+  else await chamar("POST", "caixa/contas", { nome: String(a.conta ?? "").trim() || (emEspecie ? "Dinheiro em espécie" : "Conta no banco"), tipo: emEspecie ? "caixa" : "corrente", ...saldo });
+  const depois = (await chamar("GET", "caixa/contas")).contas.filter((k) => k.ativa && k.saldo_hoje !== null);
+  return { ok: true, saldo_da_empresa: brl(depois.reduce((t, k) => t + Number(k.saldo_hoje), 0)), contas: depois.map((k) => ({ conta: k.nome, saldo: brl(k.saldo_hoje) })), onde_ver: "Início → Saldo em conta" };
+}
+
 /** Conta de uma vez so. Mesmo valor no mesmo dia, com qualquer descricao, pergunta antes de gravar. */
 export async function criarContaAPagar(a, chamar) {
   const descricao = String(a.descricao ?? "").trim(), valor = valorDaConta(a.valor), vencimento = String(a.vencimento ?? "").trim(), fornecedor = String(a.fornecedor ?? "").trim() || descricao;
@@ -98,6 +116,8 @@ export async function excluirContaRecorrente({ id, motivo }, chamar) {
 const PERGUNTE = "NADA foi gravado. Mostre ao dono o que já existe e pergunte se este é outro. Só se ele disser que é outro, chame de novo com repetir=true";
 /** Despesa ou receita avulsa, sem orcamento. Quem confere se ja existe e o banco (lancamento_avulso_conferido): uma vez ou em parcelas, em aberto ou ja paga/recebida. */
 export async function lancarAvulso(a, chamar, { hoje = hojeSP() } = {}) {
+  if (plano(a.natureza).startsWith("receita") && /saldo (da|em) conta|inicializacao de caixa|saldo inicial|em especie/.test(plano(a.descricao)))
+    return { ok: false, como_seguir: "isto é dinheiro que a empresa já tem, não uma receita: use veos_atualizar_saldo" };
   const natureza = plano(a.natureza), receita = natureza === "receita", tipos = TIPOS_AVULSO[natureza], tipo = plano(a.tipo).replace(/ /g, "_");
   if (!tipos) throw new Error("natureza: despesa ou receita");
   if (tipo && !tipos[tipo]) throw new Error(`tipo de ${natureza}: use ${Object.keys(tipos).join(", ")}`);

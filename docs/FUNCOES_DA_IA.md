@@ -43,6 +43,7 @@ Fonte: `apps/web/js/domain/mcp.js` (as mesmas funções valem para a IA do paine
 - Despesa ou receita avulsa, sem orçamento, em parcelas, em aberto ou já paga/recebida, com centro de custo opcional (`veos_lancar_avulso`); ver e cancelar as receitas avulsas (`veos_contas_a_receber`, `veos_cancelar_conta_a_receber`) (30/12). Mesmo valor no mesmo dia, ou cliente que já tem recebimento em aberto: não grava, mostra e pergunta; só repete com o "é outro" do dono (`repetir`).
 - Ligar um recebimento avulso à venda de onde o dinheiro vem, para o painel não somar duas vezes (`veos_ligar_recebimento`) (30/12).
 - Excluir despesa mensal que nunca foi paga, com motivo no histórico (`veos_excluir_conta_recorrente`); trocar a categoria (`veos_atualizar_conta_recorrente` com `tipo`) (30/12).
+- Saldo que a empresa já tem, no banco ou em espécie, numa data (`veos_atualizar_saldo`); o painel mostra separado e somado (01/01/2027).
 - Previsão de caixa e painel executivo (`veos_previsao_caixa`, `veos_painel`); leitura livre de telas de dados (`veos_ler`).
 - Resultado de um ano ou de um período: `veos_painel` com `ano` ou `de`/`ate`; "resultado do ano passado" abre a tela pronta (25/12).
 

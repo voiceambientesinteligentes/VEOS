@@ -7,6 +7,12 @@ tags: [estado, novidades]
 
 # Estado atual — 30/12/2026 (as seções do topo são as mais recentes)
 
+## 01/01/2027 — Saldo em conta: banco e espécie (DEM-00079 e 00080)
+
+O Muse tinha lançado o saldo como receita recebida e o painel continuava pedindo o saldo. Agora são duas contas (banco e
+dinheiro em espécie), o cartão "Saldo em conta" mostra a soma com cada uma embaixo, as duas receitas foram canceladas e há a
+função `veos_atualizar_saldo`. O saldo só muda com extrato importado ou novo saldo informado: marcar uma conta como paga não o reduz.
+
 ## 01/01/2027 — VEOS começa do zero: dados importados fora das telas
 
 Pedido do dono (DEM-00076, 00077 e 00078). Saíram das telas: 200 orçamentos do Zoho (espelho), negócios, tarefas, compromissos,

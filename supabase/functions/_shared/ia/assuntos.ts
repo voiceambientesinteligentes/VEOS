@@ -18,7 +18,7 @@ export const ASSUNTOS: Assunto[] = [
     ferramentas: ["agenda", "criar_evento", "remarcar_evento", "agendar_visita", "criar_atividade", "atualizar_atividade"] },
   { id: "contas", sobre: "contas a pagar, despesas que se repetem, receita ou despesa avulsa, boletos, fornecedores",
     re: /\b(contas?|despesas?|alugue(?:l|is)|boletos?|faturas?|vencimentos?|vence(?:m|ndo)?|vencid[oa]s?|recorrentes?|mensal(?:idade|mente|idades)?|todo mes|parcelas?|pagar|pago|pagamentos?|notas? fisca(?:l|is)|salarios?|pro labore|impostos?|fornecedor(?:es)?|gastos?|custos? fixos?|lancar|lance|lanca|lancou|lancei|lancad[oa]s?|lancamentos?|avuls[oa]s?|a receber|receber|recebi|recebid[oa]s?)\b/g,
-    ferramentas: ["contas_a_pagar", "criar_conta_recorrente", "criar_conta_a_pagar", "lancar_avulso", "ligar_recebimento", "atualizar_conta_recorrente", "contas_a_receber", "excluir_conta_recorrente", "cancelar_conta_a_pagar", "cancelar_conta_a_receber", "contas_no_email", "caixa_e_contas", "fornecedores", "criar_fornecedor", "fluxo_13_semanas"] },
+    ferramentas: ["atualizar_saldo", "contas_a_pagar", "criar_conta_recorrente", "criar_conta_a_pagar", "lancar_avulso", "ligar_recebimento", "atualizar_conta_recorrente", "contas_a_receber", "excluir_conta_recorrente", "cancelar_conta_a_pagar", "cancelar_conta_a_receber", "contas_no_email", "caixa_e_contas", "fornecedores", "criar_fornecedor", "fluxo_13_semanas"] },
   { id: "clientes", sobre: "cadastro e ficha de cliente",
     re: /\b(clientes?|cadastros?|cadastre|cadastrar|cadastrad[oa]s?|telefones?|enderecos?|moradores?|ficha|onboarding)\b/g,
     ferramentas: ["tudo_sobre", "criar_cliente", "atualizar_cliente", "checklist_cliente", "guardar_cadastro_cliente", "onboarding_cliente", "cliente_novo", "base_comercial"] },
