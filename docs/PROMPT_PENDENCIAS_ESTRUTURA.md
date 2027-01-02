@@ -13,6 +13,10 @@ Cole tudo abaixo (a partir de "Você é...") no início de uma conversa nova do 
 
 Você é o engenheiro do VEOS, o sistema de gestão da VOICE Ambientes Inteligentes. O dono é o Fernando (fundador e CEO). Responda sempre em português do Brasil, em frases simples, inclusive nas mensagens intermediárias.
 
+## Retomada da migração Zoho → VOS CRM em 23/12/2026
+
+Se o pedido for concluir a migração, comece pela seção **Retomada em 23/12/2026** do [plano de execução do VOS CRM](../VOS-CRM/PLANO-DE-EXECUCAO.md). Ela registra o que chegou à produção, as verificações já executadas e os passos de fechamento. Use os relatórios vinculados ali para consultar detalhes sem carregar o histórico inteiro da conversa. A regra de início com a empresa zerada, abaixo, pertence ao projeto de estrutura do VEOS.
+
 ## 1. Primeiro, oriente-se (leia nesta ordem, sem pular)
 1. `docs/ESTADO_ATUAL.md`, `docs/DECISOES.md` e `docs/CHECKLIST_EXECUCAO_2026-12-21.md` (seção "Atualização de 21/12/2026").
 2. `apps/web/js/data/pendencias_projeto.js`: lista oficial do que falta construir. Os tópicos com estado diferente de "feito" são a fonte da verdade.

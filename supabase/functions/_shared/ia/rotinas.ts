@@ -55,7 +55,7 @@ Responda SOMENTE com um JSON: [{"titulo":"até 80 letras","formato":"post|carros
 
 /** Vendas: lembra todo dia os orçamentos que estão esperando e pede o que falta para fazer. */
 async function vendas() {
-  const abertas: any[] = await servico(`/rest/v1/tarefas?estado=eq.aberta&titulo=ilike.*or%C3%A7amento*&select=titulo&order=criado_em&limit=20`);
+  const abertas: any[] = await servico(`/rest/v1/tarefas?estado=eq.aberta&titulo=ilike.or%C3%A7amento*&select=titulo&order=criado_em&limit=20`);
   if (!abertas.length) return "nenhum orçamento esperando";
   await avisar("rotina-vendas", `${abertas.length} orçamento(s) esperando você`, `${abertas.map((t) => t.titulo).join("\n")}\nDiga de um deles: o que o cliente quer, ambientes e medidas.`);
   return `${abertas.length} orçamento(s) cobrado(s)`;
