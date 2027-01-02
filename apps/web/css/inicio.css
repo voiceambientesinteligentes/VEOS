@@ -296,3 +296,45 @@ button.db-cartao:hover { border-color: rgba(232, 230, 228, 0.34); transform: tra
 .at-novo svg { animation: at-choque 1.2s ease-in-out infinite; }
 @keyframes at-pulsar { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 22px 2px var(--cyan); transform: scale(1.04); } }
 @media (prefers-reduced-motion: reduce) { .at-rodando .at-roda::before, .at-rodando svg, .at-novo, .at-novo svg { animation: none; } .at-novo { box-shadow: 0 0 16px var(--cyan); } }
+
+/* ---------------- menu guardado num botao e um cartao para cada dado (02/01/2027, pedido do Fernando) */
+.ini-topo { justify-content: flex-end; gap: 8px; border: 0; background: none; pointer-events: none; }
+.ini-topo > * { pointer-events: auto; }
+.ini-filtro, .ini-topo .at-botao { background: var(--bg-0); }
+.ini-filtro { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; min-height: 44px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 22px; color: var(--text-0); font: inherit; font-size: 0.9rem; cursor: pointer; }
+.ini-filtro .ico { width: 18px; height: 18px; }
+.ini-filtro[aria-expanded="true"] { background: var(--marca); }
+.ini-onde:empty { display: none; }
+.ini-painel { position: absolute; top: calc(100% + 4px); right: 0; z-index: 20; display: grid; justify-items: stretch; gap: 12px; width: min(460px, 100%); padding: 14px; border: 1px solid var(--line-2); border-radius: 20px; background: #16181d; box-shadow: var(--sombra); }
+.ini-painel[hidden] { display: none; }
+.ini-painel .ini-abas { position: static; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 0; background: none; }
+.ini-painel .ini-abas button { min-height: 48px; border: 1px solid var(--line); font-size: 0.9rem; }
+.ini-painel .ini-visoes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ini-painel .ini-passo { justify-content: center; }
+.db-so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.db-bloco { position: relative; }
+
+.db-cartoes, .db-cartoes:has(> :nth-child(8):last-child) { gap: 14px; }
+.db-cartao { gap: 6px; min-height: 148px; padding: 16px 18px; border-radius: 22px; background: linear-gradient(160deg, #191b21, var(--quadro) 60%); }
+.db-topo { display: flex; align-items: center; gap: 10px; min-width: 0; margin-bottom: 4px; }
+.db-icone { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: rgba(58, 150, 214, 0.14); color: var(--cyan); }
+.db-icone .ico { width: 18px; height: 18px; }
+.db-cartao .db-numero { font-size: 1.85rem; }
+.db-destaque { border-color: rgba(58, 150, 214, 0.5); background: radial-gradient(120% 130% at 100% 0%, rgba(58, 150, 214, 0.34), transparent 62%), var(--quadro); }
+.db-grave .db-icone, .db-em-falta .db-icone { background: rgba(255, 75, 62, 0.12); color: #ff6a5f; }
+.db-barra { width: 100%; height: 6px; margin-top: auto; }
+.db-barra-trilho { fill: rgba(232, 230, 228, 0.08); }
+.db-barra-cheio { fill: var(--c-azul); }
+.dt li > *, .pv li > *, .rs-lista button { border: 1px solid var(--line); border-radius: 14px; background: rgba(232, 230, 228, 0.025); }
+.pv { gap: 10px; }
+.pv li > * { min-height: 68px; padding: 10px 14px; }
+.pv-faltas div { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 10px; }
+.pv-faltas .db-falta { align-self: stretch; min-height: 64px; border-radius: 16px; }
+@media (max-width: 640px) {
+  .ini-topo { display: flex; position: relative; top: 0; padding: 0; }
+  .db-cartoes, .db-cartoes:has(> :nth-child(8):last-child) { gap: 10px; }
+  .db-cartao { min-height: 132px; padding: 12px 14px; border-radius: 18px; }
+  .db-cartao .db-numero { font-size: 1.35rem; }
+  .db-icone { width: 28px; height: 28px; border-radius: 9px; }
+  .db-topo { gap: 8px; }
+}

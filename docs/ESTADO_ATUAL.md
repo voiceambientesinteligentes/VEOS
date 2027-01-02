@@ -8,6 +8,10 @@ tags: [estado, novidades]
 # Estado atual — 30/12/2026 (as seções do topo são as mais recentes)
 
 
+## 02/01/2027 — painel em cartões e menu guardado num botão
+
+Pedido do Fernando: focar nos números. As abas, a visão (trimestre, 6 meses, 1 ano) e as setas do período ficam num botão de filtro ao lado do Atualizar; o botão só escreve onde se está quando sai da visão geral ou do período de hoje. Saíram o título "Vendas acumuladas" e os subtítulos que repetiam o período. Cada dado virou um cartão (número, ícone e, quando há, mini gráfico ou barra); o que falta segue em vermelho. Conferido só com dados de exemplo, na largura de computador; celular e testes não rodados.
+
 ## 02/01/2027 — botão Atualizar no painel
 
 - No topo do painel: roda com raio e, enquanto busca, energia percorrendo uma placa por cima da tela (`js/ui/atualizar.js`, vídeo `media/energia.mp4`, Pixabay 140578). Com "movimento reduzido", sem vídeo.

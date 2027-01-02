@@ -19,6 +19,7 @@ redesenho com liberdade total, com as animações de que ele gosta).
 - **Dado que só ele tem e ainda não informou** (30/12/2026, pedido dele): traço vermelho que pulsa no lugar do número, com o convite ("Digite a meta"). Tocar abre a
   janela (`ui/preencher.js`) que grava e refaz o painel. Nunca zero no lugar do que falta. Com movimento reduzido, o traço fica parado.
 - Pouca coisa à vista. O resto fica a um toque, nunca some.
+- No painel, o menu (abas, visão e período) fica guardado num botão de filtro; cada dado é um cartão, sem título ou subtítulo que só repita o período (pedido dele em 02/01/2027).
 - Nome primeiro, código pequeno (`CLI-`, `ORC-`, `DEM-`). Resposta curta, sem dizer quem respondeu.
 
 ## As regras

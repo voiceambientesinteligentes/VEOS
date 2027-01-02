@@ -11,7 +11,8 @@ import { hojeSP } from "../../domain/dia.js";
 import { formatBRL, formatDate } from "../../domain/format.js";
 import { rotuloMes } from "../../domain/painel.js";
 import { emPalavras } from "../componentes.js";
-import { clear, h, por, table } from "../dom.js";
+import { clear, h, por, s, table } from "../dom.js";
+import { icone } from "../icones.js";
 import { anel, deitadas, grafico, linhaPequena, rosca } from "../graficos.js";
 import { contarAte } from "../movimento.js";
 import { janelaDePreencher } from "../preencher.js";
@@ -92,7 +93,7 @@ function saidasDoMes(base, fixas, hoje) {
 
 // ---------------------------------------------------------------- pecas da tela
 const vazio = (texto, ...mais) => h("p", { class: "db-vazio" }, texto, mais);
-const bloco = ({ titulo, sub, largo }, ...dentro) => h("section", { class: `db-bloco${largo ? ` db-${largo}` : ""}` }, h("header", null, h("h2", null, titulo), sub ? h("p", null, sub) : null), dentro);
+const bloco = ({ titulo, sub, largo, calado }, ...dentro) => h("section", { class: `db-bloco${largo ? ` db-${largo}` : ""}` }, h("header", { class: calado ? "db-so-leitor" : null }, h("h2", null, titulo), sub ? h("p", null, sub) : null), dentro);
 const grade = (...xs) => h("div", { class: "db-grade" }, xs);
 const cartoes = (...xs) => h("div", { class: "db-cartoes" }, xs);
 
@@ -100,15 +101,19 @@ const cartoes = (...xs) => h("div", { class: "db-cartoes" }, xs);
 const traco = () => h("i", { class: "db-traco", "aria-hidden": "true" });
 const falta = (c, tipo, opcoes, texto = FALTAS[tipo].digite) => h("button", { type: "button", class: "db-falta", onclick: () => c.preencher(tipo, opcoes) }, traco(), texto);
 
+/** Barrinha do quanto ja foi (a CSP nao deixa estilo no elemento: a largura vai no desenho). */
+const barra = (pct) => s("svg", { class: "db-barra", viewBox: "0 0 100 6", preserveAspectRatio: "none", "aria-hidden": "true" }, s("rect", { class: "db-barra-trilho", width: 100, height: 6, rx: 3 }), s("rect", { class: "db-barra-cheio", width: Math.max(0, Math.min(100, pct)), height: 6, rx: 3 }));
+
 /** Cartao de numero. Com `abrir`, tocar mostra a lista por tras dele. Com `pedir` ({ texto, abrir }) e sem valor, vira o convite para digitar. */
-function cartao({ nome, valor, escrever = inteiro, detalhe, variacao, linha, cor = "azul", tom, abrir, pedir }) {
-  if (pedir && typeof valor !== "number") return h("button", { type: "button", class: "db-cartao db-em-falta", onclick: pedir.abrir }, h("span", { class: "db-nome" }, nome), traco(), h("span", { class: "db-digite" }, pedir.texto));
+function cartao({ nome, valor, escrever = inteiro, detalhe, variacao, linha, cor = "azul", tom, abrir, pedir, desenho, pct, destaque }) {
+  const topo = h("span", { class: "db-topo" }, desenho ? h("i", { class: "db-icone" }, icone(desenho)) : null, h("span", { class: "db-nome" }, nome));
+  if (pedir && typeof valor !== "number") return h("button", { type: "button", class: "db-cartao db-em-falta", onclick: pedir.abrir }, topo, traco(), h("span", { class: "db-digite" }, pedir.texto));
   const numero = h("strong", { class: "db-numero" });
   if (typeof valor === "number") contarAte(numero, valor, escrever); else numero.textContent = "—";
-  const dentro = [h("span", { class: "db-nome" }, nome), numero,
+  const dentro = [topo, numero,
     variacao ? h("span", { class: `db-variacao ${variacao.pct >= 0 ? "sobe" : "desce"}` }, `${variacao.pct >= 0 ? "▲" : "▼"} ${Math.abs(variacao.pct)}% sobre ${variacao.nome}${variacao.parcial ? ` até ${variacao.trecho}` : ""}`) : null,
-    detalhe ? h("span", { class: "db-detalhe" }, detalhe) : null, pedir ? h("span", { class: "db-falta-mini" }, traco(), pedir.texto) : null, linha?.some((v) => v > 0) ? linhaPequena(linha, cor) : null];
-  const classe = `db-cartao${tom ? ` db-${tom}` : ""}`;
+    detalhe ? h("span", { class: "db-detalhe" }, detalhe) : null, pedir ? h("span", { class: "db-falta-mini" }, traco(), pedir.texto) : null, linha?.some((v) => v > 0) ? linhaPequena(linha, cor) : typeof pct === "number" ? barra(pct) : null];
+  const classe = `db-cartao${tom ? ` db-${tom}` : ""}${destaque ? " db-destaque" : ""}`;
   const tocar = abrir ?? pedir?.abrir;
   return tocar ? h("button", { type: "button", class: classe, onclick: tocar }, dentro) : h("div", { class: classe }, dentro);
 }
@@ -184,20 +189,20 @@ const noPeriodo = (c) => `${c.p.rotulo}, por ${c.visao === "ano" ? "trimestre" :
 // ---------------------------------------------------------------- graficos
 function blocoRitmo(c, largo) {
   const a = acumulado(c.orc, c.visao, c.ref, c.hoje, c.alvo?.valor), nomeRitmo = c.alvo?.nome === "Meta" ? "Ritmo da meta" : "Ritmo para empatar";
-  return bloco({ titulo: "Vendas acumuladas", sub: `${c.p.rotulo}, ${c.visao === "ano" ? "mês a mês" : "semana a semana"}`, largo },
+  return bloco({ titulo: "Vendas acumuladas", largo, calado: true },
     grafico({ titulo: "Vendas acumuladas e o ritmo", chaves: a.chaves, rotulo: curto, nome: (k) => faixa(k).rotulo, coluna1: c.visao === "ano" ? "Mês" : "Até", formatar: brl, compacto: mil, altura: 270, destaque: a.vendido.findLastIndex((v) => v !== null), referencia: a.meta ? { nome: c.alvo.nome, valor: a.meta } : null,
       series: [{ nome: "Vendido", valores: a.vendido, cor: "azul", tipo: "area" }, ...(a.ritmo ? [{ nome: nomeRitmo, valores: a.ritmo, cor: "cinza", tipo: "tracejada" }] : [])] }));
 }
 function blocoVendas(c, largo) {
   const v = porChave(c.orc, chavesDoPeriodo(c.visao, c.ref));
-  return bloco({ titulo: "Vendas fechadas", sub: noPeriodo(c), largo }, v.vendido.some((x) => x > 0)
+  return bloco({ titulo: "Vendas fechadas", largo }, v.vendido.some((x) => x > 0)
     ? grafico({ titulo: "Vendas fechadas", ...eixo(c), series: [{ nome: "Vendido", valores: v.vendido, cor: "azul", tipo: "coluna" }], referencia: c.alvo && { nome: c.alvo.nome, valor: c.alvo.valor * (c.visao === "ano" ? 3 : 1) } })
     : vazio("Nenhuma venda fechada neste período."));
 }
 function blocoPropostas(c, largo) {
   const { k } = c, conta = (xs) => plural(xs.length, "proposta", "propostas");
   const fatias = [{ id: "fechadas", nome: "Fechadas", valor: k.vendido, cor: "azul", detalhe: conta(k.fechadas) }, { id: "negociacao", nome: "Em negociação hoje", valor: k.valorEmNegociacao, cor: "ouro", detalhe: conta(k.emNegociacao) }, { id: "perdidas", nome: "Não fechadas", valor: k.valorPerdido, cor: "violeta", detalhe: conta(k.perdidas) }];
-  return bloco({ titulo: "Para onde foram as propostas", sub: "Toque numa parte para ver os clientes", largo }, fatias.some((f) => f.valor > 0)
+  return bloco({ titulo: "Para onde foram as propostas", largo }, fatias.some((f) => f.valor > 0)
     ? rosca({ titulo: "Para onde foram as propostas", fatias, formatar: inteiro, centro: { valor: k.conversao === null ? "—" : `${k.conversao}%`, nome: "de fechamento" }, aoEscolher: (id) => c.ver[id]() })
     : vazio("Nenhuma proposta neste período."));
 }
@@ -206,30 +211,30 @@ function blocoFunil(c, largo) {
     const xs = (c.negocios ?? []).filter((r) => r.estado === id), v = xs.reduce((t, r) => t + valorNegocio(r), 0);
     return { nome, detalhe: v ? inteiro(v) : null, valor: xs.length, texto: String(xs.length), aoTocar: () => c.ver.etapa(id) };
   });
-  return bloco({ titulo: "Funil", sub: "Negócios abertos hoje, por etapa", largo }, !c.negocios ? vazio("Não carregou.")
+  return bloco({ titulo: "Funil", largo }, !c.negocios ? vazio("Não carregou.")
     : c.negocios.length ? deitadas({ titulo: "Negócios por etapa", linhas }) : [vazio("Nenhum negócio aberto no funil."), falta(c, "negocio")]);
 }
 function blocoResultado(c, largo) {
-  return bloco({ titulo: "Fechou ou não fechou", sub: "Propostas decididas nos últimos 8 trimestres", largo }, [...c.historico.fechadas, ...c.historico.perdidas].some(Boolean)
+  return bloco({ titulo: "Fechou ou não fechou", largo }, [...c.historico.fechadas, ...c.historico.perdidas].some(Boolean)
     ? grafico({ titulo: "Propostas fechadas e não fechadas por trimestre", ...eixoTris(c), empilhar: true, contagem: true, formatar: String, compacto: String,
       series: [{ nome: "Fechadas", valores: c.historico.fechadas, cor: "azul", tipo: "coluna" }, { nome: "Não fechadas", valores: c.historico.perdidas, cor: "violeta", tipo: "coluna" }] })
     : vazio("Nenhuma proposta decidida nos últimos 8 trimestres."));
 }
 function blocoMaiores(c, largo) {
   const xs = [...c.k.fechadas].sort((a, b) => b.total - a.total).slice(0, 6);
-  return bloco({ titulo: "Maiores vendas do período", sub: c.p.rotulo, largo }, xs.length
+  return bloco({ titulo: "Maiores vendas do período", largo }, xs.length
     ? deitadas({ titulo: "Maiores vendas", linhas: xs.map((o) => ({ nome: o.cliente || o.numero || "—", detalhe: formatDate(o.dia), valor: o.total, texto: inteiro(o.total), href: o.href })) })
     : vazio("Nenhuma obra fechada neste período."));
 }
 function blocoCaixa(c, largo) {
   const x = c.movs ? serieCaixa(c.movs, c.visao, c.ref) : null;
-  return bloco({ titulo: "Entrou e saiu do caixa", sub: noPeriodo(c), largo }, x
+  return bloco({ titulo: "Entrou e saiu do caixa", largo }, x
     ? grafico({ titulo: "Entradas e saídas do caixa", ...eixo(c), ...(c.visao === "ano" ? {} : { convite: "ver o extrato", aoEscolher: (k) => c.ver.extrato(faixa(k)) }), series: [{ nome: "Entrou", valores: x.entrou, cor: "azul", tipo: "coluna" }, { nome: "Saiu", valores: x.saiu, cor: "ouro", tipo: "coluna" }] })
     : c.movs ? [vazio("O extrato deste período ainda não foi importado."), h("a", { class: "db-falta", href: "#/cfo/caixa" }, traco(), "Importe o extrato")] : vazio("Não carregou. ", h("a", { href: "#/cfo/caixa" }, "Abrir caixa e extrato")));
 }
 function blocoContas(c, largo) {
   const x = c.cp ? serieContas(c.d.abertas.contas, c.d.pagas.contas, c.visao, c.ref, c.hoje) : null;
-  return bloco({ titulo: "Contas a pagar", sub: noPeriodo(c), largo }, x
+  return bloco({ titulo: "Contas a pagar", largo }, x
     ? grafico({ titulo: "Contas pagas, a vencer e vencidas", ...eixo(c), aoEscolher: null, empilhar: true,
       series: [{ nome: "Pagas", valores: x.pagas, cor: "azul", tipo: "coluna" }, { nome: "A vencer", valores: x.aVencer, cor: "ouro", tipo: "coluna" }, { nome: "Vencidas", valores: x.vencidas, cor: "risco", tipo: "coluna" }] })
     : vazio(c.cp ? "Nenhuma conta neste período. " : "Não carregou. ", h("a", { href: "#/contas-pagar" }, "Abrir contas a pagar")));
@@ -237,7 +242,7 @@ function blocoContas(c, largo) {
 function blocoFaturado(c, largo) {
   const chaves = chavesDoPeriodo(c.visao, c.ref), vendido = porChave(c.orc, chaves).vendido;
   const faturado = chaves.map((k) => juntar(doPainel(c.ano.painel?.meses, faixa(k))?.faturado, dinheiroDasVendas(c.orc.filter((o) => o.situacao === "fechada" && dentro(o.dia, faixa(k))), c.d.base?.respostas.pedidos?.dados?.por_orcamento, c.d.pedidos?.pedidos).faturado));
-  return bloco({ titulo: "Vendido e faturado", sub: noPeriodo(c), largo }, [...vendido, ...faturado].some((v) => v > 0)
+  return bloco({ titulo: "Vendido e faturado", largo }, [...vendido, ...faturado].some((v) => v > 0)
     ? grafico({ titulo: "Vendido e faturado", ...eixo(c), series: [{ nome: "Vendido", valores: vendido, cor: "azul", tipo: "coluna" }, { nome: "Faturado", valores: faturado, cor: "ouro", tipo: "coluna" }] })
     : vazio("Nada vendido nem faturado neste período."));
 }
@@ -280,7 +285,7 @@ function blocoPrecisa(c) {
   const { d } = c, xs = precisaDeVoce({ abertas: d.abertas?.contas, alertas: d.radar?.alertas, tarefas: d.radar?.tarefas, instalacoes: d.casas?.instalacoes, eventos: d.agenda?.eventos, orcParados: c.parados, semResposta: c.k.semResposta, receber: c.receber, ligar: c.ligar, hoje: c.hoje });
   const abre = { vencidas: c.ver.vencidas, semana: (x) => c.ver.semana(x.lista), alertas: (x) => c.ver.alertas(x.lista), semResposta: c.ver.semResposta, parados: () => c.preencher("parados"), cobrar: (x) => c.ver.receber(x.lista, "Para cobrar"), entram: (x) => c.ver.receber(x.lista, "Entram em 7 dias"), ligar: () => c.preencher("recebimentos", { dinheiro: c.ultimas }) };
   const doAno = { recebimentos: { dinheiro: c.ultimas }, origem: { origem: c.origemAno } };
-  return bloco({ titulo: "Precisa de você", sub: "Hoje e nos próximos 7 dias", largo: "12" },
+  return bloco({ titulo: "Precisa de você", largo: "12" },
     xs.length ? h("ul", { class: "pv" }, xs.map((x) => {
       const dentro = [h("span", null, h("b", null, x.nome), h("small", null, emPalavras(x.detalhe ?? ""))), x.valor ? h("strong", null, inteiro(x.valor)) : null], classe = x.tom === "grave" ? "pv-grave" : null;
       return h("li", null, x.href ? h("a", { class: classe, href: x.href }, dentro) : h("button", { type: "button", class: classe, onclick: () => abre[x.id](x) }, dentro));
@@ -289,13 +294,13 @@ function blocoPrecisa(c) {
 }
 function blocoParados(c, largo) {
   const x = c.parados;
-  return bloco({ titulo: "Orçamentos parados", sub: "Feitos e nunca enviados, pelo tempo parado", largo }, x.lista.length
+  return bloco({ titulo: "Orçamentos parados", largo }, x.lista.length
     ? deitadas({ titulo: "Orçamentos parados por tempo", cor: "ouro", linhas: x.faixas.filter((f) => f.lista.length).map((f) => ({ nome: f.nome, detalhe: plural(f.lista.length, "orçamento", "orçamentos"), valor: f.total, texto: inteiro(f.total), aoTocar: () => c.preencher("parados", { faixa: f.id }) })) })
     : vazio("Nenhum orçamento parado."));
 }
 function blocoOrigem(c, largo) {
   const x = c.origem;
-  return bloco({ titulo: "De onde vem a venda", sub: `Quem indicou ou como o cliente chegou · ${c.p.rotulo}`, largo }, !x ? vazio("Não carregou.")
+  return bloco({ titulo: "De onde vem a venda", largo }, !x ? vazio("Não carregou.")
     : !x.grupos.length && !x.sem.length ? vazio("Nenhuma venda fechada neste período.")
     : [x.grupos.length ? deitadas({ titulo: "Vendas por origem", linhas: x.grupos.slice(0, 6).map((g) => ({ nome: g.nome, detalhe: plural(g.lista.length, "venda", "vendas"), valor: g.total, texto: inteiro(g.total), aoTocar: () => c.ver.origem(g) })) }) : null,
       x.sem.length ? [vazio(`${plural(x.sem.length, "venda", "vendas")} sem origem: ${inteiro(x.totalSem)}`), falta(c, "origem")] : null]);
@@ -339,34 +344,34 @@ function blocoMargem(c, largo) {
 const perguntar = (setor, quem, pergunta) => h("a", { class: "btn btn-ghost", href: `#/diretores?setor=${setor}&pergunta=${encodeURIComponent(pergunta)}` }, `Perguntar ao ${quem}`);
 
 // ---------------------------------------------------------------- os quatro campos
-const cVendido = (c) => cartao({ nome: `Vendido ${c.quando}`, valor: c.k.vendido, variacao: c.mudou && { ...c.mudou, trecho: formatDate(c.mudou.ate).slice(0, 5) }, detalhe: c.mudou ? null : plural(c.k.fechadas.length, "obra fechada", "obras fechadas"), linha: c.historico.vendido, abrir: c.ver.fechadas });
-const cObraMedia = (c) => cartao({ nome: "Obra média", valor: c.ticket?.valor, detalhe: c.ticket ? `${plural(c.ticket.vendas, "venda", "vendas")} em 12 meses` : "sem vendas em 12 meses" });
-const cNegociacao = (c) => cartao({ nome: "Em negociação", valor: c.k.valorEmNegociacao, detalhe: `${plural(c.k.emNegociacao.length, "proposta", "propostas")} · hoje`, abrir: c.ver.negociacao });
-const cObras = (c) => cartao({ nome: "Obras em andamento", valor: c.obras?.length, escrever: (v) => String(Math.round(v)), detalhe: c.obras ? `${inteiro(c.obras.reduce((t, x) => t + Number(x.valor_total || 0), 0))} · hoje` : "não carregou", abrir: c.obras ? c.ver.obras : null });
+const cVendido = (c) => cartao({ desenho: "vender", destaque: true, nome: `Vendido ${c.quando}`, valor: c.k.vendido, variacao: c.mudou && { ...c.mudou, trecho: formatDate(c.mudou.ate).slice(0, 5) }, detalhe: c.mudou ? null : plural(c.k.fechadas.length, "obra fechada", "obras fechadas"), linha: c.historico.vendido, abrir: c.ver.fechadas });
+const cObraMedia = (c) => cartao({ desenho: "empresa", nome: "Obra média", valor: c.ticket?.valor, detalhe: c.ticket ? `${plural(c.ticket.vendas, "venda", "vendas")} em 12 meses` : "sem vendas em 12 meses" });
+const cNegociacao = (c) => cartao({ desenho: "conversa", nome: "Em negociação", valor: c.k.valorEmNegociacao, detalhe: `${plural(c.k.emNegociacao.length, "proposta", "propostas")} · hoje`, abrir: c.ver.negociacao });
+const cObras = (c) => cartao({ desenho: "operacao", nome: "Obras em andamento", valor: c.obras?.length, escrever: (v) => String(Math.round(v)), detalhe: c.obras ? `${inteiro(c.obras.reduce((t, x) => t + Number(x.valor_total || 0), 0))} · hoje` : "não carregou", abrir: c.obras ? c.ver.obras : null });
 /** "Conta no banco R$ 19.317 · Dinheiro em espécie R$ 2.000": o saldo separado, debaixo da soma. */
 const contasDoSaldo = (contas) => { const l = contas.filter((x) => x.ativa && x.saldo_hoje !== null); return l.length > 1 ? l.map((x) => `${x.nome} ${inteiro(x.saldo_hoje)}`).join(" · ") : "hoje"; };
-const cSaldo = (c) => cartao({ nome: "Saldo em conta", valor: c.saldo, detalhe: c.d.bancos ? contasDoSaldo(c.d.bancos.contas) : "não carregou", tom: c.saldo < 0 ? "grave" : null, pedir: c.d.bancos && c.saldo === null ? { texto: FALTAS.saldo.digite, abrir: () => c.preencher("saldo") } : null });
+const cSaldo = (c) => cartao({ desenho: "financeiro", nome: "Saldo em conta", valor: c.saldo, detalhe: c.d.bancos ? contasDoSaldo(c.d.bancos.contas) : "não carregou", tom: c.saldo < 0 ? "grave" : null, pedir: c.d.bancos && c.saldo === null ? { texto: FALTAS.saldo.digite, abrir: () => c.preencher("saldo") } : null });
 /** Parcelas dos pedidos mais o que ele informou das vendas sem pedido. Sem nenhum dos dois e com venda recente, o traco vermelho. */
 function cReceber(c) {
   const { resumo } = c.d, sem = c.ultimas.semInformar.length, parcelas = resumo && (c.obras?.length || Number(resumo.a_receber) > 0) ? Number(resumo.a_receber) : null;
   const valor = juntar(parcelas, c.aberto.aReceber) ?? (resumo && !sem ? 0 : null);
-  return cartao({ nome: "A receber", valor, detalhe: !resumo ? "não carregou" : Number(resumo.vencido) > 0 ? `${inteiro(resumo.vencido)} vencido` : "nada vencido", abrir: valor === null || !c.receber ? null : () => c.ver.receber(),
+  return cartao({ desenho: "mais", nome: "A receber", valor, detalhe: !resumo ? "não carregou" : Number(resumo.vencido) > 0 ? `${inteiro(resumo.vencido)} vencido` : "nada vencido", abrir: valor === null || !c.receber ? null : () => c.ver.receber(),
     pedir: resumo && sem ? { texto: valor === null ? "Digite o que falta receber" : `${plural(sem, "venda", "vendas")} sem informar`, abrir: () => c.preencher("recebimentos", { dinheiro: c.ultimas }) } : null });
 }
 function cMeta(c) {
   const v = c.metaDono === null ? null : c.metaDono * c.nMeses, abrir = () => c.preencher("meta");
-  return cartao({ nome: `Meta ${c.quando.replace("no ", "do ")}`, valor: v, detalhe: v ? `${c.eMeta.pct}% vendido` : null, abrir, pedir: v || !c.d.base ? null : { texto: FALTAS.meta.digite, abrir } });
+  return cartao({ desenho: "direcao", pct: v ? c.eMeta.pct : undefined, nome: `Meta ${c.quando.replace("no ", "do ")}`, valor: v, detalhe: v ? `${c.eMeta.pct}% vendido` : null, abrir, pedir: v || !c.d.base ? null : { texto: FALTAS.meta.digite, abrir } });
 }
-const cMargem = (c) => cartao({ nome: "Margem estimada", valor: c.margem?.pct, escrever: (v) => `${v.toFixed(1).replace(".", ",")}%`, detalhe: c.margem ? `sobram ${inteiro(c.margem.lucro_bruto)} antes de imposto e comissão` : c.ano.painel ? "sem venda com custo no período" : "não carregou", tom: c.margem?.pct < 0 ? "grave" : null, abrir: () => c.verAba("financeiro") });
-const cParados = (c) => cartao({ nome: "Orçamentos parados", valor: c.d.base || c.d.veos ? c.parados.total : null, detalhe: `${plural(c.parados.lista.length, "orçamento", "orçamentos")} sem enviar`, abrir: () => c.preencher("parados") });
-const cVisitas = (c) => cartao({ nome: "Visitas e reuniões", valor: c.d.agenda?.eventos?.length, escrever: (v) => String(Math.round(v)), detalhe: c.d.agenda ? "nos próximos 7 dias" : "agenda não carregou", abrir: () => { location.hash = "#/agenda"; } });
+const cMargem = (c) => cartao({ desenho: "raio", nome: "Margem estimada", valor: c.margem?.pct, escrever: (v) => `${v.toFixed(1).replace(".", ",")}%`, detalhe: c.margem ? `sobram ${inteiro(c.margem.lucro_bruto)} antes de imposto e comissão` : c.ano.painel ? "sem venda com custo no período" : "não carregou", tom: c.margem?.pct < 0 ? "grave" : null, abrir: () => c.verAba("financeiro") });
+const cParados = (c) => cartao({ desenho: "relogio", nome: "Orçamentos parados", valor: c.d.base || c.d.veos ? c.parados.total : null, detalhe: `${plural(c.parados.lista.length, "orçamento", "orçamentos")} sem enviar`, abrir: () => c.preencher("parados") });
+const cVisitas = (c) => cartao({ desenho: "hoje", nome: "Visitas e reuniões", valor: c.d.agenda?.eventos?.length, escrever: (v) => String(Math.round(v)), detalhe: c.d.agenda ? "nos próximos 7 dias" : "agenda não carregou", abrir: () => { location.hash = "#/agenda"; } });
 /** Faturado e recebido do periodo: notas e parcelas do VEOS mais o que ele informou das vendas do periodo. */
 function cDinheiro(c, nome, campo) {
   const valor = juntar(doPainel(c.ano.painel?.meses, c.p)?.[campo], c.dinheiro[campo]), falta_ = c.dinheiro.lista.some((o) => o[campo] === null);
-  return cartao({ nome: `${nome} ${c.quando}`, valor, detalhe: valor === null ? (c.k.fechadas.length ? null : "sem venda no período") : "vendas do período e notas", pedir: falta_ && valor === null && c.d.base ? { texto: campo === "faturado" ? "Digite o que faturou" : FALTAS.recebimentos.digite, abrir: () => c.preencher("recebimentos") } : null });
+  return cartao({ desenho: campo === "faturado" ? "carta" : "feito", nome: `${nome} ${c.quando}`, valor, detalhe: valor === null ? (c.k.fechadas.length ? null : "sem venda no período") : "vendas do período e notas", pedir: falta_ && valor === null && c.d.base ? { texto: campo === "faturado" ? "Digite o que faturou" : FALTAS.recebimentos.digite, abrir: () => c.preencher("recebimentos") } : null });
 }
-const cPagar = (c) => cartao({ nome: `A pagar ${c.quando}`, valor: c.cp?.aPagar, detalhe: c.cp ? plural(c.cp.vencem.length, "conta em aberto", "contas em aberto") : "não carregou", abrir: c.cp ? c.ver.vencem : null });
-const cAtraso = (c) => cartao({ nome: "Em atraso", valor: c.cp?.vencido, detalhe: c.cp ? `${plural(c.cp.vencidas.length, "conta vencida", "contas vencidas")} · hoje` : "não carregou", tom: c.cp?.vencido > 0 ? "grave" : null, abrir: c.cp ? c.ver.vencidas : null });
+const cPagar = (c) => cartao({ desenho: "enviar", nome: `A pagar ${c.quando}`, valor: c.cp?.aPagar, detalhe: c.cp ? plural(c.cp.vencem.length, "conta em aberto", "contas em aberto") : "não carregou", abrir: c.cp ? c.ver.vencem : null });
+const cAtraso = (c) => cartao({ desenho: "relogio", nome: "Em atraso", valor: c.cp?.vencido, detalhe: c.cp ? `${plural(c.cp.vencidas.length, "conta vencida", "contas vencidas")} · hoje` : "não carregou", tom: c.cp?.vencido > 0 ? "grave" : null, abrir: c.cp ? c.ver.vencidas : null });
 
 const secao = (c, nome, aba) => h("div", { class: "db-secao" }, h("h2", null, nome), h("button", { type: "button", onclick: () => c.verAba(aba), "aria-label": `Ver tudo do ${nome.toLowerCase()}` }, "Ver tudo ›"));
 
@@ -415,10 +420,10 @@ function abaEquilibrio(c) {
   return [
     grade(blocoEquilibrio(c, "5"), blocoRitmo(c, "7")),
     cartoes(
-      cartao({ nome: "Obras para empatar", valor: e.obrasMeta, escrever: conta, detalhe: ticket ? `obra média de ${inteiro(ticket.valor)}` : "sem vendas para calcular a obra média" }),
-      cartao({ nome: "Obras fechadas", valor: e.obrasFechadas, escrever: conta, detalhe: c.quando }),
-      cartao({ nome: "Obras que faltam", valor: e.obrasFaltam, escrever: conta, detalhe: e.falta === 0 ? "meta coberta" : `${inteiro(e.falta)} em vendas` }),
-      cartao({ nome: "Venda por dia útil", valor: e.porDiaUtil, detalhe: `em média, ${plural(e.diasUteis, "dia útil", "dias úteis")}` })),
+      cartao({ desenho: "direcao", nome: "Obras para empatar", valor: e.obrasMeta, escrever: conta, detalhe: ticket ? `obra média de ${inteiro(ticket.valor)}` : "sem vendas para calcular a obra média" }),
+      cartao({ desenho: "feito", nome: "Obras fechadas", valor: e.obrasFechadas, escrever: conta, detalhe: c.quando }),
+      cartao({ desenho: "relogio", nome: "Obras que faltam", valor: e.obrasFaltam, escrever: conta, detalhe: e.falta === 0 ? "meta coberta" : `${inteiro(e.falta)} em vendas` }),
+      cartao({ desenho: "hoje", nome: "Venda por dia útil", valor: e.porDiaUtil, detalhe: `em média, ${plural(e.diasUteis, "dia útil", "dias úteis")}` })),
     grade(blocoFluxo(c, "12"), blocoLucro(c, "12"), blocoVendas(c, "7"), blocoSaidas(c, "5")),
     bloco({ titulo: "De onde vem a meta" }, h("p", null, `As saídas fixas somam ${brl(meta.saidas.total)} por mês. De cada venda sobram ${String(meta.margem).replace(".", ",")}% (canal ${meta.canal}). Saídas ÷ sobra = `, h("strong", null, brl(meta.valor)), ` por mês, ou ${inteiro(meta.valor * c.nMeses)} ${c.quando}. A conta usa os custos de hoje também para períodos passados.`),
       meta.simulado ? h("p", { class: "notice notice-warn" }, "Os impostos usados são simulados. ", falta(c, "impostos")) : null,
@@ -430,8 +435,8 @@ function abaComercial(c) {
   const { k } = c;
   return [
     cartoes(cVendido(c), cMeta(c),
-      cartao({ nome: "Fechamento", valor: k.conversao, escrever: (v) => `${Math.round(v)}%`, detalhe: `${k.fechadas.length} de ${plural(k.fechadas.length + k.perdidas.length, "proposta decidida", "propostas decididas")}` }),
-      cObraMedia(c), cNegociacao(c), cParados(c), cartao({ nome: "Não fechadas", valor: k.valorPerdido, detalhe: plural(k.perdidas.length, "proposta", "propostas"), abrir: c.ver.perdidas }), cVisitas(c)),
+      cartao({ desenho: "feito", pct: k.conversao ?? undefined, nome: "Fechamento", valor: k.conversao, escrever: (v) => `${Math.round(v)}%`, detalhe: `${k.fechadas.length} de ${plural(k.fechadas.length + k.perdidas.length, "proposta decidida", "propostas decididas")}` }),
+      cObraMedia(c), cNegociacao(c), cParados(c), cartao({ desenho: "fechar", nome: "Não fechadas", valor: k.valorPerdido, detalhe: plural(k.perdidas.length, "proposta", "propostas"), abrir: c.ver.perdidas }), cVisitas(c)),
     grade(blocoVendas(c, "7"), blocoPropostas(c, "5"), blocoOrigem(c, "7"), blocoParados(c, "5"), blocoResultado(c, "7"), blocoFunil(c, "5"), blocoMaiores(c, "12")),
     h("div", { class: "row" }, perguntar("vendas", "diretor comercial", "Olhe os números comerciais da VOICE e me diga as três ações que mais aumentam a venda neste trimestre.")),
   ];
@@ -440,7 +445,7 @@ function abaFinanceiro(c) {
   const sem = c.movs ? "sem extrato neste período" : "não carregou";
   return [
     cartoes(cSaldo(c), cReceber(c), cPagar(c), cAtraso(c), cMargem(c), cDinheiro(c, "Recebido", "recebido"), cDinheiro(c, "Faturado", "faturado"),
-      cartao({ nome: "Resultado do caixa", valor: c.ex?.resultado, detalhe: c.ex ? `entrou ${inteiro(c.ex.entrou)}, saiu ${inteiro(c.ex.saiu)}` : sem, tom: c.ex?.resultado < 0 ? "grave" : null, abrir: c.ex ? () => c.ver.extrato() : null })),
+      cartao({ desenho: "financeiro", nome: "Resultado do caixa", valor: c.ex?.resultado, detalhe: c.ex ? `entrou ${inteiro(c.ex.entrou)}, saiu ${inteiro(c.ex.saiu)}` : sem, tom: c.ex?.resultado < 0 ? "grave" : null, abrir: c.ex ? () => c.ver.extrato() : null })),
     c.movs?.length >= 1000 ? h("p", { class: "notice notice-warn" }, "O ano tem mais de 1.000 lançamentos: o extrato aqui está incompleto. Veja em Caixa e extrato.") : null,
     grade(blocoProximos(c, "7"), blocoSaidas(c, "5"), blocoMargem(c, "7"), blocoFaturado(c, "5"), blocoCaixa(c, "6"), blocoContas(c, "6")),
     h("div", { class: "row" }, perguntar("financas", "diretor financeiro", "Olhe os números da VOICE e me diga o maior risco do caixa e o que devo decidir agora."), h("a", { class: "btn btn-ghost", href: "#/cfo/caixa" }, "Caixa e extrato"), h("a", { class: "btn btn-ghost", href: "#/contas-pagar" }, "Contas a pagar"), h("a", { class: "btn btn-ghost", href: "#/cfo/fluxo" }, "Próximas 13 semanas")),
@@ -465,6 +470,13 @@ export async function telaInicio(root, signal) {
   const antes = seta(-1, "Período anterior", "‹"), depois = seta(1, "Próximo período", "›");
   const agora = h("button", { class: "ini-hoje", type: "button", onclick: () => { ref = hoje; desenhar(); } }, "Hoje");
   const corpo = h("div", { class: "ini-corpo", role: "tabpanel" });
+  // o menu fica guardado num botao so, para a tela ser dos numeros; fora da visao geral ou do periodo de hoje, o botao diz onde se esta
+  const onde = h("span", { class: "ini-onde" });
+  const painel = h("div", { class: "ini-painel", id: "ini-painel", hidden: true }, nav, visoes, h("div", { class: "ini-passo" }, antes, nome, depois, agora));
+  const filtro = h("button", { class: "ini-filtro", type: "button", "aria-label": "Escolher o que ver", "aria-expanded": "false", "aria-controls": "ini-painel", onclick: () => mostrar(painel.hidden) }, icone("filtro"), onde);
+  const mostrar = (abrirMenu) => { painel.hidden = !abrirMenu; filtro.setAttribute("aria-expanded", String(abrirMenu)); };
+  document.addEventListener("pointerdown", (e) => { if (!painel.hidden && !painel.contains(e.target) && !filtro.contains(e.target)) mostrar(false); }, { signal });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !painel.hidden) { mostrar(false); filtro.focus(); } }, { signal });
   // a lista por tras de um numero abre por cima, na lateral (no celular, de baixo): o painel continua onde estava
   const folha = h("dialog", { class: "db-folha", "aria-label": "Detalhe" });
   folha.addEventListener("click", (e) => { if (e.target === folha || e.target.closest("a, .db-fechar")) folha.close(); });
@@ -475,7 +487,7 @@ export async function telaInicio(root, signal) {
     dados = novos; at.viu(dados.radar); await desenhar();
   } });
   root.append(h("section", { class: "ini", "aria-label": "Painel da VOICE" },
-    h("div", { class: "ini-topo" }, nav, h("div", { class: "ini-controles" }, visoes, h("div", { class: "ini-passo" }, antes, nome, depois, agora), at.el)), corpo, folha));
+    h("div", { class: "ini-topo" }, filtro, at.el, painel), corpo, folha));
 
   function abrir(titulo, sub, cabeca, linhas, sem, ...atalhos) {
     por(clear(folha), h("header", null, h("div", null, h("h2", null, titulo), sub ? h("p", null, sub) : null), h("button", { type: "button", class: "db-fechar", "aria-label": "Fechar" }, "×")),
@@ -518,11 +530,12 @@ export async function telaInicio(root, signal) {
   let vez = 0;
   async function desenhar(entrada = "") {
     const minha = ++vez, p = periodo(visao, ref);
-    botoes(nav, ABAS, abaAberta, irPara, "aria-selected");
-    botoes(visoes, VISOES, visao, (v) => { mudarVisao(v); desenhar(); }, "aria-pressed");
+    botoes(nav, ABAS, abaAberta, (id) => { mostrar(false); irPara(id); }, "aria-selected");
+    botoes(visoes, VISOES, visao, (v) => { mudarVisao(v); mostrar(false); desenhar(); }, "aria-pressed");
     nome.textContent = p.rotulo;
     depois.disabled = p.ate >= hoje;
     agora.hidden = p.de <= hoje && p.ate >= hoje;
+    onde.textContent = [abaAberta === "geral" ? null : ABAS.find(([x]) => x === abaAberta)[1], agora.hidden ? null : p.rotulo].filter(Boolean).join(" · ");
     if (!dados) return;
     const ano = await doAno(ref.slice(0, 4));
     if (minha !== vez || signal?.aborted) return;
