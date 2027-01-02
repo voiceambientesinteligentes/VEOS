@@ -320,7 +320,6 @@ button.db-cartao:hover { border-color: rgba(232, 230, 228, 0.34); transform: tra
 .db-icone { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: rgba(58, 150, 214, 0.14); color: var(--cyan); }
 .db-icone .ico { width: 18px; height: 18px; }
 .db-cartao .db-numero { font-size: 1.85rem; }
-.db-destaque { border-color: rgba(58, 150, 214, 0.5); background: radial-gradient(120% 130% at 100% 0%, rgba(58, 150, 214, 0.34), transparent 62%), var(--quadro); }
 .db-grave .db-icone, .db-em-falta .db-icone { background: rgba(255, 75, 62, 0.12); color: #ff6a5f; }
 .db-barra { width: 100%; height: 6px; margin-top: auto; }
 .db-barra-trilho { fill: rgba(232, 230, 228, 0.08); }
@@ -338,3 +337,31 @@ button.db-cartao:hover { border-color: rgba(232, 230, 228, 0.34); transform: tra
   .db-icone { width: 28px; height: 28px; border-radius: 9px; }
   .db-topo { gap: 8px; }
 }
+
+/* ---------------- visual (02/01/2027): cartoes destacados e linhas que pulsam. Branco = zero; vermelho, verde e azul dizem o estado */
+.ini { --c-verde: #3fc483; --c-vermelho: #ff5f52; --c-branco: #f1efec; }
+.db-cor-branco { --c: var(--c-branco); } .db-cor-vermelho { --c: var(--c-vermelho); } .db-cor-verde { --c: var(--c-verde); } .db-cor-azul { --c: var(--c-azul); } .db-cor-ouro { --c: var(--c-ouro); }
+.db-cartao:not(.db-em-falta) { border-color: color-mix(in srgb, var(--c) 55%, transparent); background: radial-gradient(130% 120% at 100% 0%, color-mix(in srgb, var(--c) 22%, transparent), transparent 65%), #17191f; box-shadow: 0 14px 30px -18px color-mix(in srgb, var(--c) 70%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+.db-cartao:not(.db-em-falta) .db-icone { background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--c); }
+button.db-cartao:not(.db-em-falta):hover { border-color: var(--c); }
+.db-em-falta { background: radial-gradient(130% 120% at 100% 0%, rgba(255, 95, 82, 0.2), transparent 65%), #17191f; border-color: rgba(255, 95, 82, 0.6); }
+.db-bloco { border-color: var(--line-2); background: #15171c; box-shadow: 0 18px 36px -26px #000, inset 0 1px 0 rgba(255, 255, 255, 0.05); }
+.db-cartao .lp-linha { stroke-width: 2.5; }
+.db-cartao .lp, .gr-linha, .gr-coluna, .gr-zero, .dt-zero .dt-trilho, .rs-zero .rs-trilho, .an-vazio .an-trilho, .db-barra-cheio { animation: db-linha 1.8s ease-in-out infinite; }
+.gr-entra .gr-coluna { animation: gr-sobe 0.6s var(--ease) both, db-linha 1.8s 0.6s ease-in-out infinite; }
+.gr-linha, .gr-coluna, .db-cartao .lp-linha { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--c) 70%, transparent)); }
+@keyframes db-linha { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+.gr-zero { stroke: var(--c-branco); stroke-width: 2.5; filter: drop-shadow(0 0 6px rgba(241, 239, 236, 0.8)); }
+.gr-zero-num { fill: var(--c-branco); font: 600 40px var(--font-display); letter-spacing: -0.04em; }
+.rs .rs-zero, .rs-zero .rs-trilho { stroke: var(--c-branco); stroke-width: 6; }
+.an-vazio .an-trilho { stroke: var(--c-branco); }
+.dt-zero .dt-trilho { height: 3px; background: var(--c-branco); box-shadow: 0 0 8px rgba(241, 239, 236, 0.7); }
+
+/* no resumo, numero e desenho; o texto comprido fica nas paginas de cada assunto */
+.ini-geral :is(.gr-tabela, .db-ritmo, .db-porque, .db-caixa .db-vazio, .pv small) { display: none; }
+.pv-n { flex: none; font: 600 1.9rem/1 var(--font-display); letter-spacing: -0.04em; font-style: normal; }
+.pv li > * { justify-content: flex-start; }
+.pv li > * > span { flex: 1; }
+.pv strong { font-size: 1.05rem; }
+.pv .pv-grave :is(.pv-n, b, strong) { color: var(--risk); }
+@media (prefers-reduced-motion: reduce) { .db-cartao .lp, .gr-linha, .gr-coluna, .gr-zero, .dt-zero .dt-trilho, .rs-zero .rs-trilho, .an-vazio .an-trilho, .db-barra-cheio, .gr-entra .gr-coluna { animation: none; } }

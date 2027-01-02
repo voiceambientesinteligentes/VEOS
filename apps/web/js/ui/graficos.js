@@ -63,6 +63,8 @@ export function grafico({ titulo, chaves, rotulo, nome = rotulo, coluna1 = "PerÃ
       partes.push(s("path", { d, class: `gr-linha c-${x.cor}${x.tipo === "tracejada" ? " gr-tracejada" : ""}`, ...(x.tipo === "area" ? { pathLength: 1 } : {}) }));
       if (x.tipo === "area") partes.push(s("circle", { cx: fim[0], cy: fim[1], r: 5, class: `gr-ponto c-${x.cor}` }));
     }
+    // tudo zerado: o grafico continua desenhado, com o zero grande e a linha branca pulsando (pedido dele, 02/01/2027)
+    if (!(maior > 0)) partes.push(s("line", { x1: esq, x2: W - dir, y1: y0, y2: y0, class: "gr-zero" }), s("text", { x: (esq + W - dir) / 2, y: cima + (y0 - cima) / 2 + 14, class: "gr-zero-num", "text-anchor": "middle" }, formatar(0).replace(/,00$/, "")));
     if (referencia?.valor > 0) partes.push(s("text", { x: esq + 6, y: y(referencia.valor) - 7 < 10 ? y(referencia.valor) + 15 : y(referencia.valor) - 7, class: "gr-meta-nome" }, `${referencia.nome} Â· ${compacto(referencia.valor)}`)); // por cima das linhas
     const novo = s("svg", { width: W, height: A, viewBox: `0 0 ${W} ${A}`, class: `gr${primeira && !reduzido() ? " gr-entra" : ""}`, "aria-hidden": "true" }, partes);
     if (svg) svg.replaceWith(novo); else palco.prepend(novo);
@@ -129,7 +131,7 @@ export function rosca({ titulo, fatias, centro, formatar, aoEscolher }) {
     e.addEventListener("click", () => aoEscolher(f.id));
   }
   escrever(null);
-  return h("div", { class: "rs", role: "group", "aria-label": titulo },
+  return h("div", { class: `rs${total ? "" : " rs-zero"}`, role: "group", "aria-label": titulo },
     h("div", { class: "rs-roda" }, s("svg", { viewBox: "-96 -96 192 192", "aria-hidden": "true" }, s("circle", { r: R, class: "rs-trilho" }), s("g", { transform: "rotate(-90)" }, arcos)), h("div", { class: "rs-centro" }, numero, legenda)), lista);
 }
 
@@ -139,7 +141,7 @@ export function anel({ pct, marca = null, rotulo, legenda }) {
   contarAte(numero, pct, (v) => `${Math.round(v)}%`);
   const arco = s("circle", { r: 84, pathLength: 100, class: `an-arco${pct >= 100 ? " an-cheio" : ""}`, "stroke-dasharray": `${cheio} 100` });
   if (cheio === 0) arco.classList.add("an-zero");
-  return h("div", { class: "an", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(cheio), "aria-valuetext": `${pct}%`, "aria-label": rotulo },
+  return h("div", { class: `an${cheio === 0 ? " an-vazio" : ""}`, role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(cheio), "aria-valuetext": `${pct}%`, "aria-label": rotulo },
     s("svg", { viewBox: "-104 -104 208 208", "aria-hidden": "true" }, s("circle", { r: 100, class: "an-orbita" }), s("circle", { r: 84, class: "an-trilho" }), s("g", { transform: "rotate(-90)" }, arco),
       marca === null ? null : s("line", { x1: 0, x2: 0, y1: -96, y2: -72, class: "an-marca", transform: `rotate(${3.6 * Math.max(0, Math.min(100, marca))})` })),
     h("div", { class: "an-centro" }, numero, h("span", null, legenda)));
@@ -152,13 +154,13 @@ export function deitadas({ titulo, linhas, cor = "azul" }) {
     const barra = h("i", { class: `c-${l.cor ?? cor}` });
     barra.style.width = `${l.valor > 0 ? Math.max(1.5, (100 * l.valor) / maior) : 0}%`; // pelo CSSOM: a CSP bloqueia o atributo style
     const dentro = [h("span", { class: "dt-nome" }, l.nome, l.detalhe ? h("small", null, l.detalhe) : null), h("b", null, l.texto), h("span", { class: "dt-trilho", "aria-hidden": "true" }, barra)];
-    return h("li", null, l.href ? h("a", { href: l.href }, dentro) : l.aoTocar ? h("button", { type: "button", onclick: l.aoTocar }, dentro) : h("div", null, dentro));
+    return h("li", { class: l.valor > 0 ? null : "dt-zero" }, l.href ? h("a", { href: l.href }, dentro) : l.aoTocar ? h("button", { type: "button", onclick: l.aoTocar }, dentro) : h("div", null, dentro));
   }));
 }
 
 /** Linha pequena, sem eixo: so a direcao dos ultimos meses. O valor exato esta no cartao e nos graficos. */
 export function linhaPequena(valores, cor = "azul") {
-  const maior = Math.max(...valores), x = (i) => (i * 118) / Math.max(1, valores.length - 1) + 1, y = (v) => 33 - (maior > 0 ? (30 * v) / maior : 0);
+  const maior = Math.max(...valores), reta = valores.every((v) => v === valores[0]), x = (i) => (i * 118) / Math.max(1, valores.length - 1) + 1, y = (v) => (reta ? 24 : 33 - (maior > 0 ? (30 * v) / maior : 0));
   const d = `M${valores.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("L")}`;
   return s("svg", { viewBox: "0 0 120 36", preserveAspectRatio: "none", class: `lp c-${cor}`, "aria-hidden": "true" }, s("path", { d: `${d}L119,36L1,36Z`, class: "lp-area" }), s("path", { d, class: "lp-linha" }));
 }

@@ -8,6 +8,10 @@ tags: [estado, novidades]
 # Estado atual — 30/12/2026 (as seções do topo são as mais recentes)
 
 
+## 02/01/2027 — painel visual: cartões destacados e linhas pulsando
+
+Pedido do Fernando: o resumo é de números e gráficos; o texto fica nas páginas de cada assunto. Cada cartão tem cor e linha que pulsa: branco no zero, verde no dinheiro que é da empresa, vermelho no que pesa, azul no resto. Gráficos, rosca, funil e anel continuam desenhados quando está tudo zerado. O que falta informar segue como traço vermelho, nunca zero. Testes não rodados; celular não conferido.
+
 ## 02/01/2027 — painel em cartões e menu guardado num botão
 
 Pedido do Fernando: focar nos números. As abas, a visão (trimestre, 6 meses, 1 ano) e as setas do período ficam num botão de filtro ao lado do Atualizar; o botão só escreve onde se está quando sai da visão geral ou do período de hoje. Saíram o título "Vendas acumuladas" e os subtítulos que repetiam o período. Cada dado virou um cartão (número, ícone e, quando há, mini gráfico ou barra); o que falta segue em vermelho. Conferido com dados de exemplo e no painel real, na largura de computador; celular e testes não rodados. Depois: aba que já estava aberta continuava na tela antiga; agora o botão também percebe versão nova publicada, pulsa e, no toque, recarrega.
