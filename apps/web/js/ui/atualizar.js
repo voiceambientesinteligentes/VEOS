@@ -1,0 +1,82 @@
+// BOTAO ATUALIZAR (02/01/2027, pedido do Fernando): gira enquanto busca e a energia percorre a placa por cima da tela,
+// sem fundo. Quando algo e modificado no VEOS (aviso AVISO_FEITO), o painel se atualiza sozinho com o mesmo efeito.
+// Video: Pixabay 140578 ("Glowing blue circuit board"), licenca de conteudo do Pixabay (uso livre).
+import { h } from "./dom.js";
+
+const OLHAR_A_CADA = 60_000, MINIMO = 2200;
+const parado = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** O aviso mais novo de coisa feita que veio no radar ("" se nenhum). */
+export const ultimaMudanca = (radar) => (radar?.alertas ?? [])
+  .filter((a) => a.sentinela === "AVISO_FEITO").reduce((maior, a) => {
+    const em = String(a.atualizado_em ?? a.criado_em ?? "");
+    return em > maior ? em : maior;
+  }, "");
+
+function raio() {
+  const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), p = document.createElementNS(ns, "path");
+  svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true");
+  p.setAttribute("d", "M13 2 4 14h6l-1 8 9-12h-6z"); svg.append(p);
+  return svg;
+}
+
+/**
+ * atualizar(): busca tudo e redesenha. radar(): le os avisos. desde: ultimaMudanca() do que ja esta na tela.
+ * Devolve { el, viu(radar) }.
+ */
+export function botaoAtualizar({ atualizar, radar, signal }) {
+  let ocupado = false, visto = null, video = null;
+  const texto = h("span", { role: "status" }, "Atualizar");
+  const el = h("button", { type: "button", class: "at-botao", onclick: () => rodar() },
+    h("i", { class: "at-roda" }, raio()), texto);
+
+  function energia() {
+    if (parado()) return () => {};
+    if (!video) {
+      video = h("video", { class: "at-energia", src: "media/energia.mp4", loop: "", playsinline: "", preload: "auto", "aria-hidden": "true" });
+      video.muted = true;
+    }
+    document.body.append(video);
+    video.currentTime = 0;
+    video.play().catch(() => {});
+    requestAnimationFrame(() => video.classList.add("at-ligada"));
+    return () => {
+      video.classList.remove("at-ligada");
+      setTimeout(() => { if (!video.classList.contains("at-ligada")) { video.pause(); video.remove(); } }, 600);
+    };
+  }
+
+  async function rodar(motivo) {
+    if (ocupado || signal?.aborted) return;
+    ocupado = true; el.disabled = true; el.classList.add("at-rodando");
+    texto.textContent = motivo ?? "Atualizando…";
+    const desligar = energia();
+    try {
+      await Promise.all([atualizar(), parado() ? null : espera(MINIMO)]);
+      texto.textContent = "Atualizado";
+    } catch {
+      texto.textContent = "Não atualizou. Toque de novo";
+    }
+    desligar();
+    ocupado = false; el.disabled = false; el.classList.remove("at-rodando");
+    setTimeout(() => { if (!ocupado) texto.textContent = "Atualizar"; }, 3000);
+  }
+
+  async function olhar() {
+    if (ocupado || visto === null || document.hidden || !navigator.onLine) return;
+    const novo = ultimaMudanca(await radar().catch(() => null));
+    if (novo > visto) { visto = novo; await rodar("Mudou algo, atualizando…"); }
+  }
+
+  const relogio = setInterval(olhar, OLHAR_A_CADA);
+  const aoVoltar = () => { if (!document.hidden) olhar(); };
+  document.addEventListener("visibilitychange", aoVoltar);
+  signal?.addEventListener("abort", () => {
+    clearInterval(relogio);
+    document.removeEventListener("visibilitychange", aoVoltar);
+    video?.remove();
+  });
+
+  return { el, viu: (r) => { const u = ultimaMudanca(r); if (visto === null || u > visto) visto = u; } };
+}

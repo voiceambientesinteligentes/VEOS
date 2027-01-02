@@ -8,6 +8,11 @@ tags: [estado, novidades]
 # Estado atual — 30/12/2026 (as seções do topo são as mais recentes)
 
 
+## 02/01/2027 — botão Atualizar no painel
+
+- No topo do painel: roda com raio e, enquanto busca, energia percorrendo uma placa por cima da tela (`js/ui/atualizar.js`, vídeo `media/energia.mp4`, Pixabay 140578). Com "movimento reduzido", sem vídeo.
+- O painel olha os avisos a cada minuto e ao voltar para a aba; se algo foi modificado (`AVISO_FEITO`), atualiza sozinho. Sem testes.
+
 ## 02/01/2027 — pedidos, compras, faturas e projetos ligados ao CRM, com avisos
 
 - VEOS → CRM: pedidos, compras, notas fiscais e projetos aparecem em Books/Projects (entraram os 5 projetos que já existiam).

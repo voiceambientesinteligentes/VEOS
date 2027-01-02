@@ -277,3 +277,18 @@ button.db-cartao:hover { border-color: rgba(232, 230, 228, 0.34); transform: tra
 .db-datas { display: flex; flex-wrap: wrap; gap: 12px; }
 .db-datas label { display: flex; align-items: center; gap: 8px; color: var(--text-2); }
 .db-datas input { min-height: 44px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 10px; background: none; color: var(--text-0); font: inherit; font-size: 16px; color-scheme: dark; }
+
+/* botao atualizar (02/01/2027): a roda com o raio gira e a energia percorre a placa por cima da tela, sem fundo */
+.at-botao { display: inline-flex; align-items: center; gap: 8px; flex: none; min-height: 40px; padding: 0 16px 0 6px; border: 1px solid var(--line-2); border-radius: 22px; background: none; color: var(--text-0); font: inherit; font-size: 0.9rem; cursor: pointer; }
+.at-roda { position: relative; display: grid; place-items: center; width: 30px; height: 30px; }
+.at-roda::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(transparent 0 20%, var(--cyan) 90%, transparent); -webkit-mask: radial-gradient(closest-side, transparent 78%, #000 80%); mask: radial-gradient(closest-side, transparent 78%, #000 80%); }
+.at-roda svg { width: 14px; height: 14px; fill: var(--cyan); }
+.at-rodando { border-color: var(--cyan); box-shadow: 0 0 18px -4px var(--cyan); }
+.at-rodando .at-roda::before { animation: at-girar 0.9s linear infinite; }
+.at-rodando svg { animation: at-choque 0.45s steps(2) infinite; }
+@keyframes at-girar { to { transform: rotate(1turn); } }
+@keyframes at-choque { 50% { opacity: 0.35; transform: scale(1.25); } }
+/* fundo preto do video some com "screen": fica so a energia */
+.at-energia { position: fixed; left: 0; bottom: 0; z-index: 40; width: 100vw; height: 100vh; height: 100dvh; object-fit: cover; pointer-events: none; mix-blend-mode: screen; filter: brightness(1.2) contrast(1.5); opacity: 0; transition: opacity 0.5s ease; -webkit-mask-image: linear-gradient(transparent, #000 55%); mask-image: linear-gradient(transparent, #000 55%); }
+.at-energia.at-ligada { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .at-rodando .at-roda::before, .at-rodando svg { animation: none; } }

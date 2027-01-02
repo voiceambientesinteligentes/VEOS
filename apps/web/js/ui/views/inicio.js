@@ -3,6 +3,7 @@
 // e tocar numa barra abre o trimestre (no ano) ou as vendas do mes. A conversa com a IA esta inteira em #/ia (PAINEL_NA_ABERTURA em data/navegacao.js).
 // Numero que falta aparece como um traco vermelho que pulsa (30/12/2026): tocar abre a janela de ui/preencher.js, que grava e refaz o painel.
 import { api } from "../../data/api.js";
+import { botaoAtualizar } from "../atualizar.js";
 import { acumulado, andar, chavesDoPeriodo, comercial, comparar, contas, dentro, doPainel, dozeMeses, equilibrio, extrato, faixa, juntarOrcamentos, MESES_DA_VISAO, periodo, porChave, serieCaixa, serieContas, ticketMedio, trimestres, VISOES } from "../../domain/inicio.js";
 import { aReceber, custosLancados, dinheiroDasVendas, FALTAS, fluxoPorMes, faltasDoPainel, gruposDeRecebimento, juntar, margemDoPeriodo, origens, paraLigar, parados, precisaDeVoce, caixaPrevisto, intervaloCaixa, PERIODOS_CAIXA, quandoFalta, recebimentosDasVendas, serieMargem } from "../../domain/inicio_decisao.js";
 import { margemPorReal, pontoEquilibrio } from "../../domain/equilibrio.js";
@@ -468,8 +469,13 @@ export async function telaInicio(root, signal) {
   const folha = h("dialog", { class: "db-folha", "aria-label": "Detalhe" });
   folha.addEventListener("click", (e) => { if (e.target === folha || e.target.closest("a, .db-fechar")) folha.close(); });
   signal?.addEventListener("abort", () => folha.close());
+  const at = botaoAtualizar({ radar: () => api.radar(), signal, atualizar: async () => {
+    anos.clear(); const novos = await carregar();
+    if (signal?.aborted) return;
+    dados = novos; at.viu(dados.radar); await desenhar();
+  } });
   root.append(h("section", { class: "ini", "aria-label": "Painel da VOICE" },
-    h("div", { class: "ini-topo" }, nav, h("div", { class: "ini-controles" }, visoes, h("div", { class: "ini-passo" }, antes, nome, depois, agora))), corpo, folha));
+    h("div", { class: "ini-topo" }, nav, h("div", { class: "ini-controles" }, visoes, h("div", { class: "ini-passo" }, antes, nome, depois, agora), at.el)), corpo, folha));
 
   function abrir(titulo, sub, cabeca, linhas, sem, ...atalhos) {
     por(clear(folha), h("header", null, h("div", null, h("h2", null, titulo), sub ? h("p", null, sub) : null), h("button", { type: "button", class: "db-fechar", "aria-label": "Fechar" }, "×")),
@@ -531,5 +537,6 @@ export async function telaInicio(root, signal) {
   corpo.append(ossos());
   doAno(hoje.slice(0, 4)); // em paralelo com o resto
   dados = await (pronto?.dados ?? carregar());
+  at.viu(dados.radar);
   if (!signal?.aborted) await desenhar();
 }

@@ -1,7 +1,7 @@
 // Service worker do VEOS (PWA): so arquivos do proprio site, rede primeiro (sempre a versao
 // publicada mais nova) e a copia guardada como reserva: sem internet, quando a hospedagem devolve erro
 // ou quando um arquivo demora demais. Dados da API (Supabase) nunca sao guardados aqui.
-const CACHE = "veos-v95", DEMORA = 4000;
+const CACHE = "veos-v96", DEMORA = 4000;
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => {
@@ -19,6 +19,7 @@ async function buscar(req) {
 }
 self.addEventListener("fetch", (e) => {
   const req = e.request;
+  if (req.destination === "video") return; // video vai direto: o navegador pede em pedacos
   if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;
   e.respondWith(buscar(req));
 });
