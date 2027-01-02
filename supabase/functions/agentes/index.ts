@@ -4,6 +4,7 @@
 // negocio: so contagens.
 import { servico, URL_BASE } from "../_shared/banco.ts";
 import { provedores } from "../_shared/ia/motor.ts";
+import { rodarRotina } from "../_shared/ia/rotinas.ts";
 import { backtestar, candidatosBacktest, type Evento, processarEvento, recuperarAlertas } from "../_shared/ia/agentes.ts";
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
@@ -35,6 +36,9 @@ Deno.serve(async (req) => {
   }
   if (!URL_BASE) return json(503, { erro: "configuracao" });
   if (!provedores().length) return json(200, { pulado: "sem motor de IA configurado" });
+  // uma rotina diaria por chamada; se rodou, os eventos esperam o minuto seguinte (tempo da funcao)
+  const rotina = await rodarRotina().catch((e) => { console.error("rotinas", e); return null; });
+  if (rotina) return json(200, { rotina });
   const inicio = Date.now();
   let eventos = 0, pareceres = 0, falhas = 0;
   const alertasRecuperados = await recuperarAlertas(); // pareceres cujo alerta falhou: refaz só o alerta, sem refazer o parecer

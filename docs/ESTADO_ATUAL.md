@@ -8,6 +8,15 @@ tags: [estado, novidades]
 # Estado atual — 30/12/2026 (as seções do topo são as mais recentes)
 
 
+## 02/01/2027 — agentes que trabalham sozinhos (primeiros dois)
+
+Até aqui os diretores só acordavam com cliente, orçamento ou pedido novo e só davam parecer. Agora há rotinas diárias (`supabase/functions/_shared/ia/rotinas.ts`, chamadas pelo cron de 1 minuto da função `agentes`, das 7h às 18h):
+
+- **vendas:** avisa os orçamentos que esperam (tarefas abertas com "orçamento") e pede o que falta;
+- **marketing:** mantém 3 posts de Instagram escritos para os próximos 7 dias, como "ideia". Não publica: a aprovação é do Fernando.
+
+Trava do dia em `eventos_negocio` (tipo `rotina.*`). Falta: os demais setores e publicar o post aprovado. Testes não rodados.
+
 ## 02/01/2027 — painel visual: cartões destacados e linhas pulsando
 
 Pedido do Fernando: o resumo é de números e gráficos; o texto fica nas páginas de cada assunto. Cada cartão tem cor e linha que pulsa: branco no zero, verde no dinheiro que é da empresa, vermelho no que pesa, azul no resto. Gráficos, rosca, funil e anel continuam desenhados quando está tudo zerado. O que falta informar segue como traço vermelho, nunca zero. Testes não rodados; celular não conferido.
