@@ -75,10 +75,10 @@ export function distribuirAlertas<A extends { id: string; setor_id: string; regi
   return { pessoas, avisados: novos.filter((a) => vao.has(a) || !reais.includes(a)).map((a) => a.id) };
 }
 
-/** Alertas ALTO/CRITICO ainda nao avisados -> push para quem acessa o setor. Chamada pela "saude" (10 min) e pela "ia-fila" (5 min): se uma parar, a outra avisa. */
+/** Alertas ALTO/CRITICO e avisos de coisa feita (AVISO_FEITO) ainda nao avisados -> push para quem acessa o setor. Chamada pela "saude" (10 min) e pela "ia-fila" (5 min): se uma parar, a outra avisa. */
 export async function avisarAlertasPorPush() {
   if (!vapid()) return { ativo: false };
-  const novos: any[] = await servico("/rest/v1/alertas?estado=eq.ativo&severidade=in.(ALTO,CRITICO)&push_enviado_em=is.null&select=id,setor_id,severidade,titulo,registro_id,chave&order=atualizado_em&limit=100");
+  const novos: any[] = await servico("/rest/v1/alertas?estado=eq.ativo&or=(severidade.in.(ALTO,CRITICO),sentinela.eq.AVISO_FEITO)&push_enviado_em=is.null&select=id,setor_id,severidade,sentinela,titulo,registro_id,chave&order=atualizado_em&limit=100");
   if (!novos.length) return { ativo: true, novos: 0, enviados: 0 };
   const testes = await idsTeste();
   const registrosTeste = new Set<string>();
@@ -97,8 +97,8 @@ export async function avisarAlertasPorPush() {
     const meus = alertas.filter((a) => minhaVez.has(a.id));
     if (!meus.length) continue;
     const avisos: Aviso[] = meus.length <= 3
-      ? meus.map((a) => ({ titulo: `VEOS · ${a.severidade === "CRITICO" ? "Crítico" : "Alerta"}`, corpo: alertaDoSistema(a.titulo).slice(0, 160), href: `#/setor/${a.setor_id}`, tag: `alerta-${a.id}` }))
-      : [{ titulo: "VEOS · alertas novos", corpo: `${meus.length} alertas altos ou críticos novos. Abra o VEOS para ver.`, href: "#/radar", tag: "alertas-resumo" }];
+      ? meus.map((a) => ({ titulo: `VEOS · ${a.sentinela === "AVISO_FEITO" ? "Aviso" : a.severidade === "CRITICO" ? "Crítico" : "Alerta"}`, corpo: alertaDoSistema(a.titulo).slice(0, 160), href: a.sentinela === "AVISO_FEITO" ? "#/radar" : `#/setor/${a.setor_id}`, tag: `alerta-${a.id}` }))
+      : [{ titulo: "VEOS · avisos novos", corpo: `${meus.length} avisos e alertas novos. Abra o VEOS para ver.`, href: "#/radar", tag: "alertas-resumo" }];
     for (const i of minhas) for (const av of avisos) if ((await enviarPush(i, av)) === "ok") enviados++;
   }
   return { ativo: true, novos: novos.length, esperando_aparelho: novos.length - avisados.length, enviados };

@@ -8,6 +8,15 @@ tags: [estado, novidades]
 # Estado atual — 30/12/2026 (as seções do topo são as mais recentes)
 
 
+## 02/01/2027 — pedidos, compras, faturas e projetos ligados ao CRM, com avisos
+
+- VEOS → CRM: pedidos, compras, notas fiscais e projetos aparecem em Books/Projects (entraram os 5 projetos que já existiam).
+- CRM → VEOS: pedido de venda e projeto criados na tela entram no VEOS. Pedido de compra e fatura criados no CRM só geram aviso (faltam parcelas e número fiscal).
+- Excluir/cancelar vale dos dois lados. O VEOS mantém o que já avançou (pedido entregue, compra recebida, orçamento que virou pedido, nota fiscal) e avisa.
+- Edição feita no CRM de um documento já ligado ainda não volta ao VEOS.
+- Avisos (pedido do dono: sempre avisar quando algo é feito): `avisar_dono` cria alerta `AVISO_FEITO` na direção (some em 48 h) e o push sai em até 5 min. Gera aviso: ponte, IA que grava pelo conector, pedido de função concluído e falha da ponte. Função nova que faz algo sozinha deve chamar `avisar_dono`.
+- Migração `20270102120000_ligacao_completa_e_avisos`. Sem testes.
+
 ## 02/01/2027 — exclusão vale dos dois lados (VEOS e CRM/Books)
 
 - Excluir no CRM/Books um orçamento cancela no VEOS; cliente ou conta inativa o cliente; fornecedor inativa o fornecedor. Restaurar desfaz. No sentido contrário, cancelar orçamento ou inativar cliente/fornecedor no VEOS manda para a lixeira do CRM.
