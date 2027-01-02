@@ -8,6 +8,13 @@ tags: [estado, novidades]
 # Estado atual — 30/12/2026 (as seções do topo são as mais recentes)
 
 
+## 02/01/2027 — exclusão vale dos dois lados (VEOS e CRM/Books)
+
+- Excluir no CRM/Books um orçamento cancela no VEOS; cliente ou conta inativa o cliente; fornecedor inativa o fornecedor. Restaurar desfaz. No sentido contrário, cancelar orçamento ou inativar cliente/fornecedor no VEOS manda para a lixeira do CRM.
+- Publicadas na tela do CRM 1.308 exclusões antigas que tinham sido gravadas direto no banco (por isso os menus Vendas e Compras continuavam cheios). Regra: mudança no CRM passa por `veos_crm_web.aplicar`, nunca por SQL direto.
+- Ainda sem par do outro lado (excluir não propaga): pedidos, compras, faturas e projetos criados no CRM. Orçamento que virou pedido não é cancelado (fica o aviso em `crm_ponte.erro`).
+- Migração `20270102100000_exclusao_integrada`. Sem testes.
+
 ## 01/01/2027 — CRM pelo VEOS: IAs com acesso e entrada sem outra senha
 
 - As IAs (Muse e outras com o link do dono) leem, criam, alteram e excluem no CRM: `veos_crm_ler`, `veos_atualizar_crm`, `veos_excluir_crm`. Excluir é lixeira, dá para desfazer. Só direção.

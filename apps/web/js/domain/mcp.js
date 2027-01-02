@@ -187,7 +187,7 @@ const FERRAMENTAS_TODAS = [
   { name: "veos_atualizar_crm", description: "CRIA (sem id) ou ALTERA (com id) um registro do CRM VEOS. Antes, veja os nomes dos campos com veos_crm_ler num registro do mesmo módulo. Na alteração só os campos enviados mudam.",
     inputSchema: obj({ modulo: str("módulo (obrigatório para criar), ex.: Negócios"), id: str("id do registro (para alterar)"), campos: { type: "object", description: "campos e valores, com os nomes que o CRM usa" } }, ["campos"]),
     rota: (a) => ["POST", "crm/registros", { modulo: a.modulo, id: a.id ? Number(a.id) : undefined, campos: a.campos }] },
-  { name: "veos_excluir_crm", description: "EXCLUI registros do CRM VEOS (vão para a lixeira; restaurar=true traz de volta). Só o que o dono pediu: confira antes com veos_crm_ler e diga quantos. Não mexe no Zoho.",
+  { name: "veos_excluir_crm", description: "VEOS e CRM são um só: excluir aqui orçamento, cliente ou fornecedor também cancela/inativa no VEOS (e o contrário); restaurar desfaz os dois. EXCLUI registros do CRM VEOS (vão para a lixeira; restaurar=true traz de volta). Só o que o dono pediu: confira antes com veos_crm_ler e diga quantos. Não mexe no Zoho.",
     inputSchema: obj({ ids: { type: "array", items: { type: "number" }, description: "ids de veos_crm_ler (até 2000)" }, restaurar: { type: "boolean", description: "true para tirar da lixeira" } }, ["ids"]),
     rota: (a) => ["POST", "crm/lixeira", { ids: a.ids, restaurar: a.restaurar === true }] },
   { name: "veos_cancelar_orcamento", description: "CANCELA um orçamento do VEOS duplicado ou lançado errado: sai das vendas e da negociação, com o motivo no histórico; dá para reabrir. Não é recusa do cliente. Orçamento que já virou pedido não é cancelado por aqui.",
