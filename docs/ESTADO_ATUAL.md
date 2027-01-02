@@ -10,7 +10,7 @@ tags: [estado, novidades]
 
 ## 02/01/2027 — painel em cartões e menu guardado num botão
 
-Pedido do Fernando: focar nos números. As abas, a visão (trimestre, 6 meses, 1 ano) e as setas do período ficam num botão de filtro ao lado do Atualizar; o botão só escreve onde se está quando sai da visão geral ou do período de hoje. Saíram o título "Vendas acumuladas" e os subtítulos que repetiam o período. Cada dado virou um cartão (número, ícone e, quando há, mini gráfico ou barra); o que falta segue em vermelho. Conferido só com dados de exemplo, na largura de computador; celular e testes não rodados.
+Pedido do Fernando: focar nos números. As abas, a visão (trimestre, 6 meses, 1 ano) e as setas do período ficam num botão de filtro ao lado do Atualizar; o botão só escreve onde se está quando sai da visão geral ou do período de hoje. Saíram o título "Vendas acumuladas" e os subtítulos que repetiam o período. Cada dado virou um cartão (número, ícone e, quando há, mini gráfico ou barra); o que falta segue em vermelho. Conferido com dados de exemplo e no painel real, na largura de computador; celular e testes não rodados. Depois: aba que já estava aberta continuava na tela antiga; agora o botão também percebe versão nova publicada, pulsa e, no toque, recarrega.
 
 ## 02/01/2027 — botão Atualizar no painel
 

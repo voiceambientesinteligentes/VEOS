@@ -21,12 +21,18 @@ function raio() {
   return svg;
 }
 
+/** A versao publicada: o nome do cache em sw.js, que muda a cada mudanca de tela ("" se nao deu para ler). */
+const versaoNoAr = () => fetch("sw.js", { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).then((t) => /veos-v\d+/.exec(t)?.[0] ?? "").catch(() => "");
+let minhaVersao = null; // a desta aba: lida uma vez, quando o painel abre pela primeira vez
+const telaNova = async () => { const [minha, noAr] = await Promise.all([minhaVersao, versaoNoAr()]); return Boolean(minha && noAr && minha !== noAr); };
+
 /**
  * atualizar(): busca tudo e redesenha. radar(): le os avisos. desde: ultimaMudanca() do que ja esta na tela.
  * Devolve { el, viu(radar) }.
  */
 export function botaoAtualizar({ atualizar, radar, signal }) {
   let ocupado = false, visto = null, video = null;
+  minhaVersao ??= versaoNoAr();
   const texto = h("span", { role: "status" }, "Atualizar");
   const el = h("button", { type: "button", class: "at-botao", onclick: () => rodar() },
     h("i", { class: "at-roda" }, raio()), texto);
@@ -52,6 +58,8 @@ export function botaoAtualizar({ atualizar, radar, signal }) {
     ocupado = true; el.disabled = true; el.classList.remove("at-novo"); el.classList.add("at-rodando");
     texto.textContent = "Atualizando…";
     const desligar = energia();
+    // saiu tela nova: buscar so os numeros deixaria a tela velha, entao recarrega
+    if (await telaNova()) { await espera(parado() ? 0 : MINIMO); location.reload(); return; }
     try {
       await Promise.all([atualizar(), parado() ? null : espera(MINIMO)]);
       texto.textContent = "Atualizado";
@@ -66,8 +74,9 @@ export function botaoAtualizar({ atualizar, radar, signal }) {
 
   async function olhar() {
     if (ocupado || visto === null || document.hidden || !navigator.onLine) return;
-    const novo = ultimaMudanca(await radar().catch(() => null));
-    if (novo > visto) { visto = novo; el.classList.add("at-novo"); texto.textContent = "Há novidade"; }
+    const [avisos, outraTela] = await Promise.all([radar().catch(() => null), telaNova()]);
+    const novo = ultimaMudanca(avisos);
+    if (novo > visto || outraTela) { if (novo > visto) visto = novo; el.classList.add("at-novo"); texto.textContent = "Há novidade"; }
   }
 
   const relogio = setInterval(olhar, OLHAR_A_CADA);
