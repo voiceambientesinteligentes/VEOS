@@ -11,7 +11,7 @@ tags: [estado, novidades]
 ## 02/01/2027 — botão Atualizar no painel
 
 - No topo do painel: roda com raio e, enquanto busca, energia percorrendo uma placa por cima da tela (`js/ui/atualizar.js`, vídeo `media/energia.mp4`, Pixabay 140578). Com "movimento reduzido", sem vídeo.
-- O painel olha os avisos a cada minuto e ao voltar para a aba; se algo foi modificado (`AVISO_FEITO`), atualiza sozinho. Sem testes.
+- O painel olha os avisos a cada minuto e ao voltar para a aba; se algo foi modificado (`AVISO_FEITO`), o botão pulsa com "Há novidade" até ser tocado (não atualiza sozinho). Sem testes.
 
 ## 02/01/2027 — pedidos, compras, faturas e projetos ligados ao CRM, com avisos
 
