@@ -291,4 +291,8 @@ button.db-cartao:hover { border-color: rgba(232, 230, 228, 0.34); transform: tra
 /* fundo preto do video some com "screen": fica so a energia */
 .at-energia { position: fixed; left: 0; bottom: 0; z-index: 40; width: 100vw; height: 100vh; height: 100dvh; object-fit: cover; pointer-events: none; mix-blend-mode: screen; filter: brightness(1.2) contrast(1.5); opacity: 0; transition: opacity 0.5s ease; -webkit-mask-image: linear-gradient(transparent, #000 55%); mask-image: linear-gradient(transparent, #000 55%); }
 .at-energia.at-ligada { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .at-rodando .at-roda::before, .at-rodando svg { animation: none; } }
+/* ha novidade: pulsa ate ser tocado */
+.at-novo { border-color: var(--cyan); animation: at-pulsar 1.2s ease-in-out infinite; }
+.at-novo svg { animation: at-choque 1.2s ease-in-out infinite; }
+@keyframes at-pulsar { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 22px 2px var(--cyan); transform: scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { .at-rodando .at-roda::before, .at-rodando svg, .at-novo, .at-novo svg { animation: none; } .at-novo { box-shadow: 0 0 16px var(--cyan); } }

@@ -1,5 +1,5 @@
 // BOTAO ATUALIZAR (02/01/2027, pedido do Fernando): gira enquanto busca e a energia percorre a placa por cima da tela,
-// sem fundo. Quando algo e modificado no VEOS (aviso AVISO_FEITO), o painel se atualiza sozinho com o mesmo efeito.
+// sem fundo. Quando algo e modificado no VEOS (aviso AVISO_FEITO), o botao PULSA ate ser tocado (pedido dele).
 // Video: Pixabay 140578 ("Glowing blue circuit board"), licenca de conteudo do Pixabay (uso livre).
 import { h } from "./dom.js";
 
@@ -47,26 +47,27 @@ export function botaoAtualizar({ atualizar, radar, signal }) {
     };
   }
 
-  async function rodar(motivo) {
+  async function rodar() {
     if (ocupado || signal?.aborted) return;
-    ocupado = true; el.disabled = true; el.classList.add("at-rodando");
-    texto.textContent = motivo ?? "Atualizando…";
+    ocupado = true; el.disabled = true; el.classList.remove("at-novo"); el.classList.add("at-rodando");
+    texto.textContent = "Atualizando…";
     const desligar = energia();
     try {
       await Promise.all([atualizar(), parado() ? null : espera(MINIMO)]);
       texto.textContent = "Atualizado";
     } catch {
+      el.classList.add("at-novo");
       texto.textContent = "Não atualizou. Toque de novo";
     }
     desligar();
     ocupado = false; el.disabled = false; el.classList.remove("at-rodando");
-    setTimeout(() => { if (!ocupado) texto.textContent = "Atualizar"; }, 3000);
+    setTimeout(() => { if (!ocupado) texto.textContent = el.classList.contains("at-novo") ? "Há novidade" : "Atualizar"; }, 3000);
   }
 
   async function olhar() {
     if (ocupado || visto === null || document.hidden || !navigator.onLine) return;
     const novo = ultimaMudanca(await radar().catch(() => null));
-    if (novo > visto) { visto = novo; await rodar("Mudou algo, atualizando…"); }
+    if (novo > visto) { visto = novo; el.classList.add("at-novo"); texto.textContent = "Há novidade"; }
   }
 
   const relogio = setInterval(olhar, OLHAR_A_CADA);
